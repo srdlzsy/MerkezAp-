@@ -12,6 +12,7 @@ public sealed class RequestLoggingMiddlewareTests
     [InlineData(401, LogLevel.Information)]
     [InlineData(404, LogLevel.Information)]
     [InlineData(409, LogLevel.Information)]
+    [InlineData(499, LogLevel.Information)]
     [InlineData(403, LogLevel.Warning)]
     [InlineData(429, LogLevel.Warning)]
     [InlineData(500, LogLevel.Error)]

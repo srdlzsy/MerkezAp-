@@ -1,6 +1,7 @@
 using System.Data;
 using FurpaMerkezApi.Application.Modules.KasaIslemleri.EtiketBelgeleri;
 using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -8,9 +9,11 @@ namespace FurpaMerkezApi.Infrastructure.Modules.KasaIslemleri.EtiketBelgeleri;
 
 public sealed class ShopigoLabelPromotionLookup(
     IConfiguration configuration,
+    IMemoryCache memoryCache,
     ILogger<ShopigoLabelPromotionLookup> logger) : ILabelPromotionLookup
 {
     private const int CommandTimeoutSeconds = 30;
+    private static readonly TimeSpan CandidateCacheDuration = TimeSpan.FromSeconds(15);
 
     public async Task<IReadOnlyDictionary<string, LabelPromotionDto>> GetActiveProductPromotionsAsync(
         int warehouseNo,
@@ -83,12 +86,22 @@ public sealed class ShopigoLabelPromotionLookup(
             return Array.Empty<PromotionCandidate>();
         }
 
+        var cacheKey = $"label-promotions:shopigo:{warehouseNo}";
+        if (memoryCache.TryGetValue(cacheKey, out PromotionCandidate[]? cachedCandidates) &&
+            cachedCandidates is not null)
+        {
+            return cachedCandidates;
+        }
+
         try
         {
-            return await QueryCandidatesAsync(
+            var candidates = (await QueryCandidatesAsync(
                 connectionString,
                 warehouseNo,
-                cancellationToken);
+                cancellationToken)).ToArray();
+
+            memoryCache.Set(cacheKey, candidates, CandidateCacheDuration);
+            return candidates;
         }
         catch (Exception exception) when (exception is SqlException or InvalidOperationException)
         {

@@ -1,4 +1,5 @@
 using System.Data;
+using System.Diagnostics;
 using System.Text.Json;
 using FurpaMerkezApi.Application.Common.Errors;
 using FurpaMerkezApi.Application.Modules.StokIslemleri.SayimSonuclari;
@@ -76,7 +77,15 @@ public sealed class InventoryCountWriteService(
         var documentDate = (request.DocumentDate ?? DateTime.Today).Date;
         var name = NormalizeText(request.Name, 25);
         var lines = request.Lines.ToArray();
+        var totalStopwatch = Stopwatch.StartNew();
+        var phaseStopwatch = Stopwatch.StartNew();
         var barcodeLookup = await BuildBarcodeLookupAsync(lines, cancellationToken);
+        LogSlowDatabasePhase(
+            "barcode-lookup",
+            phaseStopwatch,
+            totalStopwatch,
+            request.WarehouseNo,
+            lines.Length);
         var executionStrategy = mikroWriteDbContext.Database.CreateExecutionStrategy();
         var offlineTraceKey = request.ClientRequestId.HasValue
             ? MobileOfflineSyncService.ToTraceKey(request.ClientRequestId.Value)
@@ -85,16 +94,30 @@ public sealed class InventoryCountWriteService(
         var writeResult = await executionStrategy.ExecuteAsync(async () =>
         {
             mikroWriteDbContext.ChangeTracker.Clear();
+            phaseStopwatch.Restart();
             await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
                 IsolationLevel.Serializable,
                 cancellationToken);
+            LogSlowDatabasePhase(
+                "begin-transaction",
+                phaseStopwatch,
+                totalStopwatch,
+                request.WarehouseNo,
+                lines.Length);
 
             try
             {
+                phaseStopwatch.Restart();
                 var documentNo = await GetNextDocumentNoAsync(
                     request.WarehouseNo,
                     documentDate,
                     cancellationToken);
+                LogSlowDatabasePhase(
+                    "next-document-no",
+                    phaseStopwatch,
+                    totalStopwatch,
+                    request.WarehouseNo,
+                    lines.Length);
                 var results = lines
                     .Select((line, rowNo) => CreateResult(
                         request.WarehouseNo,
@@ -109,8 +132,22 @@ public sealed class InventoryCountWriteService(
                     .ToArray();
 
                 await mikroWriteDbContext.SAYIM_SONUCLARIs.AddRangeAsync(results, cancellationToken);
+                phaseStopwatch.Restart();
                 await mikroWriteDbContext.SaveChangesAsync(cancellationToken);
+                LogSlowDatabasePhase(
+                    "save-changes",
+                    phaseStopwatch,
+                    totalStopwatch,
+                    request.WarehouseNo,
+                    lines.Length);
+                phaseStopwatch.Restart();
                 await transaction.CommitAsync(cancellationToken);
+                LogSlowDatabasePhase(
+                    "commit",
+                    phaseStopwatch,
+                    totalStopwatch,
+                    request.WarehouseNo,
+                    lines.Length);
 
                 return new CreateInventoryCountResponse(
                     documentNo,
@@ -129,6 +166,7 @@ public sealed class InventoryCountWriteService(
         });
 
         mikroWriteDbContext.ChangeTracker.Clear();
+        phaseStopwatch.Restart();
         var verified = await TryRecoverInventoryCountResponseByDocumentAsync(
             request,
             writeResult.DocumentNo,
@@ -136,7 +174,34 @@ public sealed class InventoryCountWriteService(
             barcodeLookup,
             options.ConnectionStringName,
             CancellationToken.None);
+        LogSlowDatabasePhase(
+            "readback-verification",
+            phaseStopwatch,
+            totalStopwatch,
+            request.WarehouseNo,
+            lines.Length);
         return verified ?? throw StockMovementRecoveryMatcher.OutcomeUnconfirmed();
+    }
+
+    private void LogSlowDatabasePhase(
+        string phase,
+        Stopwatch phaseStopwatch,
+        Stopwatch totalStopwatch,
+        int warehouseNo,
+        int lineCount)
+    {
+        if (phaseStopwatch.ElapsedMilliseconds < 500)
+        {
+            return;
+        }
+
+        logger.LogWarning(
+            "Slow inventory count database phase {Phase} completed in {PhaseElapsedMs} ms. TotalElapsedMs={TotalElapsedMs}, WarehouseNo={WarehouseNo}, LineCount={LineCount}",
+            phase,
+            phaseStopwatch.ElapsedMilliseconds,
+            totalStopwatch.ElapsedMilliseconds,
+            warehouseNo,
+            lineCount);
     }
 
     private async Task<CreateInventoryCountResponse> ExecuteMikroApiAsync(

@@ -1,17 +1,20 @@
 using System.Data;
 using System.Data.Common;
+using System.Diagnostics;
 using FurpaMerkezApi.Application.Modules.SiparisIslemleri.Common;
 using FurpaMerkezApi.Application.Modules.SiparisIslemleri.OnerilenDepoSiparisleri.List;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.SiparisIslemleri.OnerilenDepoSiparisleri.List;
 
 public sealed class ListSuggestedWarehouseOrdersUseCase(
     MikroDbContext mikroDbContext,
-    IOptionsMonitor<SuggestedWarehouseOrderOptions> options)
+    IOptionsMonitor<SuggestedWarehouseOrderOptions> options,
+    ILogger<ListSuggestedWarehouseOrdersUseCase> logger)
     : IListSuggestedWarehouseOrdersUseCase
 {
     public async Task<IReadOnlyCollection<SuggestedWarehouseOrderListItemDto>> ExecuteAsync(
@@ -27,6 +30,9 @@ public sealed class ListSuggestedWarehouseOrdersUseCase(
         var deductOpenIncomingOrders = ShouldDeductOpenIncomingOrders(request.SourceWarehouseNo);
 
         const string sql = """
+            DROP TABLE IF EXISTS #Consumption;
+            DROP TABLE IF EXISTS #StockBase;
+
             DECLARE @SourceModelCodes nvarchar(100);
 
             SELECT @SourceModelCodes = dep_barkod_yazici_yolu
@@ -40,66 +46,66 @@ public sealed class ListSuggestedWarehouseOrdersUseCase(
                 THROW 50001, 'Secilen kaynak depo icin model kodlari tanimli degil.', 1;
             END;
 
-            ;WITH SourceModels AS (
-                SELECT LTRIM(RTRIM(value)) AS ModelCode
-                FROM STRING_SPLIT(@SourceModelCodes, N',')
-                WHERE LTRIM(RTRIM(value)) <> ''
-            ),
-            StockBase AS (
-                SELECT
-                    stock.sto_kod,
-                    stock.sto_isim,
-                    stock.sto_model_kodu,
-                    stock.sto_birim2_katsayi,
-                    stock.sto_min_stok_belirleme_gun,
-                    stock.sto_sip_stok_belirleme_gun,
-                    stock.sto_max_stok_belirleme_gun
-                FROM dbo.STOKLAR AS stock WITH (NOLOCK)
-                INNER JOIN SourceModels AS model
-                    ON model.ModelCode = stock.sto_model_kodu
-                WHERE ISNULL(stock.sto_iptal, 0) = 0
-                  AND ISNULL(stock.sto_siparis_dursun, 0) = 0
-                  AND stock.sto_isim NOT LIKE 'DLS%'
-                  AND stock.sto_isim NOT LIKE 'SRF%'
-                  AND stock.sto_kod NOT IN ('011141','013199','000154','000754','000051','089020','000219')
-                  AND EXISTS (
-                      SELECT 1
-                      FROM dbo.STOK_DEPO_DETAYLARI AS targetDetail WITH (NOLOCK)
-                      WHERE targetDetail.sdp_depo_no = @targetWarehouseNo
-                        AND targetDetail.sdp_depo_kod = stock.sto_kod
-                        AND ISNULL(targetDetail.sdp_sipdursun, 0) = 0
-                  )
-                  AND EXISTS (
-                      SELECT 1
-                      FROM dbo.STOK_DEPO_DETAYLARI AS sourceDetail WITH (NOLOCK)
-                      WHERE sourceDetail.sdp_depo_no = @sourceWarehouseNo
-                        AND sourceDetail.sdp_depo_kod = stock.sto_kod
-                        AND ISNULL(sourceDetail.sdp_sipdursun, 0) = 0
-                  )
-            ),
-            Consumption AS (
-                SELECT
-                    movement.sth_stok_kod AS StockCode,
-                    SUM(ISNULL(movement.sth_miktar, 0)) AS SalesQuantity
-                FROM dbo.STOK_HAREKETLERI AS movement WITH (NOLOCK)
-                INNER JOIN StockBase AS stock
-                    ON stock.sto_kod = movement.sth_stok_kod
-                WHERE movement.sth_tarih >= DATEADD(DAY, -@lookbackDays, CONVERT(date, GETDATE()))
-                  AND movement.sth_tarih < DATEADD(DAY, 1, CONVERT(date, GETDATE()))
-                  AND movement.sth_cikis_depo_no = @targetWarehouseNo
-                  AND ISNULL(movement.sth_iptal, 0) = 0
-                  AND movement.sth_tip = 1
-                  AND movement.sth_cins = 1
-                  AND movement.sth_normal_iade = 0
-                  AND movement.sth_evraktip IN (4, 1)
-                GROUP BY movement.sth_stok_kod
-            ),
-            OpenIncoming AS (
+            SELECT DISTINCT
+                stock.sto_kod,
+                stock.sto_isim,
+                stock.sto_model_kodu,
+                stock.sto_birim2_katsayi,
+                stock.sto_min_stok_belirleme_gun,
+                stock.sto_sip_stok_belirleme_gun,
+                stock.sto_max_stok_belirleme_gun
+            INTO #StockBase
+            FROM dbo.STOKLAR AS stock WITH (NOLOCK)
+            INNER JOIN STRING_SPLIT(@SourceModelCodes, N',') AS model
+                ON LTRIM(RTRIM(model.value)) = stock.sto_model_kodu
+            WHERE LTRIM(RTRIM(model.value)) <> ''
+              AND ISNULL(stock.sto_iptal, 0) = 0
+              AND ISNULL(stock.sto_siparis_dursun, 0) = 0
+              AND stock.sto_isim NOT LIKE 'DLS%'
+              AND stock.sto_isim NOT LIKE 'SRF%'
+              AND stock.sto_kod NOT IN ('011141','013199','000154','000754','000051','089020','000219')
+              AND EXISTS (
+                  SELECT 1
+                  FROM dbo.STOK_DEPO_DETAYLARI AS targetDetail WITH (NOLOCK)
+                  WHERE targetDetail.sdp_depo_no = @targetWarehouseNo
+                    AND targetDetail.sdp_depo_kod = stock.sto_kod
+                    AND ISNULL(targetDetail.sdp_sipdursun, 0) = 0
+              )
+              AND EXISTS (
+                  SELECT 1
+                  FROM dbo.STOK_DEPO_DETAYLARI AS sourceDetail WITH (NOLOCK)
+                  WHERE sourceDetail.sdp_depo_no = @sourceWarehouseNo
+                    AND sourceDetail.sdp_depo_kod = stock.sto_kod
+                    AND ISNULL(sourceDetail.sdp_sipdursun, 0) = 0
+              );
+
+            CREATE UNIQUE CLUSTERED INDEX IX_StockBase_StockCode ON #StockBase (sto_kod);
+
+            SELECT
+                movement.sth_stok_kod AS StockCode,
+                SUM(ISNULL(movement.sth_miktar, 0)) AS SalesQuantity
+            INTO #Consumption
+            FROM dbo.STOK_HAREKETLERI AS movement WITH (NOLOCK)
+            INNER JOIN #StockBase AS stock
+                ON stock.sto_kod = movement.sth_stok_kod
+            WHERE movement.sth_tarih >= DATEADD(DAY, -@lookbackDays, CONVERT(date, GETDATE()))
+              AND movement.sth_tarih < DATEADD(DAY, 1, CONVERT(date, GETDATE()))
+              AND movement.sth_cikis_depo_no = @targetWarehouseNo
+              AND ISNULL(movement.sth_iptal, 0) = 0
+              AND movement.sth_tip = 1
+              AND movement.sth_cins = 1
+              AND movement.sth_normal_iade = 0
+              AND movement.sth_evraktip IN (4, 1)
+            GROUP BY movement.sth_stok_kod;
+
+            CREATE UNIQUE CLUSTERED INDEX IX_Consumption_StockCode ON #Consumption (StockCode);
+
+            ;WITH OpenIncoming AS (
                 SELECT
                     warehouseOrder.ssip_stok_kod AS StockCode,
                     SUM(ISNULL(warehouseOrder.ssip_miktar, 0) - ISNULL(warehouseOrder.ssip_teslim_miktar, 0)) AS OpenOrderQuantity
                 FROM dbo.DEPOLAR_ARASI_SIPARISLER AS warehouseOrder WITH (NOLOCK)
-                INNER JOIN Consumption AS consumption
+                INNER JOIN #Consumption AS consumption
                     ON consumption.StockCode = warehouseOrder.ssip_stok_kod
                 WHERE @deductOpenIncomingOrders = 1
                   AND warehouseOrder.ssip_girdepo = @targetWarehouseNo
@@ -109,49 +115,77 @@ public sealed class ListSuggestedWarehouseOrdersUseCase(
                   AND ISNULL(warehouseOrder.ssip_miktar, 0) > ISNULL(warehouseOrder.ssip_teslim_miktar, 0)
                 GROUP BY warehouseOrder.ssip_stok_kod
             ),
-            StockBalance AS (
+            SummaryStockBalance AS (
+                SELECT
+                    summary.sho_StokKodu AS StockCode,
+                    SUM(CASE
+                        WHEN summary.sho_Depo = @targetWarehouseNo
+                            THEN ISNULL(summary.sho_GirisNormal, 0)
+                               + ISNULL(summary.sho_GirisIade, 0)
+                               - ISNULL(summary.sho_CikisNormal, 0)
+                               - ISNULL(summary.sho_CikisIade, 0)
+                        ELSE 0
+                    END) AS TargetOnHand,
+                    SUM(CASE
+                        WHEN summary.sho_Depo = @sourceWarehouseNo
+                            THEN ISNULL(summary.sho_GirisNormal, 0)
+                               + ISNULL(summary.sho_GirisIade, 0)
+                               - ISNULL(summary.sho_CikisNormal, 0)
+                               - ISNULL(summary.sho_CikisIade, 0)
+                        ELSE 0
+                    END) AS SourceOnHand
+                FROM dbo.STOK_HAREKETLERI_OZET AS summary WITH (NOLOCK)
+                INNER JOIN #Consumption AS consumption
+                    ON consumption.StockCode = summary.sho_StokKodu
+                WHERE summary.sho_Depo IN (@targetWarehouseNo, @sourceWarehouseNo)
+                  AND summary.sho_HareketCins NOT IN (9, 15)
+                GROUP BY summary.sho_StokKodu
+            ),
+            FutureStockBalance AS (
                 SELECT
                     movement.sth_stok_kod AS StockCode,
-                    ROUND(SUM(CASE
-                        WHEN movement.sth_tip = 0 AND (movement.sth_giris_depo_no = @targetWarehouseNo OR @targetWarehouseNo = 0)
+                    SUM(CASE
+                        WHEN movement.sth_tip = 0 AND movement.sth_giris_depo_no = @targetWarehouseNo
                             THEN ISNULL(movement.sth_miktar, 0)
-                        WHEN movement.sth_tip = 1 AND (movement.sth_cikis_depo_no = @targetWarehouseNo OR @targetWarehouseNo = 0)
+                        WHEN movement.sth_tip = 1 AND movement.sth_cikis_depo_no = @targetWarehouseNo
                             THEN -1 * ISNULL(movement.sth_miktar, 0)
                         WHEN movement.sth_tip = 2 AND movement.sth_giris_depo_no = @targetWarehouseNo
                             THEN ISNULL(movement.sth_miktar, 0)
                         WHEN movement.sth_tip = 2 AND movement.sth_cikis_depo_no = @targetWarehouseNo
                             THEN -1 * ISNULL(movement.sth_miktar, 0)
                         ELSE 0
-                    END), 8) AS TargetOnHand,
-                    ROUND(SUM(CASE
-                        WHEN movement.sth_tip = 0 AND (movement.sth_giris_depo_no = @sourceWarehouseNo OR @sourceWarehouseNo = 0)
+                    END) AS TargetOnHand,
+                    SUM(CASE
+                        WHEN movement.sth_tip = 0 AND movement.sth_giris_depo_no = @sourceWarehouseNo
                             THEN ISNULL(movement.sth_miktar, 0)
-                        WHEN movement.sth_tip = 1 AND (movement.sth_cikis_depo_no = @sourceWarehouseNo OR @sourceWarehouseNo = 0)
+                        WHEN movement.sth_tip = 1 AND movement.sth_cikis_depo_no = @sourceWarehouseNo
                             THEN -1 * ISNULL(movement.sth_miktar, 0)
                         WHEN movement.sth_tip = 2 AND movement.sth_giris_depo_no = @sourceWarehouseNo
                             THEN ISNULL(movement.sth_miktar, 0)
                         WHEN movement.sth_tip = 2 AND movement.sth_cikis_depo_no = @sourceWarehouseNo
                             THEN -1 * ISNULL(movement.sth_miktar, 0)
                         ELSE 0
-                    END), 8) AS SourceOnHand
+                    END) AS SourceOnHand
                 FROM dbo.STOK_HAREKETLERI AS movement WITH (NOLOCK)
-                INNER JOIN Consumption AS consumption
+                INNER JOIN #Consumption AS consumption
                     ON consumption.StockCode = movement.sth_stok_kod
-                WHERE movement.sth_tarih <= GETDATE()
-                  AND NOT (movement.sth_cins IN (9, 15))
+                WHERE movement.sth_tarih > GETDATE()
+                  AND ISNULL(movement.sth_iptal, 0) = 0
+                  AND movement.sth_cins NOT IN (9, 15)
                   AND (
-                      (movement.sth_tip = 0 AND (movement.sth_giris_depo_no IN (@targetWarehouseNo, @sourceWarehouseNo) OR @targetWarehouseNo = 0 OR @sourceWarehouseNo = 0))
-                      OR (movement.sth_tip = 1 AND (movement.sth_cikis_depo_no IN (@targetWarehouseNo, @sourceWarehouseNo) OR @targetWarehouseNo = 0 OR @sourceWarehouseNo = 0))
-                      OR (
-                          movement.sth_tip = 2
-                          AND movement.sth_giris_depo_no <> movement.sth_cikis_depo_no
-                          AND (
-                              movement.sth_giris_depo_no IN (@targetWarehouseNo, @sourceWarehouseNo)
-                              OR movement.sth_cikis_depo_no IN (@targetWarehouseNo, @sourceWarehouseNo)
-                          )
-                      )
+                      movement.sth_giris_depo_no IN (@targetWarehouseNo, @sourceWarehouseNo)
+                      OR movement.sth_cikis_depo_no IN (@targetWarehouseNo, @sourceWarehouseNo)
                   )
                 GROUP BY movement.sth_stok_kod
+            ),
+            StockBalance AS (
+                SELECT
+                    summary.StockCode,
+                    ROUND(summary.TargetOnHand - ISNULL(future.TargetOnHand, 0), 8) AS TargetOnHand,
+                    ROUND(summary.SourceOnHand - ISNULL(future.SourceOnHand, 0), 8) AS SourceOnHand
+                FROM SummaryStockBalance AS summary
+                LEFT JOIN FutureStockBalance AS future
+                    ON future.StockCode = summary.StockCode
             ),
             Calculated AS (
                 SELECT
@@ -167,8 +201,8 @@ public sealed class ListSuggestedWarehouseOrdersUseCase(
                     stock.sto_min_stok_belirleme_gun,
                     ISNULL(NULLIF(stock.sto_sip_stok_belirleme_gun, 0), @fallbackRecommendedDay) AS RecommendedDay,
                     stock.sto_max_stok_belirleme_gun
-                FROM StockBase AS stock
-                INNER JOIN Consumption AS consumption
+                FROM #StockBase AS stock
+                INNER JOIN #Consumption AS consumption
                     ON consumption.StockCode = stock.sto_kod
                 LEFT JOIN OpenIncoming AS openIncoming
                     ON openIncoming.StockCode = stock.sto_kod
@@ -283,9 +317,11 @@ public sealed class ListSuggestedWarehouseOrdersUseCase(
                     END AS SuggestedOrderQuantity,
                     targetQuantity.RecommendedStockQuantity
             ) AS recommended
-            ORDER BY ExclusionReason, SuggestedOrderQuantity DESC, calc.sto_isim;
+            ORDER BY ExclusionReason, SuggestedOrderQuantity DESC, calc.sto_isim
+            OPTION (RECOMPILE);
             """;
 
+        var queryStopwatch = Stopwatch.StartNew();
         var candidates = await ExecuteReaderAsync(
             sql,
             command =>
@@ -298,6 +334,17 @@ public sealed class ListSuggestedWarehouseOrdersUseCase(
             },
             ReadCandidate,
             cancellationToken);
+
+        if (queryStopwatch.ElapsedMilliseconds >= 1_000)
+        {
+            logger.LogWarning(
+                "Suggested warehouse order analysis query completed in {ElapsedMs} ms. TargetWarehouseNo={TargetWarehouseNo}, SourceWarehouseNo={SourceWarehouseNo}, LookbackDays={LookbackDays}, CandidateCount={CandidateCount}",
+                queryStopwatch.ElapsedMilliseconds,
+                request.TargetWarehouseNo,
+                request.SourceWarehouseNo,
+                request.LookbackDays,
+                candidates.Count);
+        }
 
         var items = candidates
             .Where(candidate => string.IsNullOrEmpty(candidate.ExclusionReason))

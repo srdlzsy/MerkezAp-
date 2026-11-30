@@ -24,6 +24,7 @@ public sealed class ExceptionHandlingMiddleware(
         catch (Exception exception) when (httpContext.RequestAborted.IsCancellationRequested)
         {
             logger.LogInformation(exception, "The client aborted the request before it could be completed.");
+            MarkClientClosedRequest(httpContext);
         }
         catch (Exception exception) when (SqlServerExceptionClassifier.IsConnectivityFailure(exception))
         {
@@ -163,6 +164,7 @@ public sealed class ExceptionHandlingMiddleware(
             logger.LogInformation(
                 exception,
                 "The client connection was reset before the request could be completed.");
+            MarkClientClosedRequest(httpContext);
         }
         catch (Exception exception)
         {
@@ -171,6 +173,14 @@ public sealed class ExceptionHandlingMiddleware(
                 httpContext,
                 StatusCodes.Status500InternalServerError,
                 "Islem sirasinda beklenmeyen bir hata olustu. Lutfen tekrar deneyin; sorun surerse destek kodunu yetkiliye iletin.");
+        }
+    }
+
+    private static void MarkClientClosedRequest(HttpContext httpContext)
+    {
+        if (!httpContext.Response.HasStarted)
+        {
+            httpContext.Response.StatusCode = StatusCodes.Status499ClientClosedRequest;
         }
     }
 

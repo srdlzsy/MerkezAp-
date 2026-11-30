@@ -39,7 +39,8 @@ public sealed class RequestLoggingMiddleware(RequestDelegate next, ILogger<Reque
                 StatusCodes.Status400BadRequest or
                 StatusCodes.Status401Unauthorized or
                 StatusCodes.Status404NotFound or
-                StatusCodes.Status409Conflict
+                StatusCodes.Status409Conflict or
+                StatusCodes.Status499ClientClosedRequest
                 ? LogLevel.Information
             : statusCode >= 400
                 ? LogLevel.Warning

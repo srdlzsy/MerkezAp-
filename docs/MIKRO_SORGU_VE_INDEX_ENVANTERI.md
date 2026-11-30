@@ -2,7 +2,7 @@
 
 Bu dokuman, Furpa Merkez API'nin Mikro uzerindeki liste, detay ve create sonrasi
 read-back sorgularini; bu sorgulari destekleyen indexleri ve `NOLOCK` politikasini
-tek yerde toplar. Son canli kontrol 23.11.2026 tarihinde
+tek yerde toplar. Son canli kontrol 30.11.2026 tarihinde
 `MikroDesktop_FURPA_2024`, `Furpa` ve `FurpaMerkezDb` veritabanlarinda
 salt okunur sorgularla dogrulanmistir.
 
@@ -24,6 +24,12 @@ Parcali/eski index SQL dosyalari kullanilmaz.
 - Yeni genis index eklenmedi. Firma mal kabul ve firma cikis listelerinin mevcut
   indexlerine yalniz `sth_satirno` include alani ekleyen guvenli upgrade
   05.11.2026 tarihinde canlida uygulandi.
+- Sayim listesi depo filtresini ayri SQL kosulu olarak uretir; opsiyonel `OR`
+  kalibi kaldirildigi icin `NDX_SAYIM_SONUCLARI_02` erisim yolu korunur.
+- Onerilen depo siparisi analizi satisi tarih aralikli hareketlerden, anlik stogu
+  `STOK_HAREKETLERI_OZET` tablosundan okur ve gelecege tarihli hareketleri geri
+  dusurur. Canli 56 -> 146 karsilastirmasinda eski ve yeni sorgunun 63 satiri
+  birebir ayni, sureler 20,7 sn ve 3,2 sn olarak olculmustur.
 
 ## Sorgu Envanteri
 
@@ -40,6 +46,7 @@ Parcali/eski index SQL dosyalari kullanilmaz.
 | Verilen / alinan depo siparisi | `DEPOLAR_ARASI_SIPARISLER` | giris veya cikis depo + siparis tarihi | `IX_FR_DAS_GirisTarih_Liste`, `IX_FR_DAS_CikisTarih_Liste` | SQL gruplama |
 | Verilen / alinan firma siparisi | `SIPARISLER` | depo + tip/cins + tarih | Mikro standart siparis indexleri | SQL gruplama |
 | Sayim sonucu | `SAYIM_SONUCLARI` | tarih + opsiyonel depo | `NDX_SAYIM_SONUCLARI_02` | SQL gruplama; yeni index icin yeterli kullanim kaniti yok |
+| Onerilen depo siparisi analizi | `STOK_HAREKETLERI`, `STOK_HAREKETLERI_OZET` | son gunlerde satis + kaynak/hedef anlik stok | `NDX_STOK_HAREKETLERI_02`, `NDX_STOK_HAREKETLERI_OZET_01` | Aday ve tuketim gecici tablolarda daraltilir; tum hareket gecmisi stok icin yeniden taranmaz |
 
 `CompanyMovementListQueryExecutor` daha once ikinci bir sorguda tarih araligindaki
 tum hareketleri alip C# tarafinda ilk depo satirini seciyordu. Artik SQL yalniz
