@@ -94,11 +94,13 @@ Desteklenen tipik islem tipleri:
 3. Barkod `27` veya `29` ile baslayan 13 haneli terazi barkoduysa:
    - `lookupBarcode` ilk 7 hane olur.
    - `27` on ekinde 8-12. haneler gram kabul edilip 1000'e bolunur ve KG doner.
-   - `29` on ekinde 8-12. haneler dogrudan ADET miktari olarak doner.
+   - `29` on ekinde 8-12. haneler `< 1000` ise dogrudan tam sayi ADET (`00001 -> 1`, `00003 -> 3`), `>= 1000` ise 3 ondalikli ADET (`01000 -> 1`, `15000 -> 15`) olarak 1000'e bolunup doner.
    - Ornek: `2700174041103` icin `lookupBarcode = 2700174`,
      `embeddedQuantity = 4.11`, `embeddedQuantityUnit = KG`.
    - Ornek: `2900284000032` icin `lookupBarcode = 2900284`,
      `embeddedQuantity = 3`, `embeddedQuantityUnit = ADET`.
+   - Ornek: `2900282010002` icin `lookupBarcode = 2900282`,
+     `embeddedQuantity = 1`, `embeddedQuantityUnit = ADET`.
    - `29xxxxx00000C` PLU etiketinde miktar `0 ADET` doner. UI'in mevcut
      `embeddedQuantity > 0` kontrolu bu durumda varsayilan `1 ADET` davranisini korur.
 4. Once `BARKOD_TANIMLARI.bar_kodu = lookupBarcode` exact aranir.

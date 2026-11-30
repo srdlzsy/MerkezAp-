@@ -5676,7 +5676,7 @@ Onemli not:
 
 - Endpoint once 13 haneli terazi barkodunu normalize eder. `27` veya `29` ile baslayan EAN-13 barkodlarda ilk 7 hane urun barkodu kabul edilir.
 - `27` on ekinde 8-12. haneler gram kabul edilip 1000'e bolunur. Ornek: `2700174041103` okutulursa `lookupBarcode = 2700174`, `embeddedQuantity = 4.11`, `embeddedQuantityUnit = KG` doner.
-- `29` on ekinde 8-12. haneler dogrudan adet miktaridir. Ornek: `2900284000032` okutulursa `lookupBarcode = 2900284`, `embeddedQuantity = 3`, `embeddedQuantityUnit = ADET` doner. `29xxxxx00000C` icin miktar sifirdir; UI varsayilan 1 adet davranisini kullanabilir.
+- `29` on ekinde 8-12. haneler `< 1000` ise dogrudan tam sayi adet (`2900284000032` -> `3 ADET`), `>= 1000` ise 3 ondalikli adet (`2900282010002` -> `1 ADET`, `2900282150005` -> `15 ADET`) olarak cozulur. `29xxxxx00000C` icin miktar sifirdir; UI varsayilan 1 adet davranisini kullanabilir.
 - `isVariableWeightBarcode` alani geriye uyumluluk nedeniyle `29` barkodlarinda da `true` kalir; miktarin KG veya ADET oldugu `embeddedQuantityUnit` alanindan okunmalidir.
 - Endpoint normalize edilen barkodu `BARKOD_TANIMLARI` tablosunda exact arar. Terazi barkodunda sonuc bulunamazsa ayni urun/PLU kismi icin `27`/`29` alternatif prefix'i denenir. Ornek: `2700740000008` icin `2700740`, sonra `2900740`, sonra orijinal barkod aranir.
 - Cozumleme sirasi tam barkod, tam stok kodu, tam GTIN ve en son kismi barkod seklindedir. Girilen deger gercek bir stok koduysa baska bir urunun uzun barkodu ayni rakamlarla bitse bile o urune gecilmez.

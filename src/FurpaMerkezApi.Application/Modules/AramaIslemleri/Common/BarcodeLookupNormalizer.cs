@@ -15,12 +15,15 @@ public static class BarcodeLookupNormalizer
         {
             var quantityValue = int.Parse(originalBarcode.AsSpan(7, 5));
             var isPieceQuantity = originalBarcode.StartsWith("29", StringComparison.Ordinal);
+            var embeddedQuantity = isPieceQuantity && quantityValue < 1000
+                ? quantityValue
+                : quantityValue / 1000d;
 
             return new BarcodeLookupInfo(
                 originalBarcode,
                 originalBarcode[..7],
                 true,
-                isPieceQuantity ? quantityValue : quantityValue / 1000d,
+                embeddedQuantity,
                 isPieceQuantity ? "ADET" : "KG",
                 isCheckDigitValid);
         }

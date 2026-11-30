@@ -21,6 +21,10 @@ public sealed class BarcodeLookupNormalizerTests
     [Theory]
     [InlineData("2900284000018", 1d)]
     [InlineData("2900284000032", 3d)]
+    [InlineData("2900282010002", 1d)]
+    [InlineData("2900282020001", 2d)]
+    [InlineData("2900282015007", 1.5d)]
+    [InlineData("2900282150005", 15d)]
     [InlineData("2900740000002", 0d)]
     public void Normalize_ReturnsPieceQuantity_For29ScaleBarcode(string barcode, double expectedQuantity)
     {
