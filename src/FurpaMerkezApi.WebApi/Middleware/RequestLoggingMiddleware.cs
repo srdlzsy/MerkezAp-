@@ -35,7 +35,11 @@ public sealed class RequestLoggingMiddleware(RequestDelegate next, ILogger<Reque
     internal static LogLevel ResolveLogLevel(int statusCode) =>
         statusCode >= 500
             ? LogLevel.Error
-            : statusCode is StatusCodes.Status401Unauthorized or StatusCodes.Status404NotFound
+            : statusCode is
+                StatusCodes.Status400BadRequest or
+                StatusCodes.Status401Unauthorized or
+                StatusCodes.Status404NotFound or
+                StatusCodes.Status409Conflict
                 ? LogLevel.Information
             : statusCode >= 400
                 ? LogLevel.Warning

@@ -375,12 +375,12 @@ internal sealed class AxataSynchronizationService(
         return definition;
     }
 
-    private static int? ResolveWarehouseNo(
+    internal static int? ResolveWarehouseNo(
         AxataSynchronizationTaskDefinition definition,
         int? requestedWarehouseNo,
         int defaultWarehouseNo)
     {
-        if (!definition.RequiresWarehouseNo)
+        if (!AxataSynchronizationCatalog.RequiresScheduledWarehouseNo(definition))
         {
             return null;
         }

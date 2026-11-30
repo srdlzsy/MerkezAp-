@@ -68,6 +68,19 @@ public sealed class AxataSynchronizationQueueTests
     }
 
     [Fact]
+    public void ManualService_PreservesRequestedWarehouseForReceivedCompanyOrderTask()
+    {
+        var definition = AxataSynchronizationCatalog.GetRequired("received-company-order-sync");
+
+        var warehouseNo = AxataSynchronizationService.ResolveWarehouseNo(
+            definition,
+            requestedWarehouseNo: 50,
+            defaultWarehouseNo: 1);
+
+        Assert.Equal(50, warehouseNo);
+    }
+
+    [Fact]
     public void Catalog_PreservesConfiguredWarehouseForWarehouseScopedTask()
     {
         var definition = AxataSynchronizationCatalog.GetRequired("issued-warehouse-order-sync");

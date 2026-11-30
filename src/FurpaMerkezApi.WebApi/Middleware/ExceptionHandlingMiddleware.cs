@@ -64,7 +64,11 @@ public sealed class ExceptionHandlingMiddleware(
         }
         catch (ArgumentException exception)
         {
-            logger.LogWarning(exception, "A validation error occurred.");
+            logger.LogInformation(
+                "Request validation rejected the operation. Method={Method}, Path={Path}, Reason={Reason}",
+                httpContext.Request.Method,
+                httpContext.Request.Path,
+                exception.Message);
             await WriteProblemDetailsAsync(httpContext, StatusCodes.Status400BadRequest, exception.Message);
         }
         catch (UnauthorizedAccessException exception)

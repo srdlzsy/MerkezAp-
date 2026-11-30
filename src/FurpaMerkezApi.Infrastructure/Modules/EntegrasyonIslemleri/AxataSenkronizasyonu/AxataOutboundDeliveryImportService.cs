@@ -1596,16 +1596,16 @@ internal sealed class AxataOutboundDeliveryImportService(
             .AsNoTracking()
             .Where(header =>
                 header.S00TESN != null &&
-                normalizedDocumentNos.Contains(header.S00TESN.Trim()) &&
-                ((header.S00HTP1 != null && header.S00HTP1.Trim() == C01MovementType) ||
-                 (header.S00HTP2 != null && header.S00HTP2.Trim() == C01MovementType)))
+                normalizedDocumentNos.Contains(header.S00TESN) &&
+                ((header.S00HTP1 != null && header.S00HTP1 == C01MovementType) ||
+                 (header.S00HTP2 != null && header.S00HTP2 == C01MovementType)))
             .Select(header => header.S00TESN ?? string.Empty)
             .ToListAsync(cancellationToken);
         var lines = await axataDbContext.ENT001s
             .AsNoTracking()
             .Where(line =>
                 line.S01TESL != null &&
-                normalizedDocumentNos.Contains(line.S01TESL.Trim()))
+                normalizedDocumentNos.Contains(line.S01TESL))
             .Select(line => new
             {
                 DocumentNo = line.S01TESL ?? string.Empty,
@@ -1649,10 +1649,11 @@ internal sealed class AxataOutboundDeliveryImportService(
         var headers = await axataDbContext.ENT006s
             .AsNoTracking()
             .Where(header =>
+                header.S06SKOD == CompanyCode &&
                 header.S06TESL != null &&
-                normalizedDocumentNos.Contains(header.S06TESL.Trim()) &&
+                normalizedDocumentNos.Contains(header.S06TESL) &&
                 header.S06OHTP != null &&
-                header.S06OHTP.Trim() == C01MovementType &&
+                header.S06OHTP == C01MovementType &&
                 header.S06STAT.HasValue &&
                 (header.S06STAT.Value == 0m || header.S06STAT.Value == 1m))
             .Select(header => new AxataAuditOutboundDeliveryHeaderRow(
@@ -1675,7 +1676,10 @@ internal sealed class AxataOutboundDeliveryImportService(
             ? []
             : await axataDbContext.ENT007s
                 .AsNoTracking()
-                .Where(line => line.S07TESL != null && deliveryNos.Contains(line.S07TESL.Trim()))
+                .Where(line =>
+                    line.S07SIRK == CompanyCode &&
+                    line.S07TESL != null &&
+                    deliveryNos.Contains(line.S07TESL))
                 .Select(line => new AxataAuditOutboundDeliveryLineRow(
                     line.S07TESL ?? string.Empty,
                     line.S07KALN,
@@ -4264,6 +4268,25 @@ internal sealed class AxataOutboundDeliveryImportService(
             warning);
 
     private void LogG02Failure(G02DeliveryAnalysis analysis, Exception exception) =>
+        LogG02FailureCore(analysis, exception);
+
+    private void LogG02FailureCore(G02DeliveryAnalysis analysis, Exception exception)
+    {
+        if (AxataImportFailureClassifier.IsOperationConflict(
+                exception,
+                OperationConflictErrorCodes.WarehouseReceivingEDespatchRequired))
+        {
+            logger.LogWarning(
+                "AXATA G02 belge e-irsaliye gonderimi tamamlanmadigi icin kontrollu olarak bekletildi. SequenceNo={SequenceNo}, AxataDeliveryNo={AxataDeliveryNo}, SourceDocument={SourceDocumentSerie}/{SourceDocumentOrderNo}, ErrorCode={ErrorCode}, Reason={Reason}",
+                analysis.Document.AxataSequenceNo,
+                analysis.Document.AxataDeliveryNo,
+                analysis.Document.DocumentSerie,
+                analysis.Document.DocumentOrderNo,
+                OperationConflictErrorCodes.WarehouseReceivingEDespatchRequired,
+                exception.Message);
+            return;
+        }
+
         logger.LogError(
             exception,
             "AXATA G02 belge aktarimi hata verdi. SequenceNo={SequenceNo}, AxataDeliveryNo={AxataDeliveryNo}, SourceDocument={SourceDocumentSerie}/{SourceDocumentOrderNo}",
@@ -4271,6 +4294,7 @@ internal sealed class AxataOutboundDeliveryImportService(
             analysis.Document.AxataDeliveryNo,
             analysis.Document.DocumentSerie,
             analysis.Document.DocumentOrderNo);
+    }
 
     private static IReadOnlyCollection<MatchedG02Line> MatchG02Lines(
         AxataOutboundDeliveryDocument document,
@@ -5847,6 +5871,7 @@ internal sealed class AxataOutboundDeliveryImportService(
         var query = axataDbContext.ENT006s
             .AsNoTracking()
             .Where(header =>
+                header.S06SKOD == CompanyCode &&
                 header.S06OHTP == movementType &&
                 header.S06ITAR.HasValue &&
                 header.S06ITAR.Value >= startDateKey &&
@@ -5858,16 +5883,16 @@ internal sealed class AxataOutboundDeliveryImportService(
         {
             query = query.Where(header =>
                 header.S06FIRM != null &&
-                sourceWarehouseCodes.Contains(header.S06FIRM.Trim()));
+                sourceWarehouseCodes.Contains(header.S06FIRM));
         }
 
         if (!string.IsNullOrWhiteSpace(exactDocumentNo))
         {
-            query = query.Where(header => header.S06TESL != null && header.S06TESL.Trim() == exactDocumentNo);
+            query = query.Where(header => header.S06TESL != null && header.S06TESL == exactDocumentNo);
         }
         else if (!string.IsNullOrWhiteSpace(documentSeriePrefix))
         {
-            query = query.Where(header => header.S06TESL != null && header.S06TESL.Trim().StartsWith(documentSeriePrefix));
+            query = query.Where(header => header.S06TESL != null && header.S06TESL.StartsWith(documentSeriePrefix));
         }
 
         var headers = await query
@@ -5905,8 +5930,9 @@ internal sealed class AxataOutboundDeliveryImportService(
             lineRows = await axataDbContext.ENT007s
                 .AsNoTracking()
                 .Where(line =>
+                    line.S07SIRK == CompanyCode &&
                     line.S07TESL != null &&
-                    deliveryNos.Contains(line.S07TESL.Trim()))
+                    deliveryNos.Contains(line.S07TESL))
                 .Select(line => new AxataAuditOutboundDeliveryLineRow(
                     line.S07TESL ?? string.Empty,
                     line.S07KALN,

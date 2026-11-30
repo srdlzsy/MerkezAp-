@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.ServiceModel;
+using FurpaMerkezApi.Application.Common.Errors;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.AxataSenkronizasyonu;
 
@@ -44,6 +45,20 @@ internal static class AxataImportFailureClassifier
         for (var current = exception; current is not null; current = current.InnerException)
         {
             if (current is KeyNotFoundException)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static bool IsOperationConflict(Exception exception, string errorCode)
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is OperationConflictException conflict &&
+                string.Equals(conflict.ErrorCode, errorCode, StringComparison.Ordinal))
             {
                 return true;
             }

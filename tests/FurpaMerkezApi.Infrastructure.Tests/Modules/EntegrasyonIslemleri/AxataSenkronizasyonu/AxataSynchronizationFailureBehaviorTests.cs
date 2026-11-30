@@ -1,3 +1,4 @@
+using FurpaMerkezApi.Application.Common.Errors;
 using FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.AxataSenkronizasyonu;
 using FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.AxataSenkronizasyonu;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro.Models;
@@ -239,6 +240,24 @@ public sealed class AxataSynchronizationFailureBehaviorTests
 
         Assert.True(AxataImportFailureClassifier.IsDocumentDataFailure(exception));
         Assert.False(AxataImportFailureClassifier.IsInfrastructureFailure(exception));
+    }
+
+    [Fact]
+    public void IsOperationConflict_RecognizesExpectedConflictInExceptionChain()
+    {
+        var exception = new InvalidOperationException(
+            "G02 import failed.",
+            new OperationConflictException(
+                OperationConflictErrorCodes.WarehouseReceivingEDespatchRequired,
+                OperationConflictMessages.WarehouseReceivingEDespatchRequired,
+                retryable: false));
+
+        Assert.True(AxataImportFailureClassifier.IsOperationConflict(
+            exception,
+            OperationConflictErrorCodes.WarehouseReceivingEDespatchRequired));
+        Assert.False(AxataImportFailureClassifier.IsOperationConflict(
+            exception,
+            OperationConflictErrorCodes.MikroDocumentChanged));
     }
 
     [Fact]
