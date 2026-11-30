@@ -14,13 +14,14 @@ public static class BarcodeLookupNormalizer
         if (IsVariableWeightBarcode(originalBarcode))
         {
             var quantityValue = int.Parse(originalBarcode.AsSpan(7, 5));
+            var isPieceQuantity = originalBarcode.StartsWith("29", StringComparison.Ordinal);
 
             return new BarcodeLookupInfo(
                 originalBarcode,
                 originalBarcode[..7],
                 true,
-                quantityValue / 1000d,
-                "KG",
+                isPieceQuantity ? quantityValue : quantityValue / 1000d,
+                isPieceQuantity ? "ADET" : "KG",
                 isCheckDigitValid);
         }
 

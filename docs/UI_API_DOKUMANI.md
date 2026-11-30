@@ -5674,8 +5674,10 @@ Desteklenen tipik `operationType` / `screenCode` degerleri:
 
 Onemli not:
 
-- Endpoint once 13 haneli terazi barkodunu normalize eder. `27` veya `29` ile baslayan EAN-13 barkodlarda ilk 7 hane urun barkodu kabul edilir; 8-12. haneler KG miktari olarak `embeddedQuantity` alanina yazilir.
-- Ornek: `2700174041103` okutulursa `lookupBarcode = 2700174`, `embeddedQuantity = 4.11`, `embeddedQuantityUnit = KG` doner.
+- Endpoint once 13 haneli terazi barkodunu normalize eder. `27` veya `29` ile baslayan EAN-13 barkodlarda ilk 7 hane urun barkodu kabul edilir.
+- `27` on ekinde 8-12. haneler gram kabul edilip 1000'e bolunur. Ornek: `2700174041103` okutulursa `lookupBarcode = 2700174`, `embeddedQuantity = 4.11`, `embeddedQuantityUnit = KG` doner.
+- `29` on ekinde 8-12. haneler dogrudan adet miktaridir. Ornek: `2900284000032` okutulursa `lookupBarcode = 2900284`, `embeddedQuantity = 3`, `embeddedQuantityUnit = ADET` doner. `29xxxxx00000C` icin miktar sifirdir; UI varsayilan 1 adet davranisini kullanabilir.
+- `isVariableWeightBarcode` alani geriye uyumluluk nedeniyle `29` barkodlarinda da `true` kalir; miktarin KG veya ADET oldugu `embeddedQuantityUnit` alanindan okunmalidir.
 - Endpoint normalize edilen barkodu `BARKOD_TANIMLARI` tablosunda exact arar. Terazi barkodunda sonuc bulunamazsa ayni urun/PLU kismi icin `27`/`29` alternatif prefix'i denenir. Ornek: `2700740000008` icin `2700740`, sonra `2900740`, sonra orijinal barkod aranir.
 - Cozumleme sirasi tam barkod, tam stok kodu, tam GTIN ve en son kismi barkod seklindedir. Girilen deger gercek bir stok koduysa baska bir urunun uzun barkodu ayni rakamlarla bitse bile o urune gecilmez.
 - Tam barkod ve stok/GTIN eslesmesi bulunamazsa, en az 6 rakamlik girislerde barkod son hane fallback'i denenir. Bu fallback tek stoga denk gelirse barkod cozumlenir ve `warnings` icinde kismi barkodla eslesme uyarisi gelir. Birden fazla stoga denk gelirse yanlis urun secmemek icin `isFound=false`, `resolutionSource=ambiguous-partial-barcode` ve tam barkod isteme hatasi doner.

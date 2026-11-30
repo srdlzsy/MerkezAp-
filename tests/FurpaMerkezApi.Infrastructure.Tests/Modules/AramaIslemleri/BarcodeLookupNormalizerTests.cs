@@ -6,7 +6,7 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.AramaIslemleri;
 public sealed class BarcodeLookupNormalizerTests
 {
     [Fact]
-    public void Normalize_ReturnsScaleLookupBarcodeAndQuantity_ForVariableWeightBarcode()
+    public void Normalize_ReturnsKilogramQuantity_For27ScaleBarcode()
     {
         var result = BarcodeLookupNormalizer.Normalize("2700174041103");
 
@@ -15,6 +15,22 @@ public sealed class BarcodeLookupNormalizerTests
         Assert.True(result.IsVariableWeightBarcode);
         Assert.Equal(4.11d, result.EmbeddedQuantity);
         Assert.Equal("KG", result.EmbeddedQuantityUnit);
+        Assert.True(result.IsCheckDigitValid);
+    }
+
+    [Theory]
+    [InlineData("2900284000018", 1d)]
+    [InlineData("2900284000032", 3d)]
+    [InlineData("2900740000002", 0d)]
+    public void Normalize_ReturnsPieceQuantity_For29ScaleBarcode(string barcode, double expectedQuantity)
+    {
+        var result = BarcodeLookupNormalizer.Normalize(barcode);
+
+        Assert.Equal(barcode, result.OriginalBarcode);
+        Assert.Equal(barcode[..7], result.LookupBarcode);
+        Assert.True(result.IsVariableWeightBarcode);
+        Assert.Equal(expectedQuantity, result.EmbeddedQuantity);
+        Assert.Equal("ADET", result.EmbeddedQuantityUnit);
         Assert.True(result.IsCheckDigitValid);
     }
 
