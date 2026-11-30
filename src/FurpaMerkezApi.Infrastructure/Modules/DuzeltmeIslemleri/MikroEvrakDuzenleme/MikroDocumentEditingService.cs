@@ -2659,7 +2659,7 @@ public sealed partial class MikroDocumentEditingService(
             rows.Max(row => row.sth_lastup_date),
             ResolveStockDocumentTypeName(first.sth_evraktip ?? 0, first.sth_normal_iade ?? 0),
             rows.Select(row => row.sth_tip ?? 0).Distinct().OrderBy(value => value).Select(ResolveStockMovementTypeName).ToArray(),
-            ResolveMovementKindName(first.sth_cins ?? 0),
+            ResolveStockMovementKindName(first.sth_cins ?? 0),
             ResolveNormalReturnName(first.sth_normal_iade ?? 0));
 
         return new StockMovementDocumentDto(header, lines);
@@ -2793,7 +2793,7 @@ public sealed partial class MikroDocumentEditingService(
                     row.cha_srmrkkodu ?? string.Empty,
                     row.cha_lastup_date,
                     ResolveCustomerMovementTypeName(row.cha_tip ?? 0),
-                    ResolveMovementKindName(row.cha_cinsi ?? 0),
+                    ResolveCustomerMovementKindName(row.cha_cinsi ?? 0),
                     ResolveNormalReturnName(row.cha_normal_Iade ?? 0));
             })
             .ToArray();
@@ -2824,7 +2824,7 @@ public sealed partial class MikroDocumentEditingService(
             rows.Max(row => row.cha_lastup_date),
             ResolveCustomerDocumentTypeName(first.cha_evrak_tip ?? 0),
             rows.Select(row => row.cha_tip ?? 0).Distinct().OrderBy(value => value).Select(ResolveCustomerMovementTypeName).ToArray(),
-            ResolveMovementKindName(first.cha_cinsi ?? 0),
+            ResolveCustomerMovementKindName(first.cha_cinsi ?? 0),
             ResolveNormalReturnName(first.cha_normal_Iade ?? 0));
 
         return new CustomerMovementDocumentDto(header, lines);
@@ -4335,7 +4335,7 @@ public sealed partial class MikroDocumentEditingService(
             header.MovementTypes,
             header.MovementTypes.Select(ResolveStockMovementTypeName).ToArray(),
             header.MovementKind,
-            ResolveMovementKindName(header.MovementKind),
+            ResolveStockMovementKindName(header.MovementKind),
             header.NormalReturn,
             ResolveNormalReturnName(header.NormalReturn),
             null,
@@ -4370,7 +4370,7 @@ public sealed partial class MikroDocumentEditingService(
             header.MovementTypes,
             header.MovementTypes.Select(ResolveCustomerMovementTypeName).ToArray(),
             header.MovementKind,
-            ResolveMovementKindName(header.MovementKind),
+            ResolveCustomerMovementKindName(header.MovementKind),
             header.NormalReturn,
             ResolveNormalReturnName(header.NormalReturn),
             null,
@@ -4461,51 +4461,176 @@ public sealed partial class MikroDocumentEditingService(
             header.TotalAmount);
     }
 
-    private static string ResolveStockDocumentTypeName(byte documentType, byte normalReturn) =>
+    internal static string ResolveStockDocumentTypeName(byte documentType, byte normalReturn) =>
         documentType switch
         {
-            0 => "Stok Fişi",
-            1 => normalReturn == 1 ? "Firma İade İrsaliyesi" : "Firma İrsaliyesi",
-            2 => "Fason İrsaliyesi",
-            3 => "Konsinye İrsaliyesi",
-            4 => normalReturn == 1 ? "İade Faturası" : "Fatura",
-            5 => "Proforma Fatura",
-            6 => "Depo Virman / Transfer Evrakı",
-            7 => "Üretim Tüketim Fişi",
-            8 => "Üretim Giriş Fişi",
-            9 => "Sayım Fazlası Fişi",
-            10 => "Sayım Eksiği Fişi",
-            11 => "Fire Fişi",
-            12 => "Sarf Fişi",
-            13 => "Mal Kabul Evrakı",
-            14 => "Dağıtım Emri",
-            15 => "Değer Artış Fişi",
-            16 => "Değer Azalış Fişi",
-            17 => normalReturn == 1 ? "Depo İade Evrakı" : "Depolar Arası Sevk Evrakı",
-            18 => "Şubeler Arası Sevk Fişi",
+            0 => "Depo Çıkış Fişi",
+            1 => normalReturn == 1 ? "Çıkış İrsaliyesi (İade)" : "Çıkış İrsaliyesi",
+            2 => "Depolar Arası Sevk Fişi",
+            3 => normalReturn == 1 ? "Giriş Faturası (İade)" : "Giriş Faturası",
+            4 => normalReturn == 1 ? "Çıkış Faturası (İade)" : "Çıkış Faturası",
+            5 => "İthalat Masrafları Dağıtım Dekontu",
+            6 => "Stok Virman Fişi",
+            7 => "Üretim Fişi",
+            8 => "İlave Enflasyon Maliyet Fişi",
+            9 => "Stoklara İlave Maliyet Yedirme Fişi",
+            10 => "Antrepolardan Mal Millileştirme Fişi",
+            11 => "Antrepolar Arası Transfer Fişi",
+            12 => "Depo Giriş Fişi",
+            13 => normalReturn == 1 ? "Giriş İrsaliyesi (İade)" : "Giriş İrsaliyesi",
+            14 => "Fason Fişi",
+            15 => "Depolar Arası Satış Fişi",
+            16 => "Gider Pusulası Fişi",
+            17 => normalReturn == 1 ? "Depo İade Evrakı" : "Depolar Arası Nakliye Fişi",
+            18 => "Stoktan Demirbaşa Virman Dekontu",
             _ => $"Mikro Stok Evrak Tipi {documentType}"
         };
 
-    private static string ResolveCustomerDocumentTypeName(byte documentType) =>
+    internal static string ResolveCustomerDocumentTypeName(byte documentType) =>
         documentType switch
         {
+            0 => "Alış Faturası",
             1 => "Tahsilat Makbuzu",
-            2 => "Tediye Makbuzu",
-            3 => "Borç Dekontu",
-            4 => "Alacak Dekontu",
-            5 => "Virman Dekontu",
-            6 => "Açılış Fişi",
-            7 => "Kur Farkı Fişi",
-            8 => "Vade Farkı Fişi",
-            9 => "Serbest Meslek Makbuzu",
-            10 => "Fatura Cari Hareketi",
-            11 => "İade Fatura Cari Hareketi",
-            60 => "OKC Z Raporu Cari Hareketi",
-            63 => "Perakende Satış Cari Hareketi",
+            2 => "Kasa Tahsilat Fişi",
+            3 => "Senet Giriş Bordrosu",
+            4 => "Çek Giriş Bordrosu",
+            5 => "Portföydeki Çek Karşılığı Nakit Tahsilat Bordrosu",
+            6 => "Portföydeki Senet Karşılığı Nakit Tahsilat Bordrosu",
+            7 => "Bankadan Para Çekme",
+            8 => "Bankaya Para Yatırma",
+            9 => "Kredi Virman",
+            10 => "Kredi Kabul",
+            11 => "Tahsile Çek Çıkış Bordrosu",
+            12 => "Tahsilden Karşılıksız Çek İade Bordrosu",
+            13 => "Tahsilden Çek İade Bordrosu",
+            14 => "Tahsilden Çek Ödendi Bordrosu",
+            15 => "Tahsile Senet Çıkış Bordrosu",
+            16 => "Tahsilden Protestolu Senet İade Bordrosu",
+            17 => "Tahsilden Senet İade Bordrosu",
+            18 => "Tahsilden Senet Ödendi Bordrosu",
+            19 => "Teminata Çek Çıkış Bordrosu",
+            20 => "Teminattan Karşılıksız Çek İade Bordrosu",
+            21 => "Teminattan Çek İade Bordrosu",
+            22 => "Teminattan Çek Ödendi Bordrosu",
+            23 => "Teminata Senet Çıkış Bordrosu",
+            24 => "Teminattan Protestolu Senet İade Bordrosu",
+            25 => "Teminattan Senet İade Bordrosu",
+            26 => "Teminattan Senet Ödendi Bordrosu",
+            27 => "Firma Çekleri Ödendi Bordrosu",
+            28 => "Firma Senetleri Ödendi Bordrosu",
+            29 => "Açılış Fişi",
+            30 => "Değerli Kağıtlar Açılış Fişi",
+            31 => "Borç Dekontu",
+            32 => "Alacak Dekontu",
+            33 => "Genel Amaçlı Virman Dekontu",
+            34 => "Bankaya Gelen Havale Fişi",
+            35 => "Bankadan Gönderilen Havale Fişi",
+            36 => "Bankadan Firma Senedi Ödeme Fişi",
+            37 => "Kasa Masraf Fişi",
+            38 => "Bankadan Firma Çeki Ödeme Fişi",
+            39 => "Protestolu Senet İade Giriş Bordrosu",
+            40 => "Karşılıksız Çek İade Giriş Bordrosu",
+            41 => "Mevduattan Karşılıksız Çek İade Giriş Bordrosu",
+            42 => "Mevduattan Protestolu Senet İade Giriş Bordrosu",
+            43 => "Çek İade Giriş Bordrosu",
+            44 => "Senet İade Giriş Bordrosu",
+            45 => "Protestolu Senet İade Çıkış Bordrosu",
+            46 => "Karşılıksız Çek İade Çıkış Bordrosu",
+            47 => "Çek İade Çıkış Bordrosu",
+            48 => "Senet İade Çıkış Bordrosu",
+            49 => "Kasadan Verilen Ödeme Emrini Kapatma Fişi",
+            50 => "Bankadan Verilen Ödeme Emrini Kapatma Fişi",
+            51 => "Firma Kredi Kartı Ödeme Fişi",
+            52 => "Kasadan Alınan Ödeme Sözünü Kapatma Fişi",
+            53 => "Bankadan Alınan Ödeme Sözünü Kapatma Fişi",
+            54 => "Müşteri Kredi Kartı Ödeme Fişi",
+            55 => "Alınan Gider Makbuzu",
+            56 => "Alınan Serbest Meslek Makbuzu",
+            57 => "Cariler Arası Virman Dekontu",
+            58 => "Bankalar Arası Virman Dekontu",
+            59 => "Kur Farkları Virman Dekontu",
+            60 => "Pos Satış Hasılatı Dağılım Virman Dekontu",
+            61 => "Gider Pusulası",
+            62 => "Karşılıksız Portföyden Portföye Transfer Fişi",
+            63 => "Satış Faturası",
+            64 => "Tediye Makbuzu",
+            65 => "Kasa Tediye Fişi",
+            66 => "Senet Çıkış Bordrosu",
+            67 => "Çek Çıkış Bordrosu",
+            68 => "Protestolu Portföydeki Senet Karşılığı Nakit Fişi",
+            69 => "Karşılıksız Portföydeki Çek Karşılığı Nakit Fişi",
+            70 => "Kasalar Arası Çek Transfer Fişi",
+            71 => "Kasalar Arası Senet Transfer Fişi",
+            72 => "Kasalar Arası Karşılıksız Çek Transfer Fişi",
+            73 => "Kasalar Arası Protestolu Senet Transfer Fişi",
+            74 => "Karşılıksız Çıkan Çek Transfer Fişi",
+            75 => "Ödenmeyen Senet Transfer Fişi",
+            76 => "Kredi Kartı Masraf Virman Dekontu",
+            77 => "Bankalar Arası Çek Transferi",
+            78 => "Tahsildeki Senedi Cariye İade Bordrosu",
+            79 => "Teminattaki Senedi Cariye İade Bordrosu",
+            80 => "Tahsildeki Çeki Cariye İade Bordrosu",
+            81 => "Teminattaki Çeki Cariye İade Bordrosu",
+            82 => "Ödeme Emri Giriş Bordrosu",
+            83 => "Ödeme Emri Çıkış Bordrosu",
+            84 => "Tahsildeki Protestolu Senedi Cariye İade Bordrosu",
+            85 => "Teminattaki Protestolu Senedi Cariye İade Bordrosu",
+            86 => "Tahsildeki Karşılıksız Çeki Cariye İade Bordrosu",
+            87 => "Teminattaki Karşılıksız Çeki Cariye İade Bordrosu",
+            88 => "Kesilen Serbest Meslek Makbuzu",
+            89 => "Döviz Alış Belgesi",
+            90 => "Döviz Satış Belgesi",
+            91 => "Grup Şirketler Arası Virman Dekontu",
+            92 => "Firma Havale Emri Kapatma",
+            93 => "Müşteri Havale Sözü Kapatma",
+            94 => "Personel Tahakkuku Virman Dekontu",
+            95 => "İthalat Masrafları Dağıtım Dekontu",
+            96 => "Finansal Kiralama Sözleşme Evrağı",
+            97 => "Cari Vade Farkı Sıfırlama Fişi",
+            98 => "Tahsil Edilen Avans Makbuzu",
+            99 => "Ödenen Avans Makbuzu",
+            100 => "Cari Borç Dekontu",
+            101 => "Cari Alacak Dekontu",
+            102 => "Değişik Dövizli Değerli Kağıtları Değerleme Dekontu",
+            103 => "Müşteri Kredi Kartı İade Çıkış Bordrosu",
+            104 => "Bankalar Arası Ödeme Emirleri Transfer Bordrosu",
+            105 => "Alternatif Döviz Dönüşüm Farkı Virman Dekontu",
+            106 => "Amortisman Giderleştirme Virman Dekontu",
+            107 => "Hizmet Maliyeti Yansıtma Dekontu",
+            108 => "Kredi Sözleşmesi Kabul Fişi",
+            109 => "Kredi Sözleşmesi Taksit Ödeme Fişi",
+            110 => "Kasalar Arası Virman Dekontu",
+            111 => "Kredi Kabul Virman Dekontu",
+            112 => "Kredi Geri Ödeme Virman Dekontu",
+            113 => "Kredi Gider Tahakkuku Virman Dekontu",
+            114 => "Kredi Anapara Vadesi Değişim Virman Dekontu",
+            115 => "Kredi Gideri Vadesi Değişim Virman Dekontu",
+            116 => "Döneme Yayılan Hizmet Giderleştirme/Gelirleştirme Dekontu",
+            117 => "Döneme Yayılan Hizmet Gelecek Yıldan Gelecek Aylara Aktarma Dekontu",
+            118 => "Firma Kredi Kartı İade Giriş Bordrosu",
+            119 => "Teminat Mektubu Giriş Bordrosu",
+            120 => "Teminat Mektubu Çıkış Bordrosu",
+            121 => "Depozito Giriş Bordrosu",
+            122 => "Depozito Çıkış Bordrosu",
+            123 => "Depozito Çeklerinin Portföye Alınması Bordrosu",
+            124 => "Depozito Senetlerinin Portföye Alınması Bordrosu",
+            125 => "Teminat Mektubu İade Çıkış Bordrosu",
+            126 => "Teminat Mektubu İade Giriş Bordrosu",
+            127 => "Depozito İade Çıkış Bordrosu",
+            128 => "Depozito İade Giriş Bordrosu",
+            129 => "Ödendiden Tahsile Müşteri Kredi Kartı İade Fişi",
+            130 => "Firma Reel Kredi Kartı Dönem Kesinleştirme Virman Dekontu",
+            131 => "Firma Reel Kredi Kartı Ödeme Virman Dekontu",
+            132 => "Müşteri Ödeme Sözü İade Çıkış Bordrosu",
+            133 => "Kısmen Ödenen Senet Transfer Fişi",
+            134 => "Müşteri Havale Sözü İade Çıkış Bordrosu",
+            135 => "Kısmen Ödenen Çek Kasalar Arası Transfer Fişi",
+            136 => "Kısmen Ödenen Karşılıksız Çek Kasalar Arası Transfer Fişi",
+            137 => "Stoktan Demirbaşa Virman Dekontu",
             _ => $"Mikro Cari Evrak Tipi {documentType}"
         };
 
-    private static string ResolveStockMovementTypeName(byte movementType) =>
+    internal static string ResolveStockMovementTypeName(byte movementType) =>
         movementType switch
         {
             0 => "Giriş",
@@ -4514,30 +4639,88 @@ public sealed partial class MikroDocumentEditingService(
             _ => $"Hareket Tipi {movementType}"
         };
 
-    private static string ResolveCustomerMovementTypeName(byte movementType) =>
+    internal static string ResolveCustomerMovementTypeName(byte movementType) =>
         movementType switch
         {
             0 => "Borç",
             1 => "Alacak",
+            2 => "Borç-Alacak",
             _ => $"Hareket Tipi {movementType}"
         };
 
-    private static string ResolveMovementKindName(byte movementKind) =>
+    internal static string ResolveStockMovementKindName(byte movementKind) =>
         movementKind switch
         {
             0 => "Toptan",
             1 => "Perakende",
             2 => "Dış Ticaret",
-            3 => "Fason",
-            4 => "Dahili",
-            5 => "Konsinye",
-            6 => "Emanet",
-            7 => "Değer Artırma/Azaltma",
-            8 => "Özel",
+            3 => "Stok Virman",
+            4 => "Fire",
+            5 => "Sarf",
+            6 => "Transfer",
+            7 => "Üretim",
+            8 => "Fason",
+            9 => "Değer Farkı",
+            10 => "Sayım",
+            11 => "Stok Devir",
+            12 => "İthalat/İhracat",
+            13 => "Hal İçin",
+            14 => "Müstahsil",
+            15 => "Müstahsil Değer Farkı",
+            16 => "Halden Alış",
+            17 => "Gider Pusulası",
             _ => $"Cins {movementKind}"
         };
 
-    private static string ResolveNormalReturnName(byte normalReturn) =>
+    internal static string ResolveCustomerMovementKindName(byte movementKind) =>
+        movementKind switch
+        {
+            0 => "Nakit",
+            1 => "Müşteri Çeki",
+            2 => "Müşteri Senedi",
+            3 => "Firma Çeki",
+            4 => "Firma Senedi",
+            5 => "Dekont",
+            6 => "Toptan Fatura",
+            7 => "Perakende Fatura",
+            8 => "Hizmet Faturası",
+            9 => "Serbest Meslek Makbuzu",
+            10 => "Vade Farkı Faturası",
+            11 => "Kur Farkı Faturası",
+            12 => "Fason Faturası",
+            13 => "Dış Ticaret Faturası",
+            14 => "Demirbaş Faturası",
+            15 => "Değer Farkı Faturası",
+            16 => "Devir",
+            17 => "Müşteri Havale Sözü",
+            18 => "Müşteri Ödeme Sözü",
+            19 => "Müşteri Kredi Kartı",
+            20 => "Firma Havale Emri",
+            21 => "Firma Ödeme Emri",
+            22 => "Firma Kredi Kartı",
+            23 => "Vade Farkı Sıfırlama",
+            24 => "Hal İçin Fatura",
+            25 => "Müstahsil Faturası",
+            26 => "Gider Pusulası",
+            27 => "Gider Makbuzu",
+            28 => "İthalat Masraf Faturası",
+            29 => "İthalat/İhracat Faturası",
+            30 => "Finansal Kiralama Sözleşmesi",
+            31 => "Finansal Kiralama Faturası",
+            32 => "FUTURE_2",
+            33 => "Avans Makbuzu",
+            34 => "Müstahsil Değer Farkı",
+            35 => "Halden Alış Faturası",
+            36 => "Hediye Çeki Faturası",
+            37 => "Müşteri Teminat Mektubu",
+            38 => "Firma Teminat Mektubu",
+            39 => "Depozito Çeki",
+            40 => "Depozito Senedi",
+            41 => "Firma Reel Kredi Kartı",
+            _ => $"Cins {movementKind}"
+        };
+
+    internal static string ResolveNormalReturnName(byte normalReturn) =>
         normalReturn switch
         {
             0 => "Normal",
@@ -4545,7 +4728,7 @@ public sealed partial class MikroDocumentEditingService(
             _ => $"İade Kodu {normalReturn}"
         };
 
-    private static string ResolveOrderTypeName(byte orderType) =>
+    internal static string ResolveOrderTypeName(byte orderType) =>
         orderType switch
         {
             0 => "Alınan Firma Siparişi (Müşteri)",
@@ -4553,14 +4736,20 @@ public sealed partial class MikroDocumentEditingService(
             _ => $"Sipariş Tipi {orderType}"
         };
 
-    private static string ResolveOrderKindName(byte orderKind) =>
+    internal static string ResolveOrderKindName(byte orderKind) =>
         orderKind switch
         {
             0 => "Normal Sipariş",
             1 => "Konsinye Sipariş",
             2 => "Proforma Sipariş",
-            3 => "Fason Sipariş",
-            4 => "İhracat / İthalat Siparişi",
+            3 => "İthalat / İhracat Siparişi",
+            4 => "Fason Sipariş",
+            5 => "Dahili Sarf Siparişi",
+            6 => "Depolar Arası Sipariş",
+            7 => "Satınalma Talebi",
+            8 => "Üretim Talebi",
+            9 => "İş Emri",
+            10 => "Fason Talebi",
             _ => $"Sipariş Cinsi {orderKind}"
         };
 
