@@ -41,6 +41,7 @@ public static class SafeWriteClientContract
             OperationConflictErrorCodes.MikroDocumentIncomplete => ("Incomplete", "WaitAndCheck"),
             OperationConflictErrorCodes.MikroDocumentContentMismatch => ("Mismatch", "RecheckExisting"),
             OperationConflictErrorCodes.MikroDocumentIdentityConflict => ("NotStarted", "EditAndRetry"),
+            OperationConflictErrorCodes.MikroDocumentAmbiguous => ("Ambiguous", "RefineFilters"),
             OperationConflictErrorCodes.MikroPosDocumentSequenceConflict => ("SequenceMismatch", "NeedsReview"),
             OperationConflictErrorCodes.PosLegacyVatRateConflict => ("InvalidSourceData", "ReviewVatReport"),
             OperationConflictErrorCodes.MikroOfficialDocumentAlreadyReceived => ("ExistingDocument", "RefreshList"),

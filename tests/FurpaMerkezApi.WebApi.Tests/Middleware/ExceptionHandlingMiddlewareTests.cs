@@ -155,6 +155,7 @@ public sealed class ExceptionHandlingMiddlewareTests
     [InlineData(OperationConflictErrorCodes.MikroWriteOutcomeUnconfirmed, true, OperationConflictMessages.MikroWriteOutcomeUnconfirmed, "Unknown", "WaitAndCheck")]
     [InlineData(OperationConflictErrorCodes.MikroDocumentIncomplete, true, OperationConflictMessages.MikroDocumentIncomplete, "Incomplete", "WaitAndCheck")]
     [InlineData(OperationConflictErrorCodes.MikroDocumentContentMismatch, false, OperationConflictMessages.MikroDocumentContentMismatch, "Mismatch", "RecheckExisting")]
+    [InlineData(OperationConflictErrorCodes.MikroDocumentAmbiguous, false, OperationConflictMessages.MikroDocumentAmbiguous, "Ambiguous", "RefineFilters")]
     [InlineData(OperationConflictErrorCodes.ClientRequestPayloadMismatch, false, OperationConflictMessages.ClientRequestPayloadMismatch, "RequestChanged", "RestoreOriginalRequest")]
     [InlineData(OperationConflictErrorCodes.SafeWriteRetryAllowed, true, OperationConflictMessages.SafeWriteRetryAllowed, "Missing", "RetrySameRequest")]
     public async Task InvokeAsync_WritesLocalizedClassifiedConflictExtensions(

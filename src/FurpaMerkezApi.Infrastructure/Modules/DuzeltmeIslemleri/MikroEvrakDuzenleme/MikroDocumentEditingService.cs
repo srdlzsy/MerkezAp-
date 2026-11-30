@@ -1361,23 +1361,14 @@ public sealed partial class MikroDocumentEditingService(
                 if (request.HardDelete)
                 {
                     var movementGuids = rows.Select(row => row.sth_Guid).ToArray();
-                    mikroWriteDbContext.ChangeTracker.Clear();
-
                     await mikroWriteDbContext.STOK_HAREKETLERI_EKs
                         .Where(row => row.sthek_related_uid.HasValue && movementGuids.Contains(row.sthek_related_uid.Value))
                         .ExecuteDeleteAsync(cancellationToken);
 
-                    var deletedMovementCount = await CreateStockMovementQuery(
-                            mikroWriteDbContext.STOK_HAREKETLERIs,
-                            request.Lookup)
-                        .ExecuteDeleteAsync(cancellationToken);
-                    if (deletedMovementCount != rows.Length)
-                    {
-                        throw new OperationConflictException(
-                            OperationConflictErrorCodes.MikroDocumentChanged,
-                            "Mikro evraki silme sirasinda baska bir islem tarafindan degistirildi. Ekrani yenileyip evraki tekrar kontrol edin.",
-                            retryable: false);
-                    }
+                    // STOK_HAREKETLERI has Mikro triggers without SET NOCOUNT ON, so ExecuteDeleteAsync's
+                    // ExecuteNonQuery rowcount includes trigger updates (e.g. STOK_HAREKETLERI_OZET).
+                    // RemoveRange + SaveChangesAsync uses HasTrigger -> SET NOCOUNT ON + SELECT @@ROWCOUNT.
+                    mikroWriteDbContext.STOK_HAREKETLERIs.RemoveRange(rows);
                 }
                 else
                 {
@@ -1391,10 +1382,20 @@ public sealed partial class MikroDocumentEditingService(
                     }
                 }
 
-                if (!request.HardDelete)
+                await SaveDocumentDeleteChangesAsync(cancellationToken);
+
+                if (request.HardDelete)
                 {
-                    await mikroWriteDbContext.SaveChangesAsync(cancellationToken);
+                    var remainingCount = await CreateStockMovementQuery(
+                            mikroWriteDbContext.STOK_HAREKETLERIs.AsNoTracking(),
+                            request.Lookup)
+                        .CountAsync(cancellationToken);
+                    if (remainingCount != 0)
+                    {
+                        throw CreateMikroDocumentChangedConflict();
+                    }
                 }
+
                 await transaction.CommitAsync(cancellationToken);
 
                 return new MikroDocumentDeleteResponse(
@@ -1604,7 +1605,7 @@ public sealed partial class MikroDocumentEditingService(
                     }
                 }
 
-                await mikroWriteDbContext.SaveChangesAsync(cancellationToken);
+                await SaveDocumentDeleteChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
 
                 return new MikroDocumentDeleteResponse(
@@ -1816,7 +1817,7 @@ public sealed partial class MikroDocumentEditingService(
                     }
                 }
 
-                await mikroWriteDbContext.SaveChangesAsync(cancellationToken);
+                await SaveDocumentDeleteChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
 
                 return new MikroDocumentDeleteResponse(
@@ -2030,7 +2031,7 @@ public sealed partial class MikroDocumentEditingService(
                     }
                 }
 
-                await mikroWriteDbContext.SaveChangesAsync(cancellationToken);
+                await SaveDocumentDeleteChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
 
                 return new MikroDocumentDeleteResponse(
@@ -4182,8 +4183,7 @@ public sealed partial class MikroDocumentEditingService(
 
         if (documentCount > 1)
         {
-            throw new InvalidOperationException(
-                "More than one stock movement document matched. Add documentType, movementKind or normalReturn filters.");
+            throw CreateMikroDocumentAmbiguousConflict();
         }
     }
 
@@ -4223,8 +4223,7 @@ public sealed partial class MikroDocumentEditingService(
 
         if (documentCount > 1)
         {
-            throw new InvalidOperationException(
-                "More than one customer movement document matched. Add documentType, movementKind or normalReturn filters.");
+            throw CreateMikroDocumentAmbiguousConflict();
         }
     }
 
@@ -4263,8 +4262,7 @@ public sealed partial class MikroDocumentEditingService(
 
         if (documentCount > 1)
         {
-            throw new InvalidOperationException(
-                "More than one company order document matched. Add orderType or orderKind filters.");
+            throw CreateMikroDocumentAmbiguousConflict();
         }
     }
 
@@ -4302,8 +4300,7 @@ public sealed partial class MikroDocumentEditingService(
 
         if (documentCount > 1)
         {
-            throw new InvalidOperationException(
-                "More than one warehouse order document matched. Add warehouse filters.");
+            throw CreateMikroDocumentAmbiguousConflict();
         }
     }
 
@@ -5277,6 +5274,31 @@ public sealed partial class MikroDocumentEditingService(
         setter(value.Value);
         changed = true;
     }
+
+    private async Task SaveDocumentDeleteChangesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await mikroWriteDbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            throw CreateMikroDocumentChangedConflict(exception);
+        }
+    }
+
+    private static OperationConflictException CreateMikroDocumentChangedConflict(Exception? innerException = null) =>
+        new(
+            OperationConflictErrorCodes.MikroDocumentChanged,
+            "Mikro evraki silme sirasinda baska bir islem tarafindan degistirildi. Ekrani yenileyip evraki tekrar kontrol edin.",
+            retryable: false,
+            innerException);
+
+    private static OperationConflictException CreateMikroDocumentAmbiguousConflict() =>
+        new(
+            OperationConflictErrorCodes.MikroDocumentAmbiguous,
+            OperationConflictMessages.MikroDocumentAmbiguous,
+            retryable: false);
 
     private static void SetIfPresent(string? value, Action<string> setter, ref bool changed)
     {

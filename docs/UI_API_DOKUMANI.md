@@ -8826,7 +8826,7 @@ Genel kurallar:
 
 - Detay endpointleri Mikro read connection uzerinden okur; guncelleme endpointleri Mikro write connection uzerinden yazar.
 - Stok ve cari hareket belgelerinde `documentSerie` ve `documentOrderNo` zorunludur.
-- `documentType`, `movementType`, `movementKind`, `normalReturn`, `inputWarehouseNo` ve `outputWarehouseNo` filtreleri opsiyoneldir. Seri-sira birden fazla evrak tipi/cins/iade/depo rotasi kombinasyonuna denk gelirse backend `409 Conflict` doner; UI once `/eslesmeler` sonucunu listeleyip kullaniciya fiziksel evraki sectirmelidir.
+- `documentType`, `movementType`, `movementKind`, `normalReturn`, `inputWarehouseNo` ve `outputWarehouseNo` filtreleri opsiyoneldir. Seri-sira birden fazla evrak tipi/cins/iade/depo rotasi kombinasyonuna denk gelirse backend `409`, `errorCode=MIKRO_DOCUMENT_AMBIGUOUS`, `retryable=false`, `recommendedAction=RefineFilters` doner; UI once `/eslesmeler` sonucunu listeleyip kullaniciya fiziksel evraki sectirmelidir.
 - Satir guncellemeleri `movementGuid` ile yapilir. UI detay response'undaki `lines[].movementGuid` degerini satir modelinde saklamalidir.
 - Sayim sonucu fisleri `warehouseNo + documentNo + documentDate` ile bulunur. Satirlardaki `sym_parti_kodu` evrak kimligi degildir; ayni sayim fisinde farkli partiler bulunabilir. Sayim satiri guncellemeleri `countGuid` ile yapilir; UI detay response'undaki `lines[].countGuid` degerini gizli anahtar olarak saklamalidir.
 - Sayim sonucunda `sym_kilitli = true` olan satir varsa update reddedilir. Sayim duzeltmede yeni fis/satir olusturma ve silme yoktur; mevcut satirlarin miktar, stok, barkod, birim ve yardimci kodlari duzeltilir.
@@ -8846,6 +8846,7 @@ Genel kurallar:
 - Stok/cari hareket ve siparis evraki silmede iki mod vardir:
   - Varsayilan `soft-delete`: Mikro `iptal/hidden` bayraklariyla iptal eder.
   - `hardDelete=true`: eslesen evrak satirlarini fiziksel olarak siler. Stok hareketinde bagli `STOK_HAREKETLERI_EK` satirlari da silinir.
+- Trigger bulunan Mikro tablolarinda kalici silme toplu SQL sonuc sayisina guvenmez; hedef satirlari GUID anahtarlariyla siler ve transaction icinde geri okur. Satirlar arada degismis veya silinmis ise `409`, `errorCode=MIKRO_DOCUMENT_CHANGED`, `retryable=false` doner ve transaction geri alinir.
 - UI hard delete icin ayri onay gostermelidir. Onerilen varsayilan davranis soft-delete'tir.
 - Stok satis fiyati endpoint'i istisna olarak eksik `STOK_SATIS_FIYAT_LISTELERI` kaydini olusturabilir.
 - Satis fiyati kaydi `stockCode + priceListNo + warehouseNo + unitPointer + paymentPlanNo` birlesimiyle bulunur. Kayit varsa guncellenir, yoksa olusturulur.

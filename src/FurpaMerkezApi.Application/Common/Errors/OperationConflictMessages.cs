@@ -20,6 +20,9 @@ public static class OperationConflictMessages
     public const string MikroDocumentIdentityConflict =
         "Bu belge seri ve sira numarasi Mikro'da zaten kullaniliyor. Bu denemede yeni evrak yazimi baslamadi. Seri veya sira numarasini degistirip yeniden kaydedin.";
 
+    public const string MikroDocumentAmbiguous =
+        "Ayni seri ve sira birden fazla Mikro evrakiyla eslesti. Evrak tipi, cinsi, iade durumu, depo veya cari filtreleriyle aramayi daraltin.";
+
     public const string MikroOfficialDocumentAlreadyReceived =
         "Secilen cari ve resmi belge numarasiyla firma mal kabul kaydi zaten mevcut. Bu denemede yeni evrak yazimi baslamadi. Ikinci kaydi olusturmayin; mal kabul listesini yenileyip mevcut evraki kontrol edin.";
 
@@ -56,6 +59,7 @@ public static class OperationConflictMessages
             OperationConflictErrorCodes.MikroDocumentIncomplete => MikroDocumentIncomplete,
             OperationConflictErrorCodes.MikroDocumentContentMismatch => MikroDocumentContentMismatch,
             OperationConflictErrorCodes.MikroDocumentIdentityConflict => MikroDocumentIdentityConflict,
+            OperationConflictErrorCodes.MikroDocumentAmbiguous => MikroDocumentAmbiguous,
             OperationConflictErrorCodes.MikroOfficialDocumentAlreadyReceived => MikroOfficialDocumentAlreadyReceived,
             OperationConflictErrorCodes.WarehouseOrderLineClosed => WarehouseOrderLineClosed,
             OperationConflictErrorCodes.WarehouseReceivingEDespatchRequired => WarehouseReceivingEDespatchRequired,
