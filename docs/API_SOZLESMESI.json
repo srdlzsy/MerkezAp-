@@ -122213,6 +122213,16 @@
           "severeOverDeliveryMultiplier": {
             "type": "number",
             "format": "double"
+          },
+          "workflowMode": {
+            "type": "string",
+            "nullable": true
+          },
+          "workflowEnabled": {
+            "type": "boolean"
+          },
+          "quantityConversionEnabled": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -137304,6 +137314,27 @@
         },
         "additionalProperties": false
       },
+      "FurpaMerkezApi.Application.Modules.SiparisIslemleri.Common.WarehouseOrderLineGreenGrocerRequestDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "nullable": true
+          },
+          "requestedCaseCount": {
+            "type": "number",
+            "format": "double"
+          },
+          "displayUnit": {
+            "type": "string",
+            "nullable": true
+          },
+          "isReferenceOnly": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "FurpaMerkezApi.Application.Modules.SiparisIslemleri.Common.WarehouseOrderLineItemDto": {
         "type": "object",
         "properties": {
@@ -137377,6 +137408,9 @@
           "barcode": {
             "type": "string",
             "nullable": true
+          },
+          "greenGrocerRequest": {
+            "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.SiparisIslemleri.Common.WarehouseOrderLineGreenGrocerRequestDto"
           }
         },
         "additionalProperties": false

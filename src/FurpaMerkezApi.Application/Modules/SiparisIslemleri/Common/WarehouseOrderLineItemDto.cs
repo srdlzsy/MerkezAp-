@@ -18,7 +18,14 @@ public sealed record WarehouseOrderLineItemDto(
     string ProjectCode,
     WarehouseOrderLineGreenGrocerCaseDto? GreenGrocerCase = null,
     string ModelCode = "",
-    string Barcode = "");
+    string Barcode = "",
+    WarehouseOrderLineGreenGrocerRequestDto? GreenGrocerRequest = null);
+
+public sealed record WarehouseOrderLineGreenGrocerRequestDto(
+    string Mode,
+    double RequestedCaseCount,
+    string DisplayUnit,
+    bool IsReferenceOnly);
 
 public sealed record WarehouseOrderLineGreenGrocerCaseDto(
     double InputQuantity,

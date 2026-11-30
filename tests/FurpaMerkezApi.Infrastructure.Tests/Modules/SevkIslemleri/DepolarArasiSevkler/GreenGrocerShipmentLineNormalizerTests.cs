@@ -116,6 +116,27 @@ public sealed class GreenGrocerShipmentLineNormalizerTests
     }
 
     [Fact]
+    public async Task DetachWarehouseOrderLinksAsync_KeepsLinkedOrderGuidForPieceBasedGreenGrocerStock()
+    {
+        await using var dbContext = CreateDbContext();
+        dbContext.STOKLARs.Add(CreateStock("016167", "12", "ADET"));
+        await dbContext.SaveChangesAsync();
+        var linkedGuid = Guid.Parse("5f472cdd-28f3-4f5c-b9f8-d4db62ecbd59");
+        var request = CreateRequest(
+            sourceWarehouseNo: 56,
+            new CreateInterWarehouseShipmentLineRequest("016167", 3d, linkedGuid));
+
+        var lines = await GreenGrocerShipmentLineNormalizer.DetachWarehouseOrderLinksAsync(
+            dbContext,
+            request,
+            request.Lines.ToArray(),
+            orderLinkingEnabled: false,
+            CancellationToken.None);
+
+        Assert.Equal(linkedGuid, lines.Single().WarehouseOrderLineGuid);
+    }
+
+    [Fact]
     public async Task DetachWarehouseOrderLinksAsync_KeepsLinkedOrderGuidForNonGreenGrocerSource()
     {
         await using var dbContext = CreateDbContext();
@@ -145,13 +166,14 @@ public sealed class GreenGrocerShipmentLineNormalizerTests
         return new MikroWriteDbContext(options);
     }
 
-    private static STOKLAR CreateStock(string stockCode, string modelCode) =>
+    private static STOKLAR CreateStock(string stockCode, string modelCode, string unitName = "KG") =>
         new()
         {
             sto_Guid = Guid.NewGuid(),
             sto_kod = stockCode,
             sto_isim = stockCode,
             sto_model_kodu = modelCode,
+            sto_birim1_ad = unitName,
             sto_create_date = DateTime.Now
         };
 

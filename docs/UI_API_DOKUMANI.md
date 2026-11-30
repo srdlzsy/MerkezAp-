@@ -7,6 +7,15 @@ Tum kayitli endpointlerin route, method, request/response ve yetki metadata refe
 Kasa, POS/PAV, banka katalogu ve icmal ekraninin veri kaynaklari icin: [Kasa, POS, Banka ve Icmal Veri Akisi](KASA_POS_BANKA_ICMAL_VERI_AKISI.md).
 Bu kontrol tum endpointlerin uctan uca canli onayi degildir. Yayin oncesi migration, acik riskler ve smoke testleri icin [Canliya Gecis Kontrol Listesi](CANLIYA_GECIS_KONTROL_LISTESI.md) kullanilmalidir.
 
+## Manav Kasa Referans Modu
+
+Depo 56 icin aktif `CaseRequestReference` modunda KG manav urunlerinde siparis
+miktari kasa talebidir: kullanicinin girdigi `3`, Mikro siparisine `3` olarak
+yazilir ve siparisli sevkte `3 kasa istendi` diye gosterilir. Sevk miktari,
+okutulan etiketlerin gercek KG toplamidir. ADET urunlerde `3`, her yerde
+`3 ADET` olarak kalir; kasa referansi uretilmez ve Mikro siparis satiri bagi
+korunur. Tam ayar ve akis: [Manav Kasa Siparis ve Sevk Akisi](MANAV_KASA_SIPARIS_SEVK_AKISI.md).
+
 ## Genel Bilgiler
 
 - API normalde JSON dondurur; PDF/dosya indirme endpointleri binary, 204 ve bazi 201 cevaplari govdesizdir.
@@ -31293,9 +31302,12 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `enabled` | boolean | Hayir |  |
 | `modelCodes` | string[] | Hayir | nullable |
 | `orderLinkingEnabled` | boolean | Hayir |  |
+| `quantityConversionEnabled` | boolean | Hayir |  |
 | `requireOrderUserManualApproval` | boolean | Hayir |  |
 | `severeOverDeliveryMultiplier` | number (double) | Hayir |  |
 | `sourceWarehouseNo` | integer (int32) | Hayir |  |
+| `workflowEnabled` | boolean | Hayir |  |
+| `workflowMode` | string | Hayir | nullable |
 
 ### FurpaMerkezApi.Application.Modules.GreenGrocer.ProductCases.GreenGrocerProductCaseProfileDto
 
@@ -36071,6 +36083,15 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `status` | string | Hayir | nullable |
 | `unitsPerCase` | number (double) | Hayir | nullable |
 
+### FurpaMerkezApi.Application.Modules.SiparisIslemleri.Common.WarehouseOrderLineGreenGrocerRequestDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `displayUnit` | string | Hayir | nullable |
+| `isReferenceOnly` | boolean | Hayir |  |
+| `mode` | string | Hayir | nullable |
+| `requestedCaseCount` | number (double) | Hayir |  |
+
 ### FurpaMerkezApi.Application.Modules.SiparisIslemleri.Common.WarehouseOrderLineItemDto
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
@@ -36079,6 +36100,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `deliveredQuantity` | number (double) | Hayir |  |
 | `description` | string | Hayir | nullable |
 | `greenGrocerCase` | FurpaMerkezApi.Application.Modules.SiparisIslemleri.Common.WarehouseOrderLineGreenGrocerCaseDto | Hayir |  |
+| `greenGrocerRequest` | FurpaMerkezApi.Application.Modules.SiparisIslemleri.Common.WarehouseOrderLineGreenGrocerRequestDto | Hayir |  |
 | `isClosed` | boolean | Hayir |  |
 | `lineAmount` | number (double) | Hayir |  |
 | `lineGuid` | string (uuid) | Hayir | nullable |

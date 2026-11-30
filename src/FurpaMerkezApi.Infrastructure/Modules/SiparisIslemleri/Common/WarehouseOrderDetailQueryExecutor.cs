@@ -194,7 +194,17 @@ public sealed class WarehouseOrderDetailQueryExecutor(
                     row.ssip_projekodu ?? string.Empty,
                     greenGrocerCaseByLineGuid.GetValueOrDefault(row.ssip_Guid),
                     row.ModelCode ?? string.Empty,
-                    barcodeByStockCode.GetValueOrDefault(row.ssip_stok_kod?.Trim() ?? string.Empty, string.Empty));
+                    barcodeByStockCode.GetValueOrDefault(row.ssip_stok_kod?.Trim() ?? string.Empty, string.Empty),
+                    BuildGreenGrocerRequest(
+                        outWarehouseNo,
+                        row.ModelCode,
+                        ResolveUnitName(
+                            NormalizeUnitPointer(row.ssip_birim_pntr),
+                            row.sto_birim1_ad,
+                            row.sto_birim2_ad,
+                            row.sto_birim3_ad,
+                            row.sto_birim4_ad),
+                        quantity));
             })
             .ToArray();
 
@@ -331,7 +341,8 @@ public sealed class WarehouseOrderDetailQueryExecutor(
         CancellationToken cancellationToken)
     {
         var options = greenGrocerOptions?.CurrentValue;
-        if (options is not { Enabled: true } ||
+        if (options is null ||
+            !options.IsQuantityConversionEnabled() ||
             greenGrocerProductCaseService is null ||
             sourceWarehouseNo != options.SourceWarehouseNo)
         {
@@ -411,6 +422,30 @@ public sealed class WarehouseOrderDetailQueryExecutor(
                     line.StockCode);
             }
         }
+    }
+
+    private WarehouseOrderLineGreenGrocerRequestDto? BuildGreenGrocerRequest(
+        int sourceWarehouseNo,
+        string? modelCode,
+        string? unitName,
+        double quantity)
+    {
+        var options = greenGrocerOptions?.CurrentValue;
+        if (options is null ||
+            !options.IsCaseRequestReferenceMode() ||
+            sourceWarehouseNo != (options.SourceWarehouseNo > 0 ? options.SourceWarehouseNo : 56) ||
+            quantity <= QuantityTolerance ||
+            !GreenGrocerShipmentLineNormalizer.IsGreenGrocerModelCode(modelCode) ||
+            !GreenGrocerShipmentLineNormalizer.IsCaseRequestUnit(unitName))
+        {
+            return null;
+        }
+
+        return new WarehouseOrderLineGreenGrocerRequestDto(
+            GreenGrocerWorkflowModes.CaseRequestReference,
+            Round(quantity),
+            "Kasa",
+            true);
     }
 
     private static byte NormalizeUnitPointer(byte? unitPointer) =>

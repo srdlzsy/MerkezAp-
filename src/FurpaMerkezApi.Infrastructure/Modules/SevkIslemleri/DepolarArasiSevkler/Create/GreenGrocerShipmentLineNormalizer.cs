@@ -18,6 +18,9 @@ internal static class GreenGrocerShipmentLineNormalizer
         !string.IsNullOrWhiteSpace(modelCode) &&
         GreenGrocerModelCodes.Contains(modelCode.Trim(), StringComparer.OrdinalIgnoreCase);
 
+    public static bool IsCaseRequestUnit(string? unitName) =>
+        string.Equals(unitName?.Trim(), "KG", StringComparison.OrdinalIgnoreCase);
+
     public static async Task<CreateInterWarehouseShipmentLineRequest[]> DetachWarehouseOrderLinksAsync(
         MikroWriteDbContext mikroWriteDbContext,
         CreateInterWarehouseShipmentRequest request,
@@ -54,7 +57,9 @@ internal static class GreenGrocerShipmentLineNormalizer
             .Where(stock =>
                 linkedStockCodes.Contains(stock.sto_kod.Trim().ToUpper()) &&
                 stock.sto_model_kodu != null &&
-                GreenGrocerModelCodes.Contains(stock.sto_model_kodu.Trim()))
+                GreenGrocerModelCodes.Contains(stock.sto_model_kodu.Trim()) &&
+                stock.sto_birim1_ad != null &&
+                stock.sto_birim1_ad.Trim().ToUpper() == "KG")
             .Select(stock => stock.sto_kod.Trim().ToUpper())
             .ToListAsync(cancellationToken);
 

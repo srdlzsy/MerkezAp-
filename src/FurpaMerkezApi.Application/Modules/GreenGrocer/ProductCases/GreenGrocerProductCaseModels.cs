@@ -33,6 +33,14 @@ public static class GreenGrocerProductCaseModes
     public const string Tier4b = "T4b";
 }
 
+public static class GreenGrocerWorkflowModes
+{
+    public const string Disabled = "Disabled";
+    public const string CaseRequestReference = "CaseRequestReference";
+    public const string CaseToEstimatedQuantity = "CaseToEstimatedQuantity";
+    public const string LinkedQuantity = "LinkedQuantity";
+}
+
 public sealed record GreenGrocerProductCaseProfileListRequest(
     string? Search = null,
     bool IncludeInactive = false,
@@ -134,4 +142,7 @@ public sealed record GreenGrocerProductCaseCapabilitiesDto(
     int SourceWarehouseNo,
     IReadOnlyCollection<string> ModelCodes,
     double DefaultOverDeliveryTolerancePercent,
-    double SevereOverDeliveryMultiplier);
+    double SevereOverDeliveryMultiplier,
+    string WorkflowMode = GreenGrocerWorkflowModes.Disabled,
+    bool WorkflowEnabled = false,
+    bool QuantityConversionEnabled = false);

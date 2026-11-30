@@ -7,7 +7,7 @@ Kapsam: kayitli HTTP method/route ve alias'lar, binding kaynagi, request alanlar
 
 `bildirilmemis` response tipi, runtime cevabinin bos oldugu anlamina gelmez. Anonim endpointler konfigurasyon/ag/servis kontrollerine tabi olabilir. JWT fallback policy, acik Authorize olmasa da uygulanir.
 
-Endpoint sayisi (method + route): 870. Model sayisi: 859.
+Endpoint sayisi (method + route): 870. Model sayisi: 860.
 
 Bunlara ek olarak EndpointDataSource uzerinden dogrulanan iki health route'u vardir: `/health/live`, `/health/ready`. Bu middleware route'larinda method kisiti yoktur; istemci GET kullanmalidir. Anonimdir, JSON dondurur; Healthy/Degraded=200, Unhealthy=503. `live` yalniz prosesi, `ready` core_dependencies, operations_export_path ve background_workers kontrollerini olcer. Alanlar: status (string), durationMilliseconds (number), checks (ad -> status/durationMilliseconds/description/data). Tum runtime route'lari envanterde yer alir; yeni ve ApiExplorer disinda kalan route eklenirse test basarisiz olur.
 
@@ -5513,9 +5513,12 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `enabled` | boolean | Hayir |  |
 | `modelCodes` | string[] | Hayir | nullable |
 | `orderLinkingEnabled` | boolean | Hayir |  |
+| `quantityConversionEnabled` | boolean | Hayir |  |
 | `requireOrderUserManualApproval` | boolean | Hayir |  |
 | `severeOverDeliveryMultiplier` | number (double) | Hayir |  |
 | `sourceWarehouseNo` | integer (int32) | Hayir |  |
+| `workflowEnabled` | boolean | Hayir |  |
+| `workflowMode` | string | Hayir | nullable |
 
 ### FurpaMerkezApi.Application.Modules.GreenGrocer.ProductCases.GreenGrocerProductCaseProfileDto
 
@@ -10291,6 +10294,15 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `status` | string | Hayir | nullable |
 | `unitsPerCase` | number (double) | Hayir | nullable |
 
+### FurpaMerkezApi.Application.Modules.SiparisIslemleri.Common.WarehouseOrderLineGreenGrocerRequestDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `displayUnit` | string | Hayir | nullable |
+| `isReferenceOnly` | boolean | Hayir |  |
+| `mode` | string | Hayir | nullable |
+| `requestedCaseCount` | number (double) | Hayir |  |
+
 ### FurpaMerkezApi.Application.Modules.SiparisIslemleri.Common.WarehouseOrderLineItemDto
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
@@ -10299,6 +10311,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `deliveredQuantity` | number (double) | Hayir |  |
 | `description` | string | Hayir | nullable |
 | `greenGrocerCase` | FurpaMerkezApi.Application.Modules.SiparisIslemleri.Common.WarehouseOrderLineGreenGrocerCaseDto | Hayir |  |
+| `greenGrocerRequest` | FurpaMerkezApi.Application.Modules.SiparisIslemleri.Common.WarehouseOrderLineGreenGrocerRequestDto | Hayir |  |
 | `isClosed` | boolean | Hayir |  |
 | `lineAmount` | number (double) | Hayir |  |
 | `lineGuid` | string (uuid) | Hayir | nullable |

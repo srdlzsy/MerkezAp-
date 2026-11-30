@@ -1,10 +1,14 @@
 namespace FurpaMerkezApi.Infrastructure.Modules.GreenGrocer.ProductCases;
 
+using FurpaMerkezApi.Application.Modules.GreenGrocer.ProductCases;
+
 public sealed class GreenGrocerProductCaseOptions
 {
     public const string SectionName = "GreenGrocerProductCases";
 
     public bool Enabled { get; init; } = true;
+
+    public string WorkflowMode { get; init; } = GreenGrocerWorkflowModes.Disabled;
 
     public bool OrderLinkingEnabled { get; init; }
 
@@ -19,4 +23,25 @@ public sealed class GreenGrocerProductCaseOptions
     public double DefaultOverDeliveryTolerancePercent { get; init; } = 20d;
 
     public double SevereOverDeliveryMultiplier { get; init; } = 1.5d;
+
+    public bool IsCaseRequestReferenceMode() =>
+        Enabled && string.Equals(
+            WorkflowMode,
+            GreenGrocerWorkflowModes.CaseRequestReference,
+            StringComparison.OrdinalIgnoreCase);
+
+    public bool IsQuantityConversionEnabled() =>
+        Enabled && (string.Equals(
+                        WorkflowMode,
+                        GreenGrocerWorkflowModes.CaseToEstimatedQuantity,
+                        StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(
+                        WorkflowMode,
+                        GreenGrocerWorkflowModes.LinkedQuantity,
+                        StringComparison.OrdinalIgnoreCase));
+
+    public bool IsOrderLinkingEnabled() =>
+        IsQuantityConversionEnabled() &&
+        string.Equals(WorkflowMode, GreenGrocerWorkflowModes.LinkedQuantity, StringComparison.OrdinalIgnoreCase) &&
+        OrderLinkingEnabled;
 }

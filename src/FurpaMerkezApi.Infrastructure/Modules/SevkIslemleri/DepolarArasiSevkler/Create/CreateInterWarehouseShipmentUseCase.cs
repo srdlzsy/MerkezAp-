@@ -1613,8 +1613,7 @@ public sealed class CreateInterWarehouseShipmentUseCase(
     private bool IsGreenGrocerOrderLinkingEnabled()
     {
         var currentOptions = greenGrocerProductCaseOptions.CurrentValue;
-        return currentOptions.Enabled &&
-               currentOptions.OrderLinkingEnabled;
+        return currentOptions.IsOrderLinkingEnabled();
     }
 
     private int ResolveGreenGrocerSourceWarehouseNo()

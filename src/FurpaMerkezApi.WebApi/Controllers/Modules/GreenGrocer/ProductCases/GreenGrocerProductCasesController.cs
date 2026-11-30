@@ -35,12 +35,18 @@ public sealed class GreenGrocerProductCasesController(
     public ActionResult<GreenGrocerProductCaseCapabilitiesDto> Capabilities()
     {
         var options = productCaseOptions.CurrentValue;
+        var quantityConversionEnabled = options.IsQuantityConversionEnabled();
+        var workflowEnabled = options.Enabled &&
+                              !string.Equals(
+                                  options.WorkflowMode,
+                                  GreenGrocerWorkflowModes.Disabled,
+                                  StringComparison.OrdinalIgnoreCase);
         return Ok(new GreenGrocerProductCaseCapabilitiesDto(
-            options.Enabled,
-            options.Enabled && options.OrderLinkingEnabled,
-            options.Enabled && options.RequireOrderUserManualApproval,
-            options.Enabled && options.AuthDbProfileStorageEnabled,
-            options.Enabled && options.AuthDbTrackingEnabled,
+            quantityConversionEnabled,
+            options.IsOrderLinkingEnabled(),
+            quantityConversionEnabled && options.RequireOrderUserManualApproval,
+            quantityConversionEnabled && options.AuthDbProfileStorageEnabled,
+            quantityConversionEnabled && options.AuthDbTrackingEnabled,
             options.SourceWarehouseNo > 0 ? options.SourceWarehouseNo : 56,
             ["10", "11", "12", "23"],
             options.DefaultOverDeliveryTolerancePercent is >= 0d and <= 1000d
@@ -48,7 +54,10 @@ public sealed class GreenGrocerProductCasesController(
                 : 20d,
             options.SevereOverDeliveryMultiplier > 1d
                 ? options.SevereOverDeliveryMultiplier
-                : 1.5d));
+                : 1.5d,
+            options.WorkflowMode,
+            workflowEnabled,
+            quantityConversionEnabled));
     }
 
     [HttpGet]

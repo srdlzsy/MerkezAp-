@@ -926,7 +926,19 @@ public sealed class CreateIssuedWarehouseOrderUseCase(
         CreateIssuedWarehouseOrderRequest request,
         CancellationToken cancellationToken)
     {
-        if (!greenGrocerProductCaseOptions.CurrentValue.Enabled ||
+        var options = greenGrocerProductCaseOptions.CurrentValue;
+        if (options.IsCaseRequestReferenceMode() &&
+            request.OutWarehouseNo == ResolveGreenGrocerSourceWarehouseNo())
+        {
+            return request with
+            {
+                Lines = request.Lines
+                    .Select(line => line with { GreenGrocerCase = null })
+                    .ToArray()
+            };
+        }
+
+        if (!options.IsQuantityConversionEnabled() ||
             request.OutWarehouseNo != ResolveGreenGrocerSourceWarehouseNo() ||
             !request.Lines.Any(line => line.GreenGrocerCase is not null))
         {
