@@ -77,6 +77,15 @@ public static class PermissionCatalog
         AllWarehousesAction
     ];
 
+    private static readonly PermissionActionDefinition[] ApiRuntimeSettingsActions =
+    [
+        ManageAction,
+        ListAction,
+        DetailAction,
+        UpdateAction,
+        new("critical-settings", "Kritik Ayarlari Degistir")
+    ];
+
     private static readonly PermissionActionDefinition[] ReadActions =
     [
         PageAction,
@@ -307,6 +316,7 @@ public static class PermissionCatalog
         ..CreateMenuPermissions("ayar-islemleri", "AyarIslemleri", "soforler", "Soforler", ManageCrudDeleteActions),
         ..CreateMenuPermissions("ayar-islemleri", "AyarIslemleri", "b2b-ayarlari", "B2BAyarlari", ManageCrudDeleteActions),
         ..CreateMenuPermissions("ayar-islemleri", "AyarIslemleri", "veritabani-izleme", "VeritabaniIzleme", DatabaseMonitoringActions),
+        ..CreateMenuPermissions("ayar-islemleri", "AyarIslemleri", "api-ayarlari", "ApiAyarlari", ApiRuntimeSettingsActions),
         ..CreateMenuPermissions("ayar-islemleri", "AyarIslemleri", "terminal-cihazlari", "TerminalCihazlari", TerminalInstallationActions),
         ..CreateMenuPermissions("ayar-islemleri", "AyarIslemleri", "yeni-kasa-yonetimi", "YeniKasaYonetimi", NewCashRegisterManagementActions),
 

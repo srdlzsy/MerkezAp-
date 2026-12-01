@@ -9,6 +9,8 @@ using FurpaMerkezApi.WebApi.Logging;
 using FurpaMerkezApi.WebApi.Middleware;
 using FurpaMerkezApi.WebApi.Security;
 using FurpaMerkezApi.WebApi.Services;
+using FurpaMerkezApi.Application.Modules.AyarIslemleri.ApiAyarlari;
+using FurpaMerkezApi.Infrastructure.Modules.AyarIslemleri.ApiAyarlari;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -25,6 +27,17 @@ var builder = WebApplication.CreateBuilder(args);
 if (builder.Environment.IsDevelopment())
 {
     builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+}
+
+var apiRuntimeSettingsCatalog = ApiRuntimeSettingsCatalog.Create(builder.Configuration);
+DatabaseRuntimeConfigurationSource? apiRuntimeConfigurationSource = null;
+var authConnectionForRuntimeSettings = builder.Configuration.GetConnectionString("AuthConnection");
+if (!string.IsNullOrWhiteSpace(authConnectionForRuntimeSettings))
+{
+    apiRuntimeConfigurationSource = new DatabaseRuntimeConfigurationSource(
+        authConnectionForRuntimeSettings,
+        apiRuntimeSettingsCatalog);
+    ((IConfigurationBuilder)builder.Configuration).Add(apiRuntimeConfigurationSource);
 }
 
 var hostingOptions = builder.Configuration.GetSection("Hosting").Get<ApiHostingOptions>() ?? new ApiHostingOptions();
@@ -194,6 +207,13 @@ builder.Services.AddDataProtection()
 
 // Clean Architecture DI
 builder.Services.AddCleanArchitecture(builder.Configuration);
+builder.Services.AddSingleton(apiRuntimeSettingsCatalog);
+if (apiRuntimeConfigurationSource?.Provider is not null)
+{
+    builder.Services.AddSingleton<IApiRuntimeConfigurationRefresher>(apiRuntimeConfigurationSource.Provider);
+    builder.Services.AddScoped<IApiRuntimeSettingsService, ApiRuntimeSettingsService>();
+    builder.Services.AddHostedService<ApiRuntimeSettingsRefreshWorker>();
+}
 
 var app = builder.Build();
 

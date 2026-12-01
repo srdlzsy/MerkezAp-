@@ -1,0 +1,75 @@
+# API Runtime Ayar Yonetimi
+
+## Amac
+
+`Ayar Islemleri > API Ayarlari` ekrani, IIS tarafindaki operasyonel ayarlarin kontrollu bir bolumunu Auth DB uzerinden yonetir. Baglanti ve guvenlik sirlarini degistirmez.
+
+Calisma sirasi:
+
+1. API once `appsettings.json` ve ortam dosyasini okur.
+2. Auth DB'deki aktif `api_runtime_settings` kayitlari en son override katmani olarak eklenir.
+3. DB'de bolum kaydi yoksa dosya degeri kullanilir.
+4. Kayit veya sifirlama sonrasinda mevcut instance hemen, diger IIS instance'lari en gec 10 saniye icinde ayari yeniler.
+5. `IOptionsMonitor<T>` kullanan servisler yeni degeri API restart'i olmadan alir.
+
+## Yonetilebilir Bolumler
+
+- `GreenGrocerProductCases`
+- `MikroWriteBatching`
+- `MikroWriteRouting`
+- `DatabaseMonitoring`
+- `DocumentFlowTracking`
+- `SuggestedWarehouseOrders`
+- `SuggestedCompanyOrders`
+- `FaturaGoruntuleme:AutomaticSynchronization`
+- `MikroApiWriteAudit`
+
+Bu liste kod tarafinda beyaz listedir. UI'dan key eklenemez. Her bolum guclu tipe cevrilir ve alan/aralik/iliski dogrulamasindan gecmeden kaydedilemez.
+
+## Sunucuda Kalan Ayarlar
+
+Asagidaki ayarlar DB ekranina alinmaz:
+
+- Connection stringler
+- JWT secret ve API anahtarlari
+- Kullanici adlari ve sifreler
+- `Hosting`, `ReverseProxy`, `Cors`, `AllowedHosts`
+- Data Protection ve startup ayarlari
+- Ayni bolumde secret iceren AXATA, Trendyol Go, e-Fatura, e-Irsaliye ve SMTP kimlik bilgileri
+
+Bu degerler bootstrap veya gizli bilgi niteligindedir; API arayuzunden okunamaz ve degistirilemez.
+
+## Veritabani
+
+`api_runtime_settings` yalniz etkin override degerini tutar. Birincil anahtar `section_name`, optimistic concurrency alani `version`'dir.
+
+`api_runtime_setting_audits` eski/yeni JSON, kullanici, zaman, surum ve degisiklik nedenini saklar. Varsayilana donmek audit kaydini silmez; yalniz override satirini kaldirir.
+
+Migration: `20261201052055_AddApiRuntimeSettings`
+
+## Yetkiler
+
+- `ayar-islemleri.api-ayarlari.manage`
+- `ayar-islemleri.api-ayarlari.list`
+- `ayar-islemleri.api-ayarlari.detail`
+- `ayar-islemleri.api-ayarlari.update`
+- `ayar-islemleri.api-ayarlari.critical-settings`
+
+Kritik bolumleri kaydetmek veya varsayilana dondurmek icin hem `update` hem `critical-settings` gerekir. Administrator rolu migration ile tum yeni yetkilere sahip olur.
+
+## Endpointler
+
+- `GET /api/ayar-islemleri/api-ayarlari`
+- `GET /api/ayar-islemleri/api-ayarlari/bolumler/{sectionName}`
+- `PUT /api/ayar-islemleri/api-ayarlari/bolumler/{sectionName}`
+- `POST /api/ayar-islemleri/api-ayarlari/bolumler/{sectionName}/varsayilana-don`
+- `GET /api/ayar-islemleri/api-ayarlari/bolumler/{sectionName}/gecmis?take=50`
+
+Guncelleme ve sifirlama istekleri mevcut `expectedVersion` ile gonderilir. Baska bir kullanici once kaydetmisse API `API_RUNTIME_SETTING_CHANGED` kodlu `409` dondurur.
+
+## Ariza Davranisi
+
+- Auth DB baslangicta erisilemiyorsa API dosya ayarlariyla acilir.
+- Runtime ayar tablosu henuz yoksa mevcut uygulama davranisi degismez.
+- Sonraki DB yenilemesi basarisiz olursa son basarili ayar bellekte korunur.
+- DB'deki gecersiz veya beyaz liste disi kayitlar uygulama tarafindan etkinlestirilmez.

@@ -186,6 +186,109 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                     b.ToTable("announcement_targets", (string)null);
                 });
 
+            modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.ApiRuntimeSetting", b =>
+                {
+                    b.Property<string>("SectionName")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("section_name");
+
+                    b.Property<string>("ChangeReason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("change_reason");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("updated_by");
+
+                    b.Property<string>("ValueJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("value_json");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("int")
+                        .HasColumnName("version");
+
+                    b.HasKey("SectionName");
+
+                    b.HasIndex("IsActive", "UpdatedAtUtc")
+                        .HasDatabaseName("IX_api_runtime_settings_active_updated");
+
+                    b.ToTable("api_runtime_settings", (string)null);
+                });
+
+            modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.ApiRuntimeSettingAudit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasColumnName("action");
+
+                    b.Property<string>("ChangeReason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("change_reason");
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("changed_at_utc");
+
+                    b.Property<string>("ChangedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("changed_by");
+
+                    b.Property<string>("NewValueJson")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("new_value_json");
+
+                    b.Property<int?>("NewVersion")
+                        .HasColumnType("int")
+                        .HasColumnName("new_version");
+
+                    b.Property<string>("PreviousValueJson")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("previous_value_json");
+
+                    b.Property<int?>("PreviousVersion")
+                        .HasColumnType("int")
+                        .HasColumnName("previous_version");
+
+                    b.Property<string>("SectionName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .HasColumnName("section_name");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SectionName", "ChangedAtUtc")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_api_runtime_setting_audits_section_changed");
+
+                    b.ToTable("api_runtime_setting_audits", (string)null);
+                });
+
             modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.AppPermission", b =>
                 {
                     b.Property<Guid>("Id")
@@ -906,6 +1009,46 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                             CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "AyarIslemleri > VeritabaniIzleme > Oturum Sonlandir yetkisi.",
                             Name = "VeritabaniIzleme Oturum Sonlandir"
+                        },
+                        new
+                        {
+                            Id = new Guid("c2e70687-2ffa-5aea-2f80-5a8061c36f05"),
+                            Code = "ayar-islemleri.api-ayarlari.manage",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "AyarIslemleri > ApiAyarlari > Yonet yetkisi.",
+                            Name = "ApiAyarlari Yonet"
+                        },
+                        new
+                        {
+                            Id = new Guid("a6426564-04fb-9336-33af-eb843833e20d"),
+                            Code = "ayar-islemleri.api-ayarlari.list",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "AyarIslemleri > ApiAyarlari > Listele yetkisi.",
+                            Name = "ApiAyarlari Listele"
+                        },
+                        new
+                        {
+                            Id = new Guid("4290df6c-fa94-6fdf-8f98-0c6a6a15c713"),
+                            Code = "ayar-islemleri.api-ayarlari.detail",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "AyarIslemleri > ApiAyarlari > Detay yetkisi.",
+                            Name = "ApiAyarlari Detay"
+                        },
+                        new
+                        {
+                            Id = new Guid("8bbeab37-3532-13e7-8a74-0da9bc00e2da"),
+                            Code = "ayar-islemleri.api-ayarlari.update",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "AyarIslemleri > ApiAyarlari > Guncelle yetkisi.",
+                            Name = "ApiAyarlari Guncelle"
+                        },
+                        new
+                        {
+                            Id = new Guid("38cab5c7-7f79-8294-1085-057d2f0329a4"),
+                            Code = "ayar-islemleri.api-ayarlari.critical-settings",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "AyarIslemleri > ApiAyarlari > Kritik Ayarlari Degistir yetkisi.",
+                            Name = "ApiAyarlari Kritik Ayarlari Degistir"
                         },
                         new
                         {
@@ -3904,6 +4047,36 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         {
                             RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
                             PermissionId = new Guid("5119a720-a70b-bebc-ef60-fc08429d4bc9"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("c2e70687-2ffa-5aea-2f80-5a8061c36f05"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("a6426564-04fb-9336-33af-eb843833e20d"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("4290df6c-fa94-6fdf-8f98-0c6a6a15c713"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("8bbeab37-3532-13e7-8a74-0da9bc00e2da"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("38cab5c7-7f79-8294-1085-057d2f0329a4"),
                             AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new

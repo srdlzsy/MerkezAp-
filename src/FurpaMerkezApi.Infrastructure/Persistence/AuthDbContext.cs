@@ -79,6 +79,10 @@ public sealed class AuthDbContext(DbContextOptions<AuthDbContext> options) : DbC
     public DbSet<AxataSynchronizationDocumentState> AxataSynchronizationDocumentStates =>
         Set<AxataSynchronizationDocumentState>();
 
+    public DbSet<ApiRuntimeSetting> ApiRuntimeSettings => Set<ApiRuntimeSetting>();
+
+    public DbSet<ApiRuntimeSettingAudit> ApiRuntimeSettingAudits => Set<ApiRuntimeSettingAudit>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(
