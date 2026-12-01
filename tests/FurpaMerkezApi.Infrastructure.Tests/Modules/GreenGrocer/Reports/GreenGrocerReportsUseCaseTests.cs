@@ -128,6 +128,42 @@ public sealed class GreenGrocerReportsUseCaseTests
     }
 
     [Fact]
+    public async Task GetGreensAsync_WhenInCaseRequestReferenceMode_DoesNotDivideKgCaseRequestsByLabelAverage()
+    {
+        await using var mikroDb = CreateMikroDbContext();
+        await using var authDb = CreateAuthDbContext();
+        mikroDb.DEPOLARs.Add(CreateBranch(101, "A SUBESI"));
+        mikroDb.STOKLARs.AddRange(
+            CreateProduct("YSL-KG", "ISPANAK", unit1: "KG"),
+            CreateProduct("YSL-1", "MAYDANOZ", unit1: "ADET", unit2: "KOLI", unit2Factor: 25d));
+        mikroDb.DEPOLAR_ARASI_SIPARISLERs.AddRange(
+            CreateOrder(101, "F101", 1, 0, "YSL-KG", quantity: 3d),
+            CreateOrder(101, "F101", 1, 1, "YSL-1", quantity: 30d));
+        await mikroDb.SaveChangesAsync();
+        var observations = new[]
+        {
+            new GreenGrocerLabelObservation(new DateTime(2026, 10, 19), 12d, 2d),
+            new GreenGrocerLabelObservation(new DateTime(2026, 10, 18), 18d, 3d)
+        };
+        var useCase = CreateUseCase(
+            mikroDb,
+            authDb,
+            enabled: true,
+            observations,
+            workflowMode: GreenGrocerWorkflowModes.CaseRequestReference);
+
+        var result = await useCase.GetGreensAsync(
+            new GreenGrocerReportDateRequest(new DateTime(2026, 10, 20)),
+            CancellationToken.None);
+
+        var kgRow = Assert.Single(result, item => item.ProductCode == "YSL-KG");
+        var pieceRow = Assert.Single(result, item => item.ProductCode == "YSL-1");
+        Assert.Null(kgRow.CaseInfo);
+        Assert.NotNull(pieceRow.CaseInfo);
+        Assert.Equal(25d, pieceRow.CaseInfo.UnitsPerCase);
+    }
+
+    [Fact]
     public async Task GetGreensAsync_WhenProductCasesDisabled_DoesNotAddLiveCaseAverage()
     {
         await using var mikroDb = CreateMikroDbContext();
@@ -258,7 +294,8 @@ public sealed class GreenGrocerReportsUseCaseTests
         MikroDbContext mikroDb,
         AuthDbContext authDb,
         bool enabled,
-        IReadOnlyList<GreenGrocerLabelObservation>? observations = null) =>
+        IReadOnlyList<GreenGrocerLabelObservation>? observations = null,
+        string? workflowMode = null) =>
         new(
             mikroDb,
             authDb,
@@ -266,6 +303,9 @@ public sealed class GreenGrocerReportsUseCaseTests
             new StaticOptionsMonitor<GreenGrocerProductCaseOptions>(new GreenGrocerProductCaseOptions
             {
                 Enabled = enabled,
+                WorkflowMode = workflowMode ?? (enabled
+                    ? GreenGrocerWorkflowModes.CaseToEstimatedQuantity
+                    : GreenGrocerWorkflowModes.Disabled),
                 AuthDbTrackingEnabled = false
             }),
             new FakeLabelStatsReader(observations ?? []));

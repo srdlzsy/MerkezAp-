@@ -580,8 +580,10 @@ public sealed class GreenGrocerReportsUseCase(
         IReadOnlyCollection<Guid> lineGuids,
         CancellationToken cancellationToken)
     {
-        if (greenGrocerOptions?.CurrentValue.Enabled != true ||
-            greenGrocerOptions.CurrentValue.AuthDbTrackingEnabled != true)
+        var options = greenGrocerOptions?.CurrentValue;
+        if (options is null ||
+            !options.IsQuantityConversionEnabled() ||
+            !options.AuthDbTrackingEnabled)
         {
             return new Dictionary<Guid, GreenGrocerReportCaseInfoDto>();
         }
@@ -664,7 +666,9 @@ public sealed class GreenGrocerReportsUseCase(
         IGreenGrocerLabelStatsReader? statsReader,
         CancellationToken cancellationToken)
     {
-        if (greenGrocerOptions?.CurrentValue.Enabled != true)
+        var options = greenGrocerOptions?.CurrentValue;
+        if (options is null ||
+            (!options.IsCaseRequestReferenceMode() && !options.IsQuantityConversionEnabled()))
         {
             return new Dictionary<Guid, GreenGrocerReportCaseInfoDto>();
         }
@@ -698,7 +702,10 @@ public sealed class GreenGrocerReportsUseCase(
                 null);
         }
 
-        if (statsReader is null)
+        // In CaseRequestReference mode, KG order rows already store the requested case count
+        // rather than an estimated KG total, so dividing by averageKgPerCase would produce
+        // a wrong fractional case count.
+        if (statsReader is null || !options.IsQuantityConversionEnabled())
         {
             return result;
         }
