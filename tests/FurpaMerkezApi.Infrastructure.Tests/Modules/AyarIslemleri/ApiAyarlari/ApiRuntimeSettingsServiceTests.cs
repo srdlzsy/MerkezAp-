@@ -26,6 +26,9 @@ public sealed class ApiRuntimeSettingsServiceTests
         var greenGrocer = Assert.Single(result, item => item.SectionName == "GreenGrocerProductCases");
         Assert.Equal("Configuration", greenGrocer.Source);
         Assert.Null(greenGrocer.Version);
+        Assert.Equal("Disabled", greenGrocer.EffectiveValue.GetProperty("workflowMode").GetString());
+        var workflowMode = Assert.Single(greenGrocer.Fields, item => item.Path == "workflowMode");
+        Assert.False(string.IsNullOrWhiteSpace(workflowMode.Description));
         Assert.DoesNotContain(result, item => item.SectionName.Contains("Connection", StringComparison.OrdinalIgnoreCase));
     }
 

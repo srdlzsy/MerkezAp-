@@ -58,20 +58,20 @@ public sealed class ApiRuntimeSettingsCatalog
                 baselineConfiguration,
                 ValidateGreenGrocer,
                 [
-                    Bool("enabled", "Manav kasa akisi etkin"),
+                    Bool("enabled", "Manav kasa akisi etkin", description: "Manav kasa talebi ve sevk referansi ozelliklerinin ana salteridir."),
                     Select("workflowMode", "Calisma asamasi", [
                         Option(GreenGrocerWorkflowModes.Disabled, "Kapali"),
                         Option(GreenGrocerWorkflowModes.CaseRequestReference, "Kasa talebi referansi"),
                         Option(GreenGrocerWorkflowModes.CaseToEstimatedQuantity, "Kasa talebini tahmini miktara cevir"),
                         Option(GreenGrocerWorkflowModes.LinkedQuantity, "Mikro siparis baglantili miktar")
-                    ], true),
-                    Bool("orderLinkingEnabled", "Mikro siparis baglantisi", true),
-                    Bool("requireOrderUserManualApproval", "Sipariste manuel onay zorunlu"),
-                    Bool("authDbProfileStorageEnabled", "Auth DB profil depolama"),
-                    Bool("authDbTrackingEnabled", "Auth DB siparis ve sevk takibi"),
-                    Number("sourceWarehouseNo", "Manav kaynak depo", 1, 9999),
-                    Number("defaultOverDeliveryTolerancePercent", "Fazla sevk toleransi (%)", 0, 500),
-                    Number("severeOverDeliveryMultiplier", "Kritik fazla sevk carpani", 1, 20)
+                    ], true, "Kasa talebinin yalniz referans olmasini veya tahmini/gercek miktara donusturulmesini belirler."),
+                    Bool("orderLinkingEnabled", "Mikro siparis baglantisi", true, "Sevk satirini Mikro siparis satirina baglar. Yalniz LinkedQuantity asamasinda acilabilir."),
+                    Bool("requireOrderUserManualApproval", "Sipariste manuel onay zorunlu", description: "Dusuk guvenli kasa katsayilarinda sube kullanicisinin elle onay vermesini zorunlu kilar."),
+                    Bool("authDbProfileStorageEnabled", "Auth DB profil depolama", description: "Urun bazli kasa profillerini Auth DB uzerinden okumayi ve yonetmeyi acar."),
+                    Bool("authDbTrackingEnabled", "Auth DB siparis ve sevk takibi", description: "Siparis ve sevk kasa snapshot kayitlarini Auth DB uzerinden takip eder."),
+                    Number("sourceWarehouseNo", "Manav kaynak depo", 1, 9999, "Manav sevklerinin cikis yaptigi kaynak depo numarasidir."),
+                    Number("defaultOverDeliveryTolerancePercent", "Fazla sevk toleransi (%)", 0, 500, "Takip acikken siparis miktarinin yuzde kac uzerine kadar normal kabul edilecegini belirler."),
+                    Number("severeOverDeliveryMultiplier", "Kritik fazla sevk carpani", 1, 20, "Takip acikken sevk bu katsayiyi asarsa kritik fazla sevk kabul edilir.")
                 ]),
             Define<MikroWriteBatchingOptions>(
                 MikroWriteBatchingOptions.SectionName,
@@ -83,15 +83,15 @@ public sealed class ApiRuntimeSettingsCatalog
                 baselineConfiguration,
                 ValidateBatching,
                 [
-                    Bool("interWarehouseShipmentEnabled", "Depolar arasi sevk"),
-                    Bool("warehouseReturnEnabled", "Depo iadesi"),
-                    Bool("companyReceivingEnabled", "Firma mal kabul"),
-                    Bool("companyReturnEnabled", "Firma iadesi"),
-                    Bool("stockReceiptEnabled", "Stok giris ve zayiat"),
-                    Bool("virmanEnabled", "Virman"),
-                    Bool("axataEnabled", "AXATA aktarimlari"),
-                    Bool("greenGrocerReceivingEnabled", "Manav mal kabul"),
-                    Number("bulkCopyTimeoutSeconds", "Yazim zaman asimi (sn)", 30, 1800)
+                    Bool("interWarehouseShipmentEnabled", "Depolar arasi sevk", description: "Sevk satirlarini Mikro trigger yukunu azaltan guvenli writer ile yazar."),
+                    Bool("warehouseReturnEnabled", "Depo iadesi", description: "Depo iadesi satirlarini guvenli writer ile yazar."),
+                    Bool("companyReceivingEnabled", "Firma mal kabul", description: "Firma mal kabul satirlarini guvenli writer ile yazar."),
+                    Bool("companyReturnEnabled", "Firma iadesi", description: "Firma iadesi satirlarini guvenli writer ile yazar."),
+                    Bool("stockReceiptEnabled", "Stok giris ve zayiat", description: "Stok girisi ve zayiat satirlarini guvenli writer ile yazar."),
+                    Bool("virmanEnabled", "Virman", description: "Virman satirlarini guvenli writer ile yazar."),
+                    Bool("axataEnabled", "AXATA aktarimlari", description: "AXATA kaynakli Mikro hareketlerini guvenli writer ile yazar."),
+                    Bool("greenGrocerReceivingEnabled", "Manav mal kabul", description: "Manav mal kabul satirlarini guvenli writer ile yazar."),
+                    Number("bulkCopyTimeoutSeconds", "Yazim zaman asimi (sn)", 30, 1800, "Paketli Mikro yaziminin tamamlanmasi icin beklenecek azami suredir.")
                 ]),
             Define<MikroWriteRoutingOptions>(
                 MikroWriteRoutingOptions.SectionName,
@@ -113,21 +113,21 @@ public sealed class ApiRuntimeSettingsCatalog
                 baselineConfiguration,
                 ValidateDatabaseMonitoring,
                 [
-                    Bool("enabled", "Izleme etkin"),
-                    Number("collectionIntervalSeconds", "Toplama araligi (sn)", 5, 3600),
-                    Number("uiRefreshSeconds", "Ekran yenileme (sn)", 5, 300),
-                    Number("blockingThresholdSeconds", "Bloklama esigi (sn)", 1, 3600),
-                    Number("longRunningThresholdSeconds", "Uzun sorgu esigi (sn)", 1, 7200),
-                    Number("criticalPhysicalReads", "Kritik fiziksel okuma", 1, 1000000000),
-                    Number("criticalLogicalReads", "Kritik mantiksal okuma", 1, 5000000000),
-                    Number("openTransactionThresholdSeconds", "Acik transaction esigi (sn)", 1, 7200),
-                    Number("retentionHours", "Olay saklama (saat)", 1, 8760),
-                    Number("maxIncidentCount", "Azami olay kaydi", 100, 1000000),
-                    Number("sqlTextMaxLength", "SQL metni azami uzunluk", 100, 16000),
-                    Number("commandTimeoutSeconds", "Izleme sorgusu zaman asimi", 1, 60),
-                    Bool("safeWriteReconciliationEnabled", "Guvenli yazma uzlastirma"),
-                    Number("safeWriteReconciliationIntervalSeconds", "Uzlastirma araligi (sn)", 5, 3600),
-                    Number("safeWriteReconciliationBatchSize", "Uzlastirma paket boyutu", 1, 1000)
+                    Bool("enabled", "Izleme etkin", description: "SQL bloklama, uzun sorgu ve acik transaction izlemesini acar."),
+                    Number("collectionIntervalSeconds", "Toplama araligi (sn)", 5, 3600, "Veritabani durumunun kac saniyede bir toplanacagini belirler."),
+                    Number("uiRefreshSeconds", "Ekran yenileme (sn)", 5, 300, "Veritabani izleme ekraninin onerilen yenileme araligidir."),
+                    Number("blockingThresholdSeconds", "Bloklama esigi (sn)", 1, 3600, "Bu sureyi asan SQL bloklamalari olay olarak kaydedilir."),
+                    Number("longRunningThresholdSeconds", "Uzun sorgu esigi (sn)", 1, 7200, "Bu sureyi asan sorgular uzun sorgu kabul edilir."),
+                    Number("criticalPhysicalReads", "Kritik fiziksel okuma", 1, 1000000000, "Diskten yapilan fiziksel okuma bu degeri asarsa sorgu kritik kabul edilir."),
+                    Number("criticalLogicalReads", "Kritik mantiksal okuma", 1, 5000000000, "SQL bellek okumalari bu degeri asarsa sorgu kritik kabul edilir."),
+                    Number("openTransactionThresholdSeconds", "Acik transaction esigi (sn)", 1, 7200, "Bu sureyi asan acik transaction kayitlari uyarilir."),
+                    Number("retentionHours", "Olay saklama (saat)", 1, 8760, "Izleme olaylarinin Auth DB'de kac saat saklanacagini belirler."),
+                    Number("maxIncidentCount", "Azami olay kaydi", 100, 1000000, "Saklanacak en fazla izleme olayi sayisidir."),
+                    Number("sqlTextMaxLength", "SQL metni azami uzunluk", 100, 16000, "Olay kaydinda tutulacak SQL metninin azami karakter sayisidir."),
+                    Number("commandTimeoutSeconds", "Izleme sorgusu zaman asimi", 1, 60, "Izleme sorgusu bu sureyi asarsa veritabanini yormamak icin iptal edilir."),
+                    Bool("safeWriteReconciliationEnabled", "Guvenli yazma uzlastirma", description: "Sonucu belirsiz guvenli yazmalari Mikro kayitlariyla uzlastirir."),
+                    Number("safeWriteReconciliationIntervalSeconds", "Uzlastirma araligi (sn)", 5, 3600, "Guvenli yazma uzlastirmasinin calisma araligidir."),
+                    Number("safeWriteReconciliationBatchSize", "Uzlastirma paket boyutu", 1, 1000, "Her turda kontrol edilecek guvenli yazma kaydi sayisidir.")
                 ]),
             Define<DocumentFlowTrackingOptions>(
                 DocumentFlowTrackingOptions.SectionName,
@@ -138,7 +138,7 @@ public sealed class ApiRuntimeSettingsCatalog
                 false,
                 baselineConfiguration,
                 _ => { },
-                [Bool("enabled", "Belge akis takibi etkin")]),
+                [Bool("enabled", "Belge akis takibi etkin", description: "API belge adimlarini operasyon gecmisi icin Auth DB'ye kaydeder. Kapatmak Mikro islemini durdurmaz fakat takip gecmisini eksiltir.")]),
             Define<SuggestedWarehouseOrderOptions>(
                 SuggestedWarehouseOrderOptions.SectionName,
                 "Onerilen Depo Siparisleri",
@@ -149,8 +149,8 @@ public sealed class ApiRuntimeSettingsCatalog
                 baselineConfiguration,
                 ValidateSuggestedWarehouse,
                 [
-                    Bool("openIncomingOrderDeduction.enabled", "Acik gelen siparisi dus"),
-                    NumberList("openIncomingOrderDeduction.trustedSourceWarehouseNos", "Guvenilen kaynak depolar")
+                    Bool("openIncomingOrderDeduction.enabled", "Acik gelen siparisi dus", description: "Guvenilen kaynak depolardan gelen acik siparisleri yeni oneriden duser."),
+                    NumberList("openIncomingOrderDeduction.trustedSourceWarehouseNos", "Guvenilen kaynak depolar", "Acik siparisleri oneriden dusulecek kaynak depo numaralarini virgulle ayirin.")
                 ]),
             Define<SuggestedCompanyOrderOptions>(
                 SuggestedCompanyOrderOptions.SectionName,
@@ -162,8 +162,8 @@ public sealed class ApiRuntimeSettingsCatalog
                 baselineConfiguration,
                 ValidateSuggestedCompany,
                 [
-                    Bool("openIssuedOrderDeduction.enabled", "Acik verilen siparisi dus"),
-                    StringList("openIssuedOrderDeduction.trustedSupplierCodes", "Guvenilen tedarikci kodlari")
+                    Bool("openIssuedOrderDeduction.enabled", "Acik verilen siparisi dus", description: "Guvenilen tedarikcilere verilmis acik siparisleri yeni oneriden duser."),
+                    StringList("openIssuedOrderDeduction.trustedSupplierCodes", "Guvenilen tedarikci kodlari", "Acik siparisleri oneriden dusulecek cari kodlarini virgulle ayirin.")
                 ]),
             Define<InvoiceViewingAutomaticSynchronizationOptions>(
                 InvoiceViewingAutomaticSynchronizationOptions.SectionName,
@@ -175,14 +175,14 @@ public sealed class ApiRuntimeSettingsCatalog
                 baselineConfiguration,
                 ValidateInvoiceSynchronization,
                 [
-                    Bool("enabled", "Otomatik senkronizasyon"),
-                    Text("startTime", "Baslangic saati", "HH:mm"),
-                    Text("endTime", "Bitis saati", "HH:mm"),
-                    Number("intervalMinutes", "Calisma araligi (dk)", 5, 1440),
-                    Bool("runAtEndTime", "Bitis saatinde de calistir"),
-                    Bool("includeStatuses", "Durumlari da yenile"),
-                    Number("triggerWindowMinutes", "Tetikleme penceresi (dk)", 1, 60),
-                    Number("pollIntervalSeconds", "Kontrol araligi (sn)", 10, 600)
+                    Bool("enabled", "Otomatik senkronizasyon", description: "Gelen e-fatura listesinin zamanlanmis yenilenmesini acar."),
+                    Text("startTime", "Baslangic saati", "Otomatik calismanin baslayacagi saat (HH:mm)."),
+                    Text("endTime", "Bitis saati", "Otomatik calismanin bitecegi saat (HH:mm)."),
+                    Number("intervalMinutes", "Calisma araligi (dk)", 5, 1440, "Baslangic ve bitis saatleri arasinda kac dakikada bir calisacagini belirler."),
+                    Bool("runAtEndTime", "Bitis saatinde de calistir", description: "Periyoda denk gelmese bile bitis saatinde son bir senkronizasyon yapar."),
+                    Bool("includeStatuses", "Durumlari da yenile", description: "Listeyle birlikte e-fatura durum bilgilerini de dis servisten yeniler; istek yukunu artirabilir."),
+                    Number("triggerWindowMinutes", "Tetikleme penceresi (dk)", 1, 60, "Worker gec calisirsa planlanan gorevin kac dakika icinde yine tetiklenebilecegini belirler."),
+                    Number("pollIntervalSeconds", "Kontrol araligi (sn)", 10, 600, "Worker'in calisma zamani geldi mi diye kontrol etme araligidir.")
                 ]),
             Define<MikroApiWriteAuditOptions>(
                 MikroApiWriteAuditOptions.SectionName,
@@ -194,13 +194,13 @@ public sealed class ApiRuntimeSettingsCatalog
                 baselineConfiguration,
                 ValidateMikroAudit,
                 [
-                    Bool("enabled", "Audit etkin"),
-                    Number("maxResponseLength", "Azami cevap uzunlugu", 100, 100000),
-                    Number("persistenceTimeoutSeconds", "Kayit zaman asimi (sn)", 1, 120),
-                    Bool("reconciliationEnabled", "Uzlastirma etkin"),
-                    Number("reconciliationIntervalSeconds", "Uzlastirma araligi (sn)", 10, 86400),
-                    Number("stalePendingAfterSeconds", "Bekleyen kayit eskime suresi (sn)", 30, 604800),
-                    Number("reconciliationBatchSize", "Uzlastirma paket boyutu", 1, 1000)
+                    Bool("enabled", "Audit etkin", description: "Mikro API yazma isteklerini ve sonuclarini denetim kaydina alir."),
+                    Number("maxResponseLength", "Azami cevap uzunlugu", 100, 100000, "Audit tablosunda saklanacak Mikro API cevabinin azami karakter sayisidir."),
+                    Number("persistenceTimeoutSeconds", "Kayit zaman asimi (sn)", 1, 120, "Audit kaydinin yazilmasi icin beklenecek azami suredir."),
+                    Bool("reconciliationEnabled", "Uzlastirma etkin", description: "Sonucu belirsiz Mikro API yazmalarini arka planda tekrar kontrol eder."),
+                    Number("reconciliationIntervalSeconds", "Uzlastirma araligi (sn)", 10, 86400, "Mikro API uzlastirma worker'inin calisma araligidir."),
+                    Number("stalePendingAfterSeconds", "Bekleyen kayit eskime suresi (sn)", 30, 604800, "Bu sureyi asan Pending kayitlar uzlastirmaya uygun kabul edilir."),
+                    Number("reconciliationBatchSize", "Uzlastirma paket boyutu", 1, 1000, "Her turda kontrol edilecek Mikro API audit kaydi sayisidir.")
                 ])
         };
 
@@ -289,7 +289,13 @@ public sealed class ApiRuntimeSettingsCatalog
             Option(nameof(MikroWriteMode.DualShadow), "Cift yazim / golge")
         };
 
-        return labels.Select(item => Select(item.Key, item.Value, options, true)).ToArray();
+        return labels.Select(item => Select(
+            item.Key,
+            item.Value,
+            options,
+            true,
+            "Bu islem icin Mikro yazim kanalini belirler. Veritabani mevcut kontrollu writer'i, Mikro API servis yazimini, Cift yazim / golge ise kontrollu karsilastirma akisini kullanir."))
+            .ToArray();
     }
 
     private static void ValidateGreenGrocer(GreenGrocerProductCaseOptions value)
@@ -345,17 +351,33 @@ public sealed class ApiRuntimeSettingsCatalog
         if (!condition) throw new ArgumentException(message);
     }
 
-    private static ApiRuntimeSettingFieldDto Bool(string path, string label, bool critical = false) =>
-        new(path, label, "boolean", IsCritical: critical);
-    private static ApiRuntimeSettingFieldDto Number(string path, string label, double minimum, double maximum, bool critical = false) =>
-        new(path, label, "number", Minimum: minimum, Maximum: maximum, IsCritical: critical);
+    private static ApiRuntimeSettingFieldDto Bool(
+        string path,
+        string label,
+        bool critical = false,
+        string? description = null) =>
+        new(path, label, "boolean", description, IsCritical: critical);
+    private static ApiRuntimeSettingFieldDto Number(
+        string path,
+        string label,
+        double minimum,
+        double maximum,
+        string? description = null,
+        bool critical = false) =>
+        new(path, label, "number", description, minimum, maximum, IsCritical: critical);
     private static ApiRuntimeSettingFieldDto Text(string path, string label, string? description = null) =>
         new(path, label, "text", description);
-    private static ApiRuntimeSettingFieldDto NumberList(string path, string label) => new(path, label, "number-list");
-    private static ApiRuntimeSettingFieldDto StringList(string path, string label) => new(path, label, "string-list");
+    private static ApiRuntimeSettingFieldDto NumberList(string path, string label, string? description = null) =>
+        new(path, label, "number-list", description);
+    private static ApiRuntimeSettingFieldDto StringList(string path, string label, string? description = null) =>
+        new(path, label, "string-list", description);
     private static ApiRuntimeSettingFieldDto Select(
-        string path, string label, IReadOnlyCollection<ApiRuntimeSettingOptionDto> options, bool critical = false) =>
-        new(path, label, "select", Options: options, IsCritical: critical);
+        string path,
+        string label,
+        IReadOnlyCollection<ApiRuntimeSettingOptionDto> options,
+        bool critical = false,
+        string? description = null) =>
+        new(path, label, "select", description, Options: options, IsCritical: critical);
     private static ApiRuntimeSettingOptionDto Option(string value, string label) => new(value, label);
 }
 
