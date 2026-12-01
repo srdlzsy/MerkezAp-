@@ -59,12 +59,19 @@ internal static class TrendyolGoBatchResultParser
 
     private static string? TryReadBarcode(JsonElement item)
     {
+        var directBarcode = ReadString(item, "barcode");
+        if (!string.IsNullOrWhiteSpace(directBarcode))
+        {
+            return directBarcode;
+        }
+
         if (!item.TryGetProperty("requestItem", out var requestItem) || requestItem.ValueKind != JsonValueKind.Object)
         {
             return null;
         }
 
         return ReadString(requestItem, "barcode")
+            ?? ReadNestedString(requestItem, "product", "productBarcode")
             ?? ReadNestedString(requestItem, "product", "barcode")
             ?? ReadNestedString(requestItem, "request", "barcode");
     }

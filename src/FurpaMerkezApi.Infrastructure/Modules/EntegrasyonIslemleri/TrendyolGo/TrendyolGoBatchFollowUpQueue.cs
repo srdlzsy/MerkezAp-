@@ -17,13 +17,14 @@ internal sealed class TrendyolGoBatchFollowUpQueue(
         int warehouseNo,
         IReadOnlyCollection<TrendyolGoDeferredPriceStockItem> items,
         CancellationToken cancellationToken,
-        bool autoCreateMissingCatalog = false) =>
+        bool autoCreateMissingCatalog = false,
+        bool allowAlternateBarcodeRecovery = true) =>
         EnqueueAsync(
             TrendyolGoBatchFollowUpKind.PriceStock,
             batchRequestId,
             storeId,
             warehouseNo,
-            new TrendyolGoBatchFollowUpPayload(items, [], autoCreateMissingCatalog),
+            new TrendyolGoBatchFollowUpPayload(items, [], autoCreateMissingCatalog, allowAlternateBarcodeRecovery),
             cancellationToken);
 
     public Task<Guid> EnqueueCatalogThenPriceStockAsync(
@@ -118,7 +119,8 @@ internal sealed class TrendyolGoBatchFollowUpQueue(
 internal sealed record TrendyolGoBatchFollowUpPayload(
     IReadOnlyCollection<TrendyolGoDeferredPriceStockItem> Items,
     IReadOnlyCollection<string> CatalogBarcodes,
-    bool AutoCreateMissingCatalog = false);
+    bool AutoCreateMissingCatalog = false,
+    bool AllowAlternateBarcodeRecovery = true);
 
 internal sealed record TrendyolGoDeferredPriceStockItem(
     string Barcode,

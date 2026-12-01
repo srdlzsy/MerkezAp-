@@ -98,9 +98,113 @@ public sealed class TrendyolGoPriceStockWorkbenchTests
     [InlineData("Product not found in catalog")]
     [InlineData("PRODUCT_NOT_FOUND")]
     [InlineData("Urun katalogda bulunamadi")]
+    [InlineData("StoreId: 426716 - 8691900174049 barkodlu Ürün bulunamadı.")]
     public void BatchFollowUp_DetectsMissingCatalogFailures(string reason)
     {
         Assert.True(TrendyolGoBatchFollowUpProcessor.ReportsMissingCatalog([reason]));
+    }
+
+    [Fact]
+    public void BatchResultParser_ExtractsProductBarcodeWhenTopLevelBarcodeIsNull()
+    {
+        using var document = JsonDocument.Parse("""
+            {
+              "status": "COMPLETED",
+              "itemCount": 2,
+              "failedItemCount": 1,
+              "items": [
+                {
+                  "status": "FAILED",
+                  "barcode": null,
+                  "failureReasons": ["StoreId: 426716 - 8691900174049 barkodlu Ürün bulunamadı."],
+                  "requestItem": {
+                    "product": {
+                      "productBarcode": "8691900174049",
+                      "storeId": 426716,
+                      "quantity": 0,
+                      "salePrice": 159.95
+                    }
+                  }
+                },
+                {
+                  "status": "SUCCESS",
+                  "barcode": null,
+                  "failureReasons": [],
+                  "requestItem": {
+                    "product": {
+                      "productBarcode": "FURPA2900740",
+                      "storeId": 426716,
+                      "quantity": 189,
+                      "salePrice": 22.95
+                    }
+                  }
+                }
+              ]
+            }
+            """);
+
+        var result = TrendyolGoBatchResultParser.Parse(document.RootElement);
+
+        Assert.Contains("8691900174049", result.FailedBarcodes);
+        Assert.Contains("FURPA2900740", result.SuccessfulBarcodes);
+    }
+
+    [Fact]
+    public void MatchAlternateBarcodes_RecoversUniqueSameUnitBarcodeAndSkipsMismatchedOrAmbiguous()
+    {
+        TrendyolGoDeferredPriceStockItem[] failedItems =
+        [
+            new("5449000216359", "089564", 92.45m, 77, 1, "ADET", 0, 0, 0, null, null, 3),
+            new("8690536829033", "089758", 136.95m, 16, 1, "ADET", 0, 0, 0, null, null, 3),
+            new("8699999999999", "099999", 50.00m, 10, 1, "ADET", 0, 0, 0, null, null, 3),
+            new("8691111111111", "011111", 25.00m, 5, 1, "ADET", 0, 0, 0, null, null, 3)
+        ];
+
+        TrendyolGoPriceStockWorkbench.TrendyolProduct[] snapshotProducts =
+        [
+            new("5000112666229", "FUSE TEA 1,5LT", 90m, 10, StockCode: "089564"),
+            new("8690536843848", "MOLPED KOLI", 130m, 10, StockCode: "089758"),
+            new("8691111111112", "AMBIGUOUS A", 25m, 5, StockCode: "011111"),
+            new("8691111111113", "AMBIGUOUS B", 25m, 5, StockCode: "011111")
+        ];
+
+        TrendyolGoBatchFollowUpProcessor.MikroActiveBarcode[] mikroBarcodes =
+        [
+            new("089564", "5449000216359", 1),
+            new("089564", "5000112666229", 1),
+            new("089758", "8690536829033", 1),
+            new("089758", "8690536843848", 2), // Different unit pointer -> must NOT match!
+            new("011111", "8691111111111", 1),
+            new("011111", "8691111111112", 1),
+            new("011111", "8691111111113", 1)
+        ];
+
+        var result = TrendyolGoBatchFollowUpProcessor.MatchAlternateBarcodes(
+            failedItems,
+            snapshotProducts,
+            mikroBarcodes);
+
+        var recovered = Assert.Single(result.Matched);
+        Assert.Equal("089564", recovered.StockCode);
+        Assert.Equal("5000112666229", recovered.Barcode);
+        Assert.Equal(92.45m, recovered.SellingPrice);
+        Assert.Equal(77, recovered.Quantity);
+
+        Assert.Equal(3, result.Unmatched.Count);
+        Assert.Contains(result.Unmatched, item => item.StockCode == "089758");
+        Assert.Contains(result.Unmatched, item => item.StockCode == "099999");
+        Assert.Contains(result.Unmatched, item => item.StockCode == "011111");
+    }
+
+    [Theory]
+    [InlineData(0, 5)]
+    [InlineData(1, 5)]
+    [InlineData(2, 10)]
+    [InlineData(3, 10)]
+    [InlineData(4, 20)]
+    public void BatchFollowUp_UsesFastInitialPollBackoff(int attemptCount, int expectedSeconds)
+    {
+        Assert.Equal(TimeSpan.FromSeconds(expectedSeconds), TrendyolGoBatchFollowUpProcessor.ResolvePollDelay(attemptCount));
     }
 
     [Fact]
