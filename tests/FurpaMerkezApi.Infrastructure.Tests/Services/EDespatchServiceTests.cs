@@ -208,6 +208,7 @@ public sealed class EDespatchServiceTests
     public void BuildSentMarkerApiRow_OmitsNullOptionalFields()
     {
         var movementGuid = Guid.Parse("32f4c96c-c5a4-450d-8aac-eb915d7ce8dd");
+        var issuedAtLocal = new DateTime(2026, 12, 2, 11, 42, 17);
 
         var result = EDespatchService.BuildSentMarkerApiRow(
             movementGuid,
@@ -216,10 +217,15 @@ public sealed class EDespatchServiceTests
             "16 ABC 123",
             null,
             "ALI VELI",
-            "11111111111");
+            "11111111111",
+            issuedAtLocal);
 
         Assert.Equal(movementGuid, result["sth_Guid"]);
         Assert.Equal(true, result["sth_kilitli"]);
+        Assert.Equal((short)39, result["sth_lastup_user"]);
+        Assert.Equal("02.12.2026 11:42:17", result["sth_lastup_date"]);
+        Assert.Equal("02.12.2026", result["sth_tarih"]);
+        Assert.Equal("02.12.2026", result["sth_belge_tarih"]);
         Assert.Equal("FRM2026000000123", result["sth_belge_no"]);
         Assert.Equal("291b1f58-62b1-4615-8853-c1908e6a1d53", result["sth_aciklama"]);
         Assert.Equal("16 ABC 123", result["sth_HareketGrupKodu1"]);

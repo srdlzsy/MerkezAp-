@@ -88,6 +88,46 @@ public sealed class EDespatchDurabilityTests
     }
 
     [Fact]
+    public void Snapshot_AllowsOnlyExpectedEDespatchDateChangeDuringMetadataRetry()
+    {
+        var row = Row();
+        row.sth_tarih = new DateTime(2026, 10, 8);
+        var snapshot = EDespatchMovementSnapshot.From(row);
+        row.sth_tarih = new DateTime(2026, 11, 20);
+
+        EDespatchService.EnsureSnapshotMatches(
+            [snapshot],
+            [row],
+            EDespatchDocumentType.InterWarehouseShipment,
+            new DateTime(2026, 11, 20));
+        Assert.Throws<EDespatchMetadataConflictException>(() =>
+            EDespatchService.EnsureSnapshotMatches(
+                [snapshot],
+                [row],
+                EDespatchDocumentType.InterWarehouseShipment,
+                new DateTime(2026, 11, 21)));
+    }
+
+    [Fact]
+    public void MatchingMetadata_RequiresEDespatchMovementAndDocumentDates()
+    {
+        var row = Row();
+        var issuedAtLocal = new DateTime(2026, 11, 20, 14, 30, 0);
+        row.sth_belge_no = Number;
+        row.sth_aciklama = Uuid;
+        row.sth_kilitli = true;
+        row.sth_tarih = issuedAtLocal.Date;
+        row.sth_belge_tarih = issuedAtLocal.Date.AddDays(-1);
+        row.sth_lastup_date = issuedAtLocal;
+
+        Assert.False(EDespatchService.HasMatchingSentMetadata([row], Number, Uuid, issuedAtLocal));
+        row.sth_belge_tarih = issuedAtLocal.Date;
+        Assert.True(EDespatchService.HasMatchingSentMetadata([row], Number, Uuid, issuedAtLocal));
+        row.sth_lastup_date = issuedAtLocal.AddMinutes(-1);
+        Assert.False(EDespatchService.HasMatchingSentMetadata([row], Number, Uuid, issuedAtLocal));
+    }
+
+    [Fact]
     public void CompanyReturnSnapshot_AllowsMikroTechnicalTargetWarehouseNormalization()
     {
         var row = Row();
@@ -337,11 +377,43 @@ public sealed class EDespatchDurabilityTests
     [Fact]
     public void DurablePayload_PreservesDriverContactsAndSnapshot()
     {
+        var issuedAtLocal = new DateTime(2026, 12, 2, 10, 45, 12, DateTimeKind.Local);
         var work = new EDespatchMetadataUpdateWorkItem(Request with { Deliverer = "Sender", Receiver = "Receiver" },
-            Number, Uuid, [EDespatchMovementSnapshot.From(Row())]);
+            Number, Uuid, [EDespatchMovementSnapshot.From(Row())], issuedAtLocal);
         var restored = JsonSerializer.Deserialize<EDespatchMetadataUpdateWorkItem>(JsonSerializer.Serialize(work))!;
         Assert.Equal(work.Request, restored.Request);
         Assert.Equal(work.Movements, restored.Movements);
+        Assert.Equal(issuedAtLocal, restored.EDespatchIssuedAtLocal);
+    }
+
+    [Fact]
+    public void DurablePayload_OlderJsonWithoutIssuedTimeRemainsCompatible()
+    {
+        var work = new EDespatchMetadataUpdateWorkItem(
+            Request,
+            Number,
+            Uuid,
+            [EDespatchMovementSnapshot.From(Row())]);
+        var json = JsonSerializer.Serialize(work);
+        using var document = JsonDocument.Parse(json);
+        var legacyJson = JsonSerializer.Serialize(document.RootElement.EnumerateObject()
+            .Where(x => x.Name != nameof(EDespatchMetadataUpdateWorkItem.EDespatchIssuedAtLocal))
+            .ToDictionary(x => x.Name, x => x.Value));
+
+        var restored = JsonSerializer.Deserialize<EDespatchMetadataUpdateWorkItem>(legacyJson)!;
+
+        Assert.Null(restored.EDespatchIssuedAtLocal);
+        Assert.Equal(work.Request, restored.Request);
+    }
+
+    [Fact]
+    public void MissingIssuedTime_FallsBackToSubmissionUtcInLocalTime()
+    {
+        var createdAtUtc = new DateTime(2026, 12, 2, 8, 45, 12, DateTimeKind.Utc);
+
+        var result = EDespatchService.ResolveIssuedAtLocal(null, createdAtUtc);
+
+        Assert.Equal(createdAtUtc.ToLocalTime(), result);
     }
 
     [Fact]
