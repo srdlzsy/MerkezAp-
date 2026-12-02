@@ -288,66 +288,165 @@ public sealed class SalesAnalysisReportsUseCase(
     {
         var (startDate, endDateExclusive) = NormalizeDateRange(request);
 
-        const string sql = """
+        const string paymentTypesSql = """
+            SELECT
+                pt.PaymentTypeNo,
+                COALESCE(NULLIF(LTRIM(RTRIM(pt.PaymentName)), ''), CONCAT(N'Ödeme Tipi ', pt.PaymentTypeNo)) AS PaymentName,
+                COALESCE(LTRIM(RTRIM(pt.AccountCode)), '') AS AccountCode
+            FROM PaymentTypes pt WITH (NOLOCK)
+            WHERE pt.PaymentGenus = 2
+            ORDER BY pt.PaymentTypeNo;
+            """;
+
+        var paymentTypeDefinitions = await ExecuteReaderAsync(
+            mikroDbContext.Database.GetDbConnection(),
+            paymentTypesSql,
+            _ => { },
+            reader => new FoodCheckPaymentTypeDefinition(
+                ReadInt(reader, "PaymentTypeNo"),
+                ReadString(reader, "PaymentName"),
+                ReadString(reader, "AccountCode")),
+            cancellationToken);
+
+        const string summarySql = """
             SELECT
                 s.BranchNo,
                 COALESCE(w.dep_adi, '') AS BranchName,
-                SUM(CASE WHEN s.PaymentTypeID = 56 THEN s.Amount ELSE 0 END) AS Metropol,
-                SUM(CASE WHEN s.PaymentTypeID = 54 THEN s.Amount ELSE 0 END) AS Multinet,
-                SUM(CASE WHEN s.PaymentTypeID = 55 THEN s.Amount ELSE 0 END) AS Setcard,
-                SUM(CASE WHEN s.PaymentTypeID = 51 THEN s.Amount ELSE 0 END) AS SodexoKupon,
-                SUM(CASE WHEN s.PaymentTypeID = 50 THEN s.Amount ELSE 0 END) AS SodexoPos,
-                SUM(CASE WHEN s.PaymentTypeID = 53 THEN s.Amount ELSE 0 END) AS TicketKupon,
-                SUM(CASE WHEN s.PaymentTypeID = 52 THEN s.Amount ELSE 0 END) AS TicketPos,
-                SUM(CASE WHEN s.PaymentTypeID BETWEEN 50 AND 60 THEN s.Amount ELSE 0 END) AS Total
+                s.PaymentTypeID,
+                SUM(s.Amount) AS Amount
             FROM Summaries s WITH (NOLOCK)
+            INNER JOIN PaymentTypes pt WITH (NOLOCK)
+                ON s.PaymentTypeID = pt.PaymentTypeNo
             LEFT JOIN DEPOLAR w WITH (NOLOCK)
                 ON s.BranchNo = w.dep_no
             WHERE s.SummaryDate >= @startDate
               AND s.SummaryDate < @endDateExclusive
-              AND s.PaymentTypeID BETWEEN 50 AND 60
+              AND pt.PaymentGenus = 2
               AND (@warehouseNo IS NULL OR s.BranchNo = @warehouseNo)
             GROUP BY
                 s.BranchNo,
-                COALESCE(w.dep_adi, '')
+                COALESCE(w.dep_adi, ''),
+                s.PaymentTypeID
             ORDER BY
                 COALESCE(w.dep_adi, ''),
-                s.BranchNo;
+                s.BranchNo,
+                s.PaymentTypeID;
             """;
 
-        var items = await ExecuteReaderAsync(
+        var summaryRows = await ExecuteReaderAsync(
             mikroDbContext.Database.GetDbConnection(),
-            sql,
+            summarySql,
             command =>
             {
                 AddParameter(command, "@startDate", startDate);
                 AddParameter(command, "@endDateExclusive", endDateExclusive);
                 AddParameter(command, "@warehouseNo", request.WarehouseNo);
             },
-            reader => new FoodCheckReportItemDto(
+            reader => new FoodCheckSummaryRow(
                 ReadInt(reader, "BranchNo"),
                 ReadString(reader, "BranchName"),
-                Round(ReadDouble(reader, "Metropol")),
-                Round(ReadDouble(reader, "Multinet")),
-                Round(ReadDouble(reader, "Setcard")),
-                Round(ReadDouble(reader, "SodexoKupon")),
-                Round(ReadDouble(reader, "SodexoPos")),
-                Round(ReadDouble(reader, "TicketKupon")),
-                Round(ReadDouble(reader, "TicketPos")),
-                Round(ReadDouble(reader, "Total"))),
+                ReadInt(reader, "PaymentTypeID"),
+                Round(ReadDouble(reader, "Amount"))),
             cancellationToken);
 
-        var totals = new FoodCheckTotalsDto(
-            Round(items.Sum(item => item.Metropol)),
-            Round(items.Sum(item => item.Multinet)),
-            Round(items.Sum(item => item.Setcard)),
-            Round(items.Sum(item => item.SodexoKupon)),
-            Round(items.Sum(item => item.SodexoPos)),
-            Round(items.Sum(item => item.TicketKupon)),
-            Round(items.Sum(item => item.TicketPos)),
-            Round(items.Sum(item => item.Total)));
+        var orderedPaymentTypes = paymentTypeDefinitions
+            .GroupBy(definition => definition.PaymentTypeNo)
+            .Select(group => group.First())
+            .OrderBy(definition => definition.PaymentTypeNo)
+            .ToList();
 
-        return new FoodCheckReportDto(items, totals);
+        var knownPaymentTypeNos = orderedPaymentTypes
+            .Select(definition => definition.PaymentTypeNo)
+            .ToHashSet();
+
+        foreach (var extraPaymentTypeNo in summaryRows
+                     .Select(row => row.PaymentTypeNo)
+                     .Where(paymentTypeNo => !knownPaymentTypeNos.Contains(paymentTypeNo))
+                     .Distinct()
+                     .OrderBy(paymentTypeNo => paymentTypeNo))
+        {
+            orderedPaymentTypes.Add(new FoodCheckPaymentTypeDefinition(
+                extraPaymentTypeNo,
+                $"Ödeme Tipi {extraPaymentTypeNo}",
+                string.Empty));
+        }
+
+        var totalsByKey = orderedPaymentTypes.ToDictionary(
+            definition => ToPaymentTypeKey(definition.PaymentTypeNo),
+            _ => 0d,
+            StringComparer.Ordinal);
+
+        var items = new List<FoodCheckReportItemDto>();
+
+        foreach (var branchGroup in summaryRows.GroupBy(row => (row.BranchNo, row.BranchName)))
+        {
+            var amounts = orderedPaymentTypes.ToDictionary(
+                definition => ToPaymentTypeKey(definition.PaymentTypeNo),
+                _ => 0d,
+                StringComparer.Ordinal);
+
+            foreach (var row in branchGroup)
+            {
+                var key = ToPaymentTypeKey(row.PaymentTypeNo);
+                amounts[key] = Round(amounts.GetValueOrDefault(key) + row.Amount);
+                totalsByKey[key] = Round(totalsByKey.GetValueOrDefault(key) + row.Amount);
+            }
+
+            var branchTotal = Round(amounts.Values.Sum());
+
+            items.Add(new FoodCheckReportItemDto(
+                branchGroup.Key.BranchNo,
+                branchGroup.Key.BranchName,
+                GetFoodCheckAmount(amounts, (int)FoodCheckTotalKind.Metropol),
+                GetFoodCheckAmount(amounts, (int)FoodCheckTotalKind.Multinet),
+                GetFoodCheckAmount(amounts, (int)FoodCheckTotalKind.Setcard),
+                GetFoodCheckAmount(amounts, (int)FoodCheckTotalKind.SodexoKupon),
+                GetFoodCheckAmount(amounts, (int)FoodCheckTotalKind.SodexoPos),
+                GetFoodCheckAmount(amounts, (int)FoodCheckTotalKind.TicketKupon),
+                GetFoodCheckAmount(amounts, (int)FoodCheckTotalKind.TicketPos),
+                GetFoodCheckAmount(amounts, (int)FoodCheckTotalKind.TokenFlex),
+                GetFoodCheckAmount(amounts, (int)FoodCheckTotalKind.Paycell),
+                GetFoodCheckAmount(amounts, (int)FoodCheckTotalKind.IWallet),
+                GetFoodCheckAmount(amounts, (int)FoodCheckTotalKind.Paye),
+                branchTotal,
+                amounts));
+        }
+
+        var paymentTypes = orderedPaymentTypes
+            .Select(definition =>
+            {
+                var key = ToPaymentTypeKey(definition.PaymentTypeNo);
+                return new FoodCheckPaymentTypeDto(
+                    definition.PaymentTypeNo,
+                    key,
+                    definition.PaymentName,
+                    definition.AccountCode,
+                    Round(totalsByKey.GetValueOrDefault(key)));
+            })
+            .ToArray();
+
+        var normalizedTotalsByKey = paymentTypes.ToDictionary(
+            paymentType => paymentType.Key,
+            paymentType => paymentType.Total,
+            StringComparer.Ordinal);
+
+        var totals = new FoodCheckTotalsDto(
+            GetFoodCheckAmount(normalizedTotalsByKey, (int)FoodCheckTotalKind.Metropol),
+            GetFoodCheckAmount(normalizedTotalsByKey, (int)FoodCheckTotalKind.Multinet),
+            GetFoodCheckAmount(normalizedTotalsByKey, (int)FoodCheckTotalKind.Setcard),
+            GetFoodCheckAmount(normalizedTotalsByKey, (int)FoodCheckTotalKind.SodexoKupon),
+            GetFoodCheckAmount(normalizedTotalsByKey, (int)FoodCheckTotalKind.SodexoPos),
+            GetFoodCheckAmount(normalizedTotalsByKey, (int)FoodCheckTotalKind.TicketKupon),
+            GetFoodCheckAmount(normalizedTotalsByKey, (int)FoodCheckTotalKind.TicketPos),
+            GetFoodCheckAmount(normalizedTotalsByKey, (int)FoodCheckTotalKind.TokenFlex),
+            GetFoodCheckAmount(normalizedTotalsByKey, (int)FoodCheckTotalKind.Paycell),
+            GetFoodCheckAmount(normalizedTotalsByKey, (int)FoodCheckTotalKind.IWallet),
+            GetFoodCheckAmount(normalizedTotalsByKey, (int)FoodCheckTotalKind.Paye),
+            Round(items.Sum(item => item.Total)),
+            normalizedTotalsByKey,
+            paymentTypes);
+
+        return new FoodCheckReportDto(items, totals, paymentTypes);
     }
 
     public async Task<SalesAnalysisAmountDto> GetFoodCheckTotalAsync(
@@ -356,22 +455,41 @@ public sealed class SalesAnalysisReportsUseCase(
         CancellationToken cancellationToken)
     {
         var report = await GetFoodCheckReportAsync(request, cancellationToken);
-        var amount = totalKind switch
+
+        if (totalKind == FoodCheckTotalKind.Total)
         {
-            FoodCheckTotalKind.Metropol => report.Totals.Metropol,
-            FoodCheckTotalKind.Multinet => report.Totals.Multinet,
-            FoodCheckTotalKind.Setcard => report.Totals.Setcard,
-            FoodCheckTotalKind.SodexoKupon => report.Totals.SodexoKupon,
-            FoodCheckTotalKind.SodexoPos => report.Totals.SodexoPos,
-            FoodCheckTotalKind.TicketKupon => report.Totals.TicketKupon,
-            FoodCheckTotalKind.TicketPos => report.Totals.TicketPos,
-            _ => report.Totals.Total
-        };
+            return new SalesAnalysisAmountDto(
+                totalKind.ToString(),
+                GetFoodCheckTotalName(totalKind),
+                report.Totals.Total);
+        }
+
+        var paymentTypeNo = (int)totalKind;
+        var matched = report.PaymentTypes.FirstOrDefault(paymentType => paymentType.PaymentTypeNo == paymentTypeNo);
 
         return new SalesAnalysisAmountDto(
             totalKind.ToString(),
-            GetFoodCheckTotalName(totalKind),
-            amount);
+            matched?.Name ?? GetFoodCheckTotalName(totalKind),
+            matched?.Total ?? GetFoodCheckAmount(report.Totals.Amounts, paymentTypeNo));
+    }
+
+    public async Task<SalesAnalysisAmountDto> GetFoodCheckTotalByPaymentTypeAsync(
+        SalesAnalysisDateRangeRequest request,
+        int paymentTypeNo,
+        CancellationToken cancellationToken)
+    {
+        if (paymentTypeNo <= 0)
+        {
+            throw new ArgumentException("Odeme tipi numarasi sifirdan buyuk olmalidir.", nameof(paymentTypeNo));
+        }
+
+        var report = await GetFoodCheckReportAsync(request, cancellationToken);
+        var matched = report.PaymentTypes.FirstOrDefault(paymentType => paymentType.PaymentTypeNo == paymentTypeNo);
+
+        return new SalesAnalysisAmountDto(
+            ToPaymentTypeKey(paymentTypeNo),
+            matched?.Name ?? $"Ödeme Tipi {paymentTypeNo}",
+            matched?.Total ?? 0d);
     }
 
     public async Task<MyoSalesReportDto> GetMyoSalesReportAsync(
@@ -880,6 +998,10 @@ public sealed class SalesAnalysisReportsUseCase(
             FoodCheckTotalKind.SodexoPos => "Sodexo POS",
             FoodCheckTotalKind.TicketKupon => "Ticket Kupon",
             FoodCheckTotalKind.TicketPos => "Ticket POS",
+            FoodCheckTotalKind.TokenFlex => "Token Flex",
+            FoodCheckTotalKind.Paycell => "Paycell",
+            FoodCheckTotalKind.IWallet => "iWallet",
+            FoodCheckTotalKind.Paye => "Paye",
             _ => "Yemek Ceki Toplam"
         };
 
@@ -1149,6 +1271,27 @@ public sealed class SalesAnalysisReportsUseCase(
 
     private static double Round(double value) =>
         Math.Round(value, 2, MidpointRounding.AwayFromZero);
+
+    private static string ToPaymentTypeKey(int paymentTypeNo) =>
+        paymentTypeNo.ToString(CultureInfo.InvariantCulture);
+
+    private static double GetFoodCheckAmount(
+        IReadOnlyDictionary<string, double> amounts,
+        int paymentTypeNo) =>
+        amounts.TryGetValue(ToPaymentTypeKey(paymentTypeNo), out var amount)
+            ? amount
+            : 0d;
+
+    private sealed record FoodCheckPaymentTypeDefinition(
+        int PaymentTypeNo,
+        string PaymentName,
+        string AccountCode);
+
+    private sealed record FoodCheckSummaryRow(
+        int BranchNo,
+        string BranchName,
+        int PaymentTypeNo,
+        double Amount);
 
     private sealed record DiscountCardUsageRow(
         string CardNumber,

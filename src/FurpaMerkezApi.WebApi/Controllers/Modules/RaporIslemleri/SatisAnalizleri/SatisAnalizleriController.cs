@@ -150,6 +150,42 @@ public sealed class SatisAnalizleriController(
         CancellationToken cancellationToken) =>
         FoodCheckTotal(request, FoodCheckTotalKind.TicketPos, cancellationToken);
 
+    [HttpGet("yemek-cekleri/token-flex-toplam")]
+    [Authorize(Policy = ListPolicy)]
+    [ProducesResponseType(typeof(SalesAnalysisAmountDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public Task<ActionResult<SalesAnalysisAmountDto>> TokenFlexTotal(
+        [FromQuery] WarehouseOrderDateRangeHttpRequest request,
+        CancellationToken cancellationToken) =>
+        FoodCheckTotal(request, FoodCheckTotalKind.TokenFlex, cancellationToken);
+
+    [HttpGet("yemek-cekleri/paycell-toplam")]
+    [Authorize(Policy = ListPolicy)]
+    [ProducesResponseType(typeof(SalesAnalysisAmountDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public Task<ActionResult<SalesAnalysisAmountDto>> PaycellTotal(
+        [FromQuery] WarehouseOrderDateRangeHttpRequest request,
+        CancellationToken cancellationToken) =>
+        FoodCheckTotal(request, FoodCheckTotalKind.Paycell, cancellationToken);
+
+    [HttpGet("yemek-cekleri/iwallet-toplam")]
+    [Authorize(Policy = ListPolicy)]
+    [ProducesResponseType(typeof(SalesAnalysisAmountDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public Task<ActionResult<SalesAnalysisAmountDto>> IWalletTotal(
+        [FromQuery] WarehouseOrderDateRangeHttpRequest request,
+        CancellationToken cancellationToken) =>
+        FoodCheckTotal(request, FoodCheckTotalKind.IWallet, cancellationToken);
+
+    [HttpGet("yemek-cekleri/paye-toplam")]
+    [Authorize(Policy = ListPolicy)]
+    [ProducesResponseType(typeof(SalesAnalysisAmountDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public Task<ActionResult<SalesAnalysisAmountDto>> PayeTotal(
+        [FromQuery] WarehouseOrderDateRangeHttpRequest request,
+        CancellationToken cancellationToken) =>
+        FoodCheckTotal(request, FoodCheckTotalKind.Paye, cancellationToken);
+
     [HttpGet("yemek-cekleri/genel-toplam")]
     [Authorize(Policy = ListPolicy)]
     [ProducesResponseType(typeof(SalesAnalysisAmountDto), StatusCodes.Status200OK)]
@@ -158,6 +194,19 @@ public sealed class SatisAnalizleriController(
         [FromQuery] WarehouseOrderDateRangeHttpRequest request,
         CancellationToken cancellationToken) =>
         FoodCheckTotal(request, FoodCheckTotalKind.Total, cancellationToken);
+
+    [HttpGet("yemek-cekleri/odeme-tipi/{paymentTypeNo:int}/toplam")]
+    [Authorize(Policy = ListPolicy)]
+    [ProducesResponseType(typeof(SalesAnalysisAmountDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<SalesAnalysisAmountDto>> FoodCheckPaymentTypeTotal(
+        int paymentTypeNo,
+        [FromQuery] WarehouseOrderDateRangeHttpRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await salesAnalysisReportsUseCase.GetFoodCheckTotalByPaymentTypeAsync(
+            ToDateRangeRequest(request),
+            paymentTypeNo,
+            cancellationToken));
 
     [HttpGet("marketyo-satislari")]
     [Authorize(Policy = ListPolicy)]

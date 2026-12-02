@@ -31,6 +31,11 @@ public interface ISalesAnalysisReportsUseCase
         FoodCheckTotalKind totalKind,
         CancellationToken cancellationToken);
 
+    Task<SalesAnalysisAmountDto> GetFoodCheckTotalByPaymentTypeAsync(
+        SalesAnalysisDateRangeRequest request,
+        int paymentTypeNo,
+        CancellationToken cancellationToken);
+
     Task<MyoSalesReportDto> GetMyoSalesReportAsync(
         SalesAnalysisDateRangeRequest request,
         CancellationToken cancellationToken);

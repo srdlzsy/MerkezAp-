@@ -261,4 +261,74 @@ public sealed class TrendyolGoCatalogWorkbenchTests
         Assert.True(unitOneIdx > masterIdx);
         Assert.True(dateIdx > unitOneIdx);
     }
+
+    [Fact]
+    public void CanPotentiallyAutoCreate_FiltersOutBlockedInvalidAndZeroPriceBeforeTrendyolLookups()
+    {
+        var duplicates = new HashSet<string>(StringComparer.Ordinal) { "8690000000099" };
+
+        var valid = new TrendyolGoCatalogWorkbench.MikroCatalogProduct(
+            "001", "ULKER BISKUVI", "8690000000001", "ULK", "CAT1", 10, 25m, false);
+        var blocked = valid with { Blocked = true };
+        var zeroPrice = valid with { Price = 0m };
+        var badVat = valid with { VatRate = 8 };
+        var duplicate = valid with { Barcode = "8690000000099" };
+        var badBarcode = valid with { Barcode = "86900/001" };
+
+        Assert.True(TrendyolGoCatalogWorkbench.CanPotentiallyAutoCreate(valid, duplicates));
+        Assert.False(TrendyolGoCatalogWorkbench.CanPotentiallyAutoCreate(blocked, duplicates));
+        Assert.False(TrendyolGoCatalogWorkbench.CanPotentiallyAutoCreate(zeroPrice, duplicates));
+        Assert.False(TrendyolGoCatalogWorkbench.CanPotentiallyAutoCreate(badVat, duplicates));
+        Assert.False(TrendyolGoCatalogWorkbench.CanPotentiallyAutoCreate(duplicate, duplicates));
+        Assert.False(TrendyolGoCatalogWorkbench.CanPotentiallyAutoCreate(badBarcode, duplicates));
+    }
+
+    [Fact]
+    public void SelectPeerLookupBarcodes_PicksLimitedDistinctPeersExcludingCandidateStockCodes()
+    {
+        var peers = new[]
+        {
+            new TrendyolGoCatalogWorkbench.MikroCatalogProduct("CAND1", "NEW", "8690000000000", "BR1", "CAT1", 1, 10m, false),
+            new TrendyolGoCatalogWorkbench.MikroCatalogProduct("P1", "PEER 1", "8690000000001", "BR1", "CAT1", 1, 10m, false),
+            new TrendyolGoCatalogWorkbench.MikroCatalogProduct("P2", "PEER 2", "8690000000002", "BR1", "CAT2", 1, 10m, false),
+            new TrendyolGoCatalogWorkbench.MikroCatalogProduct("P3", "PEER 3", "8690000000003", "BR1", "CAT2", 1, 10m, false),
+            new TrendyolGoCatalogWorkbench.MikroCatalogProduct("P4", "PEER 4", "8690000000004", "BR1", "CAT2", 1, 10m, false),
+            new TrendyolGoCatalogWorkbench.MikroCatalogProduct("P5", "PEER 5", "8690000000005", "BR2", "CAT1", 1, 10m, false)
+        };
+
+        var selected = TrendyolGoCatalogWorkbench.SelectPeerLookupBarcodes(
+            peers,
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "CAND1" },
+            unresolvedBrandCodes: ["BR1"],
+            unresolvedCategoryCodes: ["CAT1"],
+            samplesPerCode: 2,
+            maxTotalLookups: 10);
+
+        Assert.DoesNotContain("8690000000000", selected);
+        Assert.Contains("8690000000001", selected);
+        Assert.Contains("8690000000002", selected);
+        Assert.Contains("8690000000005", selected);
+        Assert.Equal(3, selected.Length);
+    }
+
+    [Fact]
+    public void SnapshotCoordinator_GetCachedProductsGeneratedSince_SharesOnlyFreshKnowledgeAcrossStores()
+    {
+        var coordinator = new TrendyolGoPriceStockSnapshotCoordinator();
+        var now = new DateTime(2026, 12, 2, 9, 30, 0, DateTimeKind.Utc);
+        var productStoreA = new TrendyolGoPriceStockWorkbench.TrendyolProduct("8691", "Erikli", 20m, 5, 35246, 1420);
+        var productStoreB = new TrendyolGoPriceStockWorkbench.TrendyolProduct("8692", "Sutas", 40m, 5, 11223, 2500);
+        var staleProduct = new TrendyolGoPriceStockWorkbench.TrendyolProduct("8693", "Eski", 10m, 1, 99999, 9999);
+
+        coordinator.Publish(new TrendyolGoPriceStockSnapshot(100, 50, "Merkez", 2, 1, 1, "h1", now, [productStoreA], []));
+        coordinator.Publish(new TrendyolGoPriceStockSnapshot(200, 116, "Ozluce", 2, 1, 1, "h2", now, [productStoreB], []));
+        coordinator.Publish(new TrendyolGoPriceStockSnapshot(300, 117, "Karaman", 2, 1, 1, "h3", now.AddMinutes(-30), [staleProduct], []));
+
+        var allProducts = coordinator.GetCachedProductsGeneratedSince(now.AddMinutes(-15));
+
+        Assert.Equal(2, allProducts.Count);
+        Assert.Contains(allProducts, p => p.BrandId == 35246 && p.CategoryId == 1420);
+        Assert.Contains(allProducts, p => p.BrandId == 11223 && p.CategoryId == 2500);
+        Assert.DoesNotContain(allProducts, p => p.BrandId == 99999);
+    }
 }

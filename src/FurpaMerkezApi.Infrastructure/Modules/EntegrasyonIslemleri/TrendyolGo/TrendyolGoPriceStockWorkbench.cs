@@ -299,7 +299,12 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                     catch (Exception ex) when (ShouldAutoCreateMissingCatalog(request.AutoCreateMissingCatalog, ex))
                     {
                         var chunkBarcodes = chunk.Select(item => item.Barcode).ToArray();
-                        await RefreshSnapshotAsync(store.StoreId, cancellationToken);
+                        var existingSnapshot = snapshotCoordinator.GetState(store.StoreId).Snapshot;
+                        if (chunkBarcodes.Length > TrendyolGoCatalogWorkbench.TargetedAutoCreateLookupLimit &&
+                            (existingSnapshot is null || IsStale(existingSnapshot)))
+                        {
+                            await RefreshSnapshotAsync(store.StoreId, cancellationToken);
+                        }
                         var autoResult = await catalogWorkbench.AutoCreateProductsAsync(store.StoreId, chunkBarcodes, cancellationToken);
                         if (autoResult.CreatedCount <= 0)
                         {

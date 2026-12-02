@@ -22,6 +22,11 @@ internal sealed class TrendyolGoCatalogWorkbench(
 {
     private static readonly HashSet<int> AllowedVatRates = [0, 1, 10, 20];
     private const string UnsupportedCharacters = "?/&%+^'*_";
+    private static readonly TimeSpan FreshSnapshotWindow = TimeSpan.FromMinutes(15);
+    internal const int TargetedAutoCreateLookupLimit = 50;
+    private const int TargetedLookupParallelism = 3;
+    private const int PeerSamplesPerCode = 3;
+    private const int MaxTotalPeerLookups = 30;
 
     public async Task<TrendyolGoCatalogPreview> PreviewAsync(
         long storeId, string view, string? search, int take, CancellationToken cancellationToken)
@@ -117,7 +122,6 @@ internal sealed class TrendyolGoCatalogWorkbench(
         var config = options.CurrentValue;
         var runtime = await runtimeSettingsProvider.GetAsync(cancellationToken);
         var store = runtime.RequireStore(storeId);
-        var priceStockSnapshot = RequireCatalogSnapshot(storeId);
 
         var mikroProducts = await ReadMikroCatalogByBarcodesAsync(
             store.WarehouseNo, runtime.PriceListNo, runtime.PaymentPlanNo, distinctBarcodes, cancellationToken);
@@ -137,41 +141,6 @@ internal sealed class TrendyolGoCatalogWorkbench(
                 notFoundMsg);
         }
 
-        var existingBarcodes = priceStockSnapshot.Products
-            .Select(item => item.Barcode)
-            .Where(item => !string.IsNullOrWhiteSpace(item))
-            .ToHashSet(StringComparer.Ordinal);
-        var existingStockCodes = BuildExistingStockCodeMap(priceStockSnapshot.Products);
-
-        var neededBrandCodes = mikroProducts
-            .Select(item => item.BrandCode?.Trim())
-            .Where(item => !string.IsNullOrWhiteSpace(item))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-
-        var neededCategoryCodes = mikroProducts
-            .SelectMany(item => new[] { item.CategoryCode?.Trim(), item.MainGroupCode?.Trim() })
-            .Where(item => !string.IsNullOrWhiteSpace(item))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-
-        var mappingProducts = await ReadMikroMappingProductsAsync(
-            neededBrandCodes!, neededCategoryCodes!, cancellationToken);
-
-        var mappingMikroByBarcode = mappingProducts
-            .Concat(mikroProducts)
-            .Where(item => !string.IsNullOrWhiteSpace(item.Barcode))
-            .GroupBy(item => item.Barcode!, StringComparer.Ordinal)
-            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
-
-        var brandMappings = InferMappings(
-            priceStockSnapshot.Products, mappingMikroByBarcode,
-            item => item.BrandCode, item => item.BrandId,
-            config.Catalog.BrandMappings);
-        var categoryMappings = InferMappings(
-            priceStockSnapshot.Products, mappingMikroByBarcode,
-            item => item.EffectiveCategoryCode, item => item.CategoryId,
-            config.Catalog.CategoryMappings);
         var approvedRules = await LoadApprovedCategoryRulesAsync(cancellationToken);
         var duplicateBarcodes = mikroProducts
             .Where(item => !string.IsNullOrWhiteSpace(item.Barcode))
@@ -179,6 +148,141 @@ internal sealed class TrendyolGoCatalogWorkbench(
             .Where(group => group.Count() > 1)
             .Select(group => group.Key)
             .ToHashSet(StringComparer.Ordinal);
+
+        var eligibleCandidates = mikroProducts
+            .Where(product => CanPotentiallyAutoCreate(product, duplicateBarcodes))
+            .ToArray();
+
+        IReadOnlyCollection<TrendyolGoPriceStockWorkbench.TrendyolProduct> storeProducts;
+        var storeSnapshot = snapshotCoordinator.GetState(storeId).Snapshot;
+        var usedStoreSnapshot = false;
+
+        if (eligibleCandidates.Length == 0)
+        {
+            storeProducts = storeSnapshot?.Products ?? [];
+        }
+        else if (storeSnapshot is not null &&
+                 DateTime.UtcNow - storeSnapshot.GeneratedAtUtc <= FreshSnapshotWindow)
+        {
+            storeProducts = storeSnapshot.Products;
+            usedStoreSnapshot = true;
+        }
+        else
+        {
+            var candidateStockCodes = eligibleCandidates
+                .Select(item => item.StockCode.Trim())
+                .Where(code => !string.IsNullOrWhiteSpace(code))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            if (candidateStockCodes.Length <= TargetedAutoCreateLookupLimit)
+            {
+                storeProducts = await LookupStoreProductsByStockCodesAsync(
+                    storeId,
+                    candidateStockCodes,
+                    cancellationToken);
+            }
+            else
+            {
+                var requiredSnapshot = RequireCatalogSnapshot(storeId);
+                storeProducts = requiredSnapshot.Products;
+                usedStoreSnapshot = true;
+            }
+        }
+
+        var existingBarcodes = storeProducts
+            .Select(item => item.Barcode)
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .ToHashSet(StringComparer.Ordinal);
+        var existingStockCodes = BuildExistingStockCodeMap(storeProducts);
+
+        var activeCandidates = eligibleCandidates
+            .Where(product =>
+                (string.IsNullOrWhiteSpace(product.Barcode) || !existingBarcodes.Contains(product.Barcode.Trim())) &&
+                !existingStockCodes.ContainsKey(product.StockCode))
+            .ToArray();
+
+        var neededBrandCodes = activeCandidates
+            .Select(item => item.BrandCode?.Trim())
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        var neededCategoryCodes = activeCandidates
+            .Where(item => ResolveApprovedCategory(item, approvedRules).CategoryId is null)
+            .SelectMany(item => new[] { item.CategoryCode?.Trim(), item.MainGroupCode?.Trim() })
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        var mappingProducts = neededBrandCodes.Length > 0 || neededCategoryCodes.Length > 0
+            ? await ReadMikroMappingProductsAsync(neededBrandCodes!, neededCategoryCodes!, cancellationToken)
+            : [];
+
+        var mappingMikroByBarcode = mappingProducts
+            .Concat(mikroProducts)
+            .Where(item => !string.IsNullOrWhiteSpace(item.Barcode))
+            .GroupBy(item => item.Barcode!, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+
+        var mappingSourceProducts = new List<TrendyolGoPriceStockWorkbench.TrendyolProduct>(storeProducts);
+        if (!usedStoreSnapshot)
+        {
+            mappingSourceProducts.AddRange(snapshotCoordinator.GetCachedProductsGeneratedSince(
+                DateTime.UtcNow - FreshSnapshotWindow));
+        }
+
+        var brandMappings = InferMappings(
+            mappingSourceProducts, mappingMikroByBarcode,
+            item => item.BrandCode, item => item.BrandId,
+            config.Catalog.BrandMappings);
+        var categoryMappings = InferMappings(
+            mappingSourceProducts, mappingMikroByBarcode,
+            item => item.EffectiveCategoryCode, item => item.CategoryId,
+            config.Catalog.CategoryMappings);
+
+        if (!usedStoreSnapshot && activeCandidates.Length > 0 && mappingProducts.Count > 0)
+        {
+            var unresolvedBrandCodes = neededBrandCodes
+                .Where(code => !brandMappings.ContainsKey(code!))
+                .Select(code => code!)
+                .ToArray();
+            var unresolvedCategoryCodes = activeCandidates
+                .Where(item => ResolveApprovedCategory(item, approvedRules).CategoryId is null)
+                .Select(item => item.EffectiveCategoryCode?.Trim())
+                .Where(code => !string.IsNullOrWhiteSpace(code) && !categoryMappings.ContainsKey(code!))
+                .Select(code => code!)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            var peerBarcodes = SelectPeerLookupBarcodes(
+                mappingProducts,
+                activeCandidates.Select(item => item.StockCode).ToHashSet(StringComparer.OrdinalIgnoreCase),
+                unresolvedBrandCodes,
+                unresolvedCategoryCodes,
+                PeerSamplesPerCode,
+                MaxTotalPeerLookups);
+
+            if (peerBarcodes.Length > 0)
+            {
+                var peerProducts = await LookupStoreProductsByBarcodesAsync(
+                    storeId,
+                    peerBarcodes,
+                    cancellationToken);
+                if (peerProducts.Count > 0)
+                {
+                    mappingSourceProducts.AddRange(peerProducts);
+                    brandMappings = InferMappings(
+                        mappingSourceProducts, mappingMikroByBarcode,
+                        item => item.BrandCode, item => item.BrandId,
+                        config.Catalog.BrandMappings);
+                    categoryMappings = InferMappings(
+                        mappingSourceProducts, mappingMikroByBarcode,
+                        item => item.EffectiveCategoryCode, item => item.CategoryId,
+                        config.Catalog.CategoryMappings);
+                }
+            }
+        }
 
         var rows = new List<TrendyolGoCatalogRow>();
         var validRowsToCreate = new List<TrendyolGoCatalogRow>();
@@ -471,6 +575,161 @@ internal sealed class TrendyolGoCatalogWorkbench(
         }
 
         return inferred;
+    }
+
+    internal static bool CanPotentiallyAutoCreate(
+        MikroCatalogProduct product,
+        IReadOnlySet<string> duplicateBarcodes)
+    {
+        var barcode = string.IsNullOrWhiteSpace(product.Barcode) ? null : product.Barcode.Trim();
+        return !product.Blocked &&
+               barcode is not null &&
+               !barcode.Any(char.IsWhiteSpace) &&
+               !barcode.Any(UnsupportedCharacters.Contains) &&
+               !duplicateBarcodes.Contains(barcode) &&
+               product.VatRate is not null &&
+               AllowedVatRates.Contains(product.VatRate.Value) &&
+               product.Price is > 0 &&
+               !string.IsNullOrWhiteSpace(NormalizeTitle(product.ProductName));
+    }
+
+    internal static string[] SelectPeerLookupBarcodes(
+        IReadOnlyCollection<MikroCatalogProduct> mappingProducts,
+        IReadOnlySet<string> excludedStockCodes,
+        IReadOnlyCollection<string> unresolvedBrandCodes,
+        IReadOnlyCollection<string> unresolvedCategoryCodes,
+        int samplesPerCode,
+        int maxTotalLookups)
+    {
+        if (mappingProducts.Count == 0 ||
+            (unresolvedBrandCodes.Count == 0 && unresolvedCategoryCodes.Count == 0) ||
+            samplesPerCode <= 0 ||
+            maxTotalLookups <= 0)
+        {
+            return [];
+        }
+
+        var selected = new List<string>(Math.Min(maxTotalLookups, 32));
+        var selectedSet = new HashSet<string>(StringComparer.Ordinal);
+
+        void CollectForCode(string code, Func<MikroCatalogProduct, string?> selector)
+        {
+            var takenForCode = 0;
+            foreach (var product in mappingProducts)
+            {
+                if (selected.Count >= maxTotalLookups || takenForCode >= samplesPerCode)
+                {
+                    break;
+                }
+
+                if (excludedStockCodes.Contains(product.StockCode) ||
+                    string.IsNullOrWhiteSpace(product.Barcode))
+                {
+                    continue;
+                }
+
+                var candidateCode = selector(product)?.Trim();
+                if (!string.Equals(candidateCode, code, StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var barcode = product.Barcode.Trim();
+                if (barcode.Any(char.IsWhiteSpace) || barcode.Any(UnsupportedCharacters.Contains))
+                {
+                    continue;
+                }
+
+                if (selectedSet.Add(barcode))
+                {
+                    selected.Add(barcode);
+                    takenForCode++;
+                }
+            }
+        }
+
+        foreach (var brandCode in unresolvedBrandCodes)
+        {
+            CollectForCode(brandCode, static product => product.BrandCode);
+        }
+
+        foreach (var categoryCode in unresolvedCategoryCodes)
+        {
+            CollectForCode(categoryCode, static product => product.EffectiveCategoryCode);
+        }
+
+        return selected.ToArray();
+    }
+
+    private async Task<IReadOnlyCollection<TrendyolGoPriceStockWorkbench.TrendyolProduct>> LookupStoreProductsByStockCodesAsync(
+        long storeId,
+        IReadOnlyCollection<string> stockCodes,
+        CancellationToken cancellationToken)
+    {
+        using var gate = new SemaphoreSlim(TargetedLookupParallelism, TargetedLookupParallelism);
+        var tasks = stockCodes.Select(async stockCode =>
+        {
+            await gate.WaitAsync(cancellationToken);
+            try
+            {
+                var response = await trendyol.ListProductsAsync(
+                    new TrendyolGoProductListRequest(storeId, "ALL_PRODUCT", null, stockCode, null, null, [], 0, 50),
+                    cancellationToken);
+                return ReadProductsFromListResponse(response);
+            }
+            finally
+            {
+                gate.Release();
+            }
+        });
+
+        var results = await Task.WhenAll(tasks);
+        return results
+            .SelectMany(items => items)
+            .DistinctBy(item => item.Barcode, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private async Task<IReadOnlyCollection<TrendyolGoPriceStockWorkbench.TrendyolProduct>> LookupStoreProductsByBarcodesAsync(
+        long storeId,
+        IReadOnlyCollection<string> barcodes,
+        CancellationToken cancellationToken)
+    {
+        using var gate = new SemaphoreSlim(TargetedLookupParallelism, TargetedLookupParallelism);
+        var tasks = barcodes.Select(async barcode =>
+        {
+            await gate.WaitAsync(cancellationToken);
+            try
+            {
+                var response = await trendyol.ListProductsAsync(
+                    new TrendyolGoProductListRequest(storeId, "ALL_PRODUCT", barcode, null, null, null, [], 0, 10),
+                    cancellationToken);
+                return ReadProductsFromListResponse(response);
+            }
+            finally
+            {
+                gate.Release();
+            }
+        });
+
+        var results = await Task.WhenAll(tasks);
+        return results
+            .SelectMany(items => items)
+            .DistinctBy(item => item.Barcode, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private static TrendyolGoPriceStockWorkbench.TrendyolProduct[] ReadProductsFromListResponse(JsonElement response)
+    {
+        if (!response.TryGetProperty("content", out var content) || content.ValueKind != JsonValueKind.Array)
+        {
+            return [];
+        }
+
+        return content.EnumerateArray()
+            .Select(TrendyolGoPriceStockWorkbench.ReadProduct)
+            .Where(item => !string.IsNullOrWhiteSpace(item.Barcode))
+            .ToArray();
     }
 
     private async Task<ApprovedCategoryRules> LoadApprovedCategoryRulesAsync(

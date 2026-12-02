@@ -664,6 +664,21 @@ public sealed class TrendyolGoPriceStockWorkbenchTests
         Assert.False(row.TryGetProperty("sellingPrice", out _));
     }
 
+    [Fact]
+    public void BatchFollowUp_ReusesFreshCachedSnapshotAcrossChunksForSameStore()
+    {
+        var now = new DateTime(2026, 12, 2, 9, 0, 0, DateTimeKind.Utc);
+        var freshSnapshot = new TrendyolGoPriceStockSnapshot(
+            426716, 116, "Ozluce Premium", 2, 10, 1000, "hash",
+            now.AddMinutes(-2), [], []);
+        var staleSnapshot = freshSnapshot with { GeneratedAtUtc = now.AddMinutes(-20) };
+
+        Assert.True(TrendyolGoBatchFollowUpProcessor.HasFreshSnapshot(freshSnapshot, now, snapshotRefreshed: false));
+        Assert.False(TrendyolGoBatchFollowUpProcessor.HasFreshSnapshot(staleSnapshot, now, snapshotRefreshed: false));
+        Assert.False(TrendyolGoBatchFollowUpProcessor.HasFreshSnapshot(null, now, snapshotRefreshed: false));
+        Assert.True(TrendyolGoBatchFollowUpProcessor.HasFreshSnapshot(null, now, snapshotRefreshed: true));
+    }
+
     private static TrendyolGoPriceStockRow[] CreateDispatchRows() =>
     [
         new("ready", "001", "Ready Product", 10m, 1, 11m, 2, "Ready", null),

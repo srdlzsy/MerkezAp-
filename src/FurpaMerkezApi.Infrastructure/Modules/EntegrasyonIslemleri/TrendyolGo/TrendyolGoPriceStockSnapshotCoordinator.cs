@@ -105,6 +105,14 @@ internal sealed class TrendyolGoPriceStockSnapshotCoordinator
 
     public long[] GetTrackedStoreIds() => states.Keys.ToArray();
 
+    public IReadOnlyCollection<TrendyolGoPriceStockWorkbench.TrendyolProduct> GetCachedProductsGeneratedSince(
+        DateTime generatedSinceUtc) =>
+        states.Values
+            .Select(state => state.Snapshot)
+            .Where(snapshot => snapshot is not null && snapshot.GeneratedAtUtc >= generatedSinceUtc)
+            .SelectMany(snapshot => snapshot!.Products)
+            .ToArray();
+
     internal sealed record SnapshotState(
         TrendyolGoPriceStockSnapshot? Snapshot,
         SnapshotRefreshState RefreshState,

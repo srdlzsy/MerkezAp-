@@ -31,7 +31,7 @@ internal sealed class TrendyolGoIntegrationService(
             currentOptions,
             reachable: null,
             upstreamStatusCode: null,
-            currentOptions.Enabled ? "Configuration loaded." : "Integration is disabled."));
+            currentOptions.Enabled ? "Yapılandırma hazır." : "Entegrasyon kapalı."));
     }
 
     public async Task<IReadOnlyCollection<TrendyolGoStoreMappingDto>> ListStoresAsync(

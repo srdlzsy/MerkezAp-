@@ -328,9 +328,14 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
             return new MissingProductRecoveryOutcome(alternateRecoveredCount, 0, null);
         }
 
-        if (!snapshotRefreshed)
+        if (remainingItems.Length > TrendyolGoCatalogWorkbench.TargetedAutoCreateLookupLimit &&
+            !HasFreshSnapshot(
+                snapshotCoordinator.GetState(task.StoreId).Snapshot,
+                clock.UtcNow,
+                snapshotRefreshed))
         {
             await snapshotRefresher.RefreshSnapshotAsync(task.StoreId, cancellationToken);
+            snapshotRefreshed = true;
         }
 
         var autoResult = await catalogWorkbench.AutoCreateProductsAsync(
@@ -374,6 +379,13 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         return new MissingProductRecoveryOutcome(alternateRecoveredCount, autoResult.CreatedCount, null);
     }
 
+    internal static bool HasFreshSnapshot(
+        TrendyolGoPriceStockSnapshot? snapshot,
+        DateTime utcNow,
+        bool snapshotRefreshed) =>
+        snapshotRefreshed ||
+        (snapshot is not null && utcNow - snapshot.GeneratedAtUtc <= FreshSnapshotWindow);
+
     private async Task<IReadOnlyCollection<TrendyolGoPriceStockWorkbench.TrendyolProduct>> ResolveTrendyolProductsForStockCodesAsync(
         long storeId,
         IReadOnlyCollection<string> stockCodes,
@@ -381,10 +393,10 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         Action markSnapshotRefreshed)
     {
         var cachedSnapshot = snapshotCoordinator.GetState(storeId).Snapshot;
-        if (cachedSnapshot is not null &&
-            clock.UtcNow - cachedSnapshot.GeneratedAtUtc <= FreshSnapshotWindow)
+        if (HasFreshSnapshot(cachedSnapshot, clock.UtcNow, snapshotRefreshed: false))
         {
-            return cachedSnapshot.Products;
+            markSnapshotRefreshed();
+            return cachedSnapshot!.Products;
         }
 
         if (stockCodes.Count <= TargetedStockCodeLookupLimit)

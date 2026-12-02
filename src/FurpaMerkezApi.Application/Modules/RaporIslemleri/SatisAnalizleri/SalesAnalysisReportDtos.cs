@@ -60,6 +60,13 @@ public sealed record ValorPaymentSummaryReportDto(
     double TotalAmount,
     int TotalSlipNumber);
 
+public sealed record FoodCheckPaymentTypeDto(
+    int PaymentTypeNo,
+    string Key,
+    string Name,
+    string AccountCode,
+    double Total);
+
 public sealed record FoodCheckReportItemDto(
     int BranchNo,
     string BranchName,
@@ -70,7 +77,12 @@ public sealed record FoodCheckReportItemDto(
     double SodexoPos,
     double TicketKupon,
     double TicketPos,
-    double Total);
+    double TokenFlex,
+    double Paycell,
+    double IWallet,
+    double Paye,
+    double Total,
+    IReadOnlyDictionary<string, double> Amounts);
 
 public sealed record FoodCheckTotalsDto(
     double Metropol,
@@ -80,11 +92,18 @@ public sealed record FoodCheckTotalsDto(
     double SodexoPos,
     double TicketKupon,
     double TicketPos,
-    double Total);
+    double TokenFlex,
+    double Paycell,
+    double IWallet,
+    double Paye,
+    double Total,
+    IReadOnlyDictionary<string, double> Amounts,
+    IReadOnlyCollection<FoodCheckPaymentTypeDto> PaymentTypes);
 
 public sealed record FoodCheckReportDto(
     IReadOnlyCollection<FoodCheckReportItemDto> Items,
-    FoodCheckTotalsDto Totals);
+    FoodCheckTotalsDto Totals,
+    IReadOnlyCollection<FoodCheckPaymentTypeDto> PaymentTypes);
 
 public enum FoodCheckTotalKind
 {
@@ -95,7 +114,11 @@ public enum FoodCheckTotalKind
     SodexoKupon = 51,
     SodexoPos = 50,
     TicketKupon = 53,
-    TicketPos = 52
+    TicketPos = 52,
+    TokenFlex = 57,
+    Paycell = 58,
+    IWallet = 59,
+    Paye = 60
 }
 
 public sealed record MyoSalesReportItemDto(
