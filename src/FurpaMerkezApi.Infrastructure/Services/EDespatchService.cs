@@ -232,6 +232,7 @@ public sealed class EDespatchService(
                 Plaque = NormalizeText(rows.Select(x => x.sth_HareketGrupKodu1).ToArray()),
                 DriverTckn = NormalizeText(rows.Select(x => x.sth_ismerkezi_kodu).ToArray())
             }, flow.ExternalDocumentNo!, flow.ExternalUuid!, rows.Select(x => EDespatchMovementSnapshot.From(x, type)).ToArray());
+        work = work with { EDespatchIssuedAtLocal = ToLocalDateTime(flow.UpdatedAtUtc) };
         authDbContext.EDespatchSubmissions.Add(new EDespatchSubmission(flow.FlowKey, work.EDespatchDocumentNo,
             work.EDespatchUuid, JsonSerializer.Serialize(work), DateTime.UtcNow));
         await authDbContext.SaveChangesAsync(cancellationToken);
@@ -243,9 +244,11 @@ public sealed class EDespatchService(
     internal static void EnsureSnapshotMatches(
         IReadOnlyCollection<EDespatchMovementSnapshot> snapshot,
         IReadOnlyCollection<STOK_HAREKETLERI> current,
-        EDespatchDocumentType documentType = EDespatchDocumentType.InterWarehouseShipment)
+        EDespatchDocumentType documentType = EDespatchDocumentType.InterWarehouseShipment,
+        DateTime? permittedEDespatchDate = null)
     {
-        if (snapshot.Count == 0 || !EDespatchMovementSnapshot.Matches(snapshot, current, documentType))
+        if (snapshot.Count == 0 ||
+            !EDespatchMovementSnapshot.Matches(snapshot, current, documentType, permittedEDespatchDate))
             throw new EDespatchMetadataConflictException(
                 "Mikro document content differs from the submitted e-despatch. No metadata was overwritten; manual review is required.");
     }
@@ -266,7 +269,8 @@ public sealed class EDespatchService(
 
     private async Task<SendEDespatchResponse> SendDurablyAsync(
         SendEDespatchRequest request, MikroDbContext context, IReadOnlyCollection<STOK_HAREKETLERI> movements,
-        ResolvedDespatchContacts contacts, Func<string, string, UyumsoftDespatch.DespatchInfo> build,
+        ResolvedDespatchContacts contacts, DateTime issuedAtLocal,
+        Func<string, string, UyumsoftDespatch.DespatchInfo> build,
         CancellationToken cancellationToken)
     {
         EnsureExpectedLineCountMatches(request, movements.Count);
@@ -282,7 +286,8 @@ public sealed class EDespatchService(
             await EnsureDocumentMovementSetUnchangedAsync(request, context, movements, cancellationToken);
             var work = new EDespatchMetadataUpdateWorkItem(
                 request with { Deliverer = contacts.Deliverer, Receiver = contacts.Receiver }, number, uuid,
-                movements.Select(x => EDespatchMovementSnapshot.From(x, request.DocumentType)).ToArray());
+                movements.Select(x => EDespatchMovementSnapshot.From(x, request.DocumentType)).ToArray(),
+                issuedAtLocal);
             EnsureUyumsoftLinesMatch(despatch.DespatchAdvice.DespatchLine, work.Movements);
             submission = new EDespatchSubmission(SubmissionKey(request), number, uuid,
                 JsonSerializer.Serialize(work), DateTime.UtcNow);
@@ -319,7 +324,7 @@ public sealed class EDespatchService(
             authDbContext.DocumentFlows.Add(flow);
         }
         var flowEvent = flow.Record(DocumentFlowStep.EDespatchSubmission, DocumentFlowStatus.Succeeded,
-            "E-irsaliye Uyumsoft'a gonderildi; Mikro isaretleme kalici olarak kaydedildi.", null, null, DateTime.UtcNow,
+            "E-irsaliye Uyumsoft'a gonderildi; Mikro isaretleme kalici kuyruga alindi.", null, null, DateTime.UtcNow,
             externalDocumentNo: submission.DocumentNo, externalUuid: submission.Uuid);
         authDbContext.DocumentFlowEvents.Add(flowEvent);
         submission.ConfirmSubmission(DateTime.UtcNow);
@@ -360,7 +365,7 @@ public sealed class EDespatchService(
                     new SentDespatchInfo(submission.DocumentNo, submission.Uuid), work.Movements.Length, cancellationToken, work.Movements);
                 await ConfirmSubmissionAsync(submission, cancellationToken);
             }
-            if (!await UpdateLocalMetadataAsync(work, cancellationToken))
+            if (!await UpdateLocalMetadataAsync(work, submission.CreatedAtUtc, cancellationToken))
                 throw new InvalidOperationException("Mikro metadata update could not be verified; it will be retried.");
             submission.Complete(DateTime.UtcNow);
             await authDbContext.SaveChangesAsync(cancellationToken);
@@ -408,9 +413,11 @@ public sealed class EDespatchService(
 
     private async Task<bool> UpdateLocalMetadataAsync(
         EDespatchMetadataUpdateWorkItem workItem,
+        DateTime submissionCreatedAtUtc,
         CancellationToken cancellationToken)
     {
         var request = workItem.Request;
+        var issuedAtLocal = ResolveIssuedAtLocal(workItem.EDespatchIssuedAtLocal, submissionCreatedAtUtc);
 
         if (request.DocumentType is EDespatchDocumentType.InterWarehouseShipment or EDespatchDocumentType.WarehouseReturn)
         {
@@ -425,12 +432,17 @@ public sealed class EDespatchService(
                 NormalizeText(document.TrackedMovements.Select(movement => movement.sth_HareketGrupKodu2).ToArray()),
                 NormalizeText(document.TrackedMovements.Select(movement => movement.sth_HareketGrupKodu3).ToArray()));
 
-            EnsureSnapshotMatches(workItem.Movements, document.TrackedMovements, request.DocumentType);
+            EnsureSnapshotMatches(
+                workItem.Movements,
+                document.TrackedMovements,
+                request.DocumentType,
+                issuedAtLocal.Date);
 
-            if (HasMatchingSentMarker(
+            if (HasMatchingSentMetadata(
                     document.TrackedMovements,
                     workItem.EDespatchDocumentNo,
-                    workItem.EDespatchUuid))
+                    workItem.EDespatchUuid,
+                    issuedAtLocal))
             {
                 return true;
             }
@@ -444,7 +456,8 @@ public sealed class EDespatchService(
                     NormalizeText(request.Plaque),
                     contacts.Deliverer,
                     contacts.Receiver,
-                    NormalizeText(request.DriverTckn)), request.DocumentType, cancellationToken);
+                    NormalizeText(request.DriverTckn),
+                    issuedAtLocal), request.DocumentType, cancellationToken);
 
             return updated && await TryDocumentMovementSetMatchesAfterSubmissionAsync(
                 request,
@@ -471,11 +484,16 @@ public sealed class EDespatchService(
             request,
             companyDocument.Detail.Header.Deliverer,
             companyDocument.Detail.Header.Receiver);
-        EnsureSnapshotMatches(workItem.Movements, companyDocument.TrackedMovements, request.DocumentType);
-        if (HasMatchingSentMarker(
+        EnsureSnapshotMatches(
+            workItem.Movements,
+            companyDocument.TrackedMovements,
+            request.DocumentType,
+            issuedAtLocal.Date);
+        if (HasMatchingSentMetadata(
                 companyDocument.TrackedMovements,
                 workItem.EDespatchDocumentNo,
-                workItem.EDespatchUuid))
+                workItem.EDespatchUuid,
+                issuedAtLocal))
         {
             return true;
         }
@@ -489,7 +507,8 @@ public sealed class EDespatchService(
                 NormalizeText(request.Plaque),
                 companyContacts.Deliverer,
                 companyContacts.Receiver,
-                NormalizeText(request.DriverTckn)), request.DocumentType, cancellationToken);
+                NormalizeText(request.DriverTckn),
+                issuedAtLocal), request.DocumentType, cancellationToken);
 
         return companyUpdated && await TryDocumentMovementSetMatchesAfterSubmissionAsync(
             request,
@@ -548,6 +567,41 @@ public sealed class EDespatchService(
         return movements.Count > 0 && movements.All(x => x.sth_kilitli == true &&
             string.Equals(x.sth_belge_no?.Trim(), expectedDocumentNo, StringComparison.OrdinalIgnoreCase) &&
             Guid.TryParse(x.sth_aciklama, out var uuid) && uuid == Guid.Parse(expectedUuid));
+    }
+
+    internal static bool HasMatchingSentMetadata(
+        IReadOnlyCollection<STOK_HAREKETLERI> movements,
+        string expectedDocumentNo,
+        string expectedUuid,
+        DateTime issuedAtLocal) =>
+        HasMatchingSentMarker(movements, expectedDocumentNo, expectedUuid) &&
+        movements.All(x =>
+            x.sth_tarih?.Date == issuedAtLocal.Date &&
+            x.sth_belge_tarih?.Date == issuedAtLocal.Date &&
+            x.sth_lastup_date.HasValue &&
+            Math.Abs((x.sth_lastup_date.Value - issuedAtLocal).TotalSeconds) < 1d);
+
+    internal static DateTime ResolveIssuedAtLocal(DateTime? issuedAtLocal, DateTime fallbackCreatedAtUtc)
+    {
+        if (issuedAtLocal.HasValue && issuedAtLocal.Value != default)
+        {
+            return issuedAtLocal.Value.Kind == DateTimeKind.Utc
+                ? issuedAtLocal.Value.ToLocalTime()
+                : issuedAtLocal.Value;
+        }
+
+        return ToLocalDateTime(fallbackCreatedAtUtc);
+    }
+
+    private static DateTime ToLocalDateTime(DateTime value)
+    {
+        var utc = value.Kind switch
+        {
+            DateTimeKind.Utc => value,
+            DateTimeKind.Local => value.ToUniversalTime(),
+            _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+        };
+        return utc.ToLocalTime();
     }
 
     private async Task<SendEDespatchRequest> ResolveDriverAsync(
@@ -721,20 +775,58 @@ public sealed class EDespatchService(
             documentOrderNo,
             sentDespatch.EDespatchDocumentNo);
 
+        var issuedAtLocal = await ResolveRecoveredIssuedAtLocalAsync(
+            request,
+            trackedMovements,
+            localMarker is not null,
+            cancellationToken);
         var work = new EDespatchMetadataUpdateWorkItem(
             request with { Deliverer = contacts.Deliverer, Receiver = contacts.Receiver },
             sentDespatch.EDespatchDocumentNo, sentDespatch.EDespatchUuid,
-            trackedMovements.Select(x => EDespatchMovementSnapshot.From(x, request.DocumentType)).ToArray());
+            trackedMovements.Select(x => EDespatchMovementSnapshot.From(x, request.DocumentType)).ToArray(),
+            issuedAtLocal);
         var submission = new EDespatchSubmission(SubmissionKey(request), work.EDespatchDocumentNo,
             work.EDespatchUuid, JsonSerializer.Serialize(work), DateTime.UtcNow);
         authDbContext.EDespatchSubmissions.Add(submission);
         await ConfirmSubmissionAsync(submission, cancellationToken);
-        if (HasMatchingSentMarker(trackedMovements, work.EDespatchDocumentNo, work.EDespatchUuid))
+        if (HasMatchingSentMetadata(
+                trackedMovements,
+                work.EDespatchDocumentNo,
+                work.EDespatchUuid,
+                issuedAtLocal))
         {
             submission.Complete(DateTime.UtcNow);
             await authDbContext.SaveChangesAsync(cancellationToken);
         }
         return SubmissionResponse(submission);
+    }
+
+    private async Task<DateTime> ResolveRecoveredIssuedAtLocalAsync(
+        SendEDespatchRequest request,
+        IReadOnlyCollection<STOK_HAREKETLERI> trackedMovements,
+        bool hasLocalMarker,
+        CancellationToken cancellationToken)
+    {
+        if (hasLocalMarker)
+        {
+            var localMarkerTime = trackedMovements
+                .Where(x => x.sth_lastup_date.HasValue)
+                .Select(x => x.sth_lastup_date!.Value)
+                .DefaultIfEmpty()
+                .Max();
+            if (localMarkerTime != default)
+            {
+                return DateTime.SpecifyKind(localMarkerTime, DateTimeKind.Unspecified);
+            }
+        }
+
+        var flowUpdatedAtUtc = await authDbContext.DocumentFlows.AsNoTracking()
+            .Where(x => x.FlowKey == SubmissionKey(request) &&
+                        x.ExternalDocumentNo != null &&
+                        x.ExternalUuid != null)
+            .Select(x => (DateTime?)x.UpdatedAtUtc)
+            .SingleOrDefaultAsync(cancellationToken);
+        return ToLocalDateTime(flowUpdatedAtUtc ?? DateTime.UtcNow);
     }
 
     internal static (string DocumentNo, string Uuid)? ResolveConsistentSentDespatchMarker(
@@ -1329,7 +1421,7 @@ public sealed class EDespatchService(
             deliveryCustomer,
             config,
             cancellationToken);
-        return await SendDurablyAsync(request, document.Context, document.TrackedMovements, contacts,
+        return await SendDurablyAsync(request, document.Context, document.TrackedMovements, contacts, now,
             (eDespatchDocumentNo, eDespatchUuid) => BuildDespatchInfo(
             BuildCompanyMovementDespatchAdvice(
                 document.Detail,
@@ -1401,7 +1493,7 @@ public sealed class EDespatchService(
         EnsureDeliveryAddressPostalCode(
             targetWarehouse.PostalCode,
             $"warehouse {targetWarehouse.WarehouseNo} ({targetWarehouse.Name})");
-        return await SendDurablyAsync(request, document.Context, document.TrackedMovements, contacts,
+        return await SendDurablyAsync(request, document.Context, document.TrackedMovements, contacts, now,
             (eDespatchDocumentNo, eDespatchUuid) => BuildDespatchInfo(
             BuildInterWarehouseDespatchAdvice(
                 document.Detail,
@@ -2852,7 +2944,10 @@ public sealed class EDespatchService(
 
         try
         {
-            var now = DateTime.Now;
+            var issuedAtLocal = metadata.IssuedAtLocal.Kind == DateTimeKind.Utc
+                ? metadata.IssuedAtLocal.ToLocalTime()
+                : metadata.IssuedAtLocal;
+            var issuedDate = issuedAtLocal.Date;
             var movementGuids = trackedMovements
                 .Select(movement => movement.sth_Guid)
                 .Distinct()
@@ -2888,9 +2983,12 @@ public sealed class EDespatchService(
                 EnsureSnapshotMatches(
                     trackedMovements.Select(x => EDespatchMovementSnapshot.From(x, documentType)).ToArray(),
                     currentRows,
-                    documentType);
-                if (HasMatchingSentMarker(currentRows, documentNo, uuid)) return true;
-                var pendingRows = currentRows.Where(x => !HasMatchingSentMarker([x], documentNo, uuid)).ToArray();
+                    documentType,
+                    issuedDate);
+                if (HasMatchingSentMetadata(currentRows, documentNo, uuid, issuedAtLocal)) return true;
+                var pendingRows = currentRows
+                    .Where(x => !HasMatchingSentMetadata([x], documentNo, uuid, issuedAtLocal))
+                    .ToArray();
                 int updatedCount;
                 if (mikroWriteRoutingOptions.CurrentValue.EDespatchMarkAsSent == MikroWriteMode.MikroApi)
                 {
@@ -2908,7 +3006,8 @@ public sealed class EDespatchService(
                                         plaque,
                                         deliverer,
                                         receiver,
-                                        driverTckn)).ToArray()
+                                        driverTckn,
+                                        issuedAtLocal)).ToArray()
                             }
                         }
                     };
@@ -2932,7 +3031,9 @@ public sealed class EDespatchService(
                             setters => setters
                                 .SetProperty(movement => movement.sth_kilitli, true)
                                 .SetProperty(movement => movement.sth_lastup_user, MikroUserNo)
-                                .SetProperty(movement => movement.sth_lastup_date, now)
+                                .SetProperty(movement => movement.sth_lastup_date, issuedAtLocal)
+                                .SetProperty(movement => movement.sth_tarih, issuedDate)
+                                .SetProperty(movement => movement.sth_belge_tarih, issuedDate)
                                 .SetProperty(movement => movement.sth_belge_no, documentNo)
                                 .SetProperty(movement => movement.sth_aciklama, uuid)
                                 .SetProperty(movement => movement.sth_HareketGrupKodu1, movement => plaque ?? movement.sth_HareketGrupKodu1)
@@ -2948,7 +3049,9 @@ public sealed class EDespatchService(
                         movementGuids.Contains(movement.sth_Guid) &&
                         movement.sth_kilitli == true &&
                         movement.sth_belge_no == documentNo &&
-                        movement.sth_aciklama == uuid)
+                        movement.sth_aciklama == uuid &&
+                        movement.sth_tarih == issuedDate &&
+                        movement.sth_belge_tarih == issuedDate)
                     .CountAsync(cancellationToken);
 
                 if (verifiedCount == movementGuids.Length)
@@ -2957,7 +3060,9 @@ public sealed class EDespatchService(
                     {
                         movement.sth_kilitli = true;
                         movement.sth_lastup_user = MikroUserNo;
-                        movement.sth_lastup_date = now;
+                        movement.sth_lastup_date = issuedAtLocal;
+                        movement.sth_tarih = issuedDate;
+                        movement.sth_belge_tarih = issuedDate;
                         movement.sth_belge_no = documentNo;
                         movement.sth_aciklama = uuid;
 
@@ -3021,12 +3126,18 @@ public sealed class EDespatchService(
         string? plaque,
         string? deliverer,
         string? receiver,
-        string? driverTckn)
+        string? driverTckn,
+        DateTime issuedAtLocal)
     {
+        var issuedDate = issuedAtLocal.Date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
         var row = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             ["sth_Guid"] = movementGuid,
             ["sth_kilitli"] = true,
+            ["sth_lastup_user"] = MikroUserNo,
+            ["sth_lastup_date"] = issuedAtLocal.ToString("dd.MM.yyyy HH:mm:ss", CultureInfo.InvariantCulture),
+            ["sth_tarih"] = issuedDate,
+            ["sth_belge_tarih"] = issuedDate,
             ["sth_belge_no"] = documentNo,
             ["sth_aciklama"] = uuid
         };
@@ -3643,7 +3754,8 @@ public sealed class EDespatchService(
         string? Plaque,
         string? Deliverer,
         string? Receiver,
-        string? DriverTckn);
+        string? DriverTckn,
+        DateTime IssuedAtLocal);
 
     private sealed record ResolvedDespatchContacts(
         string Deliverer,

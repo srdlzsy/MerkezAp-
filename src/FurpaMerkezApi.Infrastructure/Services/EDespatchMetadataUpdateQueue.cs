@@ -13,7 +13,8 @@ internal sealed record EDespatchMetadataUpdateWorkItem(
     SendEDespatchRequest Request,
     string EDespatchDocumentNo,
     string EDespatchUuid,
-    EDespatchMovementSnapshot[] Movements);
+    EDespatchMovementSnapshot[] Movements,
+    DateTime? EDespatchIssuedAtLocal = null);
 
 internal sealed record EDespatchMovementSnapshot(
     Guid Id, int? RowNo, string? StockCode, double? Quantity, byte? Unit,
@@ -35,9 +36,11 @@ internal sealed record EDespatchMovementSnapshot(
     internal static bool Matches(
         IEnumerable<EDespatchMovementSnapshot> expected,
         IEnumerable<STOK_HAREKETLERI> current,
-        EDespatchDocumentType documentType) =>
+        EDespatchDocumentType documentType,
+        DateTime? permittedEDespatchDate = null) =>
         expected.Select(x => NormalizeForDocumentType(x, documentType)).OrderBy(x => x.Id)
-            .Zip(current.Select(x => From(x, documentType)).OrderBy(x => x.Id), IsEquivalent)
+            .Zip(current.Select(x => From(x, documentType)).OrderBy(x => x.Id),
+                (expectedRow, currentRow) => IsEquivalent(expectedRow, currentRow, permittedEDespatchDate))
             .All(x => x) &&
         expected.Count() == current.Count();
 
@@ -50,10 +53,21 @@ internal sealed record EDespatchMovementSnapshot(
             ? snapshot with { TargetWarehouse = 1 }
             : snapshot;
 
-    private static bool IsEquivalent(EDespatchMovementSnapshot expected, EDespatchMovementSnapshot actual) =>
-        expected with { Quantity = null, Amount = null } == actual with { Quantity = null, Amount = null } &&
+    private static bool IsEquivalent(
+        EDespatchMovementSnapshot expected,
+        EDespatchMovementSnapshot actual,
+        DateTime? permittedEDespatchDate)
+    {
+        if (permittedEDespatchDate.HasValue &&
+            actual.Date?.Date == permittedEDespatchDate.Value.Date)
+        {
+            actual = actual with { Date = expected.Date };
+        }
+
+        return expected with { Quantity = null, Amount = null } == actual with { Quantity = null, Amount = null } &&
         IsEquivalentNumber(expected.Quantity, actual.Quantity) &&
         IsEquivalentNumber(expected.Amount, actual.Amount);
+    }
 
     private static bool IsEquivalentNumber(double? expected, double? actual) =>
         expected.HasValue == actual.HasValue &&
