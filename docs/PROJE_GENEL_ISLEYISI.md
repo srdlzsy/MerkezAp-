@@ -891,6 +891,24 @@ driverId varsa:
 
 Bu sayede UI ister eski gibi elle giris yapar, ister kayitli sofor secip otomatik doldurur.
 
+Gonderim davranisi `EDespatchRuntime:SubmissionMode` ile secilir:
+
+```text
+Durable (varsayilan):
+  Auth DB edespatch_submissions kaydi -> Uyumsoft -> worker ile Mikro metadata
+  IIS/API kesintisinde kalici kurtarma ve tekrar kontrolu vardir
+
+Direct:
+  Mikro evrak kontrolu -> UBL -> Uyumsoft -> ayni istekte Mikro metadata
+  gonderim sirasinda Auth DB, document flow ve worker kuyrugu kullanilmaz
+  Uyumsoft basarili fakat Mikro guncellemesi basarisizsa yeniden gonderim yapilmaz;
+  response icindeki FRM numarasi ve UUID ile manuel kurtarma gerekir
+```
+
+Direct modda kayitli sofor kimligi Auth DB'den cozulmez. UI secilen soforun
+plaka, ad soyad ve TCKN alanlarini request'e eklemelidir. Mevcut Angular
+e-irsaliye dialogu bu alanlari birlikte gonderir.
+
 UBL tarafinda `DriverPerson` sirasi:
 
 ```text

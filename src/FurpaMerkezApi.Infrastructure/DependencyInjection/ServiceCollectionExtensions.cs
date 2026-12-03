@@ -390,6 +390,7 @@ public static class ServiceCollectionExtensions
         });
         services.Configure<AxataSynchronizationOptions>(configuration.GetSection("AxataSynchronization"));
         services.Configure<TrendyolGoOptions>(configuration.GetSection(TrendyolGoOptions.SectionName));
+        services.Configure<EDespatchRuntimeOptions>(configuration.GetSection(EDespatchRuntimeOptions.SectionName));
         services.AddHttpClient<TrendyolGoApiClient>((serviceProvider, client) =>
         {
             var trendyolGoOptions = serviceProvider

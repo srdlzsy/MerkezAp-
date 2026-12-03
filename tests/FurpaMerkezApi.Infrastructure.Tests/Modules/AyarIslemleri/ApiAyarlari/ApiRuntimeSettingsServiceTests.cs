@@ -29,6 +29,10 @@ public sealed class ApiRuntimeSettingsServiceTests
         Assert.Equal("Disabled", greenGrocer.EffectiveValue.GetProperty("workflowMode").GetString());
         var workflowMode = Assert.Single(greenGrocer.Fields, item => item.Path == "workflowMode");
         Assert.False(string.IsNullOrWhiteSpace(workflowMode.Description));
+        var eDespatch = Assert.Single(result, item => item.SectionName == "EDespatchRuntime");
+        Assert.Equal("Durable", eDespatch.EffectiveValue.GetProperty("submissionMode").GetString());
+        var submissionMode = Assert.Single(eDespatch.Fields, item => item.Path == "submissionMode");
+        Assert.Contains(submissionMode.Options!, item => item.Value == "Direct");
         Assert.DoesNotContain(result, item => item.SectionName.Contains("Connection", StringComparison.OrdinalIgnoreCase));
     }
 
@@ -128,6 +132,32 @@ public sealed class ApiRuntimeSettingsServiceTests
     }
 
     [Fact]
+    public async Task Update_EDespatchRuntime_AcceptsDirectAndRejectsUnknownMode()
+    {
+        await using var db = CreateDbContext();
+        var service = CreateService(db, CreateConfiguration(), new FakeRefresher());
+
+        var updated = await service.UpdateAsync(
+            "EDespatchRuntime",
+            new ApiRuntimeSettingUpdateRequest(
+                Json("""{"submissionMode":"Direct"}"""),
+                null,
+                "Auth DB bakimi icin dogrudan moda gecildi."),
+            "admin",
+            CancellationToken.None);
+
+        Assert.Equal("Direct", updated.EffectiveValue.GetProperty("submissionMode").GetString());
+        await Assert.ThrowsAsync<ArgumentException>(() => service.UpdateAsync(
+            "EDespatchRuntime",
+            new ApiRuntimeSettingUpdateRequest(
+                Json("""{"submissionMode":"Unknown"}"""),
+                updated.Version,
+                "Gecersiz mod testi."),
+            "admin",
+            CancellationToken.None));
+    }
+
+    [Fact]
     public async Task Reset_RemovesOnlyOverride_AndKeepsAuditHistory()
     {
         await using var db = CreateDbContext();
@@ -170,7 +200,8 @@ public sealed class ApiRuntimeSettingsServiceTests
             {
                 ["GreenGrocerProductCases:Enabled"] = "false",
                 ["GreenGrocerProductCases:WorkflowMode"] = "Disabled",
-                ["DocumentFlowTracking:Enabled"] = "true"
+                ["DocumentFlowTracking:Enabled"] = "true",
+                ["EDespatchRuntime:SubmissionMode"] = "Durable"
             })
             .Build();
 

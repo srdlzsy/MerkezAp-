@@ -9,6 +9,7 @@ using FurpaMerkezApi.Infrastructure.Modules.FaturaIslemleri.FaturaGoruntuleme;
 using FurpaMerkezApi.Infrastructure.Modules.GreenGrocer.ProductCases;
 using FurpaMerkezApi.Infrastructure.Modules.SiparisIslemleri.OnerilenDepoSiparisleri.List;
 using FurpaMerkezApi.Infrastructure.Modules.SiparisIslemleri.OnerilenFirmaSiparisleri.List;
+using FurpaMerkezApi.Infrastructure.Services;
 using FurpaMerkezApi.Infrastructure.Services.MikroApi;
 using Microsoft.Extensions.Configuration;
 
@@ -139,6 +140,24 @@ public sealed class ApiRuntimeSettingsCatalog
                 baselineConfiguration,
                 _ => { },
                 [Bool("enabled", "Belge akis takibi etkin", description: "API belge adimlarini operasyon gecmisi icin Auth DB'ye kaydeder. Kapatmak Mikro islemini durdurmaz fakat takip gecmisini eksiltir.")]),
+            Define<EDespatchRuntimeOptions>(
+                EDespatchRuntimeOptions.SectionName,
+                "E-Irsaliye Gonderim Modu",
+                "E-irsaliyenin Auth DB destekli kalici kuyrukla veya ayni istek icinde dogrudan gonderilmesini yonetir.",
+                "E-Belge",
+                "Kritik",
+                true,
+                baselineConfiguration,
+                ValidateEDespatchRuntime,
+                [
+                    Select("submissionMode", "Gonderim modu", [
+                        Option(EDespatchSubmissionModes.Durable, "Dayanikli (Auth DB + worker)"),
+                        Option(EDespatchSubmissionModes.Direct, "Dogrudan (Auth DB bagimsiz)")
+                    ], true,
+                    "Durable onerilen ve varsayilan moddur: gonderimi Auth DB'ye kaydeder, worker Mikro isaretlemesini tamamlar. " +
+                    "Direct eski senkron akis gibi Uyumsoft gonderimi ve Mikro guncellemesini ayni istekte yapar; Auth DB ve worker kurtarmasi yoktur. " +
+                    "Direct'e gecmeden once bekleyen Durable kayit bulunmadigini kontrol edin.")
+                ]),
             Define<SuggestedWarehouseOrderOptions>(
                 SuggestedWarehouseOrderOptions.SectionName,
                 "Onerilen Depo Siparisleri",
@@ -312,6 +331,14 @@ public sealed class ApiRuntimeSettingsCatalog
 
     private static void ValidateBatching(MikroWriteBatchingOptions value) =>
         Require(value.BulkCopyTimeoutSeconds is >= 30 and <= 1800, "Yazim zaman asimi 30-1800 saniye arasinda olmalidir.");
+
+    private static void ValidateEDespatchRuntime(EDespatchRuntimeOptions value)
+    {
+        Require(
+            string.Equals(value.SubmissionMode, EDespatchSubmissionModes.Durable, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(value.SubmissionMode, EDespatchSubmissionModes.Direct, StringComparison.OrdinalIgnoreCase),
+            "E-irsaliye gonderim modu Durable veya Direct olmalidir.");
+    }
 
     private static void ValidateDatabaseMonitoring(DatabaseMonitoringOptions value)
     {

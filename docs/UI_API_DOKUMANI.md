@@ -4036,9 +4036,10 @@ E-irsaliye modal entegrasyonu:
 
 1. Modal acilirken veya arama yazildikca `GET /api/ayar-islemleri/soforler?search={text}&take=20` cagrilir.
 2. Kullanici sofor secince UI `fullName`, `plateNumber`, `tckn` alanlarini forma basabilir.
-3. Gonderimde body'ye sadece `driverId` gonderilebilir; backend aktif sofor kaydindan plaka/ad soyad/TCKN alanlarini doldurur.
+3. Durable modda body'ye sadece `driverId` gonderilebilir; backend aktif sofor kaydindan plaka/ad soyad/TCKN alanlarini doldurur.
 4. Kullanici secilen sofor bilgisini formda degistirdiyse `driverId` ile birlikte manuel alanlar da gonderilebilir. Manuel dolu alanlar, secili sofor kaydinin ustune yazilir.
 5. Kullanici listeden secmeden eski akisi kullanacaksa `driverId` gondermez; bu durumda `plaque`, `driverNameSurname`, `driverTckn` zorunludur.
+6. Direct mod Auth DB'ye sorgu atmaz. Bu nedenle secilen soforun `plaque`, `driverNameSurname` ve `driverTckn` alanlari `driverId` ile birlikte body'ye eklenmelidir. Mevcut Angular dialogu bu alanlari forma basip birlikte gonderir.
 
 ### B2B Ayarlari
 
@@ -13376,10 +13377,18 @@ Response:
 
 Dort e-irsaliye gonderme endpointi de ayni request body modelini bekler ve ayni response modelini doner. UI bu bilgileri sevk/iade create ekraninda degil, e-irsaliye gonderme aninda almalidir.
 
+Calisma modu `EDespatchRuntime:SubmissionMode` ayarindan gelir:
+
+- `Durable` varsayilandir. Auth DB'de kalici gonderim kaydi acar; Uyumsoft basarisindan sonra Mikro metadata worker tarafindan tamamlanabilir.
+- `Direct` UBL, Uyumsoft ve Mikro guncellemesini ayni HTTP isteginde yapar. Auth DB gonderim tablolarini kullanmaz ve worker kurtarma kaydi olusturmaz.
+- Direct response'ta `localMikroMetadataUpdated=false` ise Uyumsoft gonderimi yine basarilidir. UI `warning`, FRM ve UUID'yi gostermeli, otomatik veya kullanici kaynakli yeniden POST'u engellemelidir.
+- Direct'e gecmeden once bekleyen Durable kayitlar kontrol edilmelidir. Mod degisikligi mevcut kuyruk kayitlarini silmez; worker bunlari islemeye devam eder.
+
 Sofor bilgisi iki sekilde gonderilebilir:
 
 - Elle giris: `driverId` bos gonderilir; `plaque`, `driverNameSurname` ve `driverTckn` zorunludur.
-- Listeden secim: `driverId` gonderilir; backend `despatch_drivers` tablosundaki aktif soforu okuyup plaka/ad soyad/TCKN alanlarini doldurur.
+- Listeden secim / Durable: `driverId` gonderilir; backend `despatch_drivers` tablosundaki aktif soforu okuyup bos plaka/ad soyad/TCKN alanlarini doldurur.
+- Listeden secim / Direct: `driverId` ile birlikte plaka/ad soyad/TCKN gonderilir; backend Auth DB'den sofor okumaz.
 
 `driverNameSurname` dolu gonderilirse en az iki kelime olacak sekilde `Ad Soyad` formatinda olmalidir; tek kelime gelirse API 400 doner. `driverTckn` dolu gonderilirse 11 haneli numeric olmalidir. Backend UBL uretiminde `DriverPerson` icinde sirayi `FirstName`, `FamilyName`, `NationalityID` olarak yazar; `NationalityID` soyaddan once gonderilmez.
 
@@ -13417,9 +13426,15 @@ Request - kayitli sofor secimi:
 
 ```json
 {
-  "driverId": "1bc27065-f775-468f-9fc9-0e1ad107d105"
+  "driverId": "1bc27065-f775-468f-9fc9-0e1ad107d105",
+  "plaque": "16 ABC 123",
+  "driverNameSurname": "Ad Soyad",
+  "driverTckn": "11111111111"
 }
 ```
+
+Bu genis request hem Durable hem Direct modda calisir. Yalniz `driverId`
+gonderilen kisa bicim sadece Durable modda desteklenir.
 
 Request - kayitli sofor secilip plaka manuel duzeltilirse:
 
@@ -13430,11 +13445,16 @@ Request - kayitli sofor secilip plaka manuel duzeltilirse:
 }
 ```
 
+Bu kisa override ornegi Durable moda aittir. Direct modda plaka ile birlikte
+ad soyad ve TCKN de request'te bulunmalidir.
+
 Notlar:
 
 - `driverId` bos veya yoksa eski manuel zorunlu alan mantigi calisir.
-- `driverId` doluysa kayit aktif degilse veya bulunamazsa `404 Not Found` doner.
-- `driverId` ile birlikte gelen dolu manuel alanlar secili sofor kaydinin ustune yazilir; bos manuel alanlar sofor tanimindan doldurulur.
+- Durable modda `driverId` doluysa kayit aktif degilse veya bulunamazsa `404 Not Found` doner.
+- Durable modda `driverId` ile birlikte gelen dolu manuel alanlar secili sofor kaydinin ustune yazilir; bos manuel alanlar sofor tanimindan doldurulur.
+- Direct modda `driverId` yalniz iz bilgisidir; Auth DB sofor kaydi okunmaz ve request'teki cozulmus alanlar kullanilir.
+- Asagidaki kalici kayit, worker, create-audit kurtarma ve `Unknown/PendingMetadata/NeedsReview` maddeleri Durable moda aittir. Direct modda ayni Mikro evrak/satir butunlugu kontrolleri korunur fakat Auth DB create izi ve kalici gonderim kuyrugu kullanilmaz.
 - Uyumsoft cagrilmadan once FRM numarasi, UUID, sofor/teslim bilgileri ve gonderilecek Mikro satirlarinin sabit kopyasi Auth DB `edespatch_submissions` tablosuna kaydedilir. Bu kayit yazilamazsa gonderim yapilmaz.
 - Uyumsoft basarili cevap verdikten sonra basari durumu, belge akis olayi ve bekleyen Mikro isaretleme isi ayni Auth DB kaydetme islemiyle kalicilastirilir. HTTP `200` cevabi Mikro API isaretlemesini beklemeden doner. Basari kaydi hatasi yutulmaz.
 - Mevcut Production profilinde `MikroWriteRouting:EDespatchMarkAsSent=Database` kullanilir. Bu modda worker Mikro hareket metadata alanlarini dogrudan DB uzerinden gunceller ve sonucu geri okuyarak dogrular. Ayar ileride `MikroApi` yapilirsa `DahiliStokHareketDuzeltV2` kullanilir ve API hatasinda SQL yazma fallback'i yapilmaz.

@@ -366,6 +366,27 @@ Desteklenen ana Uyumsoft e-irsaliye operasyonlari:
 Bu endpointler Mikro'da olusmus sevk/iade belgelerini Uyumsoft'a e-irsaliye
 olarak gonderir veya gonderilmis belgenin PDF'ini getirir.
 
+### Gonderim Modu
+
+`EDespatchRuntime:SubmissionMode` iki calisma sekli destekler:
+
+| Mod | Davranis | Auth DB | Kurtarma |
+| --- | --- | --- | --- |
+| `Durable` | Uyumsoft gonderimini once `edespatch_submissions` ile rezerve eder, sonucu kalici kuyruga yazar ve Mikro isaretlemesini worker tamamlar | Zorunlu | API/IIS kesintisinde worker kaldigi yerden devam eder; onerilen ve varsayilan moddur |
+| `Direct` | UBL olusturma, Uyumsoft gonderimi ve Mikro metadata guncellemesini ayni HTTP isteginde tamamlar | Gonderim icin kullanilmaz | Worker kuyrugu olusmaz; Uyumsoft basarili olup Mikro guncellemesi basarisizsa response FRM/UUID ile uyari verir ve belge tekrar gonderilmez |
+
+Mod `Ayar Islemleri > API Ayarlari > E-Irsaliye Gonderim Modu` ekranindan
+degistirilebilir. DB override yoksa `appsettings` degeri kullanilir. Direct'e
+gecmeden once bekleyen Durable kayitlar bitirilmeli veya manuel olarak
+incelenmelidir. Mod degisikligi mevcut Durable kayitlari silmez; worker bu eski
+kayitlari islemeye devam eder.
+
+Direct mod Auth DB'ye basvurmadan calistigi icin gonderim request'inde
+`plaque`, `driverNameSurname` ve `driverTckn` alanlarinin dolu olmasi gerekir.
+Angular kayitli sofor secildiginde bu cozulmus alanlari `driverId` ile birlikte
+zaten gonderir. Yalniz `driverId` gonderen eski istemci Direct modda acik bir
+dogrulama hatasi alir.
+
 Gonderim body formati tum belge tiplerinde aynidir:
 
 ```json
@@ -397,6 +418,9 @@ Gonderim response modeli:
 | `serviceDocumentNumber` | Uyumsoft servis belge numarasi |
 | `sentAt` | Gonderim zamani |
 | `endpointUrl` | Kullanilan Uyumsoft endpoint adresi |
+| `localMikroMetadataUpdated` | Mikro e-irsaliye numarasi, UUID ve tarih alanlari dogrulandi mi |
+| `warning` | Gonderim tamamlanip Mikro guncellemesi bekliyor veya manuel kurtarma gerektiriyorsa kullanici mesaji |
+| `localMikroMetadataUpdateQueued` | Durable modda worker tarafindan tamamlanacak Mikro guncellemesi var mi |
 
 ### Gonderim Endpointleri
 

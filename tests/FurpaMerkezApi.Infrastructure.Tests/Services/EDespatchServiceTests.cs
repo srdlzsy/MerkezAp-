@@ -8,6 +8,31 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Services;
 
 public sealed class EDespatchServiceTests
 {
+    [Theory]
+    [InlineData(EDespatchSubmissionModes.Durable, false)]
+    [InlineData("durable", false)]
+    [InlineData(EDespatchSubmissionModes.Direct, true)]
+    [InlineData("direct", true)]
+    public void IsDirectSubmissionMode_RecognizesSupportedModes(string mode, bool expected)
+    {
+        var result = EDespatchService.IsDirectSubmissionMode(new EDespatchRuntimeOptions
+        {
+            SubmissionMode = mode
+        });
+
+        Assert.Equal(expected, result);
+    }
+
+    [Fact]
+    public void IsDirectSubmissionMode_RejectsUnknownMode()
+    {
+        Assert.Throws<InvalidOperationException>(() =>
+            EDespatchService.IsDirectSubmissionMode(new EDespatchRuntimeOptions
+            {
+                SubmissionMode = "Unknown"
+            }));
+    }
+
     [Fact]
     public void ResolveConcurrentCreateRecovery_AcceptsPersistedCompletedResult()
     {

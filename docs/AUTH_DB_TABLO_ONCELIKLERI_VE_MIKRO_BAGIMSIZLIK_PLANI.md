@@ -56,10 +56,12 @@ varsayimla yetki vermek yerine kapali davranmalidir.
 | Tablo | Bugunku rol | Mevcut bagimlilik | Hedef davranis |
 | --- | --- | --- | --- |
 | `mobile_offline_sync_requests` | Ayni mobil/web istegin iki kez Mikro'ya yazilmasini onler, sonucu saklar ve yeniden oynatir | `clientRequestId` bulunan bircok create akisinda yazim oncesi zorunlu | Tablo yoksa yalniz tam Mikro on-kontrol ve son-kontrol stratejisi bulunan akislar kontrollu devam eder; belirsiz sonuc tekrar yazilmaz |
-| `edespatch_submissions` | Uyumsoft gonderimini rezerve eder, sonucunu ve Mikro metadata tamamlama kuyrugunu saklar | E-irsaliye dis servis cagrisi oncesi zorunlu | Uyumsoft ve Mikro read-back ile mevcut belge kesin dogrulanabiliyorsa devam edilir; sonuc kanitlanamiyorsa yalniz e-irsaliye islemi bekletilir |
+| `edespatch_submissions` | Uyumsoft gonderimini rezerve eder, sonucunu ve Mikro metadata tamamlama kuyrugunu saklar | `EDespatchRuntime:SubmissionMode=Durable` icin zorunlu; `Direct` gonderimde kullanilmaz | Durable varsayilan ve guvenli moddur. Auth DB bakiminda Direct secilirse Uyumsoft ve Mikro ayni istekte tamamlanir; kalici worker kurtarmasi olmadigi icin sonuc belirsizliginde otomatik yeniden gonderim yapilmaz |
 
-Bu iki tablo destek tablolari icinde en kritik olanlardir. Bunlari sorgudan
-cikarmak veya hatayi genel bir `catch` ile yutmak dogru cozum degildir.
+Bu iki tablo destek tablolari icinde en kritik olanlardir. Durable akista bunlari
+sorgudan cikarmak veya hatayi genel bir `catch` ile yutmak dogru cozum degildir.
+E-irsaliye icin kontrollu istisna `Direct` moddur; bu mod ayri bir senkron akis
+olarak calisir ve Durable kayit varmis gibi davranmaz.
 
 `mobile_offline_sync_requests` kayitlari Ayarlar > Veritabani Izleme > Guvenli
 Yazmalar ekranindan takip edilir. Ekran kayit/takip GUID'i, operasyon, durum,

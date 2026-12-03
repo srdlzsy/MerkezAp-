@@ -34,6 +34,7 @@ public sealed class EDespatchService(
     MikroWriteDbContext mikroWriteDbContext,
     IDocumentFlowService documentFlowService,
     IOptions<EDespatchOptions> options,
+    IOptionsMonitor<EDespatchRuntimeOptions> runtimeOptions,
     IOptionsMonitor<MikroWriteRoutingOptions> mikroWriteRoutingOptions,
     MikroApiClient mikroApiClient,
     ILogger<EDespatchService> logger)
@@ -72,7 +73,8 @@ public sealed class EDespatchService(
         CancellationToken cancellationToken = default)
     {
         Validate(request);
-        request = await ResolveDriverAsync(request, cancellationToken);
+        var directMode = IsDirectSubmissionMode(runtimeOptions.CurrentValue);
+        request = await ResolveDriverAsync(request, directMode, cancellationToken);
         Validate(request);
 
         var config = options.Value;
@@ -84,13 +86,16 @@ public sealed class EDespatchService(
             await using var documentLock = await EDespatchDocumentLock.TryAcquireAsync(
                 mikroWriteDbContext.Database.GetConnectionString()!, SubmissionKey(request), cancellationToken)
                 ?? throw new InvalidOperationException("This e-despatch is already being processed. Refresh its status; do not submit again.");
-            var existing = await authDbContext.EDespatchSubmissions.AsNoTracking()
-                .SingleOrDefaultAsync(x => x.DocumentKey == SubmissionKey(request), cancellationToken);
-            if (existing is not null)
+            if (!directMode)
             {
-                if (existing.Status == EDespatchSubmissionStatus.Unknown)
-                    throw new InvalidOperationException("Uyumsoft submission result is being verified. No new e-despatch was sent.");
-                return SubmissionResponse(existing);
+                var existing = await authDbContext.EDespatchSubmissions.AsNoTracking()
+                    .SingleOrDefaultAsync(x => x.DocumentKey == SubmissionKey(request), cancellationToken);
+                if (existing is not null)
+                {
+                    if (existing.Status == EDespatchSubmissionStatus.Unknown)
+                        throw new InvalidOperationException("Uyumsoft submission result is being verified. No new e-despatch was sent.");
+                    return SubmissionResponse(existing);
+                }
             }
             var response = request.DocumentType switch
             {
@@ -126,7 +131,10 @@ public sealed class EDespatchService(
         {
             logger.LogWarning(exception, "E-despatch request did not complete. Document={Document}", SubmissionKey(request));
             // A rejected duplicate or uncertain network response must not overwrite a confirmed send.
-            await RecordKnownFailureAsync(request, exception);
+            if (!directMode)
+            {
+                await RecordKnownFailureAsync(request, exception);
+            }
             throw;
         }
         finally
@@ -134,6 +142,22 @@ public sealed class EDespatchService(
             logger.LogInformation("E-despatch HTTP processing finished. Document={Document}, ElapsedMs={ElapsedMs}",
                 SubmissionKey(request), requestTimer.ElapsedMilliseconds);
         }
+    }
+
+    internal static bool IsDirectSubmissionMode(EDespatchRuntimeOptions value)
+    {
+        if (string.Equals(value.SubmissionMode, EDespatchSubmissionModes.Direct, StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        if (string.Equals(value.SubmissionMode, EDespatchSubmissionModes.Durable, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        throw new InvalidOperationException(
+            $"{EDespatchRuntimeOptions.SectionName}:SubmissionMode must be Durable or Direct.");
     }
 
     private async Task RecordKnownFailureAsync(SendEDespatchRequest request, Exception error)
@@ -280,7 +304,11 @@ public sealed class EDespatchService(
         var timer = Stopwatch.StartNew();
         await using (var numberLock = await AcquireDocumentNumberLockAsync(cancellationToken))
         {
-            var number = await BuildEDespatchDocumentNoAsync(DateTime.Now.Year, options.Value, cancellationToken);
+            var number = await BuildEDespatchDocumentNoAsync(
+                DateTime.Now.Year,
+                options.Value,
+                includeAuthDb: true,
+                cancellationToken: cancellationToken);
             var uuid = Guid.NewGuid().ToString();
             despatch = build(number, uuid);
             await EnsureDocumentMovementSetUnchangedAsync(request, context, movements, cancellationToken);
@@ -308,6 +336,76 @@ public sealed class EDespatchService(
             ServiceDocumentId = serviceResult.ServiceDocumentId,
             ServiceDocumentNumber = serviceResult.ServiceDocumentNumber
         };
+    }
+
+    private async Task<SendEDespatchResponse> SendDirectlyAsync(
+        SendEDespatchRequest request,
+        MikroDbContext context,
+        IReadOnlyCollection<STOK_HAREKETLERI> movements,
+        ResolvedDespatchContacts contacts,
+        DateTime issuedAtLocal,
+        Func<string, string, UyumsoftDespatch.DespatchInfo> build,
+        CancellationToken cancellationToken)
+    {
+        EnsureExpectedLineCountMatches(request, movements.Count);
+
+        await using var numberLock = await AcquireDocumentNumberLockAsync(cancellationToken);
+        var documentNo = await BuildEDespatchDocumentNoAsync(
+            issuedAtLocal.Year,
+            options.Value,
+            includeAuthDb: false,
+            cancellationToken: cancellationToken);
+        var uuid = Guid.NewGuid().ToString();
+        var despatch = build(documentNo, uuid);
+        var snapshot = movements
+            .Select(x => EDespatchMovementSnapshot.From(x, request.DocumentType))
+            .ToArray();
+        EnsureUyumsoftLinesMatch(despatch.DespatchAdvice.DespatchLine, snapshot);
+        await EnsureDocumentMovementSetUnchangedAsync(request, context, movements, cancellationToken);
+
+        var serviceResult = await SendToUyumsoftAsync(despatch, options.Value, cancellationToken);
+        var localMikroMetadataUpdated = false;
+        try
+        {
+            localMikroMetadataUpdated = await TryMarkAsSentAsync(
+                context,
+                movements,
+                documentNo,
+                uuid,
+                new SentMovementMetadata(
+                    NormalizeText(request.Plaque),
+                    contacts.Deliverer,
+                    contacts.Receiver,
+                    NormalizeText(request.DriverTckn),
+                    issuedAtLocal),
+                request.DocumentType,
+                CancellationToken.None);
+            localMikroMetadataUpdated = localMikroMetadataUpdated &&
+                await TryDocumentMovementSetMatchesAfterSubmissionAsync(request, context, movements);
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(
+                exception,
+                "Direct e-despatch was sent to Uyumsoft but Mikro metadata could not be completed. Document={Document}, EDespatchDocumentNo={EDespatchDocumentNo}, EDespatchUuid={EDespatchUuid}",
+                SubmissionKey(request),
+                documentNo,
+                uuid);
+        }
+
+        return new SendEDespatchResponse(
+            request.DocumentType,
+            request.DocumentSerie,
+            request.DocumentOrderNo,
+            documentNo,
+            uuid,
+            serviceResult.ServiceDocumentId,
+            serviceResult.ServiceDocumentNumber,
+            issuedAtLocal,
+            options.Value.EndpointUrl,
+            localMikroMetadataUpdated,
+            BuildDirectMikroMetadataWarning(localMikroMetadataUpdated),
+            false);
     }
 
     private async Task ConfirmSubmissionAsync(EDespatchSubmission submission, CancellationToken cancellationToken)
@@ -606,6 +704,7 @@ public sealed class EDespatchService(
 
     private async Task<SendEDespatchRequest> ResolveDriverAsync(
         SendEDespatchRequest request,
+        bool directMode,
         CancellationToken cancellationToken)
     {
         var normalizedRequest = NormalizeDriverFields(request);
@@ -613,6 +712,14 @@ public sealed class EDespatchService(
         if (!normalizedRequest.DriverId.HasValue || normalizedRequest.DriverId.Value == Guid.Empty)
         {
             return normalizedRequest;
+        }
+
+        // Direct mode must remain operational when Auth DB is unavailable. Angular sends the
+        // selected driver's resolved fields together with DriverId, so validation below can
+        // reject an old/incomplete client request immediately instead of waiting for Auth DB.
+        if (directMode)
+        {
+            return normalizedRequest with { DriverId = null };
         }
 
         var driver = await authDbContext.DespatchDrivers
@@ -799,6 +906,60 @@ public sealed class EDespatchService(
             await authDbContext.SaveChangesAsync(cancellationToken);
         }
         return SubmissionResponse(submission);
+    }
+
+    private async Task<SendEDespatchResponse?> TryRecoverDirectLocalMarkerAsync(
+        SendEDespatchRequest request,
+        MikroDbContext context,
+        IReadOnlyCollection<STOK_HAREKETLERI> trackedMovements,
+        ResolvedDespatchContacts contacts,
+        EDespatchOptions config,
+        CancellationToken cancellationToken)
+    {
+        var marker = ResolveConsistentSentDespatchMarker(
+            trackedMovements.Select(x => (x.sth_belge_no, x.sth_aciklama)).ToArray());
+        if (marker is null)
+        {
+            return null;
+        }
+
+        var issuedAtLocal = trackedMovements
+            .Where(x => x.sth_lastup_date.HasValue)
+            .Select(x => x.sth_lastup_date!.Value)
+            .DefaultIfEmpty(DateTime.Now)
+            .Max();
+        issuedAtLocal = DateTime.SpecifyKind(issuedAtLocal, DateTimeKind.Unspecified);
+        var localMikroMetadataUpdated = await TryMarkAsSentAsync(
+            context,
+            trackedMovements,
+            marker.Value.DocumentNo,
+            marker.Value.Uuid,
+            new SentMovementMetadata(
+                NormalizeText(request.Plaque),
+                contacts.Deliverer,
+                contacts.Receiver,
+                NormalizeText(request.DriverTckn),
+                issuedAtLocal),
+            request.DocumentType,
+            cancellationToken);
+
+        logger.LogInformation(
+            "Direct e-despatch mode recovered the existing Mikro marker without resending. Document={Document}, EDespatchDocumentNo={EDespatchDocumentNo}",
+            SubmissionKey(request),
+            marker.Value.DocumentNo);
+        return new SendEDespatchResponse(
+            request.DocumentType,
+            request.DocumentSerie,
+            request.DocumentOrderNo,
+            marker.Value.DocumentNo,
+            marker.Value.Uuid,
+            string.Empty,
+            marker.Value.DocumentNo,
+            issuedAtLocal,
+            config.EndpointUrl,
+            localMikroMetadataUpdated,
+            BuildDirectMikroMetadataWarning(localMikroMetadataUpdated),
+            false);
     }
 
     private async Task<DateTime> ResolveRecoveredIssuedAtLocalAsync(
@@ -1245,7 +1406,9 @@ public sealed class EDespatchService(
 
         var lookupRequest = new SendEDespatchRequest(request.DocumentType, request.WarehouseNo,
             request.DocumentSerie, request.DocumentOrderNo, string.Empty, string.Empty, string.Empty);
-        var confirmed = await GetTrackedSubmittedDespatchAsync(lookupRequest, cancellationToken);
+        var confirmed = IsDirectSubmissionMode(runtimeOptions.CurrentValue)
+            ? null
+            : await GetTrackedSubmittedDespatchAsync(lookupRequest, cancellationToken);
         // Uyumsoft owns the PDF; Mikro metadata can legitimately still be pending.
         var sentDespatch = confirmed ?? (request.DocumentType switch
         {
@@ -1313,6 +1476,26 @@ public sealed class EDespatchService(
             string.Empty,
             string.Empty,
             string.Empty);
+        if (IsDirectSubmissionMode(runtimeOptions.CurrentValue))
+        {
+            var marker = await FindCompleteLocalMarkerAsync(sendRequest, cancellationToken);
+            var isSent = marker is not null;
+            return new GetEDespatchStatusResponse(
+                request.DocumentType,
+                request.DocumentSerie,
+                request.DocumentOrderNo,
+                isSent,
+                isSent ? "Completed" : "NotSent",
+                marker?.DocumentNo,
+                marker?.Uuid,
+                null,
+                isSent,
+                false,
+                isSent
+                    ? "Direct mod: E-irsaliye Mikro gonderim isaretinden dogrulandi."
+                    : null);
+        }
+
         var key = SubmissionKey(sendRequest);
         var submission = await authDbContext.EDespatchSubmissions.AsNoTracking()
             .SingleOrDefaultAsync(x => x.DocumentKey == key, cancellationToken);
@@ -1382,22 +1565,34 @@ public sealed class EDespatchService(
             document.Detail.Items.Select(item => item.StockCode),
             cancellationToken);
         var config = options.Value;
-        var recoveredResponse = await TryRecoverExistingSubmissionAsync(
-            request,
-            document.Context,
-            document.TrackedMovements,
-            document.Detail.Header.DocumentSerie,
-            document.Detail.Header.DocumentOrderNo,
-            contacts,
-            config,
-            cancellationToken);
+        var directMode = IsDirectSubmissionMode(runtimeOptions.CurrentValue);
+        var recoveredResponse = directMode
+            ? await TryRecoverDirectLocalMarkerAsync(
+                request,
+                document.Context,
+                document.TrackedMovements,
+                contacts,
+                config,
+                cancellationToken)
+            : await TryRecoverExistingSubmissionAsync(
+                request,
+                document.Context,
+                document.TrackedMovements,
+                document.Detail.Header.DocumentSerie,
+                document.Detail.Header.DocumentOrderNo,
+                contacts,
+                config,
+                cancellationToken);
         if (recoveredResponse is not null)
         {
             return recoveredResponse;
         }
 
-        await CompanyEDespatchCreateGuard.EnsureCompleteAsync(
-            authDbContext, request, document.TrackedMovements, logger, cancellationToken);
+        if (!directMode)
+        {
+            await CompanyEDespatchCreateGuard.EnsureCompleteAsync(
+                authDbContext, request, document.TrackedMovements, logger, cancellationToken);
+        }
 
         var now = DateTime.Now;
         var sourceWarehouse = await LoadWarehouseAsync(
@@ -1421,7 +1616,7 @@ public sealed class EDespatchService(
             deliveryCustomer,
             config,
             cancellationToken);
-        return await SendDurablyAsync(request, document.Context, document.TrackedMovements, contacts, now,
+        Func<string, string, UyumsoftDespatch.DespatchInfo> build =
             (eDespatchDocumentNo, eDespatchUuid) => BuildDespatchInfo(
             BuildCompanyMovementDespatchAdvice(
                 document.Detail,
@@ -1438,7 +1633,12 @@ public sealed class EDespatchService(
             BuildLocalDocumentId(request),
             resolvedDeliveryAlias,
             resolvedDeliveryAlias is null ? null : deliveryCustomer.TaxNumber,
-            resolvedDeliveryAlias is null ? null : deliveryCustomer.DisplayName), cancellationToken);
+            resolvedDeliveryAlias is null ? null : deliveryCustomer.DisplayName);
+        return directMode
+            ? await SendDirectlyAsync(
+                request, document.Context, document.TrackedMovements, contacts, now, build, cancellationToken)
+            : await SendDurablyAsync(
+                request, document.Context, document.TrackedMovements, contacts, now, build, cancellationToken);
     }
 
     private async Task<SendEDespatchResponse> SendInterWarehouseDocumentAsync(
@@ -1461,22 +1661,35 @@ public sealed class EDespatchService(
             document.Detail.Items.Select(item => item.StockCode),
             cancellationToken);
         var config = options.Value;
-        var recoveredResponse = await TryRecoverExistingSubmissionAsync(
-            request,
-            document.Context,
-            document.TrackedMovements,
-            document.Detail.Header.DocumentSerie,
-            document.Detail.Header.DocumentOrderNo,
-            contacts,
-            config,
-            cancellationToken);
+        var directMode = IsDirectSubmissionMode(runtimeOptions.CurrentValue);
+        var recoveredResponse = directMode
+            ? await TryRecoverDirectLocalMarkerAsync(
+                request,
+                document.Context,
+                document.TrackedMovements,
+                contacts,
+                config,
+                cancellationToken)
+            : await TryRecoverExistingSubmissionAsync(
+                request,
+                document.Context,
+                document.TrackedMovements,
+                document.Detail.Header.DocumentSerie,
+                document.Detail.Header.DocumentOrderNo,
+                contacts,
+                config,
+                cancellationToken);
         if (recoveredResponse is not null)
         {
             return recoveredResponse;
         }
 
         var now = DateTime.Now;
-        await EnsureInterWarehouseDocumentCompleteAsync(request, document, cancellationToken);
+        await EnsureInterWarehouseDocumentCompleteAsync(
+            request,
+            document,
+            validateCreateTrace: !directMode,
+            cancellationToken);
         var supplierCustomer = await LoadCustomerAsync(
             document.Context,
             config.SupplierCustomerCode,
@@ -1493,7 +1706,7 @@ public sealed class EDespatchService(
         EnsureDeliveryAddressPostalCode(
             targetWarehouse.PostalCode,
             $"warehouse {targetWarehouse.WarehouseNo} ({targetWarehouse.Name})");
-        return await SendDurablyAsync(request, document.Context, document.TrackedMovements, contacts, now,
+        Func<string, string, UyumsoftDespatch.DespatchInfo> build =
             (eDespatchDocumentNo, eDespatchUuid) => BuildDespatchInfo(
             BuildInterWarehouseDespatchAdvice(
                 document.Detail,
@@ -1510,7 +1723,12 @@ public sealed class EDespatchService(
             BuildLocalDocumentId(request),
             null,
             null,
-            null), cancellationToken);
+            null);
+        return directMode
+            ? await SendDirectlyAsync(
+                request, document.Context, document.TrackedMovements, contacts, now, build, cancellationToken)
+            : await SendDurablyAsync(
+                request, document.Context, document.TrackedMovements, contacts, now, build, cancellationToken);
     }
 
     private async Task<ResolvedCompanyMovementDocument> ResolveCompanyMovementAsync(
@@ -1562,6 +1780,7 @@ public sealed class EDespatchService(
     private async Task EnsureInterWarehouseDocumentCompleteAsync(
         SendEDespatchRequest request,
         ResolvedInterWarehouseDocument document,
+        bool validateCreateTrace,
         CancellationToken cancellationToken)
     {
         var itemGuids = document.Detail.Items.Select(item => item.MovementGuid);
@@ -1570,6 +1789,11 @@ public sealed class EDespatchService(
         {
             throw new InvalidOperationException(
                 "E-despatch detail and Mikro document lines differ. Refresh the document; no e-despatch was sent.");
+        }
+
+        if (!validateCreateTrace)
+        {
+            return;
         }
 
         var traceKeys = document.TrackedMovements
@@ -3163,12 +3387,19 @@ public sealed class EDespatchService(
     private static string BuildQueuedMikroMetadataWarning() =>
         "E-despatch was sent to Uyumsoft. Mikro metadata update was queued and will continue in the background; do not resend.";
 
+    private static string? BuildDirectMikroMetadataWarning(bool localMikroMetadataUpdated) =>
+        localMikroMetadataUpdated
+            ? null
+            : "E-despatch was sent to Uyumsoft in Direct mode, but Mikro metadata could not be updated. " +
+              "Do not resend; use the returned FRM document number and UUID for manual recovery.";
+
     private async Task<string> BuildEDespatchDocumentNoAsync(
         int year,
         EDespatchOptions config,
+        bool includeAuthDb,
         CancellationToken cancellationToken)
     {
-        var nextSequence = await GetNextDocumentSequenceAsync(year, cancellationToken);
+        var nextSequence = await GetNextDocumentSequenceAsync(year, includeAuthDb, cancellationToken);
 
         for (var attempt = 0; attempt < DocumentNumberAvailabilityAttemptCount; attempt++)
         {
@@ -3281,6 +3512,7 @@ public sealed class EDespatchService(
 
     private async Task<int> GetNextDocumentSequenceAsync(
         int year,
+        bool includeAuthDb,
         CancellationToken cancellationToken)
     {
         var prefixWithYear = $"{CommonEDespatchDocumentPrefix}{year}";
@@ -3293,19 +3525,24 @@ public sealed class EDespatchService(
             .OrderByDescending(movement => movement.sth_belge_no)
             .Select(movement => movement.sth_belge_no!)
             .FirstOrDefaultAsync(cancellationToken);
-        var latestTrackedDocumentNo = await authDbContext.DocumentFlows
-            .AsNoTracking()
-            .Where(flow =>
-                flow.ExternalDocumentNo != null &&
-                flow.ExternalDocumentNo.StartsWith(prefixWithYear) &&
-                flow.ExternalDocumentNo.Length == prefixWithYear.Length + 9)
-            .OrderByDescending(flow => flow.ExternalDocumentNo)
-            .Select(flow => flow.ExternalDocumentNo!)
-            .FirstOrDefaultAsync(cancellationToken);
+        string? latestTrackedDocumentNo = null;
+        string? latestReservedDocumentNo = null;
+        if (includeAuthDb)
+        {
+            latestTrackedDocumentNo = await authDbContext.DocumentFlows
+                .AsNoTracking()
+                .Where(flow =>
+                    flow.ExternalDocumentNo != null &&
+                    flow.ExternalDocumentNo.StartsWith(prefixWithYear) &&
+                    flow.ExternalDocumentNo.Length == prefixWithYear.Length + 9)
+                .OrderByDescending(flow => flow.ExternalDocumentNo)
+                .Select(flow => flow.ExternalDocumentNo!)
+                .FirstOrDefaultAsync(cancellationToken);
 
-        var latestReservedDocumentNo = await authDbContext.EDespatchSubmissions.AsNoTracking()
-            .Where(x => x.DocumentNo.StartsWith(prefixWithYear))
-            .OrderByDescending(x => x.DocumentNo).Select(x => x.DocumentNo).FirstOrDefaultAsync(cancellationToken);
+            latestReservedDocumentNo = await authDbContext.EDespatchSubmissions.AsNoTracking()
+                .Where(x => x.DocumentNo.StartsWith(prefixWithYear))
+                .OrderByDescending(x => x.DocumentNo).Select(x => x.DocumentNo).FirstOrDefaultAsync(cancellationToken);
+        }
         var nextSequence = Math.Max(ParseEDespatchSequence(latestReservedDocumentNo, prefixWithYear), Math.Max(
             ParseEDespatchSequence(latestMikroDocumentNo, prefixWithYear),
             ParseEDespatchSequence(latestTrackedDocumentNo, prefixWithYear))) + 1;

@@ -10,3 +10,16 @@ public sealed record EDespatchOptions(
     string CountryCode,
     string CountryName,
     int TimeoutSeconds);
+
+public sealed class EDespatchRuntimeOptions
+{
+    public const string SectionName = "EDespatchRuntime";
+
+    public string SubmissionMode { get; set; } = EDespatchSubmissionModes.Durable;
+}
+
+public static class EDespatchSubmissionModes
+{
+    public const string Durable = "Durable";
+    public const string Direct = "Direct";
+}
