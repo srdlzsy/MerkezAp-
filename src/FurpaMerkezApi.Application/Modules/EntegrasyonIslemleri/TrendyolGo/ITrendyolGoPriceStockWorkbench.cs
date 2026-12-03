@@ -63,7 +63,7 @@ public sealed record TrendyolGoDirectPriceStockQueryRequest(
     DateTime? SinceDate = null,
     bool? OnlyFlaggedChanged = null,
     string? Search = null,
-    int Take = 500);
+    int Take = 0);
 
 public sealed record TrendyolGoDirectPriceStockItem(
     string Barcode,

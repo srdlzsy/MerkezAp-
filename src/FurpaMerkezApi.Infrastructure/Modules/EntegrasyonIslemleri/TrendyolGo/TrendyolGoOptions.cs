@@ -49,6 +49,13 @@ public sealed class TrendyolGoOptions
     // Internal TGO read-page size. This is not exposed to the UI.
     public int PreviewFetchPageSize { get; init; } = 100;
 
+    // Batch result reads are parallelized in isolated scopes. This does not change TGO's 1000-item write chunks.
+    public int BatchFollowUpParallelism { get; init; } = 4;
+
+    public int BatchFollowUpCycleSize { get; init; } = 100;
+
+    public int BatchFollowUpWorkerIntervalSeconds { get; init; } = 2;
+
     public TrendyolGoBranchPosPriceSyncOptions BranchPosPriceSync { get; init; } = new();
 
     public TrendyolGoCatalogOptions Catalog { get; init; } = new();

@@ -31,14 +31,15 @@ internal sealed class TrendyolGoCatalogWorkbench(
     public async Task<TrendyolGoCatalogPreview> PreviewAsync(
         long storeId, string view, string? search, int take, CancellationToken cancellationToken)
     {
-        if (take is < 1 or > 5000)
+        if (take < 0)
         {
-            throw new ArgumentException("take must be between 1 and 5000.");
+            throw new ArgumentException("take cannot be negative.");
         }
 
         var normalizedView = NormalizeView(view);
         var snapshot = await BuildSnapshotAsync(storeId, cancellationToken);
-        var visible = FilterRows(snapshot.Rows, normalizedView, search).Take(take).ToArray();
+        var filteredRows = FilterRows(snapshot.Rows, normalizedView, search);
+        var visible = take > 0 ? filteredRows.Take(take).ToArray() : filteredRows.ToArray();
         return new TrendyolGoCatalogPreview(
             snapshot.StoreId, snapshot.WarehouseNo, snapshot.StoreName, snapshot.PreviewHash,
             snapshot.Rows.Count, snapshot.Rows.Count(item => item.Status == "Existing"),

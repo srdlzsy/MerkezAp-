@@ -273,7 +273,7 @@ public sealed class TrendyolGoController(
         [FromQuery] DateTime? sinceDate = null,
         [FromQuery] bool? onlyFlaggedChanged = null,
         [FromQuery, MaxLength(100)] string? search = null,
-        [FromQuery, Range(1, 5000)] int take = 500,
+        [FromQuery, Range(0, int.MaxValue)] int take = 0,
         CancellationToken cancellationToken = default) =>
         Ok(await priceStockWorkbench.DirectPreviewAsync(
             new TrendyolGoDirectPriceStockQueryRequest(storeId, mode, sinceDate, onlyFlaggedChanged, search, take),
@@ -294,7 +294,7 @@ public sealed class TrendyolGoController(
         [FromQuery, Range(1, long.MaxValue)] long storeId,
         [FromQuery, RegularExpression("^(?i:actionable|all|issues|existing)$")] string view = "actionable",
         [FromQuery, MaxLength(100)] string? search = null,
-        [FromQuery, Range(1, 5000)] int take = 500,
+        [FromQuery, Range(0, int.MaxValue)] int take = 0,
         CancellationToken cancellationToken = default) =>
         Ok(await catalogWorkbench.PreviewAsync(storeId, view, search, take, cancellationToken));
 
@@ -647,7 +647,6 @@ public sealed class TrendyolGoDirectPriceStockDispatchHttpRequest
     [MaxLength(100)]
     public string? Search { get; init; }
 
-    [MaxLength(10000)]
     public string[] Barcodes { get; init; } = [];
 
     public bool AutoCreateMissingCatalog { get; init; } = true;

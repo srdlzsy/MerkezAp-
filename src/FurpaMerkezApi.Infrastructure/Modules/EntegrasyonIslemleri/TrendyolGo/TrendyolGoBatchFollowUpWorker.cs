@@ -1,12 +1,14 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.TrendyolGo;
 
 internal sealed class TrendyolGoBatchFollowUpWorker(
     IServiceScopeFactory scopeFactory,
-    ILogger<TrendyolGoBatchFollowUpWorker> logger) : BackgroundService
+    ILogger<TrendyolGoBatchFollowUpWorker> logger,
+    IOptionsMonitor<TrendyolGoOptions> options) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -14,13 +16,17 @@ internal sealed class TrendyolGoBatchFollowUpWorker(
         {
             try
             {
-                for (var processed = 0; processed < 20; processed++)
+                var settings = options.CurrentValue;
+                var parallelism = Math.Clamp(settings.BatchFollowUpParallelism, 1, 16);
+                var cycleSize = Math.Clamp(settings.BatchFollowUpCycleSize, parallelism, 1000);
+
+                for (var processed = 0; processed < cycleSize; processed += parallelism)
                 {
-                    await using var scope = scopeFactory.CreateAsyncScope();
-                    var count = await scope.ServiceProvider
-                        .GetRequiredService<TrendyolGoBatchFollowUpProcessor>()
-                        .ProcessPendingAsync(stoppingToken);
-                    if (count == 0)
+                    var roundSize = Math.Min(parallelism, cycleSize - processed);
+                    var results = await Task.WhenAll(
+                        Enumerable.Range(0, roundSize)
+                            .Select(_ => ProcessOneAsync(stoppingToken)));
+                    if (results.Sum() < roundSize)
                     {
                         break;
                     }
@@ -37,12 +43,24 @@ internal sealed class TrendyolGoBatchFollowUpWorker(
 
             try
             {
-                await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                var delaySeconds = Math.Clamp(
+                    options.CurrentValue.BatchFollowUpWorkerIntervalSeconds,
+                    1,
+                    60);
+                await Task.Delay(TimeSpan.FromSeconds(delaySeconds), stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
                 break;
             }
         }
+    }
+
+    private async Task<int> ProcessOneAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider
+            .GetRequiredService<TrendyolGoBatchFollowUpProcessor>()
+            .ProcessPendingAsync(cancellationToken);
     }
 }

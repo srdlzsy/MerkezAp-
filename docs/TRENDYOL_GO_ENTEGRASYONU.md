@@ -110,7 +110,9 @@ POS worker varsayilan olarak depo `BranchDetails.BranchIpAddress` adresini kulla
 
 `direct-preview` Mikro'daki uygun fiyat/depo satirlarini `changed`, tarih veya `all` modunda listeler. Kullanici secimini `direct-dispatch` ile gonderdiginde her magaza icin su akis uygulanir:
 
-Angular hedef kapsaminda tek magaza, belirli magazalar veya tum magazalar secilebilir. Belirli magazalar secildiginde her subenin degisen urun listesi kendi Mikro depo numarasi ve stok rezerviyle ayri hesaplanir; ortak bir liste tum subelere kopyalanmaz. Coklu secim listesindeki goz dugmesi secilen subenin detay onizlemesini urun tablosunda acar. Gonderim sonucu da her magazanin gercek kalem ve batch sayisini ayri satirda gosterir.
+Angular hedef kapsaminda tek magaza, belirli magazalar veya tum magazalar secilebilir. Belirli magazalar secildiginde her subenin degisen urun listesi kendi Mikro depo numarasi ve stok rezerviyle ayri hesaplanir; ortak bir liste tum subelere kopyalanmaz. Coklu secim listesindeki goz dugmesi secilen subenin detay onizlemesini urun tablosunda acar. Gonderim sonucu da her magazanin gercek kalem ve batch sayisini ayri satirda gosterir. Kullaniciya ait urun limiti yoktur; `take=0` tam liste anlamina gelir. Angular tam listeyi bellekte tutar, ekrani 100 satirlik sayfalar halinde cizer ve `Tumunu Sec` gercek tam listeyi secer.
+
+Coklu sube gonderiminde Angular ayni anda en fazla uc subeyi isler. Her sube ayri HTTP istegi ve ayri API scope'u kullandigi icin bir subenin hatasi digerlerini durdurmaz. TGO sonuc takip worker'i de izole scope'larda varsayilan dort paralel is calistirir; `BatchFollowUpParallelism`, `BatchFollowUpCycleSize` ve `BatchFollowUpWorkerIntervalSeconds` ayarlariyla kontrol edilir.
 
 Onizleme ham depo stokunu, magaza rezervini ve TGO'ya gidecek net stogu ayri alanlarda gosterir. Ornegin depo stoku `10`, rezerv `2` ise TGO miktari `8`; depo stoku `2` veya daha azsa TGO miktari `0` olur. Ayni hesap snapshot, dogrudan gonderim ve katalog eksigi tamamlandiktan sonraki otomatik ilk fiyat/stok gonderiminde kullanilir.
 
@@ -148,9 +150,9 @@ Dogrudan akis TGO'da olmayan uygun Mikro urununu otomatik olusturur. Snapshot ta
 
 ### Mikro katalog aktarimi
 
-`GET /api/entegrasyon-islemleri/trendyol-go/catalog/preview?storeId=402535&view=actionable&take=500`
+`GET /api/entegrasyon-islemleri/trendyol-go/catalog/preview?storeId=402535&view=actionable&take=0`
 
-Bu endpoint Mikro stok kartlarini ana/master barkodlariyla tarar ve secili magazanin hazir TGO snapshot'i ile karsilastirir. Urun olusturma supplier genelinde calisir; `storeId`, karsilastirma yapilacak TGO katalogu ve sonraki ilk fiyat/stok aktariminda kullanilacak depo baglami icindir.
+Bu endpoint Mikro stok kartlarini ana/master barkodlariyla tarar ve secili magazanin hazir TGO snapshot'i ile karsilastirir. `take=0` filtreye uyan tum satirlari dondurur; pozitif deger yalniz teknik/harici istemcilerin istege bagli daraltmasi icindir. Urun olusturma supplier genelinde calisir; `storeId`, karsilastirma yapilacak TGO katalogu ve sonraki ilk fiyat/stok aktariminda kullanilacak depo baglami icindir.
 
 Durumlar:
 
