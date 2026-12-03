@@ -151,9 +151,10 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
             payload,
             parsed,
             cancellationToken);
+        var posQueued = false;
         if (successfulItems.Length > 0)
         {
-            await branchPosPriceSync.EnqueueRequiredAsync(
+            posQueued = await branchPosPriceSync.EnqueueRequiredAsync(
                 task.StoreId,
                 task.WarehouseNo,
                 successfulItems.Select(item => item.ToBranchPosItem()).ToArray(),
@@ -161,9 +162,14 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         }
 
         var completedAt = clock.UtcNow;
+        var posNote = posQueued
+            ? "Basarili urunler sube POS kuyruguna yazildi."
+            : successfulItems.Length > 0
+                ? "Sube kasa aktarimi kapali."
+                : "Sube POS kuyruguna urun yazilmadi.";
         var summary =
             $"TGO fiyat/stok batch tamamlandi. Basarili={successfulItems.Length}, Hatali={parsed.FailedItemCount}. " +
-            (successfulItems.Length > 0 ? "Basarili urunler sube POS kuyruguna yazildi." : "Sube POS kuyruguna urun yazilmadi.") +
+            posNote +
             (recovery.AlternateBarcodeRecoveredCount > 0
                 ? $" Farkli barkodla kayitli {recovery.AlternateBarcodeRecoveredCount} urun Trendyol barkodu ile otomatik yeniden gonderildi."
                 : string.Empty) +
@@ -204,9 +210,10 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
     {
         var payload = DeserializePayload(task);
         var successfulItems = SelectSuccessfulItems(payload.Items, parsed);
+        var posQueued = false;
         if (successfulItems.Length > 0)
         {
-            await branchPosPriceSync.EnqueueRequiredAsync(
+            posQueued = await branchPosPriceSync.EnqueueRequiredAsync(
                 task.StoreId,
                 task.WarehouseNo,
                 successfulItems.Select(item => item.ToBranchPosItem()).ToArray(),
@@ -216,9 +223,11 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         var completedAt = clock.UtcNow;
         var summary =
             $"TGO satis kapatma batch'i tamamlandi. Basarili={successfulItems.Length}, Hatali={parsed.FailedItemCount}. " +
-            (successfulItems.Length > 0
+            (posQueued
                 ? "Basarili urunler sube POS kuyruguna yazildi."
-                : "Sube POS kuyruguna urun yazilmadi.");
+                : successfulItems.Length > 0
+                    ? "Sube kasa aktarimi kapali."
+                    : "Sube POS kuyruguna urun yazilmadi.");
 
         if (parsed.FailedItemCount == 0)
         {
@@ -725,9 +734,51 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
 
     private static string BuildFailureMessage(TrendyolGoParsedBatchResult parsed)
     {
-        var reasons = parsed.FailureReasons.Count == 0
-            ? "TGO hata ayrintisi dondurmedi."
+        if (parsed.FailureReasons.Count == 0)
+        {
+            return $"Trendyol Go batch basarisiz. Hatali={parsed.FailedItemCount}. TGO hata ayrintisi dondurmedi.";
+        }
+
+        var groupedReasons = parsed.FailureReasons
+            .Select(NormalizeFailureReasonCategory)
+            .Where(reason => !string.IsNullOrWhiteSpace(reason))
+            .GroupBy(reason => reason, StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(group => group.Count())
+            .Take(8)
+            .Select(group => group.Count() > 1 ? $"{group.Key} ({group.Count()} urun)" : group.Key)
+            .ToArray();
+
+        var reasons = groupedReasons.Length > 0
+            ? string.Join(" | ", groupedReasons)
             : string.Join(" | ", parsed.FailureReasons.Take(5));
         return $"Trendyol Go batch basarisiz. Hatali={parsed.FailedItemCount}. {reasons}";
+    }
+
+    private static string NormalizeFailureReasonCategory(string rawReason)
+    {
+        var trimmed = rawReason?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(trimmed))
+        {
+            return string.Empty;
+        }
+
+        // Strip leading store/barcode numbers so identical errors across hundreds of items group cleanly.
+        var normalized = System.Text.RegularExpressions.Regex.Replace(
+            trimmed,
+            @"^\d{6,18}\s*(?:barkodlu\s*)?",
+            string.Empty,
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        normalized = System.Text.RegularExpressions.Regex.Replace(
+            normalized,
+            @"\b\d{8,18}\s*barkodlu\b",
+            "Barkodlu",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        normalized = System.Text.RegularExpressions.Regex.Replace(
+            normalized,
+            @"\bstoreId\s*:\s*\d+\b",
+            string.Empty,
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim(' ', ',', '-', ':');
+
+        return string.IsNullOrWhiteSpace(normalized) ? trimmed : normalized;
     }
 }

@@ -36,7 +36,7 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
         }
     }
 
-    public async Task EnqueueRequiredAsync(
+    public async Task<bool> EnqueueRequiredAsync(
         long storeId,
         int warehouseNo,
         IReadOnlyCollection<BranchPosPriceItem> items,
@@ -45,10 +45,11 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
         var runtime = await runtimeSettingsProvider.GetAsync(cancellationToken);
         if (!runtime.BranchPosPriceSyncEnabled || items.Count == 0)
         {
-            return;
+            return false;
         }
 
         await EnqueueCoreAsync(storeId, warehouseNo, items, cancellationToken);
+        return true;
     }
 
     private async Task EnqueueCoreAsync(

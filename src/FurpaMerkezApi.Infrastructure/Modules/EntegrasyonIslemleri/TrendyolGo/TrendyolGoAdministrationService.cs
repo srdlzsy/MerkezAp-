@@ -15,6 +15,9 @@ internal sealed class TrendyolGoAdministrationService(
     IOptionsMonitor<TrendyolGoOptions> options,
     IClock clock) : ITrendyolGoAdministrationService
 {
+    public async Task<bool> IsBranchPosPriceSyncEnabledAsync(CancellationToken cancellationToken) =>
+        (await runtimeSettingsProvider.GetAsync(cancellationToken)).BranchPosPriceSyncEnabled;
+
     public async Task<IReadOnlyCollection<TrendyolGoBranchPosSyncTaskDto>> ListBranchPosSyncTasksAsync(
         int take,
         CancellationToken cancellationToken)

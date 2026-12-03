@@ -12,6 +12,12 @@ public sealed class ShopigoReceivedSale
 
     public string? ReceiptNumber { get; set; }
 
+    public string? InvoiceNo { get; set; }
+
+    public string? DocumentNo { get; set; }
+
+    public string? SaleNumber { get; set; }
+
     public double? TotalPrice { get; set; }
 
     public double? RemainingAmount { get; set; }
@@ -23,6 +29,22 @@ public sealed class ShopigoReceivedSale
     public string? Subeno { get; set; }
 
     public string? Kasano { get; set; }
+
+    public int? MikroyaAktarildi { get; set; }
+
+    public int Transferred { get; set; }
+
+    public int SyncTransferred { get; set; }
+
+    public string? CihazSeriNo { get; set; }
+
+    public Guid? Ettn { get; set; }
+
+    public bool? IsRefund { get; set; }
+
+    public DateTime? CreatedAt { get; set; }
+
+    public DateTime? UpdatedAt { get; set; }
 
     public DateTime? DeletedAt { get; set; }
 }

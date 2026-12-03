@@ -78,12 +78,23 @@ public sealed class ShopigoCiroDbContext(DbContextOptions<ShopigoCiroDbContext> 
             entity.Property(item => item.Status).HasColumnName("status");
             entity.Property(item => item.InitiatedBy).HasColumnName("initiated_by");
             entity.Property(item => item.ReceiptNumber).HasColumnName("receipt_number");
+            entity.Property(item => item.InvoiceNo).HasColumnName("InvoiceNo");
+            entity.Property(item => item.DocumentNo).HasColumnName("DocumentNo");
+            entity.Property(item => item.SaleNumber).HasColumnName("SaleNumber");
             entity.Property(item => item.TotalPrice).HasColumnName("total_price");
             entity.Property(item => item.RemainingAmount).HasColumnName("remaining_amount");
             entity.Property(item => item.ReceivedAt).HasColumnName("received_at");
             entity.Property(item => item.MarketId).HasColumnName("market_id");
             entity.Property(item => item.Subeno).HasColumnName("subeno");
             entity.Property(item => item.Kasano).HasColumnName("kasano");
+            entity.Property(item => item.MikroyaAktarildi).HasColumnName("mikroya_aktarildi");
+            entity.Property(item => item.Transferred).HasColumnName("transferred");
+            entity.Property(item => item.SyncTransferred).HasColumnName("sync_transferred");
+            entity.Property(item => item.CihazSeriNo).HasColumnName("cihaz_seri_no");
+            entity.Property(item => item.Ettn).HasColumnName("ettn");
+            entity.Property(item => item.IsRefund).HasColumnName("is_refund");
+            entity.Property(item => item.CreatedAt).HasColumnName("created_at");
+            entity.Property(item => item.UpdatedAt).HasColumnName("updated_at");
             entity.Property(item => item.DeletedAt).HasColumnName("deleted_at");
         });
 

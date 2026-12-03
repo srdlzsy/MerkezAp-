@@ -350,6 +350,7 @@ public static class PermissionCatalog
         ..CreateMenuPermissions("rapor-islemleri", "RaporIslemleri", "ciro-hedef-raporlari", "CiroHedefRaporlari", ReportListActions),
         ..CreateMenuPermissions("rapor-islemleri", "RaporIslemleri", "mal-kabul-raporlari", "MalKabulRaporlari", ReportReadActions),
         ..CreateMenuPermissions("rapor-islemleri", "RaporIslemleri", "kasa-raporlari", "KasaRaporlari", ReportReadActions),
+        ..CreateMenuPermissions("muhasebe-islemleri", "MuhasebeIslemleri", "muhasebe-izleme-merkezi", "MuhasebeIzlemeMerkezi", ReadActions),
         ..CreateMenuPermissions("operasyon-islemleri", "OperasyonIslemleri", "operations", "Operasyonlar"),
         ..CreateMenuPermissions("operasyon-islemleri", "OperasyonIslemleri", "belge-akis-takibi", "BelgeAkisTakibi", ReadActions),
         ..CreateMenuPermissions("operasyon-islemleri", "OperasyonIslemleri", "depo-operasyon-paneli", "DepoOperasyonPaneli", ListActions),

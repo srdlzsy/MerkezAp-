@@ -219,6 +219,7 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         .HasColumnName("value_json");
 
                     b.Property<int>("Version")
+                        .IsConcurrencyToken()
                         .HasColumnType("int")
                         .HasColumnName("version");
 
@@ -2321,6 +2322,38 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                             CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
                             Description = "RaporIslemleri > KasaRaporlari > Tum Depolar yetkisi.",
                             Name = "KasaRaporlari Tum Depolar"
+                        },
+                        new
+                        {
+                            Id = new Guid("17ddbab0-b7e9-b24c-379e-33958bba4e8c"),
+                            Code = "muhasebe-islemleri.muhasebe-izleme-merkezi.page",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "MuhasebeIslemleri > MuhasebeIzlemeMerkezi > Sayfa yetkisi.",
+                            Name = "MuhasebeIzlemeMerkezi Sayfa"
+                        },
+                        new
+                        {
+                            Id = new Guid("1c59b98c-871f-4786-af6d-a51a681d471b"),
+                            Code = "muhasebe-islemleri.muhasebe-izleme-merkezi.list",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "MuhasebeIslemleri > MuhasebeIzlemeMerkezi > Listele yetkisi.",
+                            Name = "MuhasebeIzlemeMerkezi Listele"
+                        },
+                        new
+                        {
+                            Id = new Guid("627c9583-806b-6d0f-6de8-f39a18e0506a"),
+                            Code = "muhasebe-islemleri.muhasebe-izleme-merkezi.detail",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "MuhasebeIslemleri > MuhasebeIzlemeMerkezi > Detay yetkisi.",
+                            Name = "MuhasebeIzlemeMerkezi Detay"
+                        },
+                        new
+                        {
+                            Id = new Guid("96a50375-7adb-a8d5-8aa8-27884c53638a"),
+                            Code = "muhasebe-islemleri.muhasebe-izleme-merkezi.all-warehouses",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "MuhasebeIslemleri > MuhasebeIzlemeMerkezi > Tum Depolar yetkisi.",
+                            Name = "MuhasebeIzlemeMerkezi Tum Depolar"
                         },
                         new
                         {
@@ -5031,6 +5064,30 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         {
                             RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
                             PermissionId = new Guid("73d9418b-f6c4-492d-3197-7a63c653c078"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("17ddbab0-b7e9-b24c-379e-33958bba4e8c"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("1c59b98c-871f-4786-af6d-a51a681d471b"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("627c9583-806b-6d0f-6de8-f39a18e0506a"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("96a50375-7adb-a8d5-8aa8-27884c53638a"),
                             AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new

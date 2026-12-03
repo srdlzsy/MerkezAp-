@@ -3,6 +3,7 @@ namespace FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo;
 public interface ITrendyolGoAdministrationService
 {
     Task<TrendyolGoAdministrationOverview> GetOverviewAsync(string? search, CancellationToken cancellationToken);
+    Task<bool> IsBranchPosPriceSyncEnabledAsync(CancellationToken cancellationToken);
     Task<IReadOnlyCollection<TrendyolGoBranchPosSyncTaskDto>> ListBranchPosSyncTasksAsync(
         int take, CancellationToken cancellationToken);
     Task<TrendyolGoRuntimeSettingsDto> UpdateRuntimeSettingsAsync(
@@ -119,4 +120,5 @@ public sealed record TrendyolGoBranchPosSyncTaskDto(
 
 public sealed record TrendyolGoWorkflowStatusDto(
     IReadOnlyCollection<TrendyolGoBatchWorkflowDto> BatchWorkflows,
-    IReadOnlyCollection<TrendyolGoBranchPosSyncTaskDto> BranchPosSyncTasks);
+    IReadOnlyCollection<TrendyolGoBranchPosSyncTaskDto> BranchPosSyncTasks,
+    bool BranchPosPriceSyncEnabled = true);

@@ -142,4 +142,8 @@ public sealed record TrendyolGoBatchWorkflowDto(
     string? LastError,
     string? ResultSummary,
     DateTime CreatedAtUtc,
-    DateTime? CompletedAtUtc);
+    DateTime? CompletedAtUtc,
+    int? SucceededItemCount = null,
+    int? FailedItemCount = null,
+    int? AlternateBarcodeRecoveredCount = null,
+    int? CatalogCreatedCount = null);

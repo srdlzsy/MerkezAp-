@@ -62,6 +62,8 @@ using FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaSayimlari.Files;
 using FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaSayimlari.Lookups;
 using FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaSayimlari.Queries;
 using FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi;
+using FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi;
+using FurpaMerkezApi.Infrastructure.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi;
 using FurpaMerkezApi.Infrastructure.Modules.OperasyonIslemleri.BelgeAkisTakibi;
 using FurpaMerkezApi.Infrastructure.Modules.OperasyonIslemleri.Common;
 using FurpaMerkezApi.Infrastructure.Modules.OperasyonIslemleri.DepoOperasyonPaneli;
@@ -732,6 +734,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICashSummaryCommandsUseCase, CashSummaryCommandsUseCase>();
         services.AddScoped<IGetCashSummaryZReportTotalUseCase, GetCashSummaryZReportTotalUseCase>();
         services.AddScoped<IKasaHareketAktarimiService, KasaHareketAktarimiService>();
+        services.AddScoped<IMuhasebeIzlemeMerkeziService, MuhasebeIzlemeMerkeziService>();
         services.AddScoped<IKasaCiroAktarimiService, KasaCiroAktarimiService>();
         services.AddScoped<IListBanknoteTracksUseCase, ListBanknoteTracksUseCase>();
         services.AddScoped<IGetBanknoteTrackDailySummaryTotalUseCase, GetBanknoteTrackDailySummaryTotalUseCase>();

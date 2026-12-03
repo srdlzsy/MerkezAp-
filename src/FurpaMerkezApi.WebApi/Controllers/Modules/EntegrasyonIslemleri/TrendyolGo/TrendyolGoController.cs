@@ -137,7 +137,8 @@ public sealed class TrendyolGoController(
     {
         var workflows = await batchWorkflowQueries.ListAsync(take, cancellationToken);
         var branchTasks = await administrationService.ListBranchPosSyncTasksAsync(take, cancellationToken);
-        return Ok(new TrendyolGoWorkflowStatusDto(workflows, branchTasks));
+        var branchPosPriceSyncEnabled = await administrationService.IsBranchPosPriceSyncEnabledAsync(cancellationToken);
+        return Ok(new TrendyolGoWorkflowStatusDto(workflows, branchTasks, branchPosPriceSyncEnabled));
     }
 
     [HttpGet("connection-test")]

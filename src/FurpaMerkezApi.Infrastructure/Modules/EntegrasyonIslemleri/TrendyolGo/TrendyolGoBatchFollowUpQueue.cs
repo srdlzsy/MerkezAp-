@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using FurpaMerkezApi.Application.Abstractions.Time;
 using FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo;
 using FurpaMerkezApi.Domain.Entities;
@@ -56,29 +57,57 @@ internal sealed class TrendyolGoBatchFollowUpQueue(
             new TrendyolGoBatchFollowUpPayload(items, [], false),
             cancellationToken);
 
+    private static readonly Regex SucceededCountRegex = new(@"Basarili\s*=\s*(\d+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex FailedCountRegex = new(@"Hatali\s*=\s*(\d+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex AlternateRecoveredRegex = new(@"Farkli\s+barkodla\s+kayitli\s+(\d+)\s+urun", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex CatalogCreatedRegex = new(@"Katalogda\s+olmayan\s+(\d+)\s+urun", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     public async Task<IReadOnlyCollection<TrendyolGoBatchWorkflowDto>> ListAsync(
         int take,
         CancellationToken cancellationToken)
     {
         take = Math.Clamp(take, 1, 500);
-        return await authDbContext.TrendyolGoBatchFollowUpTasks
+        var items = await authDbContext.TrendyolGoBatchFollowUpTasks
             .AsNoTracking()
             .OrderByDescending(item => item.CreatedAtUtc)
             .Take(take)
-            .Select(item => new TrendyolGoBatchWorkflowDto(
-                item.Id,
-                item.Kind.ToString(),
-                item.BatchRequestId,
-                item.StoreId,
-                item.WarehouseNo,
-                item.Status.ToString(),
-                item.AttemptCount,
-                item.NextAttemptAtUtc,
-                item.LastError,
-                item.ResultSummary,
-                item.CreatedAtUtc,
-                item.CompletedAtUtc))
             .ToArrayAsync(cancellationToken);
+
+        return items
+            .Select(item =>
+            {
+                var summaryText = item.ResultSummary ?? string.Empty;
+                var errorText = item.LastError ?? string.Empty;
+                return new TrendyolGoBatchWorkflowDto(
+                    item.Id,
+                    item.Kind.ToString(),
+                    item.BatchRequestId,
+                    item.StoreId,
+                    item.WarehouseNo,
+                    item.Status.ToString(),
+                    item.AttemptCount,
+                    item.NextAttemptAtUtc,
+                    item.LastError,
+                    item.ResultSummary,
+                    item.CreatedAtUtc,
+                    item.CompletedAtUtc,
+                    TryReadCount(SucceededCountRegex, summaryText),
+                    TryReadCount(FailedCountRegex, summaryText) ?? TryReadCount(FailedCountRegex, errorText),
+                    TryReadCount(AlternateRecoveredRegex, summaryText),
+                    TryReadCount(CatalogCreatedRegex, summaryText));
+            })
+            .ToArray();
+    }
+
+    private static int? TryReadCount(Regex regex, string text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null;
+        }
+
+        var match = regex.Match(text);
+        return match.Success && int.TryParse(match.Groups[1].Value, out var count) ? count : null;
     }
 
     private async Task<Guid> EnqueueAsync(
