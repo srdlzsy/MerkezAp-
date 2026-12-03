@@ -258,6 +258,7 @@ internal sealed class AxataDynamicCensusImportService(
                     mikroWriteDbContext,
                     movements,
                     batchingOptions.BulkCopyTimeoutSeconds,
+                    batchingOptions.LockWaitTimeoutSeconds,
                     cancellationToken);
             }
             else

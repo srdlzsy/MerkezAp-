@@ -76,6 +76,18 @@ internal sealed class InvoiceViewingAutomaticSynchronizationScheduler(
                 return;
             }
 
+            if (InvoiceViewingAutomaticSynchronizationSchedule.TryGetCatchUpSlot(
+                    localNow,
+                    currentOptions,
+                    out var catchUpSlot,
+                    out _) &&
+                (lastAttemptedDate != DateOnly.FromDateTime(localNow) ||
+                 lastAttemptedSlot != catchUpSlot))
+            {
+                QueueSlot(currentOptions, utcNow, localNow, catchUpSlot, isCatchUp: true);
+                return;
+            }
+
             lastInvalidScheduleReason = null;
             ReportNoDueSlot(currentOptions, utcNow, localNow);
             return;
@@ -98,6 +110,17 @@ internal sealed class InvoiceViewingAutomaticSynchronizationScheduler(
             return;
         }
 
+        QueueSlot(currentOptions, utcNow, localNow, dueSlot, isCatchUp: false);
+    }
+
+    private void QueueSlot(
+        InvoiceViewingAutomaticSynchronizationOptions currentOptions,
+        DateTime utcNow,
+        DateTime localNow,
+        TimeSpan dueSlot,
+        bool isCatchUp)
+    {
+        var currentDate = DateOnly.FromDateTime(localNow);
         lastAttemptedDate = currentDate;
         lastAttemptedSlot = dueSlot;
 
@@ -116,15 +139,18 @@ internal sealed class InvoiceViewingAutomaticSynchronizationScheduler(
                 checkedAtUtc: utcNow,
                 checkedAtLocal: localNow,
                 status: "queued",
-                message: "Otomatik senkronizasyon siraya alindi.",
+                message: isCatchUp
+                    ? "Kacirilan son senkronizasyon slotu telafi icin siraya alindi."
+                    : "Otomatik senkronizasyon siraya alindi.",
                 currentSlot: FormatTime(dueSlot),
                 nextSlot: ResolveNextSlotText(currentOptions, localNow),
                 lastQueuedSlot: FormatTime(dueSlot),
                 lastQueuedAtUtc: utcNow);
             logger.LogInformation(
-                "Automatic invoice viewing synchronization queued for {SyncDate} at local schedule slot {ScheduleSlot}.",
+                "Automatic invoice viewing synchronization queued for {SyncDate} at local schedule slot {ScheduleSlot}. IsCatchUp={IsCatchUp}",
                 today,
-                FormatTime(dueSlot));
+                FormatTime(dueSlot),
+                isCatchUp);
             return;
         }
 

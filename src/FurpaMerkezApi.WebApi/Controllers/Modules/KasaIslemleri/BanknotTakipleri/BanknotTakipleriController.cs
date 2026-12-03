@@ -35,7 +35,7 @@ public sealed class BanknotTakipleriController(
     [ProducesResponseType(typeof(IReadOnlyCollection<BanknoteTrackDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyCollection<BanknoteTrackDto>>> List(
-        [FromQuery] BanknoteTrackDateHttpRequest request,
+        [FromQuery] BanknoteTrackListHttpRequest request,
         CancellationToken cancellationToken)
     {
         var warehouseNo = User.ResolveWarehouseScopeForPolicy(request.WarehouseNo, ListPolicy);
@@ -43,7 +43,8 @@ public sealed class BanknotTakipleriController(
             new BanknoteTrackListRequest(
                 request.DateToGet!.Value,
                 warehouseNo,
-                request.Search),
+                request.Search,
+                request.EndDate),
             cancellationToken);
 
         return Ok(response);
@@ -113,6 +114,20 @@ public sealed class BanknotTakipleriController(
 
     private int ResolveWriteWarehouseNo(int? warehouseNo)
         => User.ResolveWarehouseNoForPolicy(warehouseNo, CreatePolicy);
+}
+
+public sealed class BanknoteTrackListHttpRequest
+{
+    [Required]
+    public DateTime? DateToGet { get; init; }
+
+    public DateTime? EndDate { get; init; }
+
+    [Range(1, int.MaxValue)]
+    public int? WarehouseNo { get; init; }
+
+    [StringLength(100)]
+    public string? Search { get; init; }
 }
 
 public sealed class BanknoteTrackDateHttpRequest

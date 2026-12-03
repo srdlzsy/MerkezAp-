@@ -177,6 +177,7 @@ public sealed class VirmanWriteService(
                         mikroWriteDbContext,
                         movementRows,
                         batchingOptions.BulkCopyTimeoutSeconds,
+                        batchingOptions.LockWaitTimeoutSeconds,
                         cancellationToken);
                 }
                 else

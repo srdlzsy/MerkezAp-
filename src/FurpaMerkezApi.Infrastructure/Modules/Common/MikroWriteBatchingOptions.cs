@@ -21,4 +21,6 @@ public sealed class MikroWriteBatchingOptions
     public bool GreenGrocerReceivingEnabled { get; init; }
 
     public int BulkCopyTimeoutSeconds { get; init; } = 300;
+
+    public int LockWaitTimeoutSeconds { get; init; } = 30;
 }

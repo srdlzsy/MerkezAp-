@@ -97,6 +97,49 @@ public sealed class InvoiceViewingAutomaticSynchronizationScheduleTests
     }
 
     [Fact]
+    public void TryGetCatchUpSlot_ReturnsLatestSlotWithinOneInterval()
+    {
+        var options = new InvoiceViewingAutomaticSynchronizationOptions
+        {
+            StartTime = "07:59",
+            EndTime = "23:58",
+            IntervalMinutes = 180,
+            TriggerWindowMinutes = 5
+        };
+
+        var shouldCatchUp = InvoiceViewingAutomaticSynchronizationSchedule.TryGetCatchUpSlot(
+            new DateTime(2026, 12, 3, 13, 36, 0),
+            options,
+            out var catchUpSlot,
+            out var invalidReason);
+
+        Assert.True(shouldCatchUp);
+        Assert.Null(invalidReason);
+        Assert.Equal(new TimeSpan(10, 59, 0), catchUpSlot);
+    }
+
+    [Fact]
+    public void TryGetCatchUpSlot_RejectsSlotOlderThanOneInterval()
+    {
+        var options = new InvoiceViewingAutomaticSynchronizationOptions
+        {
+            StartTime = "08:00",
+            EndTime = "10:00",
+            IntervalMinutes = 60,
+            TriggerWindowMinutes = 5
+        };
+
+        var shouldCatchUp = InvoiceViewingAutomaticSynchronizationSchedule.TryGetCatchUpSlot(
+            new DateTime(2026, 12, 3, 12, 30, 0),
+            options,
+            out _,
+            out var invalidReason);
+
+        Assert.False(shouldCatchUp);
+        Assert.Null(invalidReason);
+    }
+
+    [Fact]
     public void TryGetNextSlot_ReturnsUpcomingSlot()
     {
         var options = new InvoiceViewingAutomaticSynchronizationOptions

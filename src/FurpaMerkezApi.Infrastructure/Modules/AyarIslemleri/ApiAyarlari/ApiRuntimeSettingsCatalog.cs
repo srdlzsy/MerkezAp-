@@ -92,7 +92,8 @@ public sealed class ApiRuntimeSettingsCatalog
                     Bool("virmanEnabled", "Virman", description: "Virman satirlarini guvenli writer ile yazar."),
                     Bool("axataEnabled", "AXATA aktarimlari", description: "AXATA kaynakli Mikro hareketlerini guvenli writer ile yazar."),
                     Bool("greenGrocerReceivingEnabled", "Manav mal kabul", description: "Manav mal kabul satirlarini guvenli writer ile yazar."),
-                    Number("bulkCopyTimeoutSeconds", "Yazim zaman asimi (sn)", 30, 1800, "Paketli Mikro yaziminin tamamlanmasi icin beklenecek azami suredir.")
+                    Number("bulkCopyTimeoutSeconds", "Yazim zaman asimi (sn)", 30, 1800, "Paketli Mikro yaziminin tamamlanmasi icin beklenecek azami suredir."),
+                    Number("lockWaitTimeoutSeconds", "Kilit bekleme siniri (sn)", 5, 300, "Bir Mikro kilidinin serbest kalmasi icin beklenecek azami suredir. Asil yazim zaman asimindan bagimsizdir.")
                 ]),
             Define<MikroWriteRoutingOptions>(
                 MikroWriteRoutingOptions.SectionName,
@@ -251,7 +252,7 @@ public sealed class ApiRuntimeSettingsCatalog
             isCritical,
             defaultJson,
             fields,
-            configuration => configuration.GetSection(sectionName).Get<T>() ?? new T(),
+            configuration => ApiRuntimeConfigurationBinder.Read<T>(configuration, sectionName),
             valueJson =>
             {
                 try
@@ -329,8 +330,11 @@ public sealed class ApiRuntimeSettingsCatalog
             "Mikro siparis baglantisi yalniz LinkedQuantity asamasinda acilabilir.");
     }
 
-    private static void ValidateBatching(MikroWriteBatchingOptions value) =>
+    private static void ValidateBatching(MikroWriteBatchingOptions value)
+    {
         Require(value.BulkCopyTimeoutSeconds is >= 30 and <= 1800, "Yazim zaman asimi 30-1800 saniye arasinda olmalidir.");
+        Require(value.LockWaitTimeoutSeconds is >= 5 and <= 300, "Kilit bekleme siniri 5-300 saniye arasinda olmalidir.");
+    }
 
     private static void ValidateEDespatchRuntime(EDespatchRuntimeOptions value)
     {

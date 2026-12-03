@@ -116,6 +116,29 @@ internal static class InvoiceViewingAutomaticSynchronizationSchedule
         return false;
     }
 
+    public static bool TryGetCatchUpSlot(
+        DateTime localNow,
+        InvoiceViewingAutomaticSynchronizationOptions options,
+        out TimeSpan catchUpSlot,
+        out string? invalidReason)
+    {
+        catchUpSlot = default;
+        if (!TryGetMissedSlot(localNow, options, out var missedSlot, out invalidReason))
+        {
+            return false;
+        }
+
+        var maximumDelay = TimeSpan.FromMinutes(Math.Clamp(options.IntervalMinutes, 1, 24 * 60));
+        var delay = localNow.TimeOfDay - missedSlot;
+        if (delay < TimeSpan.Zero || delay > maximumDelay)
+        {
+            return false;
+        }
+
+        catchUpSlot = missedSlot;
+        return true;
+    }
+
     public static bool TryGetNextSlot(
         DateTime localNow,
         InvoiceViewingAutomaticSynchronizationOptions options,

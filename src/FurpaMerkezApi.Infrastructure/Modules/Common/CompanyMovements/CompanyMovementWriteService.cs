@@ -214,6 +214,7 @@ public sealed class CompanyMovementWriteService(
                         mikroWriteDbContext,
                         movements,
                         batchingOptions.BulkCopyTimeoutSeconds,
+                        batchingOptions.LockWaitTimeoutSeconds,
                         cancellationToken);
                     LogCreatePhase("bulk-insert-stock-movements", movements.Length);
                 }

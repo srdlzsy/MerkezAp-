@@ -36,11 +36,7 @@ public sealed class GreenGrocerProductCasesController(
     {
         var options = productCaseOptions.CurrentValue;
         var quantityConversionEnabled = options.IsQuantityConversionEnabled();
-        var workflowEnabled = options.Enabled &&
-                              !string.Equals(
-                                  options.WorkflowMode,
-                                  GreenGrocerWorkflowModes.Disabled,
-                                  StringComparison.OrdinalIgnoreCase);
+        var workflowEnabled = options.IsWorkflowEnabled();
         return Ok(new GreenGrocerProductCaseCapabilitiesDto(
             quantityConversionEnabled,
             options.IsOrderLinkingEnabled(),

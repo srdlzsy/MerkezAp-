@@ -3,9 +3,13 @@ using FurpaMerkezApi.Application.Abstractions.Time;
 using FurpaMerkezApi.Application.Common.Errors;
 using FurpaMerkezApi.Application.Modules.AyarIslemleri.ApiAyarlari;
 using FurpaMerkezApi.Infrastructure.Modules.AyarIslemleri.ApiAyarlari;
+using FurpaMerkezApi.Infrastructure.Modules.SiparisIslemleri.OnerilenDepoSiparisleri.List;
+using FurpaMerkezApi.Infrastructure.Modules.SiparisIslemleri.OnerilenFirmaSiparisleri.List;
 using FurpaMerkezApi.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace FurpaMerkezApi.Infrastructure.Tests.Modules.AyarIslemleri.ApiAyarlari;
@@ -181,6 +185,83 @@ public sealed class ApiRuntimeSettingsServiceTests
         Assert.Equal(2, audits.Length);
         Assert.Equal("Reset", audits[1].Action);
         Assert.Equal(2, refresher.RefreshCount);
+    }
+
+    [Fact]
+    public void DatabaseOverride_ReplacesArrayValuesWithoutAppendingBaselineOrDefaultElements()
+    {
+        var baseline = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["SuggestedWarehouseOrders:OpenIncomingOrderDeduction:Enabled"] = "true",
+                ["SuggestedWarehouseOrders:OpenIncomingOrderDeduction:TrustedSourceWarehouseNos:0"] = "50",
+                ["SuggestedWarehouseOrders:OpenIncomingOrderDeduction:TrustedSourceWarehouseNos:1"] = "53",
+                ["SuggestedCompanyOrders:OpenIssuedOrderDeduction:Enabled"] = "true",
+                ["SuggestedCompanyOrders:OpenIssuedOrderDeduction:TrustedSupplierCodes:0"] = "C01",
+                ["SuggestedCompanyOrders:OpenIssuedOrderDeduction:TrustedSupplierCodes:1"] = "C02"
+            })
+            .Build();
+        var catalog = ApiRuntimeSettingsCatalog.Create(baseline);
+        var dbProvider = new DatabaseRuntimeConfigurationProvider("Server=.;Database=Unused;", catalog);
+        var configuration = new ConfigurationBuilder()
+            .AddConfiguration(baseline)
+            .Add(new ExistingProviderConfigurationSource(dbProvider))
+            .Build();
+
+        var services = new ServiceCollection();
+        services.AddOptions();
+        services.AddSingleton<IOptionsChangeTokenSource<SuggestedWarehouseOrderOptions>>(
+            new ConfigurationChangeTokenSource<SuggestedWarehouseOrderOptions>(
+                Options.DefaultName,
+                configuration.GetSection(SuggestedWarehouseOrderOptions.SectionName)));
+        services.AddSingleton<IConfigureOptions<SuggestedWarehouseOrderOptions>>(
+            new ApiRuntimeSectionConfigureOptions<SuggestedWarehouseOrderOptions>(
+                configuration,
+                SuggestedWarehouseOrderOptions.SectionName));
+        using var serviceProvider = services.BuildServiceProvider();
+        var monitor = serviceProvider.GetRequiredService<IOptionsMonitor<SuggestedWarehouseOrderOptions>>();
+
+        // 1. Baseline only (no DB override): exact baseline array, no duplicate 50
+        Assert.Equal([50, 53], monitor.CurrentValue.OpenIncomingOrderDeduction.TrustedSourceWarehouseNos);
+
+        // 2. Shorter DB override [1]: replaces [50, 53] completely
+        dbProvider.ApplyOverridesForTesting(new Dictionary<string, string>
+        {
+            [SuggestedWarehouseOrderOptions.SectionName] =
+                """{"openIncomingOrderDeduction":{"enabled":true,"trustedSourceWarehouseNos":[1]}}"""
+        });
+        Assert.Equal([1], monitor.CurrentValue.OpenIncomingOrderDeduction.TrustedSourceWarehouseNos);
+        var effectiveShort = ApiRuntimeConfigurationBinder.Read<SuggestedWarehouseOrderOptions>(
+            configuration,
+            SuggestedWarehouseOrderOptions.SectionName);
+        Assert.Equal([1], effectiveShort.OpenIncomingOrderDeduction.TrustedSourceWarehouseNos);
+
+        // 3. Empty DB override []: clears array completely without leaking appsettings values
+        dbProvider.ApplyOverridesForTesting(new Dictionary<string, string>
+        {
+            [SuggestedWarehouseOrderOptions.SectionName] =
+                """{"openIncomingOrderDeduction":{"enabled":true,"trustedSourceWarehouseNos":[]}}""",
+            [SuggestedCompanyOrderOptions.SectionName] =
+                """{"openIssuedOrderDeduction":{"enabled":true,"trustedSupplierCodes":[]}}"""
+        });
+        Assert.Empty(monitor.CurrentValue.OpenIncomingOrderDeduction.TrustedSourceWarehouseNos);
+        var effectiveEmptyWarehouse = ApiRuntimeConfigurationBinder.Read<SuggestedWarehouseOrderOptions>(
+            configuration,
+            SuggestedWarehouseOrderOptions.SectionName);
+        Assert.Empty(effectiveEmptyWarehouse.OpenIncomingOrderDeduction.TrustedSourceWarehouseNos);
+        var effectiveEmptyCompany = ApiRuntimeConfigurationBinder.Read<SuggestedCompanyOrderOptions>(
+            configuration,
+            SuggestedCompanyOrderOptions.SectionName);
+        Assert.Empty(effectiveEmptyCompany.OpenIssuedOrderDeduction.TrustedSupplierCodes);
+
+        // 4. Reset (no DB override): falls back cleanly to baseline [50, 53]
+        dbProvider.ApplyOverridesForTesting(new Dictionary<string, string>());
+        Assert.Equal([50, 53], monitor.CurrentValue.OpenIncomingOrderDeduction.TrustedSourceWarehouseNos);
+    }
+
+    private sealed class ExistingProviderConfigurationSource(IConfigurationProvider provider) : IConfigurationSource
+    {
+        public IConfigurationProvider Build(IConfigurationBuilder builder) => provider;
     }
 
     private static ApiRuntimeSettingsService CreateService(

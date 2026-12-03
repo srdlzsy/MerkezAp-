@@ -151,6 +151,46 @@ public sealed class EDespatchDurabilityTests
     }
 
     [Fact]
+    public void InterWarehouseSnapshot_AllowsCompletedWarehouseAcceptanceTransition()
+    {
+        var row = Row();
+        row.sth_cikis_depo_no = 135;
+        row.sth_giris_depo_no = 60;
+        row.sth_nakliyedeposu = 57;
+        row.sth_nakliyedurumu = 0;
+        var snapshot = EDespatchMovementSnapshot.From(row, EDespatchDocumentType.InterWarehouseShipment);
+
+        row.sth_giris_depo_no = 57;
+        row.sth_nakliyedeposu = 60;
+        row.sth_nakliyedurumu = 1;
+
+        EDespatchService.EnsureSnapshotMatches(
+            [snapshot],
+            [row],
+            EDespatchDocumentType.InterWarehouseShipment);
+    }
+
+    [Fact]
+    public void InterWarehouseSnapshot_RejectsWarehouseSwapWithoutCompletedAcceptance()
+    {
+        var row = Row();
+        row.sth_cikis_depo_no = 135;
+        row.sth_giris_depo_no = 60;
+        row.sth_nakliyedeposu = 57;
+        row.sth_nakliyedurumu = 0;
+        var snapshot = EDespatchMovementSnapshot.From(row, EDespatchDocumentType.InterWarehouseShipment);
+
+        row.sth_giris_depo_no = 57;
+        row.sth_nakliyedeposu = 60;
+
+        Assert.Throws<EDespatchMetadataConflictException>(() =>
+            EDespatchService.EnsureSnapshotMatches(
+                [snapshot],
+                [row],
+                EDespatchDocumentType.InterWarehouseShipment));
+    }
+
+    [Fact]
     public void Snapshot_AllowsEquivalentBinaryDecimalAmount()
     {
         var row = Row();

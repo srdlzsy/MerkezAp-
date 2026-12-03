@@ -116,6 +116,33 @@ public sealed class AxataSynchronizationLiveTransportServiceTests
         Assert.False(result);
     }
 
+    [Fact]
+    public void EnsureNoOutboundOrderConflict_BlocksExistingDocumentWithDifferentCustomer()
+    {
+        var payload = CreatePayload("13255784342", [(0, "023956", 1440d)]);
+        var presence = new AxataOutboundOrderPresence(
+            HeaderExists: true,
+            LineCount: 3,
+            MatchesPayload: false,
+            ExistingCustomerCode: "32003781");
+
+        var exception = Assert.Throws<AxataOutboundOrderValidationException>(() =>
+            AxataSynchronizationLiveTransportService.EnsureNoOutboundOrderConflict(payload, presence));
+
+        Assert.Contains("AXATA yazimi durduruldu", exception.Message);
+        Assert.Contains("32003781", exception.Message);
+    }
+
+    [Fact]
+    public void EnsureNoOutboundOrderConflict_AllowsUnusedDocumentNumber()
+    {
+        var payload = CreatePayload("13255784342", [(0, "023956", 1440d)]);
+
+        AxataSynchronizationLiveTransportService.EnsureNoOutboundOrderConflict(
+            payload,
+            new AxataOutboundOrderPresence(false, 0));
+    }
+
     private static AxataLegacyOutboundOrderPayload CreatePayload(
         string customerCode,
         IReadOnlyCollection<(int LineNo, string StockCode, double Quantity)> lines) =>

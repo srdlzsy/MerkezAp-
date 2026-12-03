@@ -825,7 +825,7 @@ public sealed class CreateIssuedWarehouseOrderUseCase(
         DateTime orderDate,
         CancellationToken cancellationToken)
     {
-        if (!greenGrocerProductCaseOptions.CurrentValue.Enabled ||
+        if (!greenGrocerProductCaseOptions.CurrentValue.IsQuantityConversionEnabled() ||
             !greenGrocerProductCaseOptions.CurrentValue.AuthDbTrackingEnabled ||
             request.OutWarehouseNo != ResolveGreenGrocerSourceWarehouseNo() ||
             !request.CreatedByUserId.HasValue ||

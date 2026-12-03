@@ -3949,6 +3949,7 @@ internal sealed class AxataOutboundDeliveryImportService(
             mikroWriteDbContext,
             movements,
             batchingOptions.BulkCopyTimeoutSeconds,
+            batchingOptions.LockWaitTimeoutSeconds,
             cancellationToken);
     }
 

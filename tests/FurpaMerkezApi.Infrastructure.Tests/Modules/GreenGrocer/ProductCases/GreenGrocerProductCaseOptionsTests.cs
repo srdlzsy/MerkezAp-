@@ -6,6 +6,32 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.GreenGrocer.ProductCases;
 
 public sealed class GreenGrocerProductCaseOptionsTests
 {
+    [Theory]
+    [InlineData(false, GreenGrocerWorkflowModes.Disabled, false, false, false)]
+    [InlineData(true, GreenGrocerWorkflowModes.Disabled, false, false, false)]
+    [InlineData(true, GreenGrocerWorkflowModes.CaseRequestReference, true, false, false)]
+    [InlineData(true, GreenGrocerWorkflowModes.CaseToEstimatedQuantity, true, true, false)]
+    [InlineData(true, GreenGrocerWorkflowModes.LinkedQuantity, true, true, true)]
+    [InlineData(true, "Unknown", false, false, false)]
+    public void WorkflowModes_ExposeOnlyTheirOwnEffectiveCapabilities(
+        bool enabled,
+        string workflowMode,
+        bool expectedWorkflowEnabled,
+        bool expectedQuantityConversionEnabled,
+        bool expectedOrderLinkingEnabled)
+    {
+        var options = new GreenGrocerProductCaseOptions
+        {
+            Enabled = enabled,
+            WorkflowMode = workflowMode,
+            OrderLinkingEnabled = true
+        };
+
+        Assert.Equal(expectedWorkflowEnabled, options.IsWorkflowEnabled());
+        Assert.Equal(expectedQuantityConversionEnabled, options.IsQuantityConversionEnabled());
+        Assert.Equal(expectedOrderLinkingEnabled, options.IsOrderLinkingEnabled());
+    }
+
     [Fact]
     public void CaseRequestReference_EnablesReferenceWithoutQuantityConversionOrLinking()
     {
@@ -17,6 +43,7 @@ public sealed class GreenGrocerProductCaseOptionsTests
         };
 
         Assert.True(options.IsCaseRequestReferenceMode());
+        Assert.True(options.IsWorkflowEnabled());
         Assert.False(options.IsQuantityConversionEnabled());
         Assert.False(options.IsOrderLinkingEnabled());
     }

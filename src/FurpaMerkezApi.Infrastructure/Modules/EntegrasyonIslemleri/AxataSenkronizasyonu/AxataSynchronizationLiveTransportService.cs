@@ -130,13 +130,7 @@ internal sealed class AxataSynchronizationLiveTransportService(
                     return BuildExistingOutboundOrderResult(configuration, payload);
                 }
 
-                string? conflictWarning = null;
-                if (existingOrder.HeaderExists || existingOrder.LineCount > 0)
-                {
-                    conflictWarning = BuildOutboundOrderConflictMessage(payload, existingOrder) +
-                        " Buna ragmen AXATA yazimi denenecek; sonuc birebir dogrulanmadan Mikro gonderim bayragi kapatilmayacak.";
-                    logger.LogWarning("{ConflictWarning}", conflictWarning);
-                }
+                EnsureNoOutboundOrderConflict(payload, existingOrder);
 
                 ValidateOutboundOrderPayload(payload);
 
@@ -156,13 +150,13 @@ internal sealed class AxataSynchronizationLiveTransportService(
                             "AXATA C01 dispatch for {DocumentNumber} returned State={State}, but the order was found in AXATA. Mikro sent flag will be reconciled.",
                             payload.DocumentNumber,
                             response.State);
-                        return BuildExistingOutboundOrderResult(configuration, payload, conflictWarning);
+                        return BuildExistingOutboundOrderResult(configuration, payload);
                     }
 
                     if (serviceResponse.IsSuccess && !persisted)
                     {
                         throw new AxataOutboundOrderValidationException(
-                            BuildPersistenceVerificationFailureMessage(payload, conflictWarning));
+                            BuildPersistenceVerificationFailureMessage(payload));
                     }
 
                     return new AxataLiveDispatchResult(
@@ -170,14 +164,13 @@ internal sealed class AxataSynchronizationLiveTransportService(
                         configuration.MainEndpointUrl,
                         serviceResponse.IsSuccess,
                         serviceResponse.State,
-                        AppendWarning(serviceResponse.Message, conflictWarning),
+                        serviceResponse.Message,
                         AxataSynchronizationPayloadFactory.Serialize(payload),
                         AxataSynchronizationPayloadFactory.Serialize(payload),
                         SerializeResponsePayload(operationName, response.State, response.Message, response.ProcessResults),
                         [
                             $"Task icin yapilandirilmis AXATA operasyonu `{operationName}` WCF client ile gonderildi.",
                             $"Hareket kodu {payload.MovementCode} ve belge {payload.DocumentNumber} kullanildi.",
-                            .. BuildWarningNotes(conflictWarning)
                         ]);
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -192,13 +185,7 @@ internal sealed class AxataSynchronizationLiveTransportService(
                             exception,
                             "AXATA C01 dispatch for {DocumentNumber} returned an uncertain result, but the order was found in AXATA. Mikro sent flag will be reconciled.",
                             payload.DocumentNumber);
-                        return BuildExistingOutboundOrderResult(configuration, payload, conflictWarning);
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(conflictWarning))
-                    {
-                        throw new AxataOutboundOrderValidationException(
-                            $"{conflictWarning} AXATA yazma denemesi hata verdi: {exception.Message}");
+                        return BuildExistingOutboundOrderResult(configuration, payload);
                     }
 
                     throw;
@@ -335,6 +322,20 @@ internal sealed class AxataSynchronizationLiveTransportService(
         $"AXATACari={presence.ExistingCustomerCode ?? "-"}, BeklenenSatir={payload.Lines.Count}, " +
         $"AXATASatir={presence.LineCount}. Mikro gonderim bayragi kapatilmadi; evrak numarasi/cari/kalemler incelenmelidir.";
 
+    internal static void EnsureNoOutboundOrderConflict(
+        AxataLegacyOutboundOrderPayload payload,
+        AxataOutboundOrderPresence presence)
+    {
+        if (!presence.HeaderExists && presence.LineCount == 0)
+        {
+            return;
+        }
+
+        throw new AxataOutboundOrderValidationException(
+            BuildOutboundOrderConflictMessage(payload, presence) +
+            " AXATA yazimi durduruldu; mevcut kayit duzeltilmeden ayni belge numarasi tekrar kullanilamaz.");
+    }
+
     private static bool ValuesEqual(string? left, string? right) =>
         string.Equals(
             NormalizeAxataValue(left),
@@ -345,14 +346,13 @@ internal sealed class AxataSynchronizationLiveTransportService(
 
     private static AxataLiveDispatchResult BuildExistingOutboundOrderResult(
         AxataSynchronizationLiveTransportConfiguration configuration,
-        AxataLegacyOutboundOrderPayload payload,
-        string? warning = null) =>
+        AxataLegacyOutboundOrderPayload payload) =>
         new(
             "reconcileExistingOutboundOrder",
             configuration.MainEndpointUrl,
             true,
             1,
-            AppendWarning("Belge AXATA'da zaten bulundu; tekrar gonderilmedi.", warning),
+            "Belge AXATA'da zaten bulundu; tekrar gonderilmedi.",
             AxataSynchronizationPayloadFactory.Serialize(payload),
             AxataSynchronizationPayloadFactory.Serialize(payload),
             AxataSynchronizationPayloadFactory.Serialize(new
@@ -362,22 +362,12 @@ internal sealed class AxataSynchronizationLiveTransportService(
             }),
             [
                 $"{payload.DocumentNumber} AXATA ENT000 tarafinda zaten bulundugu icin ikinci kez gonderilmedi.",
-                "Mikro gonderim bayragi cagiran servis tarafindan yeniden uzlastirilacak.",
-                .. BuildWarningNotes(warning)
+                "Mikro gonderim bayragi cagiran servis tarafindan yeniden uzlastirilacak."
             ]);
 
-    private static string AppendWarning(string message, string? warning) =>
-        string.IsNullOrWhiteSpace(warning) ? message : $"{warning} AXATA yaniti: {message}";
-
-    private static string[] BuildWarningNotes(string? warning) =>
-        string.IsNullOrWhiteSpace(warning) ? [] : [$"UYARI: {warning}"];
-
     private static string BuildPersistenceVerificationFailureMessage(
-        AxataLegacyOutboundOrderPayload payload,
-        string? warning) =>
-        AppendWarning(
-            $"AXATA {payload.MovementCode} servisi basarili yanit verdi ancak {payload.DocumentNumber} belgesi ENT000/ENT001 tablolarinda ayni cari ve kalemlerle dogrulanamadi. Mikro gonderim bayragi kapatilmadi.",
-            warning);
+        AxataLegacyOutboundOrderPayload payload) =>
+        $"AXATA {payload.MovementCode} servisi basarili yanit verdi ancak {payload.DocumentNumber} belgesi ENT000/ENT001 tablolarinda ayni cari ve kalemlerle dogrulanamadi. Mikro gonderim bayragi kapatilmadi.";
 
     private async Task<T> ExecuteWithOutboundOrderLockAsync<T>(
         string movementCode,
@@ -461,13 +451,7 @@ internal sealed class AxataSynchronizationLiveTransportService(
                     return BuildExistingOutboundOrderResult(configuration, payload);
                 }
 
-                string? conflictWarning = null;
-                if (existingOrder.HeaderExists || existingOrder.LineCount > 0)
-                {
-                    conflictWarning = BuildOutboundOrderConflictMessage(payload, existingOrder) +
-                        " Buna ragmen AXATA yazimi denenecek; sonuc birebir dogrulanmadan Mikro gonderim bayragi kapatilmayacak.";
-                    logger.LogWarning("{ConflictWarning}", conflictWarning);
-                }
+                EnsureNoOutboundOrderConflict(payload, existingOrder);
 
                 ValidateOutboundOrderPayload(payload);
 
@@ -487,13 +471,13 @@ internal sealed class AxataSynchronizationLiveTransportService(
                             "AXATA C02 dispatch for {DocumentNumber} returned State={State}, but the order was found in AXATA. Mikro sent flag will be reconciled.",
                             payload.DocumentNumber,
                             response.State);
-                        return BuildExistingOutboundOrderResult(configuration, payload, conflictWarning);
+                        return BuildExistingOutboundOrderResult(configuration, payload);
                     }
 
                     if (serviceResponse.IsSuccess && !persisted)
                     {
                         throw new AxataOutboundOrderValidationException(
-                            BuildPersistenceVerificationFailureMessage(payload, conflictWarning));
+                            BuildPersistenceVerificationFailureMessage(payload));
                     }
 
                     return new AxataLiveDispatchResult(
@@ -501,7 +485,7 @@ internal sealed class AxataSynchronizationLiveTransportService(
                         configuration.MainEndpointUrl,
                         serviceResponse.IsSuccess,
                         serviceResponse.State,
-                        AppendWarning(serviceResponse.Message, conflictWarning),
+                        serviceResponse.Message,
                         AxataSynchronizationPayloadFactory.Serialize(payload),
                         AxataSynchronizationPayloadFactory.Serialize(payload),
                         SerializeResponsePayload(operationName, response.State, response.Message, response.ProcessResults),
@@ -509,7 +493,6 @@ internal sealed class AxataSynchronizationLiveTransportService(
                             $"Task icin yapilandirilmis AXATA operasyonu `{operationName}` WCF client ile gonderildi.",
                             $"Hareket kodu {payload.MovementCode} ve belge {payload.DocumentNumber} kullanildi.",
                             $"C02 alici/musteri kodu {detail.Header.CustomerCode} olarak gonderildi.",
-                            .. BuildWarningNotes(conflictWarning)
                         ]);
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -524,13 +507,7 @@ internal sealed class AxataSynchronizationLiveTransportService(
                             exception,
                             "AXATA C02 dispatch for {DocumentNumber} returned an uncertain result, but the order was found in AXATA. Mikro sent flag will be reconciled.",
                             payload.DocumentNumber);
-                        return BuildExistingOutboundOrderResult(configuration, payload, conflictWarning);
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(conflictWarning))
-                    {
-                        throw new AxataOutboundOrderValidationException(
-                            $"{conflictWarning} AXATA yazma denemesi hata verdi: {exception.Message}");
+                        return BuildExistingOutboundOrderResult(configuration, payload);
                     }
 
                     throw;

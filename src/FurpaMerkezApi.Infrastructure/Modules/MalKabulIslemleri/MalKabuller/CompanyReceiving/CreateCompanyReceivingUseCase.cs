@@ -411,6 +411,7 @@ public sealed class CreateCompanyReceivingUseCase(
                             mikroWriteDbContext,
                             movements,
                             batchingOptions.BulkCopyTimeoutSeconds,
+                            batchingOptions.LockWaitTimeoutSeconds,
                             cancellationToken);
                         LogCreatePhase(
                             "bulk-insert-receiving-movements",
@@ -425,6 +426,7 @@ public sealed class CreateCompanyReceivingUseCase(
                                 mikroWriteDbContext,
                                 returnMovements,
                                 batchingOptions.BulkCopyTimeoutSeconds,
+                                batchingOptions.LockWaitTimeoutSeconds,
                                 cancellationToken);
                             LogCreatePhase(
                                 "bulk-insert-return-movements",

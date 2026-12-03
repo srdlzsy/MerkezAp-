@@ -354,24 +354,34 @@ public static class ServiceCollectionExtensions
             client.Timeout = TimeSpan.FromMinutes(5);
         });
         services.Configure<MikroApiOptions>(configuration.GetSection(MikroApiOptions.SectionName));
-        services.Configure<MikroApiWriteAuditOptions>(configuration.GetSection(MikroApiWriteAuditOptions.SectionName));
-        services.Configure<MikroWriteRoutingOptions>(configuration.GetSection(MikroWriteRoutingOptions.SectionName));
-        services.Configure<MikroWriteBatchingOptions>(configuration.GetSection(MikroWriteBatchingOptions.SectionName));
-        services.Configure<DocumentFlowTrackingOptions>(configuration.GetSection(DocumentFlowTrackingOptions.SectionName));
-        services.Configure<SuggestedWarehouseOrderOptions>(
-            configuration.GetSection(SuggestedWarehouseOrderOptions.SectionName));
-        services.Configure<SuggestedCompanyOrderOptions>(
-            configuration.GetSection(SuggestedCompanyOrderOptions.SectionName));
+        ConfigureRuntimeSection<MikroApiWriteAuditOptions>(services, configuration, MikroApiWriteAuditOptions.SectionName);
+        ConfigureRuntimeSection<MikroWriteRoutingOptions>(services, configuration, MikroWriteRoutingOptions.SectionName);
+        ConfigureRuntimeSection<MikroWriteBatchingOptions>(services, configuration, MikroWriteBatchingOptions.SectionName);
+        ConfigureRuntimeSection<DocumentFlowTrackingOptions>(services, configuration, DocumentFlowTrackingOptions.SectionName);
+        ConfigureRuntimeSection<SuggestedWarehouseOrderOptions>(
+            services,
+            configuration,
+            SuggestedWarehouseOrderOptions.SectionName);
+        ConfigureRuntimeSection<SuggestedCompanyOrderOptions>(
+            services,
+            configuration,
+            SuggestedCompanyOrderOptions.SectionName);
         services.Configure<WarehouseReturnProductOptions>(
             configuration.GetSection(WarehouseReturnProductOptions.SectionName));
-        services.Configure<InvoiceViewingAutomaticSynchronizationOptions>(
-            configuration.GetSection(InvoiceViewingAutomaticSynchronizationOptions.SectionName));
+        ConfigureRuntimeSection<InvoiceViewingAutomaticSynchronizationOptions>(
+            services,
+            configuration,
+            InvoiceViewingAutomaticSynchronizationOptions.SectionName);
         services.Configure<ProductDistributionMailOptions>(
             configuration.GetSection(ProductDistributionMailOptions.SectionName));
-        services.Configure<GreenGrocerProductCaseOptions>(
-            configuration.GetSection(GreenGrocerProductCaseOptions.SectionName));
-        services.Configure<DatabaseMonitoringOptions>(
-            configuration.GetSection(DatabaseMonitoringOptions.SectionName));
+        ConfigureRuntimeSection<GreenGrocerProductCaseOptions>(
+            services,
+            configuration,
+            GreenGrocerProductCaseOptions.SectionName);
+        ConfigureRuntimeSection<DatabaseMonitoringOptions>(
+            services,
+            configuration,
+            DatabaseMonitoringOptions.SectionName);
         services.Configure<TerminalInstallationOptions>(
             configuration.GetSection(TerminalInstallationOptions.SectionName));
         services.AddSingleton<MikroApiAuthBlockFactory>();
@@ -392,7 +402,7 @@ public static class ServiceCollectionExtensions
         });
         services.Configure<AxataSynchronizationOptions>(configuration.GetSection("AxataSynchronization"));
         services.Configure<TrendyolGoOptions>(configuration.GetSection(TrendyolGoOptions.SectionName));
-        services.Configure<EDespatchRuntimeOptions>(configuration.GetSection(EDespatchRuntimeOptions.SectionName));
+        ConfigureRuntimeSection<EDespatchRuntimeOptions>(services, configuration, EDespatchRuntimeOptions.SectionName);
         services.AddHttpClient<TrendyolGoApiClient>((serviceProvider, client) =>
         {
             var trendyolGoOptions = serviceProvider
@@ -881,5 +891,18 @@ public static class ServiceCollectionExtensions
         var seconds = configuredSeconds ?? defaultSeconds ?? fallbackSeconds;
 
         return Math.Clamp(seconds, 30, 1_800);
+    }
+
+    private static void ConfigureRuntimeSection<TOptions>(
+        IServiceCollection services,
+        IConfiguration configuration,
+        string sectionName)
+        where TOptions : class
+    {
+        services.AddOptions();
+        services.AddSingleton<IOptionsChangeTokenSource<TOptions>>(
+            new ConfigurationChangeTokenSource<TOptions>(Options.DefaultName, configuration.GetSection(sectionName)));
+        services.AddSingleton<IConfigureOptions<TOptions>>(
+            new Modules.AyarIslemleri.ApiAyarlari.ApiRuntimeSectionConfigureOptions<TOptions>(configuration, sectionName));
     }
 }

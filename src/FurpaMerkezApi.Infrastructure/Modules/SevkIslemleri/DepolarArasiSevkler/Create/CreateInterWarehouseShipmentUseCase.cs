@@ -245,6 +245,7 @@ public sealed class CreateInterWarehouseShipmentUseCase(
             mikroWriteDbContext,
             request,
             request.Lines.ToArray(),
+            IsGreenGrocerWorkflowEnabled(),
             IsGreenGrocerOrderLinkingEnabled(),
             cancellationToken,
             ResolveGreenGrocerSourceWarehouseNo());
@@ -358,6 +359,7 @@ public sealed class CreateInterWarehouseShipmentUseCase(
                         mikroWriteDbContext,
                         movements,
                         batchingOptions.BulkCopyTimeoutSeconds,
+                        batchingOptions.LockWaitTimeoutSeconds,
                         cancellationToken);
                     logger.LogInformation(
                         "Inter warehouse shipment stock movements were inserted with single-row Mikro trigger batches. ElapsedMs={ElapsedMs}, BatchCount={BatchCount}, LineCount={LineCount}, DocumentSerie={DocumentSerie}, DocumentOrderNo={DocumentOrderNo}, SourceWarehouseNo={SourceWarehouseNo}, TargetWarehouseNo={TargetWarehouseNo}",
@@ -486,6 +488,7 @@ public sealed class CreateInterWarehouseShipmentUseCase(
             mikroWriteDbContext,
             request,
             request.Lines.ToArray(),
+            IsGreenGrocerWorkflowEnabled(),
             IsGreenGrocerOrderLinkingEnabled(),
             cancellationToken,
             ResolveGreenGrocerSourceWarehouseNo());
@@ -1616,6 +1619,9 @@ public sealed class CreateInterWarehouseShipmentUseCase(
         return currentOptions.IsOrderLinkingEnabled();
     }
 
+    private bool IsGreenGrocerWorkflowEnabled() =>
+        greenGrocerProductCaseOptions.CurrentValue.IsWorkflowEnabled();
+
     private int ResolveGreenGrocerSourceWarehouseNo()
     {
         var configured = greenGrocerProductCaseOptions.CurrentValue.SourceWarehouseNo;
@@ -1698,7 +1704,8 @@ public sealed class CreateInterWarehouseShipmentUseCase(
     private async Task<Dictionary<Guid, DEPOLAR_ARASI_SIPARISLER>> GetAndValidateLinkedOrderLinesAsync(
         CreateInterWarehouseShipmentRequest request,
         IReadOnlyCollection<CreateInterWarehouseShipmentLineRequest> lines,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool logOverDeliveryWarnings = true)
     {
         var linkedGuids = lines
             .Where(line => line.WarehouseOrderLineGuid.HasValue)
@@ -1716,7 +1723,8 @@ public sealed class CreateInterWarehouseShipmentUseCase(
             .ToDictionaryAsync(order => order.ssip_Guid, cancellationToken);
 
         var greenGrocerStockCodes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (GreenGrocerShipmentLineNormalizer.IsGreenGrocerSourceWarehouse(
+        if (IsGreenGrocerWorkflowEnabled() &&
+            GreenGrocerShipmentLineNormalizer.IsGreenGrocerSourceWarehouse(
                 request.SourceWarehouseNo,
                 ResolveGreenGrocerSourceWarehouseNo()))
         {
@@ -1729,11 +1737,18 @@ public sealed class CreateInterWarehouseShipmentUseCase(
             var linkedStocks = await mikroWriteDbContext.STOKLARs
                 .AsNoTracking()
                 .Where(stock => linkedStockCodes.Contains(stock.sto_kod))
-                .Select(stock => new { stock.sto_kod, stock.sto_model_kodu })
+                .Select(stock => new
+                {
+                    stock.sto_kod,
+                    stock.sto_model_kodu,
+                    stock.sto_birim1_ad
+                })
                 .ToListAsync(cancellationToken);
             greenGrocerStockCodes.UnionWith(
                 linkedStocks
-                    .Where(stock => GreenGrocerShipmentLineNormalizer.IsGreenGrocerModelCode(stock.sto_model_kodu))
+                    .Where(stock =>
+                        GreenGrocerShipmentLineNormalizer.IsGreenGrocerModelCode(stock.sto_model_kodu) &&
+                        GreenGrocerShipmentLineNormalizer.IsCaseRequestUnit(stock.sto_birim1_ad))
                     .Select(stock => stock.sto_kod)
                     .Where(stockCode => !string.IsNullOrWhiteSpace(stockCode))!);
         }
@@ -1780,7 +1795,7 @@ public sealed class CreateInterWarehouseShipmentUseCase(
                     "Shipment quantity can not be greater than linked warehouse order remaining quantity.");
             }
 
-            if (requestedQuantity > remainingQuantity)
+            if (logOverDeliveryWarnings && requestedQuantity > remainingQuantity)
             {
                 logger.LogWarning(
                     "Linked warehouse order over-delivery continued with warning. IsGreenGrocerLine={IsGreenGrocerLine}, OrderLineGuid={OrderLineGuid}, StockCode={StockCode}, RequestedQuantity={RequestedQuantity}, RemainingQuantity={RemainingQuantity}, ExcessQuantity={ExcessQuantity}, SourceWarehouseNo={SourceWarehouseNo}, TargetWarehouseNo={TargetWarehouseNo}",
@@ -1827,11 +1842,16 @@ public sealed class CreateInterWarehouseShipmentUseCase(
             mikroWriteDbContext,
             request,
             request.Lines.ToArray(),
+            IsGreenGrocerWorkflowEnabled(),
             IsGreenGrocerOrderLinkingEnabled(),
             cancellationToken,
             ResolveGreenGrocerSourceWarehouseNo());
 
-        await GetAndValidateLinkedOrderLinesAsync(request, lines, cancellationToken);
+        await GetAndValidateLinkedOrderLinesAsync(
+            request,
+            lines,
+            cancellationToken,
+            logOverDeliveryWarnings: false);
         await ValidateGreenGrocerShipmentReferencesAsync(request, cancellationToken);
         mikroWriteDbContext.ChangeTracker.Clear();
     }
@@ -2548,6 +2568,7 @@ public sealed class CreateInterWarehouseShipmentUseCase(
         errorNumber is
             -2 or
             1205 or
+            1222 or
             40613 or
             40197 or
             40501 or

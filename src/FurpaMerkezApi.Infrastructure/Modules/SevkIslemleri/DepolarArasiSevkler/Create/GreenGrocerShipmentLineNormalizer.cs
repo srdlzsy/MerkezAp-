@@ -25,6 +25,7 @@ internal static class GreenGrocerShipmentLineNormalizer
         MikroWriteDbContext mikroWriteDbContext,
         CreateInterWarehouseShipmentRequest request,
         IReadOnlyList<CreateInterWarehouseShipmentLineRequest> lines,
+        bool workflowEnabled,
         bool orderLinkingEnabled,
         CancellationToken cancellationToken,
         int greenGrocerSourceWarehouseNo = DefaultGreenGrocerSourceWarehouseNo)
@@ -35,13 +36,13 @@ internal static class GreenGrocerShipmentLineNormalizer
         }
 
         if (!IsGreenGrocerSourceWarehouse(request.SourceWarehouseNo, greenGrocerSourceWarehouseNo) ||
-            lines.All(line => !line.WarehouseOrderLineGuid.HasValue))
+            lines.All(line => !ShouldDetachOrderLink(line, workflowEnabled)))
         {
             return lines.ToArray();
         }
 
         var linkedStockCodes = lines
-            .Where(line => line.WarehouseOrderLineGuid.HasValue)
+            .Where(line => ShouldDetachOrderLink(line, workflowEnabled))
             .Select(line => NormalizeStockCode(line.StockCode))
             .Where(stockCode => stockCode.Length > 0)
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -71,12 +72,17 @@ internal static class GreenGrocerShipmentLineNormalizer
         var greenGrocerStockCodeSet = greenGrocerStockCodes.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         return lines
-            .Select(line => line.WarehouseOrderLineGuid.HasValue &&
+            .Select(line => ShouldDetachOrderLink(line, workflowEnabled) &&
                             greenGrocerStockCodeSet.Contains(NormalizeStockCode(line.StockCode))
                 ? line with { WarehouseOrderLineGuid = null }
                 : line)
             .ToArray();
     }
+
+    private static bool ShouldDetachOrderLink(
+        CreateInterWarehouseShipmentLineRequest line,
+        bool workflowEnabled) =>
+        workflowEnabled && line.WarehouseOrderLineGuid.HasValue;
 
     private static string NormalizeStockCode(string stockCode) =>
         string.IsNullOrWhiteSpace(stockCode) ? string.Empty : stockCode.Trim().ToUpperInvariant();

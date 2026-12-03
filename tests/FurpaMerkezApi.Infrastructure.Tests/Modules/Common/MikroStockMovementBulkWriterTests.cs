@@ -131,6 +131,7 @@ public sealed class MikroStockMovementBulkWriterTests
                 dbContext,
                 movements,
                 timeoutSeconds: 300,
+                lockWaitTimeoutSeconds: 30,
                 CancellationToken.None);
 
             var insertedLineCount = await dbContext.STOK_HAREKETLERIs

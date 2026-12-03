@@ -1217,6 +1217,7 @@ public sealed partial class ManavMalKabulVeEtiketService(
                         mikroWriteDbContext,
                         movementRows,
                         batchingOptions.BulkCopyTimeoutSeconds,
+                        batchingOptions.LockWaitTimeoutSeconds,
                         cancellationToken);
                 }
                 else

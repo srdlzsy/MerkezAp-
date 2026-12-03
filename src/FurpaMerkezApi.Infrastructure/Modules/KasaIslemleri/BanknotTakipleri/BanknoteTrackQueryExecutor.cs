@@ -13,7 +13,7 @@ public sealed class BanknoteTrackQueryExecutor(MikroDbContext mikroDbContext)
         CancellationToken cancellationToken)
     {
         Validate(request);
-        var (date, nextDate) = NormalizeDateRange(request.DateToGet);
+        var (date, nextDate) = NormalizeDateRange(request.DateToGet, request.EndDate);
         var search = string.IsNullOrWhiteSpace(request.Search) ? null : request.Search.Trim();
         var searchPattern = search is null ? null : $"%{search}%";
 
@@ -195,18 +195,40 @@ public sealed class BanknoteTrackQueryExecutor(MikroDbContext mikroDbContext)
         return items;
     }
 
-    private static (DateTime Date, DateTime NextDate) NormalizeDateRange(DateTime dateToGet)
+    private const int MaxDateRangeDays = 366;
+
+    internal static (DateTime Date, DateTime NextDate) NormalizeDateRange(DateTime dateToGet, DateTime? endDate = null)
     {
-        var date = dateToGet.Date;
-        return (date, date.AddDays(1));
+        var startDate = dateToGet.Date;
+        var resolvedEndDate = (endDate ?? dateToGet).Date;
+
+        if (resolvedEndDate < startDate)
+        {
+            throw new ArgumentException("End date cannot be earlier than start date.", nameof(endDate));
+        }
+
+        var inclusiveDayCount = (resolvedEndDate - startDate).Days + 1;
+        if (inclusiveDayCount > MaxDateRangeDays)
+        {
+            throw new ArgumentException($"Date range cannot exceed {MaxDateRangeDays} days.", nameof(endDate));
+        }
+
+        return (startDate, resolvedEndDate.AddDays(1));
     }
 
-    private static void Validate(BanknoteTrackListRequest request)
+    internal static void Validate(BanknoteTrackListRequest request)
     {
         if (request.DateToGet == default)
         {
             throw new ArgumentException("Banknote track date is required.", nameof(request.DateToGet));
         }
+
+        if (request.EndDate.HasValue && request.EndDate.Value == default)
+        {
+            throw new ArgumentException("Banknote track end date is invalid.", nameof(request.EndDate));
+        }
+
+        NormalizeDateRange(request.DateToGet, request.EndDate);
 
         if (request.WarehouseNo is <= 0)
         {

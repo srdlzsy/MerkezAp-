@@ -20,7 +20,8 @@ internal sealed record EDespatchMovementSnapshot(
     Guid Id, int? RowNo, string? StockCode, double? Quantity, byte? Unit,
     double? Amount, int? SourceWarehouse, int? TargetWarehouse, int? TransitWarehouse,
     byte? Type, byte? Kind, byte? ReturnType, byte? DocumentType,
-    DateTime? Date, string? Customer, string? Trace, bool? Cancelled)
+    DateTime? Date, string? Customer, string? Trace, bool? Cancelled,
+    byte? TransportStatus = null)
 {
     private const double NumericComparisonTolerance = 0.000001d;
 
@@ -28,7 +29,8 @@ internal sealed record EDespatchMovementSnapshot(
         row.sth_Guid, row.sth_satirno, row.sth_stok_kod, row.sth_miktar, row.sth_birim_pntr,
         row.sth_tutar, row.sth_cikis_depo_no, row.sth_giris_depo_no, row.sth_nakliyedeposu,
         row.sth_tip, row.sth_cins, row.sth_normal_iade, row.sth_evraktip,
-        row.sth_tarih, row.sth_cari_kodu, row.sth_eticaret_kanal_kodu, row.sth_iptal);
+        row.sth_tarih, row.sth_cari_kodu, row.sth_eticaret_kanal_kodu, row.sth_iptal,
+        row.sth_nakliyedurumu);
 
     internal static EDespatchMovementSnapshot From(STOK_HAREKETLERI row, EDespatchDocumentType documentType) =>
         NormalizeForDocumentType(From(row), documentType);
@@ -37,21 +39,61 @@ internal sealed record EDespatchMovementSnapshot(
         IEnumerable<EDespatchMovementSnapshot> expected,
         IEnumerable<STOK_HAREKETLERI> current,
         EDespatchDocumentType documentType,
-        DateTime? permittedEDespatchDate = null) =>
-        expected.Select(x => NormalizeForDocumentType(x, documentType)).OrderBy(x => x.Id)
-            .Zip(current.Select(x => From(x, documentType)).OrderBy(x => x.Id),
-                (expectedRow, currentRow) => IsEquivalent(expectedRow, currentRow, permittedEDespatchDate))
-            .All(x => x) &&
-        expected.Count() == current.Count();
+        DateTime? permittedEDespatchDate = null)
+    {
+        var expectedRows = expected
+            .Select(x => NormalizeForDocumentType(x, documentType))
+            .OrderBy(x => x.Id)
+            .ToArray();
+        var currentRows = current
+            .Select(x => From(x, documentType))
+            .OrderBy(x => x.Id)
+            .ToArray();
+
+        return expectedRows.Length == currentRows.Length &&
+            expectedRows.Zip(
+                    currentRows,
+                    (expectedRow, currentRow) => IsEquivalent(
+                        expectedRow,
+                        NormalizeAcceptedInterWarehouseTransition(expectedRow, currentRow, documentType),
+                        permittedEDespatchDate))
+                .All(matches => matches);
+    }
 
     private static EDespatchMovementSnapshot NormalizeForDocumentType(
         EDespatchMovementSnapshot snapshot,
-        EDespatchDocumentType documentType) =>
+        EDespatchDocumentType documentType)
+    {
+        snapshot = snapshot with { TransportStatus = snapshot.TransportStatus ?? 0 };
         // Mikro records the technical incoming warehouse for purchase returns as 1.
         // Older snapshots can contain 0 before that normalization; neither value changes the submitted return.
-        documentType == EDespatchDocumentType.CompanyReturn && snapshot.TargetWarehouse == 0
+        return documentType == EDespatchDocumentType.CompanyReturn && snapshot.TargetWarehouse == 0
             ? snapshot with { TargetWarehouse = 1 }
             : snapshot;
+    }
+
+    private static EDespatchMovementSnapshot NormalizeAcceptedInterWarehouseTransition(
+        EDespatchMovementSnapshot expected,
+        EDespatchMovementSnapshot actual,
+        EDespatchDocumentType documentType)
+    {
+        if (documentType != EDespatchDocumentType.InterWarehouseShipment ||
+            expected.TransportStatus != 0 ||
+            actual.TransportStatus != 1 ||
+            actual.SourceWarehouse != expected.SourceWarehouse ||
+            actual.TargetWarehouse != expected.TransitWarehouse ||
+            actual.TransitWarehouse != expected.TargetWarehouse)
+        {
+            return actual;
+        }
+
+        return actual with
+        {
+            TargetWarehouse = expected.TargetWarehouse,
+            TransitWarehouse = expected.TransitWarehouse,
+            TransportStatus = expected.TransportStatus
+        };
+    }
 
     private static bool IsEquivalent(
         EDespatchMovementSnapshot expected,

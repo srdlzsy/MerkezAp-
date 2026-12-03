@@ -167,6 +167,7 @@ public sealed class StockReceiptWriteService(
                                 mikroWriteDbContext,
                                 movements,
                                 batchingOptions.BulkCopyTimeoutSeconds,
+                                batchingOptions.LockWaitTimeoutSeconds,
                                 cancellationToken);
                         }
                         else

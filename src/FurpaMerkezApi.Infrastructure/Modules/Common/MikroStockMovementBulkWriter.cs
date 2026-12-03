@@ -21,6 +21,7 @@ internal static class MikroStockMovementBulkWriter
         MikroWriteDbContext dbContext,
         IReadOnlyCollection<STOK_HAREKETLERI> movements,
         int timeoutSeconds,
+        int lockWaitTimeoutSeconds,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
@@ -47,11 +48,16 @@ internal static class MikroStockMovementBulkWriter
         }
 
         using var dataTable = BuildDataTable(dbContext, movements);
+        await SetLockTimeoutAsync(
+            connection,
+            transaction,
+            lockWaitTimeoutSeconds,
+            cancellationToken);
         using var bulkCopy = new SqlBulkCopy(connection, RequiredOptions, transaction)
         {
             DestinationTableName = "[dbo].[STOK_HAREKETLERI]",
             BatchSize = TriggerBatchSize,
-            BulkCopyTimeout = Math.Clamp(timeoutSeconds, 1, 600)
+            BulkCopyTimeout = Math.Clamp(timeoutSeconds, 1, 1_800)
         };
 
         foreach (DataColumn column in dataTable.Columns)
@@ -60,6 +66,19 @@ internal static class MikroStockMovementBulkWriter
         }
 
         await bulkCopy.WriteToServerAsync(dataTable, cancellationToken);
+    }
+
+    private static async Task SetLockTimeoutAsync(
+        SqlConnection connection,
+        SqlTransaction transaction,
+        int timeoutSeconds,
+        CancellationToken cancellationToken)
+    {
+        var timeoutMilliseconds = checked(Math.Clamp(timeoutSeconds, 1, 300) * 1000);
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = $"SET LOCK_TIMEOUT {timeoutMilliseconds};";
+        await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
     internal static DataTable BuildDataTable(

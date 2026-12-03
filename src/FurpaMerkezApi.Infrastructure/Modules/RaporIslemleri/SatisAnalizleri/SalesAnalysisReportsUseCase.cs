@@ -1169,8 +1169,8 @@ public sealed class SalesAnalysisReportsUseCase(
                 COALESCE(w.dep_bolge_kodu, '') AS Region,
                 w.dep_no AS BranchNo,
                 COALESCE(w.dep_adi, '') AS BranchName,
-                COALESCE(sec.sek_isim, '') AS SectorName,
-                COALESCE(ray.ryn_isim, '') AS RayonName,
+                COALESCE(sec.sktr_ismi, '') AS SectorName,
+                COALESCE(ray.ryn_ismi, '') AS RayonName,
                 COALESCE(cat.ktg_isim, '') AS CategoryName,
                 s.sto_kod AS ProductCode,
                 COALESCE(s.sto_isim, '') AS ProductName,
@@ -1184,7 +1184,7 @@ public sealed class SalesAnalysisReportsUseCase(
             FROM dbo.STOK_HAREKETLERI AS h WITH (NOLOCK)
             INNER JOIN dbo.DEPOLAR AS w WITH (NOLOCK) ON h.sth_cikis_depo_no = w.dep_no
             INNER JOIN dbo.STOKLAR AS s WITH (NOLOCK) ON s.sto_kod = h.sth_stok_kod
-            LEFT JOIN dbo.STOK_SEKTORLERI AS sec WITH (NOLOCK) ON s.sto_sektor_kodu = sec.sek_kod
+            LEFT JOIN dbo.STOK_SEKTORLERI AS sec WITH (NOLOCK) ON s.sto_sektor_kodu = sec.sktr_kod
             LEFT JOIN dbo.STOK_REYONLARI AS ray WITH (NOLOCK) ON s.sto_reyon_kodu = ray.ryn_kod
             LEFT JOIN dbo.STOK_KATEGORILERI AS cat WITH (NOLOCK) ON s.sto_kategori_kodu = cat.ktg_kod
             WHERE h.sth_tip = 1
@@ -1202,8 +1202,8 @@ public sealed class SalesAnalysisReportsUseCase(
                 w.dep_bolge_kodu,
                 w.dep_no,
                 w.dep_adi,
-                sec.sek_isim,
-                ray.ryn_isim,
+                sec.sktr_ismi,
+                ray.ryn_ismi,
                 cat.ktg_isim,
                 s.sto_kod,
                 s.sto_isim

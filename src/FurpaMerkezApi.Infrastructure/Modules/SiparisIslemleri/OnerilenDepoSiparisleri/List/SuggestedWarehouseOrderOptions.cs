@@ -11,5 +11,5 @@ public sealed class SuggestedWarehouseOpenIncomingOrderDeductionOptions
 {
     public bool Enabled { get; init; } = true;
 
-    public int[] TrustedSourceWarehouseNos { get; init; } = [50];
+    public int[] TrustedSourceWarehouseNos { get; init; } = [];
 }

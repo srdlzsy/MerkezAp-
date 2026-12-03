@@ -1,4 +1,5 @@
 using FurpaMerkezApi.Application.Common.Errors;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace FurpaMerkezApi.Infrastructure.OfflineSync;
@@ -27,6 +28,14 @@ internal static class OfflineWriteFailureClassifier
         }
 
         if (exception is DbUpdateException)
+        {
+            return new OfflineWriteFailure(
+                UnconfirmedMessage,
+                OperationConflictErrorCodes.MikroWriteOutcomeUnconfirmed,
+                Retryable: true);
+        }
+
+        if (IsTransientSqlWriteFailure(exception))
         {
             return new OfflineWriteFailure(
                 UnconfirmedMessage,
@@ -66,6 +75,13 @@ internal static class OfflineWriteFailureClassifier
         (message.Contains("Uyari Kodu", StringComparison.OrdinalIgnoreCase) ||
          message.Contains("Uyarı Kodu", StringComparison.OrdinalIgnoreCase) ||
          message.Contains("U17", StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsTransientSqlWriteFailure(Exception exception)
+    {
+        var sqlException = exception as SqlException ?? exception.GetBaseException() as SqlException;
+        return sqlException?.Errors.Cast<SqlError>()
+            .Any(error => error.Number is -2 or 1205 or 1222) == true;
+    }
 }
 
 internal sealed record OfflineWriteFailure(

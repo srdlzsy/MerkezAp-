@@ -24,6 +24,7 @@ public sealed class GreenGrocerShipmentLineNormalizerTests
             dbContext,
             request,
             request.Lines.ToArray(),
+            workflowEnabled: true,
             orderLinkingEnabled: false,
             CancellationToken.None);
 
@@ -45,6 +46,7 @@ public sealed class GreenGrocerShipmentLineNormalizerTests
             dbContext,
             request,
             request.Lines.ToArray(),
+            workflowEnabled: true,
             orderLinkingEnabled: false,
             CancellationToken.None,
             greenGrocerSourceWarehouseNo: 60);
@@ -67,6 +69,7 @@ public sealed class GreenGrocerShipmentLineNormalizerTests
             dbContext,
             request,
             request.Lines.ToArray(),
+            workflowEnabled: true,
             orderLinkingEnabled: false,
             CancellationToken.None);
 
@@ -88,6 +91,7 @@ public sealed class GreenGrocerShipmentLineNormalizerTests
             dbContext,
             request,
             request.Lines.ToArray(),
+            workflowEnabled: true,
             orderLinkingEnabled: true,
             CancellationToken.None);
 
@@ -109,6 +113,7 @@ public sealed class GreenGrocerShipmentLineNormalizerTests
             dbContext,
             request,
             request.Lines.ToArray(),
+            workflowEnabled: true,
             orderLinkingEnabled: false,
             CancellationToken.None);
 
@@ -130,6 +135,7 @@ public sealed class GreenGrocerShipmentLineNormalizerTests
             dbContext,
             request,
             request.Lines.ToArray(),
+            workflowEnabled: true,
             orderLinkingEnabled: false,
             CancellationToken.None);
 
@@ -151,10 +157,60 @@ public sealed class GreenGrocerShipmentLineNormalizerTests
             dbContext,
             request,
             request.Lines.ToArray(),
+            workflowEnabled: true,
             orderLinkingEnabled: false,
             CancellationToken.None);
 
         Assert.Equal(linkedGuid, lines.Single().WarehouseOrderLineGuid);
+    }
+
+    [Fact]
+    public async Task DetachWarehouseOrderLinksAsync_KeepsNormalLinkWhenWorkflowIsDisabled()
+    {
+        await using var dbContext = CreateDbContext();
+        dbContext.STOKLARs.Add(CreateStock("001082", "10"));
+        await dbContext.SaveChangesAsync();
+        var linkedGuid = Guid.Parse("b6be316c-131f-435d-b166-ae0a6437c8d0");
+        var request = CreateRequest(
+            sourceWarehouseNo: 56,
+            new CreateInterWarehouseShipmentLineRequest("001082", 39.49d, linkedGuid));
+
+        var lines = await GreenGrocerShipmentLineNormalizer.DetachWarehouseOrderLinksAsync(
+            dbContext,
+            request,
+            request.Lines.ToArray(),
+            workflowEnabled: false,
+            orderLinkingEnabled: false,
+            CancellationToken.None);
+
+        Assert.Equal(linkedGuid, lines.Single().WarehouseOrderLineGuid);
+    }
+
+    [Fact]
+    public async Task DetachWarehouseOrderLinksAsync_DoesNotTrustHistoricalReferenceWhenWorkflowIsDisabled()
+    {
+        await using var dbContext = CreateDbContext();
+        dbContext.STOKLARs.Add(CreateStock("001082", "10"));
+        await dbContext.SaveChangesAsync();
+        var linkedGuid = Guid.Parse("9148958a-055c-45ca-85da-e9d80dbc3410");
+        var request = CreateRequest(
+            sourceWarehouseNo: 56,
+            new CreateInterWarehouseShipmentLineRequest(
+                "001082",
+                39.49d,
+                linkedGuid,
+                GreenGrocerReferenceOrderLineGuid: linkedGuid));
+
+        var lines = await GreenGrocerShipmentLineNormalizer.DetachWarehouseOrderLinksAsync(
+            dbContext,
+            request,
+            request.Lines.ToArray(),
+            workflowEnabled: false,
+            orderLinkingEnabled: false,
+            CancellationToken.None);
+
+        Assert.Equal(linkedGuid, lines.Single().WarehouseOrderLineGuid);
+        Assert.Equal(linkedGuid, lines.Single().GreenGrocerReferenceOrderLineGuid);
     }
 
     private static MikroWriteDbContext CreateDbContext()

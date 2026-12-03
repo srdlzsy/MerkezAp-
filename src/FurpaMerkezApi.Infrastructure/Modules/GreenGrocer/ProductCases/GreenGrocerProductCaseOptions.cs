@@ -40,6 +40,9 @@ public sealed class GreenGrocerProductCaseOptions
                         GreenGrocerWorkflowModes.LinkedQuantity,
                         StringComparison.OrdinalIgnoreCase));
 
+    public bool IsWorkflowEnabled() =>
+        IsCaseRequestReferenceMode() || IsQuantityConversionEnabled();
+
     public bool IsOrderLinkingEnabled() =>
         IsQuantityConversionEnabled() &&
         string.Equals(WorkflowMode, GreenGrocerWorkflowModes.LinkedQuantity, StringComparison.OrdinalIgnoreCase) &&

@@ -72,18 +72,24 @@ siparis miktarinin kasa adedi, sevk miktarinin ise gercek KG olmasidir. ADET
 satirlari normal birimle calistigi icin bagli kalir ve normal miktar siniri
 uygulanir.
 
-## Modlar
+## Modlar ve Istemci Davranisi
 
-| WorkflowMode | Davranis |
-| --- | --- |
-| `Disabled` | Manav kasa is akisi kapali; tum kalemler normal biriminde calisir |
-| `CaseRequestReference` | Aktif asama; KG girisi kasa talebi referansidir, Mikro'ya aynen yazilir |
-| `CaseToEstimatedQuantity` | Gelecek asama; kasa girisi tahmini KG'ye cevrilir |
-| `LinkedQuantity` | Gelecek asama; tahmini miktar ve Mikro siparis baglantisi birlikte kullanilir |
+Ana `Enabled=false` ise secili `WorkflowMode` ne olursa olsun etkin mod
+`Disabled` kabul edilir. Bilinmeyen bir mod adi da guvenli bicimde kapali
+sayilir.
 
-`OrderLinkingEnabled`, `RequireOrderUserManualApproval`, profil saklama ve
-Auth DB takibi ancak miktar donusum modlarinda anlamlidir. Aktif
-`CaseRequestReference` modunda capabilities cevabinda bunlar etkin donmez.
+| WorkflowMode | API davranisi | Angular ve terminal davranisi |
+| --- | --- | --- |
+| `Disabled` | Kasa cozumleme ve miktar donusumu yapmaz. Siparis ve sevk normal Mikro ana biriminde, normal siparis GUID'i ve kalan miktar kurallariyla calisir. | `Kasa` etiketi veya tahmini KG gostermez. KG, ADET ve diger birimler klasik siparis/sevk gibi kullanilir. |
+| `CaseRequestReference` | Yalniz Depo 56, izinli model ve ana birimi `KG` olan kalemde girilen sayiyi Mikro'ya aynen yazar; siparis detayinda bunu kasa talebi referansi olarak dondurur. Sevkte gercek etiket KG'si yazilir ve KG talep satiri Mikro siparis miktarina baglanmaz. | Sipariste `3` girisi `3 kasa` diye gosterilir fakat Mikro'ya `3` yazilir. Sevkte depocu uc etiketi okutur; gercek KG toplanir. ADET urunde `3`, her zaman `3 ADET`tir ve normal siparis baglantisi korunur. |
+| `CaseToEstimatedQuantity` | Kasa sayisini profil/etiket ortalamasiyla tahmini KG'ye cevirip Mikro siparisine tahmini miktari yazar. Siparis GUID'i sevkte referans olarak tasinir fakat Mikro teslim baglantisi kurulmaz. | Ortalama, tahmini KG ve guven bilgisi gosterilir. Dusuk guvende manuel onay yalniz `RequireOrderUserManualApproval=true` ise zorunludur. Sevkte yine gercek etiket KG'si kullanilir. |
+| `LinkedQuantity` | `CaseToEstimatedQuantity` donusumunu yapar. Ayrica `OrderLinkingEnabled=true` ise sevki Mikro siparis satirina baglar ve kalan/teslim miktari kurallarini uygular. Bayrak kapaliysa donusum calisir ama baglanti kurulmaz. | Tahmini KG ile siparis olusturur. Baglanti etkinse kalan miktari ve teslim durumunu gosterir; degilse referansli fakat baglantisiz sevk davranir. |
+
+`OrderLinkingEnabled` yalniz `LinkedQuantity` modunda etkindir.
+`RequireOrderUserManualApproval`, profil saklama ve Auth DB takibi yalniz
+miktar donusum modlarinda (`CaseToEstimatedQuantity` ve `LinkedQuantity`)
+etkin capability olarak doner. Destek tablolari kullanilamasa bile ana Mikro
+siparis/sevk yazimi durdurulmaz.
 
 ## Capabilities Sozlesmesi
 

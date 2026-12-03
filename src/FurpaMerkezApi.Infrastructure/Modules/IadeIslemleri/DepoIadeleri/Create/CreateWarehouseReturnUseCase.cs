@@ -203,6 +203,7 @@ public sealed class CreateWarehouseReturnUseCase(
                         mikroWriteDbContext,
                         movements,
                         batchingOptions.BulkCopyTimeoutSeconds,
+                        batchingOptions.LockWaitTimeoutSeconds,
                         cancellationToken);
                     logger.LogInformation(
                         "Warehouse return stock movements were inserted with single-row Mikro trigger batches. ElapsedMs={ElapsedMs}, BatchCount={BatchCount}, LineCount={LineCount}, DocumentSerie={DocumentSerie}, DocumentOrderNo={DocumentOrderNo}, SourceWarehouseNo={SourceWarehouseNo}, TargetWarehouseNo={TargetWarehouseNo}, TransitWarehouseNo={TransitWarehouseNo}",

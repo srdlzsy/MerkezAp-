@@ -3,7 +3,8 @@ namespace FurpaMerkezApi.Application.Modules.KasaIslemleri.BanknotTakipleri;
 public sealed record BanknoteTrackListRequest(
     DateTime DateToGet,
     int? WarehouseNo,
-    string? Search);
+    string? Search,
+    DateTime? EndDate = null);
 
 public sealed record BanknoteTrackDetailRequest(
     Guid BanknoteTrackId,
