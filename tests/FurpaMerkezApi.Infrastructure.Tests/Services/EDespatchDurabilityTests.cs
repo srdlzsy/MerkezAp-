@@ -128,6 +128,61 @@ public sealed class EDespatchDurabilityTests
     }
 
     [Fact]
+    public void RequiresMovementDateUpdate_ReturnsFalseOnlyWhenAllRowsAlreadyMatchIssuedDate()
+    {
+        var issuedDate = new DateTime(2026, 12, 4);
+        var first = Row();
+        first.sth_tarih = issuedDate;
+        var second = Row();
+        second.sth_tarih = issuedDate;
+
+        Assert.False(EDespatchService.RequiresMovementDateUpdate([first, second], issuedDate));
+
+        second.sth_tarih = issuedDate.AddDays(-1);
+        Assert.True(EDespatchService.RequiresMovementDateUpdate([first, second], issuedDate));
+
+        second.sth_tarih = issuedDate.AddHours(9);
+        Assert.True(EDespatchService.RequiresMovementDateUpdate([first, second], issuedDate));
+
+        second.sth_tarih = null;
+        Assert.True(EDespatchService.RequiresMovementDateUpdate([first, second], issuedDate));
+    }
+
+    [Fact]
+    public void BuildSentMetadataUpdateSetters_OmitsMovementDateWhenUnchangedAndIncludesWhenChanged()
+    {
+        var issuedAtLocal = new DateTime(2026, 12, 4, 9, 43, 57);
+        var issuedDate = issuedAtLocal.Date;
+
+        var sameDaySetters = EDespatchService.BuildSentMetadataUpdateSetters(
+            includeMovementDate: false,
+            issuedAtLocal,
+            issuedDate,
+            Number,
+            Uuid,
+            "16DEP16",
+            "TESLIM EDEN",
+            "TESLIM ALAN",
+            "11111111111");
+        var crossDaySetters = EDespatchService.BuildSentMetadataUpdateSetters(
+            includeMovementDate: true,
+            issuedAtLocal,
+            issuedDate,
+            Number,
+            Uuid,
+            "16DEP16",
+            "TESLIM EDEN",
+            "TESLIM ALAN",
+            "11111111111");
+
+        Assert.DoesNotContain(nameof(STOK_HAREKETLERI.sth_tarih), sameDaySetters.ToString(), StringComparison.Ordinal);
+        Assert.Contains(nameof(STOK_HAREKETLERI.sth_belge_tarih), sameDaySetters.ToString(), StringComparison.Ordinal);
+        Assert.Contains(nameof(STOK_HAREKETLERI.sth_belge_no), sameDaySetters.ToString(), StringComparison.Ordinal);
+        Assert.Contains(nameof(STOK_HAREKETLERI.sth_aciklama), sameDaySetters.ToString(), StringComparison.Ordinal);
+        Assert.Contains(nameof(STOK_HAREKETLERI.sth_tarih), crossDaySetters.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void CompanyReturnSnapshot_AllowsMikroTechnicalTargetWarehouseNormalization()
     {
         var row = Row();

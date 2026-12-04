@@ -2,6 +2,7 @@ using System.Data;
 using System.Data.Common;
 using System.Diagnostics;
 using System.Globalization;
+using System.Linq.Expressions;
 using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
@@ -22,6 +23,7 @@ using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro.Models;
 using FurpaMerkezApi.Infrastructure.Services.MikroApi;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using UyumsoftDespatch = FurpaMerkezApi.Infrastructure.Services.ServiceReferences.Uyumsoft.Despatch;
@@ -3249,21 +3251,22 @@ public sealed class EDespatchService(
                 }
                 else
                 {
+                    // Avoid touching sth_tarih when every line already has issuedDate: SQL Server COLUMNS_UPDATED()
+                    // treats any SET sth_tarih as a change and triggers Mikro's heavy STOK_HAREKETLERI_OZET recalculation.
+                    var includeMovementDate = RequiresMovementDateUpdate(currentRows, issuedDate);
                     updatedCount = await context.STOK_HAREKETLERIs
                         .Where(movement => movementGuids.Contains(movement.sth_Guid))
                         .ExecuteUpdateAsync(
-                            setters => setters
-                                .SetProperty(movement => movement.sth_kilitli, true)
-                                .SetProperty(movement => movement.sth_lastup_user, MikroUserNo)
-                                .SetProperty(movement => movement.sth_lastup_date, issuedAtLocal)
-                                .SetProperty(movement => movement.sth_tarih, issuedDate)
-                                .SetProperty(movement => movement.sth_belge_tarih, issuedDate)
-                                .SetProperty(movement => movement.sth_belge_no, documentNo)
-                                .SetProperty(movement => movement.sth_aciklama, uuid)
-                                .SetProperty(movement => movement.sth_HareketGrupKodu1, movement => plaque ?? movement.sth_HareketGrupKodu1)
-                                .SetProperty(movement => movement.sth_HareketGrupKodu2, movement => deliverer ?? movement.sth_HareketGrupKodu2)
-                                .SetProperty(movement => movement.sth_HareketGrupKodu3, movement => receiver ?? movement.sth_HareketGrupKodu3)
-                                .SetProperty(movement => movement.sth_ismerkezi_kodu, movement => driverTckn ?? movement.sth_ismerkezi_kodu),
+                            BuildSentMetadataUpdateSetters(
+                                includeMovementDate,
+                                issuedAtLocal,
+                                issuedDate,
+                                documentNo,
+                                uuid,
+                                plaque,
+                                deliverer,
+                                receiver,
+                                driverTckn),
                             cancellationToken);
                 }
 
@@ -3342,6 +3345,47 @@ public sealed class EDespatchService(
             return false;
         }
     }
+
+    internal static bool RequiresMovementDateUpdate(
+        IReadOnlyCollection<STOK_HAREKETLERI> movements,
+        DateTime issuedDate) =>
+        movements.Any(movement => movement.sth_tarih != issuedDate);
+
+    internal static Expression<Func<SetPropertyCalls<STOK_HAREKETLERI>, SetPropertyCalls<STOK_HAREKETLERI>>>
+        BuildSentMetadataUpdateSetters(
+            bool includeMovementDate,
+            DateTime issuedAtLocal,
+            DateTime issuedDate,
+            string documentNo,
+            string uuid,
+            string? plaque,
+            string? deliverer,
+            string? receiver,
+            string? driverTckn) =>
+        includeMovementDate
+            ? setters => setters
+                .SetProperty(movement => movement.sth_kilitli, true)
+                .SetProperty(movement => movement.sth_lastup_user, MikroUserNo)
+                .SetProperty(movement => movement.sth_lastup_date, issuedAtLocal)
+                .SetProperty(movement => movement.sth_tarih, issuedDate)
+                .SetProperty(movement => movement.sth_belge_tarih, issuedDate)
+                .SetProperty(movement => movement.sth_belge_no, documentNo)
+                .SetProperty(movement => movement.sth_aciklama, uuid)
+                .SetProperty(movement => movement.sth_HareketGrupKodu1, movement => plaque ?? movement.sth_HareketGrupKodu1)
+                .SetProperty(movement => movement.sth_HareketGrupKodu2, movement => deliverer ?? movement.sth_HareketGrupKodu2)
+                .SetProperty(movement => movement.sth_HareketGrupKodu3, movement => receiver ?? movement.sth_HareketGrupKodu3)
+                .SetProperty(movement => movement.sth_ismerkezi_kodu, movement => driverTckn ?? movement.sth_ismerkezi_kodu)
+            : setters => setters
+                .SetProperty(movement => movement.sth_kilitli, true)
+                .SetProperty(movement => movement.sth_lastup_user, MikroUserNo)
+                .SetProperty(movement => movement.sth_lastup_date, issuedAtLocal)
+                .SetProperty(movement => movement.sth_belge_tarih, issuedDate)
+                .SetProperty(movement => movement.sth_belge_no, documentNo)
+                .SetProperty(movement => movement.sth_aciklama, uuid)
+                .SetProperty(movement => movement.sth_HareketGrupKodu1, movement => plaque ?? movement.sth_HareketGrupKodu1)
+                .SetProperty(movement => movement.sth_HareketGrupKodu2, movement => deliverer ?? movement.sth_HareketGrupKodu2)
+                .SetProperty(movement => movement.sth_HareketGrupKodu3, movement => receiver ?? movement.sth_HareketGrupKodu3)
+                .SetProperty(movement => movement.sth_ismerkezi_kodu, movement => driverTckn ?? movement.sth_ismerkezi_kodu);
 
     internal static Dictionary<string, object?> BuildSentMarkerApiRow(
         Guid movementGuid,
