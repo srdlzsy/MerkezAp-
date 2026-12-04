@@ -15,6 +15,8 @@ public sealed class DocumentFlowService(
     ILogger<DocumentFlowService> logger)
     : IDocumentFlowService
 {
+    private static readonly TimeSpan PersistenceTimeout = TimeSpan.FromSeconds(10);
+
     public async Task<DocumentFlowListResponse> ListAsync(
         DocumentFlowListRequest request,
         CancellationToken cancellationToken)
@@ -160,7 +162,8 @@ public sealed class DocumentFlowService(
 
         try
         {
-            await RecordCoreAsync(request, cancellationToken);
+            using var persistenceCancellation = new CancellationTokenSource(PersistenceTimeout);
+            await RecordCoreAsync(request, persistenceCancellation.Token);
         }
         catch (Exception exception)
         {
@@ -184,11 +187,13 @@ public sealed class DocumentFlowService(
 
         try
         {
+            using var persistenceCancellation = new CancellationTokenSource(PersistenceTimeout);
+            var persistenceToken = persistenceCancellation.Token;
             var flowKeys = requests.Select(item => item.FlowKey).Distinct().ToArray();
             var existingFlows = await authDbContext.DocumentFlows
                 .Include(item => item.Events)
                 .Where(item => flowKeys.Contains(item.FlowKey))
-                .ToDictionaryAsync(item => item.FlowKey, cancellationToken);
+                .ToDictionaryAsync(item => item.FlowKey, persistenceToken);
 
             foreach (var request in requests)
             {
@@ -225,7 +230,7 @@ public sealed class DocumentFlowService(
                 authDbContext.DocumentFlowEvents.Add(flowEvent);
             }
 
-            await authDbContext.SaveChangesAsync(cancellationToken);
+            await authDbContext.SaveChangesAsync(persistenceToken);
         }
         catch (Exception exception)
         {

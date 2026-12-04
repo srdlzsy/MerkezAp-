@@ -12,6 +12,41 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.OperasyonIslemleri.BelgeAk
 
 public sealed class DocumentFlowServiceTests
 {
+    [Fact]
+    public async Task RecordAsync_PersistsEventWhenRequestCancellationIsAlreadyRequested()
+    {
+        await using var dbContext = CreateDbContext();
+        var clock = new MutableClock(new DateTime(2026, 12, 4, 8, 0, 0, DateTimeKind.Utc));
+        var service = new DocumentFlowService(
+            dbContext,
+            clock,
+            new StaticOptionsMonitor<DocumentFlowTrackingOptions>(new DocumentFlowTrackingOptions { Enabled = true }),
+            NullLogger<DocumentFlowService>.Instance);
+        using var requestCancellation = new CancellationTokenSource();
+        requestCancellation.Cancel();
+
+        await service.RecordAsync(
+            new RecordDocumentFlowRequest(
+                "CompanyReturn:150:F150:5111",
+                DocumentFlowType.CompanyReturn,
+                150,
+                null,
+                "F150",
+                5111,
+                DocumentFlowStep.EDespatchSubmission,
+                DocumentFlowStatus.Succeeded,
+                "E-irsaliye gonderildi."),
+            requestCancellation.Token);
+
+        dbContext.ChangeTracker.Clear();
+        var flow = await dbContext.DocumentFlows
+            .Include(item => item.Events)
+            .SingleAsync(item => item.FlowKey == "CompanyReturn:150:F150:5111");
+
+        Assert.Single(flow.Events);
+        Assert.Equal(DocumentFlowStatus.Succeeded, flow.Events.Single().Status);
+    }
+
     [Theory]
     [InlineData(DocumentFlowStep.DocumentCreated)]
     [InlineData(DocumentFlowStep.OrderCreated)]

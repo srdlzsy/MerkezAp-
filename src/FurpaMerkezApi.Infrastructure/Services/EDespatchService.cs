@@ -68,6 +68,10 @@ public sealed class EDespatchService(
     internal const string TrackedUyumsoftDocumentMismatchPrefix =
         "Tracked Uyumsoft e-despatch does not match the complete Mikro document.";
     internal const string UyumsoftLineMismatchPrefix = "E-despatch line ";
+    private const string AlreadyProcessingMessage =
+        "This e-despatch is already being processed. Refresh its status; do not submit again.";
+    private const string SubmissionVerificationMessage =
+        "Uyumsoft submission result is being verified. No new e-despatch was sent.";
     private static readonly SemaphoreSlim LocalDocumentNumberLock = new(1, 1);
 
     public async Task<SendEDespatchResponse> SendAsync(
@@ -87,7 +91,7 @@ public sealed class EDespatchService(
         {
             await using var documentLock = await EDespatchDocumentLock.TryAcquireAsync(
                 mikroWriteDbContext.Database.GetConnectionString()!, SubmissionKey(request), cancellationToken)
-                ?? throw new InvalidOperationException("This e-despatch is already being processed. Refresh its status; do not submit again.");
+                ?? throw new InvalidOperationException(AlreadyProcessingMessage);
             if (!directMode)
             {
                 var existing = await authDbContext.EDespatchSubmissions.AsNoTracking()
@@ -95,7 +99,7 @@ public sealed class EDespatchService(
                 if (existing is not null)
                 {
                     if (existing.Status == EDespatchSubmissionStatus.Unknown)
-                        throw new InvalidOperationException("Uyumsoft submission result is being verified. No new e-despatch was sent.");
+                        throw new InvalidOperationException(SubmissionVerificationMessage);
                     return SubmissionResponse(existing);
                 }
             }
@@ -129,6 +133,14 @@ public sealed class EDespatchService(
 
             return response;
         }
+        catch (InvalidOperationException exception) when (IsExpectedSubmissionConflict(exception))
+        {
+            logger.LogInformation(
+                "E-despatch duplicate or verification request was safely rejected. Document={Document}, Reason={Reason}",
+                SubmissionKey(request),
+                exception.Message);
+            throw;
+        }
         catch (Exception exception)
         {
             logger.LogWarning(exception, "E-despatch request did not complete. Document={Document}", SubmissionKey(request));
@@ -161,6 +173,10 @@ public sealed class EDespatchService(
         throw new InvalidOperationException(
             $"{EDespatchRuntimeOptions.SectionName}:SubmissionMode must be Durable or Direct.");
     }
+
+    private static bool IsExpectedSubmissionConflict(InvalidOperationException exception) =>
+        string.Equals(exception.Message, AlreadyProcessingMessage, StringComparison.Ordinal) ||
+        string.Equals(exception.Message, SubmissionVerificationMessage, StringComparison.Ordinal);
 
     private async Task RecordKnownFailureAsync(SendEDespatchRequest request, Exception error)
     {
@@ -3338,9 +3354,18 @@ public sealed class EDespatchService(
         catch (EDespatchMetadataConflictException) { throw; }
         catch (Exception exception)
         {
+            var sourceMovement = trackedMovements.FirstOrDefault();
             logger.LogWarning(
                 exception,
-                "E-despatch was sent but local Mikro metadata could not be updated.");
+                "E-despatch was sent but local Mikro metadata could not be updated. DocumentType={DocumentType}, DocumentSerie={DocumentSerie}, DocumentOrderNo={DocumentOrderNo}, SourceWarehouseNo={SourceWarehouseNo}, TargetWarehouseNo={TargetWarehouseNo}, EDespatchDocumentNo={EDespatchDocumentNo}, EDespatchUuid={EDespatchUuid}, MovementCount={MovementCount}",
+                documentType,
+                sourceMovement?.sth_evrakno_seri,
+                sourceMovement?.sth_evrakno_sira,
+                sourceMovement?.sth_cikis_depo_no,
+                sourceMovement?.sth_giris_depo_no,
+                eDespatchDocumentNo,
+                eDespatchUuid,
+                trackedMovements.Count);
 
             return false;
         }

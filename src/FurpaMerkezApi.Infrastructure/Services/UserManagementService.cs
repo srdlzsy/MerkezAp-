@@ -237,6 +237,7 @@ public sealed class UserManagementService(
 
     private IQueryable<AppUser> QueryUsers() =>
         dbContext.Users
+            .AsSplitQuery()
             .Include(user => user.UserRoles)
                 .ThenInclude(userRole => userRole.Role)
                     .ThenInclude(role => role.RolePermissions)

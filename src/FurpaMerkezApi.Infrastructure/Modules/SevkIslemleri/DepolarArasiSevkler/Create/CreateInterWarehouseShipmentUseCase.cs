@@ -1798,8 +1798,8 @@ public sealed class CreateInterWarehouseShipmentUseCase(
 
             if (logOverDeliveryWarnings && requestedQuantity > remainingQuantity)
             {
-                logger.LogWarning(
-                    "Linked warehouse order over-delivery continued with warning. IsGreenGrocerLine={IsGreenGrocerLine}, OrderLineGuid={OrderLineGuid}, StockCode={StockCode}, RequestedQuantity={RequestedQuantity}, RemainingQuantity={RemainingQuantity}, ExcessQuantity={ExcessQuantity}, SourceWarehouseNo={SourceWarehouseNo}, TargetWarehouseNo={TargetWarehouseNo}",
+                logger.LogInformation(
+                    "Linked warehouse order over-delivery was allowed by policy. IsGreenGrocerLine={IsGreenGrocerLine}, OrderLineGuid={OrderLineGuid}, StockCode={StockCode}, RequestedQuantity={RequestedQuantity}, RemainingQuantity={RemainingQuantity}, ExcessQuantity={ExcessQuantity}, SourceWarehouseNo={SourceWarehouseNo}, TargetWarehouseNo={TargetWarehouseNo}",
                     isGreenGrocerLine,
                     orderLine.ssip_Guid,
                     orderLine.ssip_stok_kod,
