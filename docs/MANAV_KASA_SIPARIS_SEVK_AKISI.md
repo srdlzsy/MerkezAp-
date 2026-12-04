@@ -28,8 +28,10 @@ Bu asamada girilen siparis miktari Mikro'ya degistirilmeden yazilir:
 | `KG` manav urunu | `3` | `3` | Sube `3 kasa` istemistir |
 | `ADET` urun | `3` | `3` | Sube `3 ADET` istemistir |
 
-ADET urunleri kasa akisi disindadir. Normal siparis ve sevk miktari olarak
-islenir, Mikro siparis satiri baglantisi korunur.
+ADET urunleri kasa donusumu disindadir. Normal adet siparisi ve sevk miktari
+olarak islenir, Mikro siparis satiri baglantisi korunur. Canli operasyonda
+fiziksel cikis siparis kalanini asarsa manav akisi acikken sevk engellenmez;
+kullanici acik bir fazla sevk uyarisi gorur.
 
 ## Siparis Akisi
 
@@ -69,8 +71,9 @@ gore alfabetik siralar; bu yalniz ekran sirasidir ve evrak verisini degistirmez.
 
 Bu modda KG manav sevk satiri Mikro siparis satirina baglanmaz. Bunun nedeni
 siparis miktarinin kasa adedi, sevk miktarinin ise gercek KG olmasidir. ADET
-satirlari normal birimle calistigi icin bagli kalir ve normal miktar siniri
-uygulanir.
+satirlari normal birimle calistigi icin bagli kalir. Fiziksel ADET cikisi
+siparis kalanini asarsa stok hareketine gercek sevk miktari yazilir; Mikro
+siparis teslim miktari siparis toplaminda sinirlanarak satir kapatilir.
 
 ## Modlar ve Istemci Davranisi
 
@@ -81,15 +84,26 @@ sayilir.
 | WorkflowMode | API davranisi | Angular ve terminal davranisi |
 | --- | --- | --- |
 | `Disabled` | Kasa cozumleme ve miktar donusumu yapmaz. Siparis ve sevk normal Mikro ana biriminde, normal siparis GUID'i ve kalan miktar kurallariyla calisir. | `Kasa` etiketi veya tahmini KG gostermez. KG, ADET ve diger birimler klasik siparis/sevk gibi kullanilir. |
-| `CaseRequestReference` | Yalniz Depo 56, izinli model ve ana birimi `KG` olan kalemde girilen sayiyi Mikro'ya aynen yazar; siparis detayinda bunu kasa talebi referansi olarak dondurur. Sevkte gercek etiket KG'si yazilir ve KG talep satiri Mikro siparis miktarina baglanmaz. | Sipariste `3` girisi `3 kasa` diye gosterilir fakat Mikro'ya `3` yazilir. Sevkte depocu uc etiketi okutur; gercek KG toplanir. ADET urunde `3`, her zaman `3 ADET`tir ve normal siparis baglantisi korunur. |
-| `CaseToEstimatedQuantity` | Kasa sayisini profil/etiket ortalamasiyla tahmini KG'ye cevirip Mikro siparisine tahmini miktari yazar. Siparis GUID'i sevkte referans olarak tasinir fakat Mikro teslim baglantisi kurulmaz. | Ortalama, tahmini KG ve guven bilgisi gosterilir. Dusuk guvende manuel onay yalniz `RequireOrderUserManualApproval=true` ise zorunludur. Sevkte yine gercek etiket KG'si kullanilir. |
-| `LinkedQuantity` | `CaseToEstimatedQuantity` donusumunu yapar. Ayrica `OrderLinkingEnabled=true` ise sevki Mikro siparis satirina baglar ve kalan/teslim miktari kurallarini uygular. Bayrak kapaliysa donusum calisir ama baglanti kurulmaz. | Tahmini KG ile siparis olusturur. Baglanti etkinse kalan miktari ve teslim durumunu gosterir; degilse referansli fakat baglantisiz sevk davranir. |
+| `CaseRequestReference` | Yalniz Depo 56, izinli model ve ana birimi `KG` olan kalemde girilen sayiyi Mikro'ya aynen yazar; siparis detayinda bunu kasa talebi referansi olarak dondurur. Sevkte gercek etiket KG'si yazilir ve KG talep satiri Mikro siparis miktarina baglanmaz. Izinli manav modelindeki ADET satiri bagli kalir; fiziksel fazla sevk stok hareketine tam yazilirken siparis teslimi siparis toplaminda kapanir. | Sipariste `3` girisi `3 kasa` diye gosterilir fakat Mikro'ya `3` yazilir. Sevkte depocu uc etiketi okutur; gercek KG toplanir. ADET urunde `3`, her zaman `3 ADET`tir. Siparisten fazla ADET sevkinde engel yerine acik uyari gosterilir. |
+| `CaseToEstimatedQuantity` | KG urunde kasa sayisini profil/etiket ortalamasiyla tahmini KG'ye cevirip Mikro siparisine tahmini miktari yazar. KG siparis GUID'i sevkte referans olarak tasinir fakat Mikro teslim baglantisi kurulmaz. ADET urun donusturulmez ve normal Mikro siparis baglantisini korur. | Ortalama, tahmini KG ve guven bilgisi gosterilir. Dusuk guvende manuel onay yalniz `RequireOrderUserManualApproval=true` ise zorunludur. KG sevkte gercek etiket miktari kullanilir; ADET normal adet olarak ilerler. |
+| `LinkedQuantity` | `CaseToEstimatedQuantity` donusumunu yapar. Ayrica `OrderLinkingEnabled=true` ise KG sevki Mikro siparis satirina baglar. ADET urun her zaman kendi ana biriminde ve siparis baglantili kalir. Manav modelinde fiziksel fazla sevk stok hareketine tam yazilir; teslim miktari siparis toplaminda kapanir. Bayrak kapaliysa KG donusumu calisir ama KG baglantisi kurulmaz. | Tahmini KG ile siparis olusturur. KG baglantisi etkinse kalan miktari ve teslim durumunu gosterir; fiziksel fazla sevkte engel yerine uyari verir. KG baglantisi kapaliysa referansli fakat baglantisiz sevk davranir; ADET baglantisi korunur. |
 
 `OrderLinkingEnabled` yalniz `LinkedQuantity` modunda etkindir.
+Mikro siparis baglantisi `AuthDbTrackingEnabled` ayarina bagli degildir.
+Auth DB takibi kapali olsa da `LinkedQuantity + OrderLinkingEnabled=true`
+durumunda `warehouseOrderLineGuid` korunur, sevk hareketi siparise baglanir ve
+Mikro teslim miktari ilerler. Auth DB ayari yalniz ek snapshot, tolerans ve
+raporlama izini yonetir.
 `RequireOrderUserManualApproval`, profil saklama ve Auth DB takibi yalniz
 miktar donusum modlarinda (`CaseToEstimatedQuantity` ve `LinkedQuantity`)
 etkin capability olarak doner. Destek tablolari kullanilamasa bile ana Mikro
 siparis/sevk yazimi durdurulmaz.
+
+`greenGrocerReferenceOrderLineGuid`, Mikro siparis baglantisi degildir. Bu alan
+istemci ile API arasinda hangi siparis satirindan gelindigini tasir. Kalici
+referans ve sevk istatistigi ancak `AuthDbTrackingEnabled=true` iken Auth DB
+snapshot/sevk kayitlarina yazilir. Mikro'daki gercek baglanti yalniz
+`warehouseOrderLineGuid` uzerinden `sth_subesip_uid` ile kurulur.
 
 ## Capabilities Sozlesmesi
 
@@ -145,4 +159,5 @@ degiskeni kullaniliyorsa anahtarlar `GreenGrocerProductCases__...` bicimindedir.
 2. ADET urunde `3` girilir: Mikro sipariste ve sevkte `3 ADET`.
 3. KG kalemde uc etiket okutulur: sevk gercek etiket KG toplami ile kaydolur.
 4. KG kalemde istenenden fazla etiket okutulursa engel olmadan acik uyari gorulur.
-5. Auth DB takip tablolari kullanilamasa bile siparis ve sevk devam eder.
+5. ADET kalemde siparis kalanindan fazla fiziksel cikis varsa gercek adet sevke yazilir, uyari gosterilir ve siparis kendi miktarinda kapanir.
+6. Auth DB takip tablolari kullanilamasa bile siparis ve sevk devam eder.

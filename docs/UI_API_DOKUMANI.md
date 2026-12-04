@@ -4232,10 +4232,12 @@ Bu modul eski `Furpa.GreenGrocerWebUI` icindeki manav/yesillik raporlarini yeni 
 Manav siparis/sevk is kurali:
 
 - Etkin davranis `GreenGrocerProductCases:Enabled` ve `WorkflowMode` ile birlikte belirlenir. Ana ayar kapaliysa veya mod taninmiyorsa klasik Mikro siparis/sevk akisi kullanilir.
-- `CaseRequestReference` modunda yalniz `56 MANAV DEPO`, izinli model kodu ve ana birimi `KG` olan satirin `ssip_miktar` degeri sube kasa talebidir. ADET kalemler her zaman normal adet siparisidir.
+- `CaseRequestReference` modunda yalniz `56 MANAV DEPO`, izinli model kodu ve ana birimi `KG` olan satirin `ssip_miktar` degeri sube kasa talebidir. ADET kalemler her zaman normal adet siparisidir; miktar kasa veya KG'ye cevrilmez.
 - Gercek sevk miktari depolar arasi sevkte `STOK_HAREKETLERI.sth_miktar` alanina yazilan KG/ADET degeridir. Manav KG miktari etiket/terazi barkodu okutularak olusur.
 - `CaseRequestReference` ve `CaseToEstimatedQuantity` modlarinda KG manav sevki Mikro siparis teslim satirina baglanmaz; siparis GUID'i gerekirse `greenGrocerReferenceOrderLineGuid` olarak iz amaciyla tasinir.
 - `LinkedQuantity` modunda baglanti ancak `OrderLinkingEnabled=true` ise kurulur. Bu durumda `warehouseOrderLineGuid` korunur ve normal kalan/teslim miktari kurallari calisir.
+- Mikro siparis baglantisi `AuthDbTrackingEnabled` ayarindan bagimsizdir. Auth DB takibi kapali olsa da `LinkedQuantity + OrderLinkingEnabled=true` ise `warehouseOrderLineGuid` korunur ve Mikro baglantisi kurulur. Auth DB takibi yalniz snapshot, tolerans ve raporlama izini yonetir.
+- `greenGrocerReferenceOrderLineGuid` tek basina Mikro baglantisi degildir. Mikro'daki gercek baglanti `warehouseOrderLineGuid` degerinin sevk hareketinde `sth_subesip_uid` olarak yazilmasidir.
 - `Disabled` modunda KG dahil tum kalemler normal Mikro birimi, siparis GUID'i ve kalan miktar siniriyla calisir.
 - Manav raporlarinda kasa talebi, tahmini miktar ve gercek sevk miktari birbirinden ayri okunmalidir.
 
@@ -4318,7 +4320,7 @@ Feature flag:
 - `OrderLinkingEnabled` yalniz `LinkedQuantity` modunda etkilidir. Diger modlarda capability false doner.
 - `AuthDbProfileStorageEnabled` ve `AuthDbTrackingEnabled` opsiyoneldir ve yalniz miktar donusum modlarinda etkin capability olur. Destek tablolari okunamazsa ana Mikro yazimi durmaz.
 - Siparis detayinda `greenGrocerRequest` referans modunu, `greenGrocerCase` ise donusum/snapshot bilgisini temsil eder.
-- Manav sevkinde gercek KG barkod/etiket okumasindan gelir. ADET urunler kasa akisi disindadir ve normal miktar/kalan kurallarini kullanir.
+- Manav sevkinde gercek KG barkod/etiket okumasindan gelir. ADET urunler kasa donusumu disindadir ve Mikro siparis bagini korur. Manav akisi etkin, kaynak depo ve model uygun oldugunda fiziksel ADET cikisi siparis kalanini asabilir: sevk hareketine gercek adet yazilir, istemci uyari gosterir, `ssip_teslim_miktar` siparis toplaminda sinirlanip satir kapatilir. `Disabled` modunda klasik kalan miktar engeli korunur.
 
 Cozumleme siniflari:
 
@@ -7244,7 +7246,7 @@ Onemli not:
 - Siparise bagli satirda stok kodu, kaynak depo, hedef depo ve kalan miktar kontrol edilir.
 - Siparise bagli parcali sevkte UI satir miktarini `remainingQuantity` degerinden buyuk onermemeli ve gondermemelidir. Backend kalan miktari asan sevki reddeder; UI bunu kullanici hatasi gibi gosterip satir miktarini guncel kalan miktara cekmelidir.
 - Siparise bagli sevk olusturulduktan sonra UI ilgili siparis detayini tekrar cagirip `deliveredQuantity`, `remainingQuantity` ve `isClosed` alanlarini yenilemelidir. Tum satirlarin `remainingQuantity <= 0` veya `isClosed = true` oldugu durumda siparis tekrar sevk secim listesine konmamalidir.
-- Manav istisnasi yalniz etkin manav workflow'unda, `sourceWarehouseNo = 56`, izinli model kodu ve ana birimi `KG` olan kalemlere uygulanir. `CaseRequestReference` ve `CaseToEstimatedQuantity` modunda `warehouseOrderLineGuid` ayrilir; `quantity` gercek okutulan KG'dir ve siparis kasa sayisi KG limiti sayilmaz. `LinkedQuantity` + `OrderLinkingEnabled=true` durumunda GUID korunur ve kalan/teslim kontrolleri calisir. `Disabled` modunda veya ADET urunde klasik siparis baglantisi ve kalan miktar kontrolu korunur.
+- Manav KG istisnasi yalniz etkin manav workflow'unda, `sourceWarehouseNo = 56`, izinli model kodu ve ana birimi `KG` olan kalemlere uygulanir. `CaseRequestReference` ve `CaseToEstimatedQuantity` modunda `warehouseOrderLineGuid` ayrilir; `quantity` gercek okutulan KG'dir ve siparis kasa sayisi KG limiti sayilmaz. `LinkedQuantity` + `OrderLinkingEnabled=true` durumunda GUID korunur ve Mikro teslim miktari ilerler. Etkin manav workflow'unda izinli model kodundaki ADET urunler donusturulmez; gercek ADET sevki siparis kalanini asarsa istemci uyari verir, API fiziksel miktari stok hareketine tam yazar ve bagli siparis teslimini siparis toplaminda sinirlayarak kapatir. `Disabled` modunda klasik siparis baglantisi ve kalan miktar engeli korunur.
 - Plaka, sofor adi ve TCKN bu create request'inde gonderilmez. E-irsaliye gonderiminde manuel akista bu alanlar zorunludur; kayitli sofor secilirse `driverId` yeterlidir.
 
 Siparissiz request:

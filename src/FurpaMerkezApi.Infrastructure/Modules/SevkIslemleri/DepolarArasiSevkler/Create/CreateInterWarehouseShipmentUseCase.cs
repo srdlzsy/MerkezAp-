@@ -1740,15 +1740,16 @@ public sealed class CreateInterWarehouseShipmentUseCase(
                 .Select(stock => new
                 {
                     stock.sto_kod,
-                    stock.sto_model_kodu,
-                    stock.sto_birim1_ad
+                    stock.sto_model_kodu
                 })
                 .ToListAsync(cancellationToken);
             greenGrocerStockCodes.UnionWith(
                 linkedStocks
                     .Where(stock =>
-                        GreenGrocerShipmentLineNormalizer.IsGreenGrocerModelCode(stock.sto_model_kodu) &&
-                        GreenGrocerShipmentLineNormalizer.IsCaseRequestUnit(stock.sto_birim1_ad))
+                        AllowsGreenGrocerLinkedOrderOverDelivery(
+                            request.SourceWarehouseNo,
+                            ResolveGreenGrocerSourceWarehouseNo(),
+                            stock.sto_model_kodu))
                     .Select(stock => stock.sto_kod)
                     .Where(stockCode => !string.IsNullOrWhiteSpace(stockCode))!);
         }
@@ -1824,6 +1825,15 @@ public sealed class CreateInterWarehouseShipmentUseCase(
 
         return orderLines;
     }
+
+    internal static bool AllowsGreenGrocerLinkedOrderOverDelivery(
+        int sourceWarehouseNo,
+        int configuredGreenGrocerSourceWarehouseNo,
+        string? stockModelCode) =>
+        GreenGrocerShipmentLineNormalizer.IsGreenGrocerSourceWarehouse(
+            sourceWarehouseNo,
+            configuredGreenGrocerSourceWarehouseNo) &&
+        GreenGrocerShipmentLineNormalizer.IsGreenGrocerModelCode(stockModelCode);
 
     internal static bool IsLinkedOrderOverDeliveryBlocked(
         bool allowLinkedOrderOverDelivery,
@@ -2205,7 +2215,7 @@ public sealed class CreateInterWarehouseShipmentUseCase(
         request.UpdateLinkedOrderDeliveredQuantities ||
         lines.Any(line => line.WarehouseOrderLineGuid.HasValue);
 
-    private static void ApplyLinkedOrderDeliveredQuantities(
+    internal static void ApplyLinkedOrderDeliveredQuantities(
         IReadOnlyCollection<CreateInterWarehouseShipmentLineRequest> lines,
         IReadOnlyDictionary<Guid, DEPOLAR_ARASI_SIPARISLER> linkedOrderLines,
         DateTime now)

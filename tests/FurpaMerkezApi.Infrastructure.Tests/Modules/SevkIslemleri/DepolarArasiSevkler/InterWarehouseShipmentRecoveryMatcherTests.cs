@@ -38,6 +38,44 @@ public sealed class InterWarehouseShipmentRecoveryMatcherTests
             isGreenGrocerLine: true));
     }
 
+    [Fact]
+    public void GreenGrocerLinkedOrderOverDelivery_AllowsPieceAndKgLinesForSourceWarehouse56AndCapsDeliveredQuantityAtOrderAmount()
+    {
+        Assert.True(CreateInterWarehouseShipmentUseCase.AllowsGreenGrocerLinkedOrderOverDelivery(
+            sourceWarehouseNo: 56,
+            configuredGreenGrocerSourceWarehouseNo: 56,
+            stockModelCode: "10"));
+        Assert.False(CreateInterWarehouseShipmentUseCase.AllowsGreenGrocerLinkedOrderOverDelivery(
+            sourceWarehouseNo: 50,
+            configuredGreenGrocerSourceWarehouseNo: 56,
+            stockModelCode: "10"));
+        Assert.False(CreateInterWarehouseShipmentUseCase.AllowsGreenGrocerLinkedOrderOverDelivery(
+            sourceWarehouseNo: 56,
+            configuredGreenGrocerSourceWarehouseNo: 56,
+            stockModelCode: "01"));
+
+        var orderGuid = Guid.NewGuid();
+        var orderLine = new FurpaMerkezApi.Infrastructure.Persistence.Mikro.Models.DEPOLAR_ARASI_SIPARISLER
+        {
+            ssip_Guid = orderGuid,
+            ssip_stok_kod = "MNV-MARUL",
+            ssip_miktar = 10d,
+            ssip_teslim_miktar = 0d,
+            ssip_kapat_fl = false
+        };
+
+        CreateInterWarehouseShipmentUseCase.ApplyLinkedOrderDeliveredQuantities(
+            [new CreateInterWarehouseShipmentLineRequest("MNV-MARUL", 15d, WarehouseOrderLineGuid: orderGuid)],
+            new Dictionary<Guid, FurpaMerkezApi.Infrastructure.Persistence.Mikro.Models.DEPOLAR_ARASI_SIPARISLER>
+            {
+                [orderGuid] = orderLine
+            },
+            new DateTime(2026, 12, 3, 17, 45, 0));
+
+        Assert.Equal(10d, orderLine.ssip_teslim_miktar);
+        Assert.True(orderLine.ssip_kapat_fl);
+    }
+
     [Theory]
     [InlineData(20d, 24d, 0)]
     [InlineData(20d, 24.001d, 1)]
