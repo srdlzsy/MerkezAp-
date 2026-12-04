@@ -243,7 +243,7 @@ public sealed class ExceptionHandlingMiddlewareTests
     }
 
     [Fact]
-    public async Task InvokeAsync_MapsFileNotFoundExceptionTo404WithTurkishDetail()
+    public async Task InvokeAsync_MapsFileNotFoundExceptionTo404WithoutExposingServerPath()
     {
         const string detail = @"İncelenmek istenen dosya bulunamadı (Merkez Klasör): \\10.0.0.55\kasa\144\HR091126.160";
         var middleware = new ExceptionHandlingMiddleware(
@@ -260,6 +260,60 @@ public sealed class ExceptionHandlingMiddlewareTests
         using var body = await JsonDocument.ParseAsync(context.Response.Body);
         var root = body.RootElement;
         Assert.Equal("Kayit bulunamadi", root.GetProperty("title").GetString());
-        Assert.Equal(detail, root.GetProperty("detail").GetString());
+        Assert.Equal("İstenen dosya bulunamadı.", root.GetProperty("detail").GetString());
+        Assert.Equal("FILE_NOT_FOUND", root.GetProperty("errorCode").GetString());
+        Assert.DoesNotContain("10.0.0.55", root.GetRawText(), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("HR091126.160", root.GetRawText(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_TranslatesKnownArgumentExceptionToTurkishWithErrorCode()
+    {
+        var middleware = new ExceptionHandlingMiddleware(
+            _ => throw new ArgumentException("End date can not be earlier than start date."),
+            NullLogger<ExceptionHandlingMiddleware>.Instance);
+        var context = new DefaultHttpContext();
+        context.Request.Path = "/api/kasa-islemleri/banknot-takipleri";
+        context.Response.Body = new MemoryStream();
+
+        await middleware.InvokeAsync(context);
+
+        Assert.Equal(StatusCodes.Status400BadRequest, context.Response.StatusCode);
+        context.Response.Body.Position = 0;
+        using var body = await JsonDocument.ParseAsync(context.Response.Body);
+        var root = body.RootElement;
+        Assert.Equal("Gecersiz istek", root.GetProperty("title").GetString());
+        Assert.Equal("Bitiş tarihi başlangıç tarihinden önce olamaz.", root.GetProperty("detail").GetString());
+        Assert.Equal("VALIDATION_DATE_RANGE", root.GetProperty("errorCode").GetString());
+    }
+
+    [Fact]
+    public async Task InvokeAsync_HidesUnknownArgumentAndInvalidOperationExceptions()
+    {
+        foreach (var (exception, expectedStatus) in new (Exception, int)[]
+                 {
+                     (new ArgumentException("Unexpected internal parser token 'foo_bar_99'."), StatusCodes.Status400BadRequest),
+                     (new InvalidOperationException("Sequence contains more than one matching element."), StatusCodes.Status409Conflict),
+                     (new InvalidOperationException("Violation of PRIMARY KEY constraint 'PK_STOK'. Cannot insert duplicate key."), StatusCodes.Status409Conflict)
+                 })
+        {
+            var middleware = new ExceptionHandlingMiddleware(
+                _ => throw exception,
+                NullLogger<ExceptionHandlingMiddleware>.Instance);
+            var context = new DefaultHttpContext();
+            context.Request.Path = "/api/test";
+            context.Response.Body = new MemoryStream();
+
+            await middleware.InvokeAsync(context);
+
+            Assert.Equal(expectedStatus, context.Response.StatusCode);
+            context.Response.Body.Position = 0;
+            using var body = await JsonDocument.ParseAsync(context.Response.Body);
+            var raw = body.RootElement.GetRawText();
+            Assert.DoesNotContain("foo_bar_99", raw, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Sequence contains", raw, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("PRIMARY KEY", raw, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("duplicate key", raw, StringComparison.OrdinalIgnoreCase);
+        }
     }
 }
