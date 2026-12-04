@@ -110,6 +110,7 @@ public sealed class FurpaDbContext(DbContextOptions<FurpaDbContext> options) : D
         {
             entity.ToTable("CashRegistryDetails");
             entity.HasKey(item => item.DetailId);
+            entity.Property(item => item.CashFinanceNumber).HasMaxLength(50);
         });
 
         modelBuilder.Entity<CashRegisterDetailEntity>(entity =>

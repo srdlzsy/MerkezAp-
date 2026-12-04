@@ -52094,7 +52094,6 @@
           {
             "name": "terminalNo",
             "in": "query",
-            "required": true,
             "schema": {
               "maxLength": 40,
               "minLength": 0,

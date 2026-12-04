@@ -64,7 +64,7 @@ public interface IAyarlarService
         CancellationToken cancellationToken);
 
     Task<IReadOnlyCollection<CashRegisterTerminalLocationDto>> FindCashRegisterTerminalLocationsAsync(
-        string terminalNo,
+        string? terminalNo,
         int? branchNo,
         CancellationToken cancellationToken);
 

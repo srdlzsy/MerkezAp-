@@ -47,7 +47,7 @@ public sealed class KasaPosTerminalleriController(IAyarlarService ayarlarService
     [ProducesResponseType(typeof(IReadOnlyCollection<CashRegisterTerminalLocationDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyCollection<CashRegisterTerminalLocationDto>>> TerminalLocations(
-        [FromQuery, Required(AllowEmptyStrings = false), StringLength(40)] string terminalNo,
+        [FromQuery, StringLength(40)] string? terminalNo,
         [FromQuery, Range(1, int.MaxValue)] int? branchNo,
         CancellationToken cancellationToken) =>
         Ok(await ayarlarService.FindCashRegisterTerminalLocationsAsync(

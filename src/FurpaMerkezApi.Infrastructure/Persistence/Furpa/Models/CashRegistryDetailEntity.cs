@@ -9,4 +9,6 @@ public sealed class CashRegistryDetailEntity
     public int CashRegisterNo { get; set; }
 
     public byte CashRegisterType { get; set; }
+
+    public string? CashFinanceNumber { get; set; }
 }
