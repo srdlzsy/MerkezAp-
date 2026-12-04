@@ -592,26 +592,46 @@ public sealed class AyarlarService(
     }
 
     public async Task<IReadOnlyCollection<CashRegisterDefinitionIssueDto>> ListCashRegisterDefinitionIssuesAsync(
-        int branchNo,
+        int? branchNo,
         CancellationToken cancellationToken)
     {
-        ValidatePositive(branchNo, nameof(branchNo));
+        if (branchNo.HasValue)
+        {
+            ValidatePositive(branchNo.Value, nameof(branchNo));
+        }
 
-        var cashRegisters = await furpaDbContext.CashRegistryDetails
+        var allRegistryEntries = await furpaDbContext.CashRegistryDetails
             .AsNoTracking()
-            .Where(item => item.BranchNo == branchNo)
-            .OrderBy(item => item.CashRegisterNo)
-            .Select(item => item.CashRegisterNo)
+            .Select(item => new
+            {
+                item.BranchNo,
+                CashNo = item.CashRegisterNo,
+                FinanceNumber = (item.CashFinanceNumber ?? string.Empty).Trim()
+            })
             .ToArrayAsync(cancellationToken);
 
-        if (cashRegisters.Length == 0)
+        var scopedEntries = (branchNo.HasValue
+                ? allRegistryEntries.Where(item => item.BranchNo == branchNo.Value)
+                : allRegistryEntries)
+            .GroupBy(item => new { item.BranchNo, item.CashNo })
+            .Select(group => group.First())
+            .OrderBy(item => item.BranchNo)
+            .ThenBy(item => item.CashNo)
+            .ToArray();
+
+        if (scopedEntries.Length == 0)
         {
             return [];
         }
 
-        var terminalRows = await furpaDbContext.CashRegisterDetails
+        var scopedCashNos = scopedEntries
+            .Select(item => item.CashNo)
+            .Distinct()
+            .ToArray();
+
+        var allTerminalRows = await furpaDbContext.CashRegisterDetails
             .AsNoTracking()
-            .Where(item => item.CashNo.HasValue && cashRegisters.Contains(item.CashNo.Value))
+            .Where(item => item.CashNo.HasValue && scopedCashNos.Contains(item.CashNo.Value))
             .OrderBy(item => item.CashNo)
             .ThenBy(item => item.Id)
             .Select(item => new CashRegisterTerminalSource(
@@ -624,46 +644,71 @@ public sealed class AyarlarService(
                 item.PaymentTypeNo))
             .ToArrayAsync(cancellationToken);
 
-        terminalRows = await FilterTerminalRowsForBranchAsync(
-            branchNo,
-            cashRegisters,
-            terminalRows,
-            cancellationToken);
-
-        var otherBranchMappings = await furpaDbContext.CashRegistryDetails
-            .AsNoTracking()
-            .Where(item => cashRegisters.Contains(item.CashRegisterNo) && item.BranchNo != branchNo)
-            .Select(item => new { item.CashRegisterNo, item.BranchNo })
-            .Distinct()
-            .ToArrayAsync(cancellationToken);
+        var entriesByCashNo = allRegistryEntries
+            .GroupBy(item => item.CashNo)
+            .ToDictionary(group => group.Key, group => group.ToArray());
 
         var bankCatalog = await ListTerminalBankCatalogAsync(cancellationToken);
         var catalogKeys = bankCatalog
             .Select(item => NormalizeCatalogKey(item.PaymentName))
             .ToHashSet(StringComparer.Ordinal);
         var issues = new List<CashRegisterDefinitionIssueDto>();
+        var selectedTerminalNumbers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        foreach (var sharedGroup in otherBranchMappings.GroupBy(item => item.CashRegisterNo))
+        foreach (var entry in scopedEntries)
         {
-            var otherBranches = sharedGroup
+            var currentBranchNo = entry.BranchNo;
+            var cashNo = entry.CashNo;
+            var allCashEntries = entriesByCashNo.GetValueOrDefault(cashNo) ?? [];
+            var otherBranches = allCashEntries
+                .Where(item => item.BranchNo != currentBranchNo)
                 .Select(item => item.BranchNo)
                 .Distinct()
                 .OrderBy(item => item)
                 .ToArray();
-            issues.Add(new CashRegisterDefinitionIssueDto(
-                "SHARED_CASH_REGISTER_NO",
-                "error",
-                branchNo,
-                sharedGroup.Key,
-                null,
-                null,
-                $"Kasa {sharedGroup.Key} numarasi baska subelerde de tanimli (Sube: {string.Join(", ", otherBranches)}). Fiziksel kasa numarasi sistemde tekil olmalidir."));
-        }
 
-        foreach (var cashNo in cashRegisters)
-        {
-            var cashRows = terminalRows
-                .Where(item => item.CashNo == cashNo)
+            if (otherBranches.Length > 0)
+            {
+                issues.Add(new CashRegisterDefinitionIssueDto(
+                    "SHARED_CASH_REGISTER_NO",
+                    "error",
+                    currentBranchNo,
+                    cashNo,
+                    null,
+                    null,
+                    $"Kasa {cashNo} numarasi baska subelerde de tanimli (Sube: {string.Join(", ", otherBranches)}). Fiziksel kasa numarasi sistemde tekil olmalidir."));
+            }
+
+            var currentBranchFinanceNumbers = allCashEntries
+                .Where(item => item.BranchNo == currentBranchNo && item.FinanceNumber.Length > 0)
+                .Select(item => item.FinanceNumber)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var otherBranchFinanceNumbers = allCashEntries
+                .Where(item => item.BranchNo != currentBranchNo && item.FinanceNumber.Length > 0)
+                .Select(item => item.FinanceNumber)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            var cashRows = allTerminalRows
+                .Where(row =>
+                {
+                    if (row.CashNo != cashNo)
+                    {
+                        return false;
+                    }
+
+                    if (otherBranches.Length == 0)
+                    {
+                        return true;
+                    }
+
+                    var terminalNo = row.CashRegisterNo.Trim();
+                    if (terminalNo.Length == 0 || currentBranchFinanceNumbers.Contains(terminalNo))
+                    {
+                        return true;
+                    }
+
+                    return !otherBranchFinanceNumbers.Contains(terminalNo);
+                })
                 .ToArray();
 
             if (cashRows.Length == 0)
@@ -671,7 +716,7 @@ public sealed class AyarlarService(
                 issues.Add(new CashRegisterDefinitionIssueDto(
                     "MISSING_TERMINAL_GROUP",
                     "warning",
-                    branchNo,
+                    currentBranchNo,
                     cashNo,
                     null,
                     null,
@@ -685,12 +730,17 @@ public sealed class AyarlarService(
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
+            foreach (var financeNumber in financeNumbers)
+            {
+                selectedTerminalNumbers.Add(financeNumber);
+            }
+
             if (financeNumbers.Length > 1)
             {
                 issues.Add(new CashRegisterDefinitionIssueDto(
                     "MULTIPLE_TERMINAL_GROUPS",
                     "error",
-                    branchNo,
+                    currentBranchNo,
                     cashNo,
                     string.Join(", ", financeNumbers),
                     null,
@@ -707,7 +757,7 @@ public sealed class AyarlarService(
                     issues.Add(new CashRegisterDefinitionIssueDto(
                         "INCOMPLETE_TERMINAL_ROW",
                         "error",
-                        branchNo,
+                        currentBranchNo,
                         cashNo,
                         NullIfWhiteSpace(row.CashRegisterNo),
                         NullIfWhiteSpace(row.Bank),
@@ -720,7 +770,7 @@ public sealed class AyarlarService(
                     issues.Add(new CashRegisterDefinitionIssueDto(
                         "UNKNOWN_BANK",
                         "error",
-                        branchNo,
+                        currentBranchNo,
                         cashNo,
                         row.CashRegisterNo.Trim(),
                         row.Bank.Trim(),
@@ -729,19 +779,15 @@ public sealed class AyarlarService(
             }
         }
 
-        var selectedTerminalNumbers = terminalRows
-            .Select(item => item.CashRegisterNo.Trim())
-            .Where(item => item.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-        if (selectedTerminalNumbers.Length > 0)
+        if (selectedTerminalNumbers.Count > 0)
         {
+            var terminalNumberFilter = selectedTerminalNumbers.ToArray();
             var groupMappings = await furpaDbContext.CashRegisterDetails
                 .AsNoTracking()
                 .Where(item =>
                     item.CashNo.HasValue &&
                     item.CashRegisterNo != null &&
-                    selectedTerminalNumbers.Contains(item.CashRegisterNo.Trim()))
+                    terminalNumberFilter.Contains(item.CashRegisterNo.Trim()))
                 .Select(item => new
                 {
                     TerminalNo = item.CashRegisterNo!,
@@ -749,6 +795,12 @@ public sealed class AyarlarService(
                 })
                 .Distinct()
                 .ToArrayAsync(cancellationToken);
+
+            var scopedBranchesByCashNo = scopedEntries
+                .GroupBy(item => item.CashNo)
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.Select(item => item.BranchNo).Distinct().ToArray());
 
             foreach (var group in groupMappings.GroupBy(
                          item => item.TerminalNo.Trim(),
@@ -764,16 +816,24 @@ public sealed class AyarlarService(
                     continue;
                 }
 
-                foreach (var cashNo in mappedCashNos.Where(cashRegisters.Contains))
+                foreach (var cashNo in mappedCashNos)
                 {
-                    issues.Add(new CashRegisterDefinitionIssueDto(
-                        "TERMINAL_GROUP_SHARED",
-                        "error",
-                        branchNo,
-                        cashNo,
-                        group.Key,
-                        null,
-                        $"{group.Key} POS/PAV grubu birden fazla fiziksel kasaya bagli: {string.Join(", ", mappedCashNos)}."));
+                    if (!scopedBranchesByCashNo.TryGetValue(cashNo, out var mappedBranches))
+                    {
+                        continue;
+                    }
+
+                    foreach (var mappedBranchNo in mappedBranches)
+                    {
+                        issues.Add(new CashRegisterDefinitionIssueDto(
+                            "TERMINAL_GROUP_SHARED",
+                            "error",
+                            mappedBranchNo,
+                            cashNo,
+                            group.Key,
+                            null,
+                            $"{group.Key} POS/PAV grubu birden fazla fiziksel kasaya bagli: {string.Join(", ", mappedCashNos)}."));
+                    }
                 }
             }
         }
@@ -789,6 +849,7 @@ public sealed class AyarlarService(
             })
             .Select(group => group.First())
             .OrderByDescending(item => item.Severity == "error")
+            .ThenBy(item => item.BranchNo)
             .ThenBy(item => item.CashNo)
             .ThenBy(item => item.Code)
             .ThenBy(item => item.Bank)

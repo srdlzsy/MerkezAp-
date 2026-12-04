@@ -69,7 +69,7 @@ public interface IAyarlarService
         CancellationToken cancellationToken);
 
     Task<IReadOnlyCollection<CashRegisterDefinitionIssueDto>> ListCashRegisterDefinitionIssuesAsync(
-        int branchNo,
+        int? branchNo,
         CancellationToken cancellationToken);
 
     Task<IReadOnlyCollection<CashRegisterTerminalDto>> MoveCashRegisterTerminalGroupAsync(

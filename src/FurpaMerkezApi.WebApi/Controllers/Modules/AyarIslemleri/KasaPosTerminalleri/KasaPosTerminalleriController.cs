@@ -63,7 +63,7 @@ public sealed class KasaPosTerminalleriController(IAyarlarService ayarlarService
         [FromQuery, Range(1, int.MaxValue)] int? branchNo,
         CancellationToken cancellationToken) =>
         Ok(await ayarlarService.ListCashRegisterDefinitionIssuesAsync(
-            User.ResolveWarehouseNoForPolicy(branchNo, ListPolicy),
+            User.ResolveWarehouseScopeForPolicy(branchNo, ListPolicy),
             cancellationToken));
 
     [HttpPost("subeler/{branchNo:int}/kasalar/{cashNo:int}/terminaller")]

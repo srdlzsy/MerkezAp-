@@ -506,6 +506,10 @@ public sealed class CashRegisterTerminalManagementTests
         Assert.Single(branch101Terminals);
         Assert.Empty(branch50Terminals);
         Assert.Contains(branch50Issues, item => item.Code == "SHARED_CASH_REGISTER_NO" && item.CashNo == 1);
+
+        var allBranchIssues = await service.ListCashRegisterDefinitionIssuesAsync(null, CancellationToken.None);
+        Assert.Contains(allBranchIssues, item => item.Code == "SHARED_CASH_REGISTER_NO" && item.BranchNo == 50 && item.CashNo == 1);
+        Assert.Contains(allBranchIssues, item => item.Code == "SHARED_CASH_REGISTER_NO" && item.BranchNo == 101 && item.CashNo == 1);
     }
 
     [Fact]
