@@ -127,4 +127,17 @@ public sealed class ClientErrorMessageResolverTests
         Assert.Equal(ClientErrorCodes.InternalServerError, resolved.ErrorCode);
         Assert.DoesNotContain("Internal secret state", resolved.Detail);
     }
+
+    [Fact]
+    public void ResolveException_TranslatesUyumsoft10003DeadlockToClearTurkishMessage()
+    {
+        var resolved = ClientErrorMessageResolver.ResolveException(
+            new InvalidOperationException(
+                "10003: İrsaliye veritabanına kaydedilemedi. Hata: Transaction (Process ID 790) was deadlocked on lock resources with another process. Rerun the transaction."));
+
+        Assert.Equal(StatusCodes.Status409Conflict, resolved.StatusCode);
+        Assert.Equal(ClientErrorCodes.OperationConflict, resolved.ErrorCode);
+        Assert.Contains("Uyumsoft sunucusunda", resolved.Detail);
+        Assert.DoesNotContain("Process ID 790", resolved.Detail);
+    }
 }

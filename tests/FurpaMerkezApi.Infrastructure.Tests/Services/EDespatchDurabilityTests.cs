@@ -558,6 +558,28 @@ public sealed class EDespatchDurabilityTests
         public Task ImportLegacyAsync(Guid id, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
+    [Fact]
+    public void UyumsoftRejectionClassification_DistinguishesDeadlockAndValidationFromAmbiguousOrDuplicateErrors()
+    {
+        var deadlock = new EDespatchService.UyumsoftServiceRejectionException(
+            "10003: İrsaliye veritabanına kaydedilemedi. Hata: Transaction (Process ID 790) was deadlocked on lock resources with another process and has been chosen as the deadlock victim. Rerun the transaction.");
+        var validationRejection = new EDespatchService.UyumsoftServiceRejectionException(
+            "Alıcı VKN bilgisi geçersiz.");
+        var duplicateRejection = new EDespatchService.UyumsoftServiceRejectionException(
+            "Bu irsaliye numarası sistemde zaten kayıtlı.");
+        var timeout = new TimeoutException("The HTTP request timed out after 00:02:00.");
+
+        Assert.True(EDespatchService.IsTransientUyumsoftDeadlock(deadlock));
+        Assert.True(EDespatchService.IsDefinitiveNonPersistenceRejection(deadlock));
+
+        Assert.False(EDespatchService.IsTransientUyumsoftDeadlock(validationRejection));
+        Assert.True(EDespatchService.IsDefinitiveNonPersistenceRejection(validationRejection));
+
+        Assert.False(EDespatchService.IsDefinitiveNonPersistenceRejection(duplicateRejection));
+        Assert.False(EDespatchService.IsDefinitiveNonPersistenceRejection(timeout));
+        Assert.False(EDespatchService.IsTransientUyumsoftDeadlock(timeout));
+    }
+
     private static EDespatchSubmission Submission() => new(Key, Number, Uuid,
         JsonSerializer.Serialize(new EDespatchMetadataUpdateWorkItem(Request, Number, Uuid, [EDespatchMovementSnapshot.From(Row())])), DateTime.UtcNow);
     private static DbContextOptions<AuthDbContext> Options() => new DbContextOptionsBuilder<AuthDbContext>()

@@ -434,57 +434,47 @@ public sealed class CashSummaryLookupsUseCase(
     private async Task<CashRegisterTerminalSource?> GetFurpaCashRegisterDetailByRegisterNoAsync(
         string cashRegisterNo,
         int? branchNo,
-        CancellationToken cancellationToken)
-    {
-        if (!branchNo.HasValue)
-        {
-            return await furpaDbContext.CashRegisterDetails
-                .AsNoTracking()
-                .Where(item => item.CashRegisterNo == cashRegisterNo)
-                .OrderBy(item => item.Id)
-                .Select(item => new CashRegisterTerminalSource(
-                    item.Id,
-                    item.CashRegisterNo ?? string.Empty,
-                    item.Bank ?? string.Empty,
-                    item.TerminalId ?? string.Empty,
-                    item.MerchantNo ?? string.Empty,
-                    item.CashNo,
-                    item.PaymentTypeNo))
-                .FirstOrDefaultAsync(cancellationToken);
-        }
-
-        return (await ListOwnedFurpaCashRegisterDetailsAsync(
-                branchNo.Value,
-                cashNo: null,
-                cashRegisterNo,
-                cancellationToken))
-            .FirstOrDefault();
-    }
+        CancellationToken cancellationToken) =>
+        await furpaDbContext.CashRegisterDetails
+            .AsNoTracking()
+            .Where(item =>
+                item.CashRegisterNo == cashRegisterNo &&
+                (!branchNo.HasValue || furpaDbContext.CashRegistryDetails.Any(mapping =>
+                    mapping.BranchNo == branchNo.Value &&
+                    mapping.CashRegisterNo == item.CashNo)))
+            .OrderBy(item => item.Id)
+            .Select(item => new CashRegisterTerminalSource(
+                item.Id,
+                item.CashRegisterNo ?? string.Empty,
+                item.Bank ?? string.Empty,
+                item.TerminalId ?? string.Empty,
+                item.MerchantNo ?? string.Empty,
+                item.CashNo,
+                item.PaymentTypeNo))
+            .FirstOrDefaultAsync(cancellationToken);
 
     private async Task<CashRegisterTerminalSource?> GetFurpaCashRegisterDetailByCashNoAsync(
         int cashNo,
         int? branchNo,
         CancellationToken cancellationToken)
     {
-        var details = branchNo.HasValue
-            ? await ListOwnedFurpaCashRegisterDetailsAsync(
-                branchNo.Value,
-                cashNo,
-                cashRegisterNo: null,
-                cancellationToken)
-            : await furpaDbContext.CashRegisterDetails
-                .AsNoTracking()
-                .Where(item => item.CashNo == cashNo)
-                .OrderBy(item => item.Id)
-                .Select(item => new CashRegisterTerminalSource(
-                    item.Id,
-                    item.CashRegisterNo ?? string.Empty,
-                    item.Bank ?? string.Empty,
-                    item.TerminalId ?? string.Empty,
-                    item.MerchantNo ?? string.Empty,
-                    item.CashNo,
-                    item.PaymentTypeNo))
-                .ToArrayAsync(cancellationToken);
+        var details = await furpaDbContext.CashRegisterDetails
+            .AsNoTracking()
+            .Where(item =>
+                item.CashNo == cashNo &&
+                (!branchNo.HasValue || furpaDbContext.CashRegistryDetails.Any(mapping =>
+                    mapping.BranchNo == branchNo.Value &&
+                    mapping.CashRegisterNo == item.CashNo)))
+            .OrderBy(item => item.Id)
+            .Select(item => new CashRegisterTerminalSource(
+                item.Id,
+                item.CashRegisterNo ?? string.Empty,
+                item.Bank ?? string.Empty,
+                item.TerminalId ?? string.Empty,
+                item.MerchantNo ?? string.Empty,
+                item.CashNo,
+                item.PaymentTypeNo))
+            .ToArrayAsync(cancellationToken);
 
         var financeNumbers = details
             .Select(item => item.CashRegisterNo.Trim())
@@ -508,71 +498,12 @@ public sealed class CashSummaryLookupsUseCase(
         string cashRegisterNo,
         int? branchNo,
         CancellationToken cancellationToken) =>
-        branchNo.HasValue
-            ? await ListOwnedFurpaCashRegisterDetailsAsync(
-                branchNo.Value,
-                cashNo: null,
-                cashRegisterNo,
-                cancellationToken)
-            : await furpaDbContext.CashRegisterDetails
-                .AsNoTracking()
-                .Where(item => item.CashRegisterNo == cashRegisterNo)
-                .OrderBy(item => item.Id)
-                .Select(item => new CashRegisterTerminalSource(
-                    item.Id,
-                    item.CashRegisterNo ?? string.Empty,
-                    item.Bank ?? string.Empty,
-                    item.TerminalId ?? string.Empty,
-                    item.MerchantNo ?? string.Empty,
-                    item.CashNo,
-                    item.PaymentTypeNo))
-                .ToArrayAsync(cancellationToken);
-
-    private async Task<CashRegisterTerminalSource[]> ListFurpaCashRegisterDetailsByCashNoAsync(
-        int cashNo,
-        int branchNo,
-        string? cashRegisterNo,
-        CancellationToken cancellationToken) =>
-        await ListOwnedFurpaCashRegisterDetailsAsync(
-            branchNo,
-            cashNo,
-            cashRegisterNo,
-            cancellationToken);
-
-    private async Task<CashRegisterTerminalSource[]> ListOwnedFurpaCashRegisterDetailsAsync(
-        int branchNo,
-        int? cashNo,
-        string? cashRegisterNo,
-        CancellationToken cancellationToken)
-    {
-        var registries = await furpaDbContext.CashRegistryDetails
-            .AsNoTracking()
-            .Where(item => item.BranchNo == branchNo &&
-                           (!cashNo.HasValue || item.CashRegisterNo == cashNo.Value))
-            .Select(item => new
-            {
-                item.DetailId,
-                CashNo = item.CashRegisterNo,
-                FinanceNumber = item.CashFinanceNumber ?? string.Empty
-            })
-            .ToArrayAsync(cancellationToken);
-        if (registries.Length == 0)
-        {
-            return [];
-        }
-
-        var storageKeys = registries
-            .SelectMany(item => new[] { item.DetailId, item.CashNo })
-            .Distinct()
-            .ToArray();
-        var normalizedRegisterNo = cashRegisterNo?.Trim();
-        var rows = await furpaDbContext.CashRegisterDetails
+        await furpaDbContext.CashRegisterDetails
             .AsNoTracking()
             .Where(item =>
-                item.CashNo.HasValue &&
-                storageKeys.Contains(item.CashNo.Value) &&
-                (string.IsNullOrWhiteSpace(normalizedRegisterNo) ||
-                 item.CashRegisterNo == normalizedRegisterNo))
+                item.CashRegisterNo == cashRegisterNo &&
+                (!branchNo.HasValue || furpaDbContext.CashRegistryDetails.Any(mapping =>
+                    mapping.BranchNo == branchNo.Value && mapping.CashRegisterNo == item.CashNo)))
             .OrderBy(item => item.Id)
             .Select(item => new CashRegisterTerminalSource(
                 item.Id,
@@ -584,39 +515,28 @@ public sealed class CashSummaryLookupsUseCase(
                 item.PaymentTypeNo))
             .ToArrayAsync(cancellationToken);
 
-        var physicalCashNos = registries.Select(item => item.CashNo).Distinct().ToArray();
-        var registryOwners = await furpaDbContext.CashRegistryDetails
+    private async Task<CashRegisterTerminalSource[]> ListFurpaCashRegisterDetailsByCashNoAsync(
+        int cashNo,
+        int branchNo,
+        string? cashRegisterNo,
+        CancellationToken cancellationToken) =>
+        await furpaDbContext.CashRegisterDetails
             .AsNoTracking()
-            .Where(item => physicalCashNos.Contains(item.CashRegisterNo))
-            .Select(item => new { item.CashRegisterNo, item.BranchNo })
-            .ToArrayAsync(cancellationToken);
-        var sharedPhysicalCashNos = registryOwners
-            .GroupBy(item => item.CashRegisterNo)
-            .Where(group => group.Select(item => item.BranchNo).Distinct().Count() > 1)
-            .Select(group => group.Key)
-            .ToHashSet();
-
-        return rows
-            .Select(row => new
-            {
-                Row = row,
-                ExactRegistry = registries.FirstOrDefault(registry => registry.DetailId == row.CashNo),
-                LegacyRegistry = registries.FirstOrDefault(registry => registry.CashNo == row.CashNo)
-            })
             .Where(item =>
-                item.ExactRegistry is not null ||
-                (item.LegacyRegistry is not null &&
-                 (!sharedPhysicalCashNos.Contains(item.LegacyRegistry.CashNo) ||
-                  string.Equals(
-                      item.Row.CashRegisterNo.Trim(),
-                      item.LegacyRegistry.FinanceNumber.Trim(),
-                      StringComparison.OrdinalIgnoreCase))))
-            .Select(item => item.Row with
-            {
-                CashNo = item.ExactRegistry?.CashNo ?? item.LegacyRegistry!.CashNo
-            })
-            .ToArray();
-    }
+                item.CashNo == cashNo &&
+                (string.IsNullOrWhiteSpace(cashRegisterNo) || item.CashRegisterNo == cashRegisterNo.Trim()) &&
+                furpaDbContext.CashRegistryDetails.Any(mapping =>
+                    mapping.BranchNo == branchNo && mapping.CashRegisterNo == item.CashNo))
+            .OrderBy(item => item.Id)
+            .Select(item => new CashRegisterTerminalSource(
+                item.Id,
+                item.CashRegisterNo ?? string.Empty,
+                item.Bank ?? string.Empty,
+                item.TerminalId ?? string.Empty,
+                item.MerchantNo ?? string.Empty,
+                item.CashNo,
+                item.PaymentTypeNo))
+            .ToArrayAsync(cancellationToken);
 
     private static CashRegisterDetailDto ToCashRegisterDetailDto(CashRegisterTerminalSource item) =>
         new(

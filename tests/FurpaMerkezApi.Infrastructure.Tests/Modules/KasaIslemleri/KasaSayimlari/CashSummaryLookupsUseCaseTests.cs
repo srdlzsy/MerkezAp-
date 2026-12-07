@@ -420,37 +420,27 @@ public sealed class CashSummaryLookupsUseCaseTests
     }
 
     [Fact]
-    public async Task GetCashRegisterDetailAsync_ResolvesDetailIdBackToPhysicalCash()
+    public async Task GetCashRegisterDetailAsync_MatchesPhysicalCashRegisterNoAndIgnoresOtherBranchDetailIdCollision()
     {
         await using var mikroDbContext = CreateMikroDbContext();
         await using var furpaDbContext = CreateFurpaDbContext();
 
-        furpaDbContext.CashRegistryDetails.Add(new()
-        {
-            DetailId = 2431,
-            BranchNo = 101,
-            CashRegisterNo = 1,
-            CashFinanceNumber = "PAV210011190"
-        });
-        furpaDbContext.CashRegisterDetails.Add(new FurpaCashRegisterDetailEntity
-        {
-            Id = 5746,
-            CashRegisterNo = "PAV210011190",
-            Bank = "TEB",
-            TerminalId = "PSB03309",
-            MerchantNo = "2553369",
-            CashNo = 2431
-        });
+        furpaDbContext.CashRegistryDetails.AddRange(
+            new() { DetailId = 87, BranchNo = 101, CashRegisterNo = 3, CashFinanceNumber = "UB0016026754" },
+            new() { DetailId = 1380, BranchNo = 119, CashRegisterNo = 87, CashFinanceNumber = "SD0024109036" });
+        furpaDbContext.CashRegisterDetails.AddRange(
+            CreateCashRegisterDetail(176, "UB0016026754", "Is Bankasi", "T101", cashNo: 3),
+            CreateCashRegisterDetail(2344, "SD0024109036", "TEB", "T119", cashNo: 87));
         await furpaDbContext.SaveChangesAsync();
 
         var useCase = new CashSummaryLookupsUseCase(mikroDbContext, furpaDbContext);
         var result = await useCase.GetCashRegisterDetailAsync(
-            new CashRegisterLookupRequest(1, BranchNo: 101),
+            new CashRegisterLookupRequest(3, BranchNo: 101),
             CancellationToken.None);
 
         Assert.NotNull(result);
-        Assert.Equal("PAV210011190", result.CashRegisterNo);
-        Assert.Equal(1, result.CashNo);
+        Assert.Equal("UB0016026754", result.CashRegisterNo);
+        Assert.Equal(3, result.CashNo);
     }
 
     [Fact]

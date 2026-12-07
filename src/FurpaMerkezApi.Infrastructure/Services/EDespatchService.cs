@@ -62,6 +62,7 @@ public sealed class EDespatchService(
     private const int PostSubmissionCompletionTimeoutSeconds = 120;
     private const int LocalMetadataUpdateAttemptCount = 2;
     private const int MissingTrackedDocumentReviewAttemptCount = 12;
+    private const int UyumsoftDeadlockRetryDelayMilliseconds = 2_000;
     private const string StockMovementUpdatePath = "/Api/apiMethods/DahiliStokHareketDuzeltV2";
     private const string InterWarehouseCreateOperationCode = "sevk-islemleri.giden-depolar-arasi-sevkler.create";
     private const string WarehouseReturnCreateOperationCode = "iade-islemleri.giden-depo-iadeleri.create";
@@ -73,6 +74,7 @@ public sealed class EDespatchService(
     private const string SubmissionVerificationMessage =
         "Uyumsoft submission result is being verified. No new e-despatch was sent.";
     private static readonly SemaphoreSlim LocalDocumentNumberLock = new(1, 1);
+    private static readonly SemaphoreSlim UyumsoftSubmissionThrottle = new(1, 1);
 
     public async Task<SendEDespatchResponse> SendAsync(
         SendEDespatchRequest request,
@@ -319,32 +321,63 @@ public sealed class EDespatchService(
 
         EDespatchSubmission submission;
         UyumsoftDespatch.DespatchInfo despatch;
+        ServiceSendResult serviceResult;
         var timer = Stopwatch.StartNew();
-        await using (var numberLock = await AcquireDocumentNumberLockAsync(cancellationToken))
+
+        await UyumsoftSubmissionThrottle.WaitAsync(cancellationToken);
+        try
         {
-            var number = await BuildEDespatchDocumentNoAsync(
-                DateTime.Now.Year,
-                options.Value,
-                includeAuthDb: true,
-                cancellationToken: cancellationToken);
-            var uuid = Guid.NewGuid().ToString();
-            despatch = build(number, uuid);
-            await EnsureDocumentMovementSetUnchangedAsync(request, context, movements, cancellationToken);
-            var work = new EDespatchMetadataUpdateWorkItem(
-                request with { Deliverer = contacts.Deliverer, Receiver = contacts.Receiver }, number, uuid,
-                movements.Select(x => EDespatchMovementSnapshot.From(x, request.DocumentType)).ToArray(),
-                issuedAtLocal);
-            EnsureUyumsoftLinesMatch(despatch.DespatchAdvice.DespatchLine, work.Movements);
-            submission = new EDespatchSubmission(SubmissionKey(request), number, uuid,
-                JsonSerializer.Serialize(work), DateTime.UtcNow);
-            authDbContext.EDespatchSubmissions.Add(submission);
-            // Persist identity before the network call. An interrupted request can only be reconciled, never blindly resent.
-            await authDbContext.SaveChangesAsync(cancellationToken);
+            await using (var numberLock = await AcquireDocumentNumberLockAsync(cancellationToken))
+            {
+                var number = await BuildEDespatchDocumentNoAsync(
+                    DateTime.Now.Year,
+                    options.Value,
+                    includeAuthDb: true,
+                    cancellationToken: cancellationToken);
+                var uuid = Guid.NewGuid().ToString();
+                despatch = build(number, uuid);
+                await EnsureDocumentMovementSetUnchangedAsync(request, context, movements, cancellationToken);
+                var work = new EDespatchMetadataUpdateWorkItem(
+                    request with { Deliverer = contacts.Deliverer, Receiver = contacts.Receiver }, number, uuid,
+                    movements.Select(x => EDespatchMovementSnapshot.From(x, request.DocumentType)).ToArray(),
+                    issuedAtLocal);
+                EnsureUyumsoftLinesMatch(despatch.DespatchAdvice.DespatchLine, work.Movements);
+                submission = new EDespatchSubmission(SubmissionKey(request), number, uuid,
+                    JsonSerializer.Serialize(work), DateTime.UtcNow);
+                authDbContext.EDespatchSubmissions.Add(submission);
+                // Persist identity before the network call. An interrupted request can only be reconciled, never blindly resent.
+                await authDbContext.SaveChangesAsync(cancellationToken);
+            }
+
+            logger.LogInformation("E-despatch reservation completed. Document={Document}, ElapsedMs={ElapsedMs}",
+                submission.DocumentKey, timer.ElapsedMilliseconds);
+            timer.Restart();
+
+            try
+            {
+                serviceResult = await SendToUyumsoftWithDeadlockRetryAsync(
+                    submission.DocumentKey,
+                    despatch,
+                    options.Value,
+                    cancellationToken);
+            }
+            catch (UyumsoftServiceRejectionException rejection)
+                when (IsDefinitiveNonPersistenceRejection(rejection))
+            {
+                await ReleaseUnpersistedSubmissionAsync(submission.Id);
+                logger.LogWarning(
+                    "Released unpersisted e-despatch reservation after definitive Uyumsoft rejection. Document={Document}, DocumentNo={DocumentNo}, Reason={Reason}",
+                    submission.DocumentKey,
+                    submission.DocumentNo,
+                    rejection.Message);
+                throw;
+            }
         }
-        logger.LogInformation("E-despatch reservation completed. Document={Document}, ElapsedMs={ElapsedMs}",
-            submission.DocumentKey, timer.ElapsedMilliseconds);
-        timer.Restart();
-        var serviceResult = await SendToUyumsoftAsync(despatch, options.Value, cancellationToken);
+        finally
+        {
+            UyumsoftSubmissionThrottle.Release();
+        }
+
         logger.LogInformation("Uyumsoft submission completed. Document={Document}, ElapsedMs={ElapsedMs}",
             submission.DocumentKey, timer.ElapsedMilliseconds);
         using var completion = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -367,21 +400,36 @@ public sealed class EDespatchService(
     {
         EnsureExpectedLineCountMatches(request, movements.Count);
 
-        await using var numberLock = await AcquireDocumentNumberLockAsync(cancellationToken);
-        var documentNo = await BuildEDespatchDocumentNoAsync(
-            issuedAtLocal.Year,
-            options.Value,
-            includeAuthDb: false,
-            cancellationToken: cancellationToken);
-        var uuid = Guid.NewGuid().ToString();
-        var despatch = build(documentNo, uuid);
-        var snapshot = movements
-            .Select(x => EDespatchMovementSnapshot.From(x, request.DocumentType))
-            .ToArray();
-        EnsureUyumsoftLinesMatch(despatch.DespatchAdvice.DespatchLine, snapshot);
-        await EnsureDocumentMovementSetUnchangedAsync(request, context, movements, cancellationToken);
+        string documentNo;
+        string uuid;
+        ServiceSendResult serviceResult;
+        await UyumsoftSubmissionThrottle.WaitAsync(cancellationToken);
+        try
+        {
+            await using var numberLock = await AcquireDocumentNumberLockAsync(cancellationToken);
+            documentNo = await BuildEDespatchDocumentNoAsync(
+                issuedAtLocal.Year,
+                options.Value,
+                includeAuthDb: false,
+                cancellationToken: cancellationToken);
+            uuid = Guid.NewGuid().ToString();
+            var despatch = build(documentNo, uuid);
+            var snapshot = movements
+                .Select(x => EDespatchMovementSnapshot.From(x, request.DocumentType))
+                .ToArray();
+            EnsureUyumsoftLinesMatch(despatch.DespatchAdvice.DespatchLine, snapshot);
+            await EnsureDocumentMovementSetUnchangedAsync(request, context, movements, cancellationToken);
 
-        var serviceResult = await SendToUyumsoftAsync(despatch, options.Value, cancellationToken);
+            serviceResult = await SendToUyumsoftWithDeadlockRetryAsync(
+                SubmissionKey(request),
+                despatch,
+                options.Value,
+                cancellationToken);
+        }
+        finally
+        {
+            UyumsoftSubmissionThrottle.Release();
+        }
         var localMikroMetadataUpdated = false;
         try
         {
@@ -3151,16 +3199,95 @@ public sealed class EDespatchService(
         }
     }
 
+    private async Task<ServiceSendResult> SendToUyumsoftWithDeadlockRetryAsync(
+        string documentKey,
+        UyumsoftDespatch.DespatchInfo despatchInfo,
+        EDespatchOptions config,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await SendToUyumsoftAsync(despatchInfo, config, cancellationToken);
+        }
+        catch (UyumsoftServiceRejectionException rejection)
+            when (IsTransientUyumsoftDeadlock(rejection))
+        {
+            logger.LogWarning(
+                "Uyumsoft returned a transient SQL deadlock for {Document}; retrying once after {DelayMs}ms. Error={Error}",
+                documentKey,
+                UyumsoftDeadlockRetryDelayMilliseconds,
+                rejection.Message);
+
+            await Task.Delay(UyumsoftDeadlockRetryDelayMilliseconds, cancellationToken);
+            return await SendToUyumsoftAsync(despatchInfo, config, cancellationToken);
+        }
+    }
+
+    private async Task ReleaseUnpersistedSubmissionAsync(Guid submissionId)
+    {
+        authDbContext.ChangeTracker.Clear();
+        var tracked = await authDbContext.EDespatchSubmissions
+            .SingleOrDefaultAsync(
+                item => item.Id == submissionId && item.Status == EDespatchSubmissionStatus.Unknown,
+                CancellationToken.None);
+        if (tracked is null)
+        {
+            return;
+        }
+
+        authDbContext.EDespatchSubmissions.Remove(tracked);
+        await authDbContext.SaveChangesAsync(CancellationToken.None);
+    }
+
+    internal static bool IsTransientUyumsoftDeadlock(Exception exception) =>
+        exception is UyumsoftServiceRejectionException &&
+        exception.Message.Contains("10003", StringComparison.OrdinalIgnoreCase) &&
+        (exception.Message.Contains("deadlock", StringComparison.OrdinalIgnoreCase) ||
+         exception.Message.Contains("rerun the transaction", StringComparison.OrdinalIgnoreCase));
+
+    internal static bool IsDefinitiveNonPersistenceRejection(Exception exception)
+    {
+        if (exception is not UyumsoftServiceRejectionException)
+        {
+            return false;
+        }
+
+        var message = exception.Message;
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            return false;
+        }
+
+        if (IsTransientUyumsoftDeadlock(exception))
+        {
+            return true;
+        }
+
+        // Never release a reservation if Uyumsoft's rejection could indicate the document already exists or was accepted.
+        return !message.Contains("zaten", StringComparison.OrdinalIgnoreCase) &&
+               !message.Contains("mevcut", StringComparison.OrdinalIgnoreCase) &&
+               !message.Contains("tekrar", StringComparison.OrdinalIgnoreCase) &&
+               !message.Contains("kayıtlı", StringComparison.OrdinalIgnoreCase) &&
+               !message.Contains("kayitli", StringComparison.OrdinalIgnoreCase) &&
+               !message.Contains("aynı", StringComparison.OrdinalIgnoreCase) &&
+               !message.Contains("ayni", StringComparison.OrdinalIgnoreCase) &&
+               !message.Contains("duplicate", StringComparison.OrdinalIgnoreCase) &&
+               !message.Contains("already exist", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static void EnsureSucceeded(UyumsoftDespatch.Response response, string operationName)
     {
         if (!response.IsSucceded)
         {
-            throw new InvalidOperationException(
+            throw new UyumsoftServiceRejectionException(
                 string.IsNullOrWhiteSpace(response.Message)
                     ? $"Uyumsoft {operationName} service rejected the request."
                     : response.Message);
         }
     }
+
+    internal sealed class UyumsoftServiceRejectionException(string message)
+        : InvalidOperationException(message);
 
     internal static UyumsoftServiceEndpointOptions ToEndpointOptions(EDespatchOptions config) =>
         new(

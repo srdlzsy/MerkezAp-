@@ -670,6 +670,16 @@ public static partial class ClientErrorMessageResolver
     {
         var raw = exception.Message?.Trim() ?? string.Empty;
 
+        if (IsUyumsoftDeadlockMessage(raw))
+        {
+            return new ResolvedClientError(
+                StatusCodes.Status409Conflict,
+                GetTitle(StatusCodes.Status409Conflict),
+                "Uyumsoft sunucusunda anlık yoğunluk/kilitlenme oluştu. Yeni e-irsaliye kaydedilmedi; birkaç saniye sonra tekrar gönderin.",
+                ClientErrorCodes.OperationConflict,
+                Retryable: true);
+        }
+
         if (ContainsTechnicalOrSensitiveDetails(raw))
         {
             return new ResolvedClientError(
@@ -892,6 +902,11 @@ public static partial class ClientErrorMessageResolver
         errorCode = ClientErrorCodes.ValidationError;
         return false;
     }
+
+    private static bool IsUyumsoftDeadlockMessage(string raw) =>
+        raw.Contains("10003", StringComparison.OrdinalIgnoreCase) &&
+        (raw.Contains("deadlock", StringComparison.OrdinalIgnoreCase) ||
+         raw.Contains("rerun the transaction", StringComparison.OrdinalIgnoreCase));
 
     private static bool TryTranslateKnownConflictError(string raw, out string message, out string errorCode)
     {
