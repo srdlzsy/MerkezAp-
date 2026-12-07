@@ -40,6 +40,7 @@ public sealed class CashSummaryCommandsUseCase(
         var summaryDate = request.SummaryDate.Date;
         var documentSerie = BuildDocumentSerie(request.WarehouseNo, request.CashNo);
         var isNewCashRegister = await ResolveIsNewCashRegisterAsync(
+            request.WarehouseNo,
             request.CashNo,
             request.CashRegisterNo,
             cancellationToken);
@@ -623,7 +624,11 @@ public sealed class CashSummaryCommandsUseCase(
                               header.WarehouseNo);
         var isNewCashRegister = existingCustomerMovements.Count > 0
             ? existingCustomerMovements.Any(item => item.cha_special1 == "1")
-            : await ResolveIsNewCashRegisterAsync(header.CashNo, null, cancellationToken);
+            : await ResolveIsNewCashRegisterAsync(
+                header.WarehouseNo,
+                header.CashNo,
+                null,
+                cancellationToken);
 
         if (!zTotalValueOverride.HasValue && IsZero(zTotalValue))
         {
@@ -646,20 +651,49 @@ public sealed class CashSummaryCommandsUseCase(
     }
 
     private async Task<bool> ResolveIsNewCashRegisterAsync(
+        int branchNo,
         int cashNo,
         string? requestedCashRegisterNo,
         CancellationToken cancellationToken)
     {
         var normalizedRequestedNo = requestedCashRegisterNo?.Trim();
+        var cashRegistry = await furpaDbContext.CashRegistryDetails
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                item => item.BranchNo == branchNo && item.CashRegisterNo == cashNo,
+                cancellationToken);
+        var storageKeys = cashRegistry is null
+            ? new[] { cashNo }
+            : new[] { cashRegistry.DetailId, cashNo }.Distinct().ToArray();
         var furpaCashRegisterNos = await furpaDbContext.CashRegisterDetails
             .AsNoTracking()
-            .Where(item => item.CashNo == cashNo && item.CashRegisterNo != null)
+            .Where(item =>
+                item.CashNo.HasValue &&
+                storageKeys.Contains(item.CashNo.Value) &&
+                item.CashRegisterNo != null)
             .OrderBy(item => item.Id)
-            .Select(item => item.CashRegisterNo)
+            .Select(item => new { item.CashNo, item.CashRegisterNo })
             .ToArrayAsync(cancellationToken);
+        var sharedLegacyCashNo = cashRegistry is not null &&
+            await furpaDbContext.CashRegistryDetails
+                .AsNoTracking()
+                .AnyAsync(
+                    item => item.BranchNo != branchNo && item.CashRegisterNo == cashNo,
+                    cancellationToken);
+        var ownedCashRegisterNos = furpaCashRegisterNos
+            .Where(item =>
+                cashRegistry is null ||
+                item.CashNo == cashRegistry.DetailId ||
+                !sharedLegacyCashNo ||
+                string.Equals(
+                    item.CashRegisterNo?.Trim(),
+                    cashRegistry.CashFinanceNumber?.Trim(),
+                    StringComparison.OrdinalIgnoreCase))
+            .Select(item => item.CashRegisterNo)
+            .ToArray();
         if (!string.IsNullOrWhiteSpace(normalizedRequestedNo))
         {
-            var belongsToCash = furpaCashRegisterNos
+            var belongsToCash = ownedCashRegisterNos
                 .Any(item => string.Equals(
                     normalizedRequestedNo,
                     item?.Trim(),
@@ -674,7 +708,7 @@ public sealed class CashSummaryCommandsUseCase(
         }
 
         var resolvedCashRegisterNo = normalizedRequestedNo ??
-                                     furpaCashRegisterNos.FirstOrDefault()?.Trim();
+                                     ownedCashRegisterNos.FirstOrDefault()?.Trim();
 
         return resolvedCashRegisterNo?.StartsWith("PAV", StringComparison.OrdinalIgnoreCase) == true;
     }

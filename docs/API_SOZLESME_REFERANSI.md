@@ -7,7 +7,7 @@ Kapsam: kayitli HTTP method/route ve alias'lar, binding kaynagi, request alanlar
 
 `bildirilmemis` response tipi, runtime cevabinin bos oldugu anlamina gelmez. Anonim endpointler konfigurasyon/ag/servis kontrollerine tabi olabilir. JWT fallback policy, acik Authorize olmasa da uygulanir.
 
-Endpoint sayisi (method + route): 883. Model sayisi: 879.
+Endpoint sayisi (method + route): 884. Model sayisi: 880.
 
 Bunlara ek olarak EndpointDataSource uzerinden dogrulanan iki health route'u vardir: `/health/live`, `/health/ready`. Bu middleware route'larinda method kisiti yoktur; istemci GET kullanmalidir. Anonimdir, JSON dondurur; Healthy/Degraded=200, Unhealthy=503. `live` yalniz prosesi, `ready` core_dependencies, operations_export_path ve background_workers kontrollerini olcer. Alanlar: status (string), durationMilliseconds (number), checks (ad -> status/durationMilliseconds/description/data). Tum runtime route'lari envanterde yer alir; yeni ve ApiExplorer disinda kalan route eklenirse test basarisiz olur.
 
@@ -521,6 +521,7 @@ Ozel response'lar: `/` Hosting:ExposeDiagnosticsOnRoot=false iken yalniz service
 | GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/gider-pusulasi-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketGiderPusulasiReportDto<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/gider-pusulasi-raporu/detay` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: faturaGuid / string (uuid) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketGiderPusulasiDetailDto<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/gider-pusulasi-raporu/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/gunluk-satis-iade-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;KasaHareketDailySalesRefundReportRowDto&gt;<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/hareket-dosyasi/bilgi` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: BranchNo / integer (int32) (zorunlu)<br>query: CashRegisterNo / integer (int32) (zorunlu)<br>query: Date / string (date-time) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketDosyaBilgiDto<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/hareket-dosyasi/icerik` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: BranchNo / integer (int32) (zorunlu)<br>query: CashRegisterNo / integer (int32) (zorunlu)<br>query: Date / string (date-time)<br>query: TargetLocation / string<br>query: MaxLines / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketDosyaIcerikDto<br>400: ProblemDetails |
 | POST | `/api/kasa-islemleri/kasa-hareket-aktarimi/hareket-dosyasi/kopyala` | JWT + kasa-islemleri.kasa-hareket-aktarimi.update | body: request / KasaHareketDosyaKopyalaHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketDosyaKopyalaResultDto<br>400: ProblemDetails |
@@ -6518,6 +6519,19 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `netAmount` | number (double) | Hayir |  |
 | `receiptCount` | integer (int32) | Hayir |  |
 | `zReportAmount` | number (double) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketDailySalesRefundReportRowDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `branchName` | string | Hayir | nullable |
+| `branchNo` | integer (int32) | Hayir |  |
+| `date` | string (date-time) | Hayir |  |
+| `grossSales` | number (double) | Hayir |  |
+| `netSales` | number (double) | Hayir |  |
+| `receiptCount` | integer (int32) | Hayir |  |
+| `refundCount` | integer (int32) | Hayir |  |
+| `totalRefund` | number (double) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketDetailDto
 

@@ -34,6 +34,7 @@ public sealed class KasaHareketAktarimiService(
     private const int MikroMutationLockTimeoutMilliseconds = 30000;
     private const int DefaultProcedureCommandTimeoutSeconds = 300;
     private const int StockMovementWriteCommandTimeoutSeconds = 600;
+    private const int DefaultShopigoReportCommandTimeoutSeconds = 120;
 
     private readonly Dictionary<string, string?> barcodeCache = new(StringComparer.OrdinalIgnoreCase);
 
@@ -55,6 +56,149 @@ public sealed class KasaHareketAktarimiService(
         return rows
             .Select(item => new KasaHareketBranchDto(item.BranchNo, item.BranchName, item.Region))
             .ToArray();
+    }
+
+    public async Task<IReadOnlyCollection<KasaHareketDailySalesRefundReportRowDto>> GetDailySalesRefundReportAsync(
+        KasaHareketDailySalesRefundReportRequest request,
+        CancellationToken cancellationToken)
+    {
+        var startDate = request.StartDate.Date;
+        var endDate = request.EndDate.Date;
+        if (startDate >= endDate)
+        {
+            throw new ArgumentException("Bitis tarihi, baslangic tarihinden sonra olmalidir.", nameof(request));
+        }
+
+        if (request.BranchNo is < 100)
+        {
+            throw new ArgumentException("Sube numarasi en az 100 olmalidir.", nameof(request));
+        }
+
+        var connectionString = configuration.GetConnectionString("ShopigoCiroConnection");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "ShopigoCiroConnection bağlantı dizesi yapılandırılmamış.");
+        }
+
+        const string query = """
+            ;WITH Gunler AS
+            (
+                SELECT @Baslangic AS Gun
+
+                UNION ALL
+
+                SELECT DATEADD(DAY, 1, Gun)
+                FROM Gunler
+                WHERE DATEADD(DAY, 1, Gun) < @Bitis
+            ),
+            Subeler AS
+            (
+                SELECT
+                    depo_id AS SubeNo,
+                    name AS SubeAdi
+                FROM dbo.branches
+                WHERE depo_id IS NOT NULL
+                  AND depo_id >= 100
+                  AND (@SubeNo IS NULL OR depo_id = @SubeNo)
+            ),
+            Satislar AS
+            (
+                SELECT
+                    CAST(s.received_at AS DATE) AS Gun,
+                    s.subeno AS SubeNo,
+                    COUNT(*) AS FisSayisi,
+                    CAST(
+                        SUM(CAST(s.total_price AS DECIMAL(19,4)))
+                        AS DECIMAL(19,2)
+                    ) AS ToplamCiro
+                FROM dbo.received_sales s
+                WHERE s.status = 4
+                  AND s.deleted_at IS NULL
+                  AND s.received_at >= @Baslangic
+                  AND s.received_at < @Bitis
+                  AND (@SubeNo IS NULL OR s.subeno = @SubeNo)
+                GROUP BY
+                    CAST(s.received_at AS DATE),
+                    s.subeno
+            ),
+            Iadeler AS
+            (
+                SELECT
+                    CAST(r.received_at AS DATE) AS Gun,
+                    TRY_CONVERT(INT, r.market_id) AS SubeNo,
+                    COUNT(*) AS IadeSayisi,
+                    CAST(
+                        SUM(CAST(r.total_refund_amount AS DECIMAL(19,4)))
+                        AS DECIMAL(19,2)
+                    ) AS ToplamIade
+                FROM dbo.sale_refunds r
+                WHERE r.deleted_at IS NULL
+                  AND r.received_at >= @Baslangic
+                  AND r.received_at < @Bitis
+                  AND (@SubeNo IS NULL OR TRY_CONVERT(INT, r.market_id) = @SubeNo)
+                GROUP BY
+                    CAST(r.received_at AS DATE),
+                    TRY_CONVERT(INT, r.market_id)
+            )
+            SELECT
+                g.Gun AS ReportDate,
+                b.SubeNo AS BranchNo,
+                b.SubeAdi AS BranchName,
+                ISNULL(s.FisSayisi, 0) AS ReceiptCount,
+                ISNULL(s.ToplamCiro, 0) AS GrossSales,
+                ISNULL(i.IadeSayisi, 0) AS RefundCount,
+                ISNULL(i.ToplamIade, 0) AS TotalRefund,
+                CAST(
+                    ISNULL(s.ToplamCiro, 0)
+                    - ISNULL(i.ToplamIade, 0)
+                    AS DECIMAL(19,2)
+                ) AS NetSales
+            FROM Gunler g
+            CROSS JOIN Subeler b
+            LEFT JOIN Satislar s
+                ON s.Gun = g.Gun
+                AND s.SubeNo = b.SubeNo
+            LEFT JOIN Iadeler i
+                ON i.Gun = g.Gun
+                AND i.SubeNo = b.SubeNo
+            ORDER BY
+                g.Gun,
+                b.SubeNo
+            OPTION (MAXRECURSION 0, RECOMPILE);
+            """;
+
+        await using var connection = new SqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+
+        await using var command = connection.CreateCommand();
+        command.CommandText = query;
+        command.CommandTimeout = Math.Clamp(
+            configuration.GetValue<int?>("DatabaseCommandTimeouts:ShopigoCiroSeconds")
+            ?? DefaultShopigoReportCommandTimeoutSeconds,
+            30,
+            600);
+        command.Parameters.Add("@Baslangic", SqlDbType.Date).Value = startDate;
+        command.Parameters.Add("@Bitis", SqlDbType.Date).Value = endDate;
+        command.Parameters.Add("@SubeNo", SqlDbType.Int).Value =
+            request.BranchNo.HasValue ? request.BranchNo.Value : DBNull.Value;
+
+        var rows = new List<KasaHareketDailySalesRefundReportRowDto>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            rows.Add(new KasaHareketDailySalesRefundReportRowDto(
+                reader.GetDateTime(reader.GetOrdinal("ReportDate")),
+                ReadInt(reader, "BranchNo"),
+                ReadString(reader, "BranchName"),
+                ReadInt(reader, "ReceiptCount"),
+                ReadDecimal(reader, "GrossSales"),
+                ReadInt(reader, "RefundCount"),
+                ReadDecimal(reader, "TotalRefund"),
+                ReadDecimal(reader, "NetSales")));
+        }
+
+        return rows;
     }
 
     public async Task<IReadOnlyCollection<KasaHareketCashRegisterDto>> ListCashRegistersAsync(

@@ -60,6 +60,21 @@ public sealed record KasaHareketReportRequest(
     int? BranchNo,
     int? CashRegisterNo);
 
+public sealed record KasaHareketDailySalesRefundReportRequest(
+    DateTime StartDate,
+    DateTime EndDate,
+    int? BranchNo);
+
+public sealed record KasaHareketDailySalesRefundReportRowDto(
+    DateTime Date,
+    int BranchNo,
+    string BranchName,
+    int ReceiptCount,
+    decimal GrossSales,
+    int RefundCount,
+    decimal TotalRefund,
+    decimal NetSales);
+
 public sealed record KasaHareketSalesComparisonRequest(
     DateTime Date,
     int? BranchNo);

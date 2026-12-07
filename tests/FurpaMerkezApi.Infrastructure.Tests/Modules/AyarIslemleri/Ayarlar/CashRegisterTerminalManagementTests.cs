@@ -376,7 +376,7 @@ public sealed class CashRegisterTerminalManagementTests
         Assert.All(result, item => Assert.Equal(161, item.CashNo));
         Assert.Equal(
             2,
-            await contexts.Furpa.CashRegisterDetails.CountAsync(item => item.CashNo == 161));
+            await contexts.Furpa.CashRegisterDetails.CountAsync(item => item.CashNo == 2));
     }
 
     [Fact]
@@ -476,7 +476,7 @@ public sealed class CashRegisterTerminalManagementTests
     }
 
     [Fact]
-    public async Task SharedLegacyCashNo_DoesNotBleedFinanceNumberToOtherBranchAndFlagsDefinitionIssue()
+    public async Task SharedLegacyCashNo_DoesNotBleedFinanceNumberToOtherBranch()
     {
         await using var contexts = CreateContexts();
         contexts.Furpa.CashRegistryDetails.AddRange(
@@ -505,15 +505,14 @@ public sealed class CashRegisterTerminalManagementTests
         Assert.Equal(string.Empty, branch50.CashFinanceNumber);
         Assert.Single(branch101Terminals);
         Assert.Empty(branch50Terminals);
-        Assert.Contains(branch50Issues, item => item.Code == "SHARED_CASH_REGISTER_NO" && item.CashNo == 1);
+        Assert.Contains(branch50Issues, item => item.Code == "MISSING_TERMINAL_GROUP" && item.CashNo == 1);
 
         var allBranchIssues = await service.ListCashRegisterDefinitionIssuesAsync(null, CancellationToken.None);
-        Assert.Contains(allBranchIssues, item => item.Code == "SHARED_CASH_REGISTER_NO" && item.BranchNo == 50 && item.CashNo == 1);
-        Assert.Contains(allBranchIssues, item => item.Code == "SHARED_CASH_REGISTER_NO" && item.BranchNo == 101 && item.CashNo == 1);
+        Assert.DoesNotContain(allBranchIssues, item => item.Code == "SHARED_CASH_REGISTER_NO");
     }
 
     [Fact]
-    public async Task CreateCashRegister_RejectsCashNoAlreadyOwnedByAnotherBranch()
+    public async Task CreateCashRegister_AllowsSamePhysicalCashNoInAnotherBranchAndUsesDetailId()
     {
         await using var contexts = CreateContexts();
         contexts.Furpa.BranchDetails.AddRange(
@@ -524,16 +523,20 @@ public sealed class CashRegisterTerminalManagementTests
         await contexts.Furpa.SaveChangesAsync();
         var service = CreateService(contexts);
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            service.CreateCashRegisterAsync(
-                new CreateCashRegisterRequest(
-                    50,
-                    1,
-                    0,
-                    [new CreateCashRegisterTerminalRequest("PAV-NEW", "TEB", "T-1", "M-1")]),
-                CancellationToken.None));
+        var result = await service.CreateCashRegisterAsync(
+            new CreateCashRegisterRequest(
+                50,
+                1,
+                0,
+                [new CreateCashRegisterTerminalRequest("PAV-NEW", "TEB", "T-1", "M-1")]),
+            CancellationToken.None);
 
-        Assert.Contains("sube 101", exception.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(50, result.BranchNo);
+        var createdRegistry = await contexts.Furpa.CashRegistryDetails
+            .SingleAsync(item => item.BranchNo == 50 && item.CashRegisterNo == 1);
+        var createdTerminal = await contexts.Furpa.CashRegisterDetails
+            .SingleAsync(item => item.CashRegisterNo == "PAV-NEW");
+        Assert.Equal(createdRegistry.DetailId, createdTerminal.CashNo);
     }
 
     [Fact]
@@ -564,6 +567,39 @@ public sealed class CashRegisterTerminalManagementTests
         Assert.Equal(102, ibl.BranchNo);
         Assert.Equal(6, ibl.CashNo);
         Assert.Equal("IBL00112233", ibl.TerminalNo);
+    }
+
+    [Fact]
+    public async Task FindCashRegisterTerminalLocations_MapsDetailIdToPhysicalCash()
+    {
+        await using var contexts = CreateContexts();
+        contexts.Furpa.CashRegistryDetails.Add(new CashRegistryDetailEntity
+        {
+            DetailId = 2431,
+            BranchNo = 101,
+            CashRegisterNo = 1,
+            CashFinanceNumber = "PAV210011190"
+        });
+        contexts.Furpa.CashRegisterDetails.Add(new FurpaCashRegisterDetailEntity
+        {
+            Id = 5746,
+            CashRegisterNo = "PAV210011190",
+            Bank = "TEB",
+            TerminalId = "PSB03309",
+            MerchantNo = "2553369",
+            CashNo = 2431
+        });
+        await contexts.Furpa.SaveChangesAsync();
+        var service = CreateService(contexts);
+
+        var location = Assert.Single(await service.FindCashRegisterTerminalLocationsAsync(
+            "PAV210011190",
+            null,
+            CancellationToken.None));
+
+        Assert.Equal(101, location.BranchNo);
+        Assert.Equal(1, location.CashNo);
+        Assert.Equal("PAV210011190", location.TerminalNo);
     }
 
     private static AyarlarService CreateService(TestContexts contexts) =>

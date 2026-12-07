@@ -2499,6 +2499,11 @@ GET {{baseUrl}}/api/kasa-islemleri/kasa-hareket-aktarimi/rapor?Date=2026-07-08&B
 Accept: application/json
 Authorization: Bearer {{token}}
 
+### Gunluk satis ve iade raporu (bitis tarihi haric)
+GET {{baseUrl}}/api/kasa-islemleri/kasa-hareket-aktarimi/gunluk-satis-iade-raporu?StartDate=2026-12-01&EndDate=2026-12-08&BranchNo=116
+Accept: application/json
+Authorization: Bearer {{token}}
+
 ###
 GET {{baseUrl}}/api/kasa-islemleri/kasa-hareket-aktarimi/rapor/ozet?Date=2026-07-08&BranchNo=1
 Accept: application/json

@@ -210,6 +210,30 @@ public sealed class KasaHareketAktarimiController(IKasaHareketAktarimiService se
             cancellationToken));
     }
 
+    [HttpGet("gunluk-satis-iade-raporu")]
+    [Authorize(Policy = ListPolicy)]
+    [ProducesResponseType(
+        typeof(IReadOnlyCollection<KasaHareketDailySalesRefundReportRowDto>),
+        StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<IReadOnlyCollection<KasaHareketDailySalesRefundReportRowDto>>> DailySalesRefundReport(
+        [FromQuery] KasaHareketDailySalesRefundReportHttpRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (request.StartDate!.Value.Date >= request.EndDate!.Value.Date)
+        {
+            return ValidationProblem("Bitis tarihi, baslangic tarihinden sonra olmalidir.");
+        }
+
+        var branchNo = User.ResolveWarehouseScopeForPolicy(request.BranchNo, ListPolicy);
+        return Ok(await service.GetDailySalesRefundReportAsync(
+            new KasaHareketDailySalesRefundReportRequest(
+                request.StartDate.Value,
+                request.EndDate.Value,
+                branchNo),
+            cancellationToken));
+    }
+
     [HttpGet("satis-karsilastirma")]
     [Authorize(Policy = ListPolicy)]
     [ProducesResponseType(typeof(KasaHareketSalesComparisonDto), StatusCodes.Status200OK)]
@@ -957,6 +981,18 @@ public sealed class KasaHareketVatMismatchReportHttpRequest
     public int? BranchNo { get; init; }
 
     public bool? TransferredToMikro { get; init; }
+}
+
+public sealed class KasaHareketDailySalesRefundReportHttpRequest
+{
+    [Required]
+    public DateTime? StartDate { get; init; }
+
+    [Required]
+    public DateTime? EndDate { get; init; }
+
+    [Range(100, int.MaxValue)]
+    public int? BranchNo { get; init; }
 }
 
 public sealed class KasaHareketReportHttpRequest

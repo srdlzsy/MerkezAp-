@@ -52,6 +52,10 @@ public interface IKasaHareketAktarimiService
         KasaHareketReportRequest request,
         CancellationToken cancellationToken);
 
+    Task<IReadOnlyCollection<KasaHareketDailySalesRefundReportRowDto>> GetDailySalesRefundReportAsync(
+        KasaHareketDailySalesRefundReportRequest request,
+        CancellationToken cancellationToken);
+
     Task<KasaHareketSalesComparisonDto> GetSalesComparisonAsync(
         KasaHareketSalesComparisonRequest request,
         CancellationToken cancellationToken);

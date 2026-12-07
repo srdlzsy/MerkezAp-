@@ -420,6 +420,40 @@ public sealed class CashSummaryLookupsUseCaseTests
     }
 
     [Fact]
+    public async Task GetCashRegisterDetailAsync_ResolvesDetailIdBackToPhysicalCash()
+    {
+        await using var mikroDbContext = CreateMikroDbContext();
+        await using var furpaDbContext = CreateFurpaDbContext();
+
+        furpaDbContext.CashRegistryDetails.Add(new()
+        {
+            DetailId = 2431,
+            BranchNo = 101,
+            CashRegisterNo = 1,
+            CashFinanceNumber = "PAV210011190"
+        });
+        furpaDbContext.CashRegisterDetails.Add(new FurpaCashRegisterDetailEntity
+        {
+            Id = 5746,
+            CashRegisterNo = "PAV210011190",
+            Bank = "TEB",
+            TerminalId = "PSB03309",
+            MerchantNo = "2553369",
+            CashNo = 2431
+        });
+        await furpaDbContext.SaveChangesAsync();
+
+        var useCase = new CashSummaryLookupsUseCase(mikroDbContext, furpaDbContext);
+        var result = await useCase.GetCashRegisterDetailAsync(
+            new CashRegisterLookupRequest(1, BranchNo: 101),
+            CancellationToken.None);
+
+        Assert.NotNull(result);
+        Assert.Equal("PAV210011190", result.CashRegisterNo);
+        Assert.Equal(1, result.CashNo);
+    }
+
+    [Fact]
     public async Task GetCashRegisterDetailAsync_RejectsMultipleFinanceNumbersForPhysicalCash()
     {
         await using var mikroDbContext = CreateMikroDbContext();
