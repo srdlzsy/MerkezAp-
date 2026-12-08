@@ -64,6 +64,97 @@ public sealed class MuhasebeIzlemeMerkeziController(IMuhasebeIzlemeMerkeziServic
             new MuhasebeIzlemeRequest(request.Date!.Value, warehouseNo),
             cancellationToken));
     }
+
+    [HttpGet("donem-analizi")]
+    [Authorize(Policy = ListPolicy)]
+    [ProducesResponseType(typeof(DonemAnaliziDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<DonemAnaliziDto>> GetPeriodAnalysis(
+        [FromQuery] MuhasebeIzlemeAralikHttpRequest request,
+        CancellationToken cancellationToken)
+    {
+        var warehouseNo = User.ResolveWarehouseScopeForPolicy(request.WarehouseNo, ListPolicy);
+        return Ok(await service.GetDonemAnaliziAsync(
+            new MuhasebeIzlemeAralikRequest(request.StartDate!.Value, request.EndDate!.Value, warehouseNo),
+            cancellationToken));
+    }
+
+    [HttpGet("tahsilat-banka-mutabakat")]
+    [Authorize(Policy = DetailPolicy)]
+    [ProducesResponseType(typeof(TahsilatBankaMutabakatDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<TahsilatBankaMutabakatDto>> GetCollectionBankReconciliation(
+        [FromQuery] MuhasebeIzlemeAralikHttpRequest request,
+        CancellationToken cancellationToken)
+    {
+        var warehouseNo = User.ResolveWarehouseScopeForPolicy(request.WarehouseNo, DetailPolicy);
+        return Ok(await service.GetTahsilatBankaMutabakatAsync(
+            new MuhasebeIzlemeAralikRequest(request.StartDate!.Value, request.EndDate!.Value, warehouseNo),
+            cancellationToken));
+    }
+
+    [HttpGet("kdv-matrah-mutabakat")]
+    [Authorize(Policy = DetailPolicy)]
+    [ProducesResponseType(typeof(KdvMatrahMutabakatDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<KdvMatrahMutabakatDto>> GetVatCrossCheck(
+        [FromQuery] MuhasebeIzlemeAralikHttpRequest request,
+        CancellationToken cancellationToken)
+    {
+        var warehouseNo = User.ResolveWarehouseScopeForPolicy(request.WarehouseNo, DetailPolicy);
+        return Ok(await service.GetKdvMatrahMutabakatAsync(
+            new MuhasebeIzlemeAralikRequest(request.StartDate!.Value, request.EndDate!.Value, warehouseNo),
+            cancellationToken));
+    }
+
+    [HttpGet("ebelge-butunluk")]
+    [Authorize(Policy = DetailPolicy)]
+    [ProducesResponseType(typeof(EBelgeButunlukDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<EBelgeButunlukDto>> GetEDocumentIntegrity(
+        [FromQuery] MuhasebeIzlemeAralikHttpRequest request,
+        CancellationToken cancellationToken)
+    {
+        var warehouseNo = User.ResolveWarehouseScopeForPolicy(request.WarehouseNo, DetailPolicy);
+        return Ok(await service.GetEBelgeButunlukAsync(
+            new MuhasebeIzlemeAralikRequest(request.StartDate!.Value, request.EndDate!.Value, warehouseNo),
+            cancellationToken));
+    }
+
+    [HttpGet("yevmiye-saglik")]
+    [Authorize(Policy = DetailPolicy)]
+    [ProducesResponseType(typeof(YevmiyeSaglikDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<YevmiyeSaglikDto>> GetJournalHealth(
+        [FromQuery] MuhasebeIzlemeAralikHttpRequest request,
+        CancellationToken cancellationToken)
+    {
+        var warehouseNo = User.ResolveWarehouseScopeForPolicy(request.WarehouseNo, DetailPolicy);
+        return Ok(await service.GetYevmiyeSaglikAsync(
+            new MuhasebeIzlemeAralikRequest(request.StartDate!.Value, request.EndDate!.Value, warehouseNo),
+            cancellationToken));
+    }
+
+    [HttpGet("yevmiye-detay")]
+    [Authorize(Policy = DetailPolicy)]
+    [ProducesResponseType(typeof(YevmiyeFisDetayDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<YevmiyeFisDetayDto>> GetJournalDetail(
+        [FromQuery] YevmiyeDetayHttpRequest request,
+        CancellationToken cancellationToken)
+    {
+        var warehouseNo = User.ResolveWarehouseScopeForPolicy(request.WarehouseNo, DetailPolicy);
+        return Ok(await service.GetYevmiyeDetayAsync(
+            new YevmiyeDetayRequest(request.Date!.Value, request.SlipNo, warehouseNo, request.ZNo),
+            cancellationToken));
+    }
+
+    [HttpGet("stok-lojistik-etkisi")]
+    [Authorize(Policy = DetailPolicy)]
+    [ProducesResponseType(typeof(StokLojistikEtkisiDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<StokLojistikEtkisiDto>> GetInventoryLogisticsImpact(
+        [FromQuery] MuhasebeIzlemeAralikHttpRequest request,
+        CancellationToken cancellationToken)
+    {
+        var warehouseNo = User.ResolveWarehouseScopeForPolicy(request.WarehouseNo, DetailPolicy);
+        return Ok(await service.GetStokLojistikEtkisiAsync(
+            new MuhasebeIzlemeAralikRequest(request.StartDate!.Value, request.EndDate!.Value, warehouseNo),
+            cancellationToken));
+    }
 }
 
 public class MuhasebeIzlemeHttpRequest
@@ -73,6 +164,33 @@ public class MuhasebeIzlemeHttpRequest
 
     [Range(1, int.MaxValue)]
     public int? WarehouseNo { get; init; }
+}
+
+public sealed class MuhasebeIzlemeAralikHttpRequest
+{
+    [Required]
+    public DateTime? StartDate { get; init; }
+
+    [Required]
+    public DateTime? EndDate { get; init; }
+
+    [Range(1, int.MaxValue)]
+    public int? WarehouseNo { get; init; }
+}
+
+public sealed class YevmiyeDetayHttpRequest
+{
+    [Required]
+    public DateTime? Date { get; init; }
+
+    [Range(1, int.MaxValue)]
+    public int? SlipNo { get; init; }
+
+    [Range(1, int.MaxValue)]
+    public int? WarehouseNo { get; init; }
+
+    [Range(1, int.MaxValue)]
+    public int? ZNo { get; init; }
 }
 
 public sealed class PosMikroMutabakatHttpRequest : MuhasebeIzlemeHttpRequest

@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi;
 
-public sealed class MuhasebeIzlemeMerkeziService(
+public sealed partial class MuhasebeIzlemeMerkeziService(
     ShopigoCiroDbContext shopigoDbContext,
     IKasaHareketAktarimiService kasaHareketAktarimiService,
     IConfiguration configuration,
@@ -308,7 +308,7 @@ public sealed class MuhasebeIzlemeMerkeziService(
         catch (Exception exception)
         {
             logger.LogError(exception, "Muhasebe izleme kaynagi okunamadi. Source={Source}", sourceName);
-            return new CapturedResult<T>(default, $"{sourceName} kaynagi okunamadi: {exception.Message}");
+            return new CapturedResult<T>(default, $"{sourceName} kaynagi su anda okunamadi. Ayrinti icin uygulama logunu kontrol edin.");
         }
     }
 
@@ -554,8 +554,43 @@ public sealed class MuhasebeIzlemeMerkeziService(
         new(configuration.GetConnectionString("MikroConnection")
             ?? throw new InvalidOperationException("MikroConnection is not configured."));
 
+    private SqlConnection CreateFurpaConnection() =>
+        new(configuration.GetConnectionString("FurpaConnection")
+            ?? throw new InvalidOperationException("FurpaConnection is not configured."));
+
+    private SqlConnection CreateAuthConnection() =>
+        new(configuration.GetConnectionString("AuthConnection")
+            ?? throw new InvalidOperationException("AuthConnection is not configured."));
+
     private int GetCommandTimeoutSeconds() =>
         Math.Clamp(configuration.GetValue<int?>("DatabaseCommandTimeouts:MikroReadSeconds") ?? 120, 30, 600);
+
+    private static (DateTime StartDate, DateTime EndDate) ValidateDateRange(DateTime startDate, DateTime endDate)
+    {
+        if (startDate == default || endDate == default)
+        {
+            throw new ArgumentException("Baslangic ve bitis tarihleri zorunludur.");
+        }
+
+        var start = startDate.Date;
+        var end = endDate.Date;
+        if (end < start)
+        {
+            throw new ArgumentException("Bitis tarihi baslangic tarihinden kucuk olamaz.");
+        }
+
+        if (end > DateTime.Today)
+        {
+            throw new ArgumentException("Gelecek tarih icin muhasebe analizi yapilamaz.");
+        }
+
+        if ((end - start).Days >= 31)
+        {
+            throw new ArgumentException("Tek sorguda en fazla 31 gunluk tarih araligi incelenebilir.");
+        }
+
+        return (start, end);
+    }
 
     private static IReadOnlyCollection<PosMikroMutabakatItemDto> ApplyPavoFilters(
         IReadOnlyCollection<PosMikroMutabakatItemDto> items,

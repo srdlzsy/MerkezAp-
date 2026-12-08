@@ -25,6 +25,13 @@ public sealed class MuhasebeIzlemeMerkeziPermissionTests
     [InlineData(nameof(MuhasebeIzlemeMerkeziController.GetDailyOverview), "muhasebe-islemleri.muhasebe-izleme-merkezi.list")]
     [InlineData(nameof(MuhasebeIzlemeMerkeziController.GetPosReconciliation), "muhasebe-islemleri.muhasebe-izleme-merkezi.detail")]
     [InlineData(nameof(MuhasebeIzlemeMerkeziController.GetZReportReconciliation), "muhasebe-islemleri.muhasebe-izleme-merkezi.detail")]
+    [InlineData(nameof(MuhasebeIzlemeMerkeziController.GetPeriodAnalysis), "muhasebe-islemleri.muhasebe-izleme-merkezi.list")]
+    [InlineData(nameof(MuhasebeIzlemeMerkeziController.GetCollectionBankReconciliation), "muhasebe-islemleri.muhasebe-izleme-merkezi.detail")]
+    [InlineData(nameof(MuhasebeIzlemeMerkeziController.GetVatCrossCheck), "muhasebe-islemleri.muhasebe-izleme-merkezi.detail")]
+    [InlineData(nameof(MuhasebeIzlemeMerkeziController.GetEDocumentIntegrity), "muhasebe-islemleri.muhasebe-izleme-merkezi.detail")]
+    [InlineData(nameof(MuhasebeIzlemeMerkeziController.GetJournalHealth), "muhasebe-islemleri.muhasebe-izleme-merkezi.detail")]
+    [InlineData(nameof(MuhasebeIzlemeMerkeziController.GetJournalDetail), "muhasebe-islemleri.muhasebe-izleme-merkezi.detail")]
+    [InlineData(nameof(MuhasebeIzlemeMerkeziController.GetInventoryLogisticsImpact), "muhasebe-islemleri.muhasebe-izleme-merkezi.detail")]
     public void ControllerActions_RequireExpectedPolicies(string methodName, string expectedPolicy)
     {
         var authorizeAttribute = typeof(MuhasebeIzlemeMerkeziController)
