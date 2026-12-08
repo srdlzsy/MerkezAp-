@@ -42,7 +42,8 @@ public enum DocumentFlowCategory
     Returns = 2,
     Orders = 3,
     CashAndStore = 4,
-    StockAndCounting = 5
+    StockAndCounting = 5,
+    OperationFiles = 6
 }
 
 public enum DocumentFlowPreset
@@ -106,7 +107,9 @@ public sealed record DocumentFlowListItemDto(
     string CurrentStep,
     string? LastError,
     DateTime CreatedAtUtc,
-    DateTime UpdatedAtUtc);
+    DateTime UpdatedAtUtc,
+    Guid? LastChangedByUserId = null,
+    string? LastChangedByUserName = null);
 
 public sealed record DocumentFlowDetailDto(
     Guid Id,
@@ -125,7 +128,8 @@ public sealed record DocumentFlowDetailDto(
     Guid? LastChangedByUserId,
     DateTime CreatedAtUtc,
     DateTime UpdatedAtUtc,
-    IReadOnlyCollection<DocumentFlowEventDto> Events);
+    IReadOnlyCollection<DocumentFlowEventDto> Events,
+    string? LastChangedByUserName = null);
 
 public sealed record DocumentFlowEventDto(
     Guid Id,
@@ -134,7 +138,8 @@ public sealed record DocumentFlowEventDto(
     string Message,
     string? Error,
     Guid? ChangedByUserId,
-    DateTime OccurredAtUtc);
+    DateTime OccurredAtUtc,
+    string? ChangedByUserName = null);
 
 public sealed record RecordDocumentFlowRequest(
     string FlowKey,

@@ -1,3 +1,5 @@
+using FurpaMerkezApi.Application.Modules.OperasyonIslemleri.BelgeAkisTakibi;
+using FurpaMerkezApi.Domain.Entities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -37,6 +39,17 @@ internal sealed class OperationsJobWorker(
                     stoppingToken);
 
                 queue.MarkSucceeded(workItem.JobId, result.Message, result.Files);
+                await TryRecordDocumentFlowAsync(
+                    scope.ServiceProvider,
+                    OperationsDocumentFlowHelper.CreateFileJobRecord(
+                        workItem.Kind,
+                        workItem.WarehouseNo,
+                        workItem.JobId,
+                        workItem.RequestedByUserId,
+                        DocumentFlowStatus.Succeeded,
+                        result.Message,
+                        result.Files),
+                    stoppingToken);
             }
             catch (OperationCanceledException exception) when (stoppingToken.IsCancellationRequested)
             {
@@ -56,7 +69,57 @@ internal sealed class OperationsJobWorker(
                     workItem.JobId,
                     workItem.WarehouseNo);
                 queue.MarkFailed(workItem.JobId, exception.Message);
+                await TryRecordFailureInNewScopeAsync(workItem, exception.Message, stoppingToken);
             }
+        }
+    }
+
+    private async Task TryRecordFailureInNewScopeAsync(
+        OperationsJobWorkItem workItem,
+        string errorMessage,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = scopeFactory.CreateAsyncScope();
+            await TryRecordDocumentFlowAsync(
+                scope.ServiceProvider,
+                OperationsDocumentFlowHelper.CreateFileJobRecord(
+                    workItem.Kind,
+                    workItem.WarehouseNo,
+                    workItem.JobId,
+                    workItem.RequestedByUserId,
+                    DocumentFlowStatus.Failed,
+                    "Operasyon dosyasi olusturulamadi.",
+                    files: null,
+                    error: errorMessage),
+                cancellationToken);
+        }
+        catch (Exception recordingException)
+        {
+            logger.LogWarning(recordingException, "Operations job failure document flow recording skipped.");
+        }
+    }
+
+    private async Task TryRecordDocumentFlowAsync(
+        IServiceProvider serviceProvider,
+        RecordDocumentFlowRequest recordRequest,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var documentFlowService = serviceProvider.GetService<IDocumentFlowService>();
+            if (documentFlowService is not null)
+            {
+                await documentFlowService.RecordAsync(recordRequest, cancellationToken);
+            }
+        }
+        catch (Exception recordingException)
+        {
+            logger.LogWarning(
+                recordingException,
+                "Document flow recording failed for operation job {FlowKey}.",
+                recordRequest.FlowKey);
         }
     }
 }

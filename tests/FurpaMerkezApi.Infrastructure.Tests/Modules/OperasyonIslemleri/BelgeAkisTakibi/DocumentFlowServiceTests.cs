@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using FurpaMerkezApi.Application.Abstractions.Time;
+using Microsoft.AspNetCore.Http;
 using FurpaMerkezApi.Application.Modules.OperasyonIslemleri.BelgeAkisTakibi;
 using FurpaMerkezApi.Domain.Entities;
 using FurpaMerkezApi.Infrastructure.Modules.OperasyonIslemleri.BelgeAkisTakibi;
@@ -508,6 +510,268 @@ public sealed class DocumentFlowServiceTests
         var item = Assert.Single(result.Items);
         Assert.Equal(nameof(DocumentFlowType.CompanyReceiving), item.DocumentType);
         Assert.Equal(1, item.DocumentOrderNo);
+    }
+
+    [Fact]
+    public async Task ListAndDetail_FiltersOperationFilesCategoryAndResolvesUserName()
+    {
+        await using var dbContext = CreateDbContext();
+        var userId = Guid.NewGuid();
+        var clock = new MutableClock(new DateTime(2026, 12, 7, 14, 0, 0, DateTimeKind.Utc));
+        dbContext.Users.Add(new AppUser(
+            userId,
+            "serdal",
+            "serdal@furpa.local",
+            "Serdal",
+            "Ozsoy",
+            "116",
+            "Sube 116",
+            "hash",
+            true,
+            clock.UtcNow));
+        await dbContext.SaveChangesAsync();
+
+        var service = new DocumentFlowService(
+            dbContext,
+            clock,
+            new StaticOptionsMonitor<DocumentFlowTrackingOptions>(new DocumentFlowTrackingOptions { Enabled = true }),
+            NullLogger<DocumentFlowService>.Instance);
+
+        await service.RecordAsync(
+            new RecordDocumentFlowRequest(
+                $"ProductFileExport:116:{Guid.NewGuid():N}",
+                DocumentFlowType.ProductFileExport,
+                116,
+                null,
+                "URUN",
+                0,
+                DocumentFlowStep.OperationFileGenerated,
+                DocumentFlowStatus.Succeeded,
+                "URUN.DAT, BARKOD.IDX ve PLUNO.IDX dosyalari olusturuldu.",
+                ChangedByUserId: userId,
+                DocumentNo: "URUN.DAT, BARKOD.IDX, PLUNO.IDX"),
+            CancellationToken.None);
+
+        await service.RecordAsync(
+            new RecordDocumentFlowRequest(
+                "CompanyShipment:116:F116:1",
+                DocumentFlowType.CompanyShipment,
+                116,
+                null,
+                "F116",
+                1,
+                DocumentFlowStep.DocumentCreated,
+                DocumentFlowStatus.Succeeded,
+                "Sevk olusturuldu."),
+            CancellationToken.None);
+
+        var list = await service.ListAsync(
+            new DocumentFlowListRequest(
+                WarehouseNo: 116,
+                StartDate: null,
+                EndDate: null,
+                DocumentType: null,
+                Status: null,
+                Search: "URUN.DAT",
+                Category: DocumentFlowCategory.OperationFiles),
+            CancellationToken.None);
+
+        var row = Assert.Single(list.Items);
+        Assert.Equal(nameof(DocumentFlowType.ProductFileExport), row.DocumentType);
+        Assert.Equal("Serdal Ozsoy (serdal)", row.LastChangedByUserName);
+
+        var detail = await service.GetAsync(row.Id, 116, CancellationToken.None);
+        Assert.Equal("Serdal Ozsoy (serdal)", detail.LastChangedByUserName);
+        Assert.Equal("Serdal Ozsoy (serdal)", Assert.Single(detail.Events).ChangedByUserName);
+    }
+
+    [Fact]
+    public async Task RecordAsync_UsesHttpContextUserIdWhenCallerOmitsChangedByUserId()
+    {
+        await using var dbContext = CreateDbContext();
+        var userId = Guid.NewGuid();
+        var clock = new MutableClock(new DateTime(2026, 12, 8, 5, 20, 0, DateTimeKind.Utc));
+        dbContext.Users.Add(new AppUser(
+            userId,
+            "depo50",
+            "depo50@furpa.local",
+            "Ahmet",
+            "Yilmaz",
+            "50",
+            "Merkez Depo",
+            "hash",
+            true,
+            clock.UtcNow));
+        await dbContext.SaveChangesAsync();
+
+        var httpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(
+                new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], "TestAuth"))
+        };
+        var service = new DocumentFlowService(
+            dbContext,
+            clock,
+            new StaticOptionsMonitor<DocumentFlowTrackingOptions>(new DocumentFlowTrackingOptions { Enabled = true }),
+            NullLogger<DocumentFlowService>.Instance,
+            new HttpContextAccessor { HttpContext = httpContext });
+
+        const string flowKey = "InterWarehouseShipment:50:F50:905995730";
+        await service.RecordAsync(
+            new RecordDocumentFlowRequest(
+                flowKey,
+                DocumentFlowType.InterWarehouseShipment,
+                50,
+                133,
+                "F50",
+                905995730,
+                DocumentFlowStep.EDespatchSubmission,
+                DocumentFlowStatus.Succeeded,
+                "E-irsaliye gonderildi.",
+                ExternalDocumentNo: "FRM2026600166922",
+                ExternalUuid: "a5cbf81f-483f-47cf-817a-06038c7bc8fd"),
+            CancellationToken.None);
+
+        var list = await service.ListAsync(
+            new DocumentFlowListRequest(50, null, null, null, null, "FRM2026600166922"),
+            CancellationToken.None);
+        var row = Assert.Single(list.Items);
+        Assert.Equal(userId, row.LastChangedByUserId);
+        Assert.Equal("Ahmet Yilmaz (depo50)", row.LastChangedByUserName);
+
+        var detail = await service.GetAsync(row.Id, 50, CancellationToken.None);
+        Assert.Equal(userId, detail.LastChangedByUserId);
+        Assert.Equal("Ahmet Yilmaz (depo50)", detail.LastChangedByUserName);
+        var ev = Assert.Single(detail.Events);
+        Assert.Equal(userId, ev.ChangedByUserId);
+        Assert.Equal("Ahmet Yilmaz (depo50)", ev.ChangedByUserName);
+    }
+
+    [Fact]
+    public async Task RecordAsync_PreservesLastChangedByUserIdWhenSubsequentBackgroundEventHasNoUser()
+    {
+        await using var dbContext = CreateDbContext();
+        var userId = Guid.NewGuid();
+        var clock = new MutableClock(new DateTime(2026, 12, 8, 2, 9, 0, DateTimeKind.Utc));
+        dbContext.Users.Add(new AppUser(
+            userId,
+            "axatauser",
+            "axata@furpa.local",
+            "Ayse",
+            "Demir",
+            "50",
+            "Merkez Depo",
+            "hash",
+            true,
+            clock.UtcNow));
+        await dbContext.SaveChangesAsync();
+
+        var service = new DocumentFlowService(
+            dbContext,
+            clock,
+            new StaticOptionsMonitor<DocumentFlowTrackingOptions>(new DocumentFlowTrackingOptions { Enabled = true }),
+            NullLogger<DocumentFlowService>.Instance);
+
+        const string flowKey = "InterWarehouseShipment:50:F50:905995731";
+        await service.RecordAsync(
+            new RecordDocumentFlowRequest(
+                flowKey,
+                DocumentFlowType.InterWarehouseShipment,
+                50,
+                133,
+                "F50",
+                905995731,
+                DocumentFlowStep.AxataDocumentImported,
+                DocumentFlowStatus.Succeeded,
+                "AXATA belge aktarildi.",
+                ChangedByUserId: userId),
+            CancellationToken.None);
+
+        clock.UtcNow = clock.UtcNow.AddHours(3);
+        await service.RecordAsync(
+            new RecordDocumentFlowRequest(
+                flowKey,
+                DocumentFlowType.InterWarehouseShipment,
+                50,
+                133,
+                "F50",
+                905995731,
+                DocumentFlowStep.EDespatchSubmission,
+                DocumentFlowStatus.Succeeded,
+                "Arka plan e-irsaliye senkronu."),
+            CancellationToken.None);
+
+        var list = await service.ListAsync(
+            new DocumentFlowListRequest(50, null, null, null, null, null),
+            CancellationToken.None);
+        var row = Assert.Single(list.Items);
+        Assert.Equal(userId, row.LastChangedByUserId);
+        Assert.Equal("Ayse Demir (axatauser)", row.LastChangedByUserName);
+    }
+
+    [Fact]
+    public async Task ListAndDetail_FallbackToLatestEventUserWhenHistoricalFlowHasNullLastChangedByUserId()
+    {
+        await using var dbContext = CreateDbContext();
+        var userId = Guid.NewGuid();
+        var clock = new MutableClock(new DateTime(2026, 12, 8, 2, 9, 0, DateTimeKind.Utc));
+        dbContext.Users.Add(new AppUser(
+            userId,
+            "operator1",
+            "op1@furpa.local",
+            "Mehmet",
+            "Kaya",
+            "50",
+            "Merkez Depo",
+            "hash",
+            true,
+            clock.UtcNow));
+
+        var flowId = Guid.NewGuid();
+        var historicalFlow = new DocumentFlow(
+            flowId,
+            "InterWarehouseShipment:50:F50:905995732",
+            DocumentFlowType.InterWarehouseShipment,
+            50,
+            133,
+            "F50",
+            905995732,
+            clock.UtcNow);
+        var importEvent = historicalFlow.Record(
+            DocumentFlowStep.AxataDocumentImported,
+            DocumentFlowStatus.Succeeded,
+            "AXATA belge aktarildi.",
+            null,
+            userId,
+            clock.UtcNow);
+        var despatchEvent = historicalFlow.Record(
+            DocumentFlowStep.EDespatchSubmission,
+            DocumentFlowStatus.Succeeded,
+            "E-irsaliye gonderildi.",
+            null,
+            null,
+            clock.UtcNow.AddHours(3));
+        dbContext.DocumentFlows.Add(historicalFlow);
+        dbContext.DocumentFlowEvents.AddRange(importEvent, despatchEvent);
+        dbContext.Entry(historicalFlow).Property(item => item.LastChangedByUserId).CurrentValue = null;
+        await dbContext.SaveChangesAsync();
+
+        var service = new DocumentFlowService(
+            dbContext,
+            clock,
+            new StaticOptionsMonitor<DocumentFlowTrackingOptions>(new DocumentFlowTrackingOptions { Enabled = true }),
+            NullLogger<DocumentFlowService>.Instance);
+
+        var list = await service.ListAsync(
+            new DocumentFlowListRequest(50, null, null, null, null, null),
+            CancellationToken.None);
+        var row = Assert.Single(list.Items);
+        Assert.Equal(userId, row.LastChangedByUserId);
+        Assert.Equal("Mehmet Kaya (operator1)", row.LastChangedByUserName);
+
+        var detail = await service.GetAsync(flowId, 50, CancellationToken.None);
+        Assert.Equal(userId, detail.LastChangedByUserId);
+        Assert.Equal("Mehmet Kaya (operator1)", detail.LastChangedByUserName);
     }
 
     private static AuthDbContext CreateDbContext()

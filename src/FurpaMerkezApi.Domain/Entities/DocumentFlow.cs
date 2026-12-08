@@ -101,7 +101,10 @@ public sealed class DocumentFlow
         LastError = status == DocumentFlowStatus.Failed
             ? NormalizeOptional(error, 2000) ?? NormalizeRequired(message, nameof(message), 500)
             : null;
-        LastChangedByUserId = changedByUserId;
+        if (changedByUserId.HasValue && changedByUserId.Value != Guid.Empty)
+        {
+            LastChangedByUserId = changedByUserId;
+        }
         UpdatedAtUtc = occurredAt;
 
         var flowEvent = new DocumentFlowEvent(
@@ -171,7 +174,13 @@ public enum DocumentFlowType
     Virman = 17,
     InventoryCount = 18,
     ReceivedCompanyOrder = 19,
-    ReceivedWarehouseOrder = 20
+    ReceivedWarehouseOrder = 20,
+    ScalesFileExport = 21,
+    ProductFileExport = 22,
+    CashierFileExport = 23,
+    PromoFileExport = 24,
+    CustomerFileExport = 25,
+    AuthorizationFileUpdate = 26
 }
 
 public enum DocumentFlowStatus
@@ -192,5 +201,6 @@ public enum DocumentFlowStep
     PriceUpdated = 8,
     PriceDeleted = 9,
     AxataOrderSent = 10,
-    AxataDocumentImported = 11
+    AxataDocumentImported = 11,
+    OperationFileGenerated = 12
 }

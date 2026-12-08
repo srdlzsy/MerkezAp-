@@ -7,7 +7,7 @@ Kapsam: kayitli HTTP method/route ve alias'lar, binding kaynagi, request alanlar
 
 `bildirilmemis` response tipi, runtime cevabinin bos oldugu anlamina gelmez. Anonim endpointler konfigurasyon/ag/servis kontrollerine tabi olabilir. JWT fallback policy, acik Authorize olmasa da uygulanir.
 
-Endpoint sayisi (method + route): 884. Model sayisi: 880.
+Endpoint sayisi (method + route): 891. Model sayisi: 913.
 
 Bunlara ek olarak EndpointDataSource uzerinden dogrulanan iki health route'u vardir: `/health/live`, `/health/ready`. Bu middleware route'larinda method kisiti yoktur; istemci GET kullanmalidir. Anonimdir, JSON dondurur; Healthy/Degraded=200, Unhealthy=503. `live` yalniz prosesi, `ready` core_dependencies, operations_export_path ve background_workers kontrollerini olcer. Alanlar: status (string), durationMilliseconds (number), checks (ad -> status/durationMilliseconds/description/data). Tum runtime route'lari envanterde yer alir; yeni ve ApiExplorer disinda kalan route eklenirse test basarisiz olur.
 
@@ -289,7 +289,7 @@ Ozel response'lar: `/` Hosting:ExposeDiagnosticsOnRoot=false iken yalniz service
 | POST | `/api/fatura-islemleri/fatura-gonderimi/{documentSerie}/{documentOrderNo}/render` | JWT + fatura-islemleri.fatura-gonderimi.detail | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>body: request / InvoiceSendingRenderHttpRequest | 401: ProblemDetails<br>403: ProblemDetails<br>200: InvoiceSendingDetailDto<br>400: ProblemDetails<br>404: ProblemDetails |
 | PUT | `/api/fatura-islemleri/fatura-gonderimi/{documentSerie}/{documentOrderNo}/return-reference` | JWT + fatura-islemleri.fatura-gonderimi.create | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>body: request / UpdateInvoiceReturnReferenceHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: UpdateInvoiceReturnReferenceResponse<br>400: ProblemDetails<br>404: ProblemDetails |
 | GET | `/api/fatura-islemleri/fatura-gonderimi/{documentSerie}/{documentOrderNo}/return-reference-candidates` | JWT + fatura-islemleri.fatura-gonderimi.detail | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>query: scenario / FurpaMerkezApi.Application.Modules.FaturaIslemleri.FaturaGonderimi.InvoiceSendingScenario | 401: ProblemDetails<br>403: ProblemDetails<br>200: InvoiceReturnReferenceCandidatesResponse<br>400: ProblemDetails<br>404: ProblemDetails |
-| GET | `/api/fatura-islemleri/fatura-goruntuleme` | JWT + fatura-islemleri.fatura-goruntuleme.list | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: ProcessedState / integer (int32)<br>query: isProcessed / integer (int32)<br>query: PrintedState / integer (int32)<br>query: isPrinted / integer (int32)<br>query: SearchField / FurpaMerkezApi.Application.Modules.FaturaIslemleri.FaturaGoruntuleme.InvoiceViewingSearchField<br>query: SearchText / string<br>query: ApplyDateFilterWithSearch / boolean<br>query: useDateFilterWithSearch / boolean<br>query: InvoiceId / string<br>query: invoiceNo / string<br>query: DespatchId / string<br>query: despatchNo / string<br>query: CustomerTitle / string<br>query: CustomerTcknVkn / string<br>query: tcknVkn / string<br>query: DocumentId / string<br>query: ettn / string<br>query: OrderDocumentId / string<br>query: Status / string<br>query: InvoiceType / string<br>query: MinInvoiceTotal / number (double)<br>query: MaxInvoiceTotal / number (double)<br>query: HasDespatchId / boolean<br>query: PageNumber / integer (int32)<br>query: page / integer (int32)<br>query: PageSize / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: InvoiceViewingListResponse<br>400: ProblemDetails |
+| GET | `/api/fatura-islemleri/fatura-goruntuleme` | JWT + fatura-islemleri.fatura-goruntuleme.list | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: ProcessedState / integer (int32)<br>query: isProcessed / integer (int32)<br>query: PrintedState / integer (int32)<br>query: isPrinted / integer (int32)<br>query: SearchField / FurpaMerkezApi.Application.Modules.FaturaIslemleri.FaturaGoruntuleme.InvoiceViewingSearchField<br>query: SearchText / string<br>query: ApplyDateFilterWithSearch / boolean<br>query: useDateFilterWithSearch / boolean<br>query: CheckMikroStatus / boolean<br>query: InvoiceId / string<br>query: invoiceNo / string<br>query: DespatchId / string<br>query: despatchNo / string<br>query: CustomerTitle / string<br>query: CustomerTcknVkn / string<br>query: tcknVkn / string<br>query: DocumentId / string<br>query: ettn / string<br>query: OrderDocumentId / string<br>query: Status / string<br>query: InvoiceType / string<br>query: MinInvoiceTotal / number (double)<br>query: MaxInvoiceTotal / number (double)<br>query: HasDespatchId / boolean<br>query: PageNumber / integer (int32)<br>query: page / integer (int32)<br>query: PageSize / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: InvoiceViewingListResponse<br>400: ProblemDetails |
 | POST | `/api/fatura-islemleri/fatura-goruntuleme/senkronize` | JWT + fatura-islemleri.fatura-goruntuleme.list | body: request / InvoiceViewingSynchronizationHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>202: InvoiceViewingSynchronizationProgressResponse<br>400: ProblemDetails<br>409: ProblemDetails |
 | GET | `/api/fatura-islemleri/fatura-goruntuleme/senkronize/progress` | JWT + fatura-islemleri.fatura-goruntuleme.list |  | 401: ProblemDetails<br>403: ProblemDetails<br>200: InvoiceViewingSynchronizationProgressResponse |
 | GET | `/api/fatura-islemleri/fatura-goruntuleme/{documentId}` | JWT + fatura-islemleri.fatura-goruntuleme.detail | path: documentId / string (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
@@ -658,8 +658,15 @@ Ozel response'lar: `/` Hosting:ExposeDiagnosticsOnRoot=false iken yalniz service
 | POST | `/api/mobile-sync/guvenli-yazmalar/{clientRequestId}/vazgec` | JWT | path: clientRequestId / string (uuid) (zorunlu) | 401: ProblemDetails<br>200: SafeWriteReviewResultDto<br>404: ProblemDetails<br>409: ProblemDetails |
 | POST | `/api/mobile-sync/guvenli-yazmalar/{clientRequestId}/yeniden-dogrula` | JWT | path: clientRequestId / string (uuid) (zorunlu)<br>body: request / RecheckMobileSafeWriteHttpRequest (zorunlu) | 401: ProblemDetails<br>200: SafeWriteReviewResultDto<br>400: ProblemDetails<br>404: ProblemDetails<br>409: ProblemDetails |
 | GET | `/api/mobile-sync/urun-fiyat-katalogu` | JWT + arama-islemleri.fiyat-gor.list | query: WarehouseNo / integer (int32)<br>query: Since / string (date-time)<br>query: Cursor / string<br>query: PageSize / integer (int32) | 401: ProblemDetails<br>200: MobileProductPriceCatalogResponse<br>400: ProblemDetails<br>403: ProblemDetails |
+| GET | `/api/muhasebe-islemleri/izleme/donem-analizi` | JWT + muhasebe-islemleri.muhasebe-izleme-merkezi.list | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: WarehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: DonemAnaliziDto |
+| GET | `/api/muhasebe-islemleri/izleme/ebelge-butunluk` | JWT + muhasebe-islemleri.muhasebe-izleme-merkezi.detail | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: WarehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: EBelgeButunlukDto |
 | GET | `/api/muhasebe-islemleri/izleme/gunluk-ozet` | JWT + muhasebe-islemleri.muhasebe-izleme-merkezi.list | query: Date / string (date-time) (zorunlu)<br>query: WarehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: MuhasebeGunlukKokpitDto |
+| GET | `/api/muhasebe-islemleri/izleme/kdv-matrah-mutabakat` | JWT + muhasebe-islemleri.muhasebe-izleme-merkezi.detail | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: WarehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KdvMatrahMutabakatDto |
 | GET | `/api/muhasebe-islemleri/izleme/pos-mikro-mutabakat` | JWT + muhasebe-islemleri.muhasebe-izleme-merkezi.detail | query: Status / string<br>query: Search / string<br>query: Take / integer (int32)<br>query: Date / string (date-time) (zorunlu)<br>query: WarehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: PosMikroMutabakatDto |
+| GET | `/api/muhasebe-islemleri/izleme/stok-lojistik-etkisi` | JWT + muhasebe-islemleri.muhasebe-izleme-merkezi.detail | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: WarehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: StokLojistikEtkisiDto |
+| GET | `/api/muhasebe-islemleri/izleme/tahsilat-banka-mutabakat` | JWT + muhasebe-islemleri.muhasebe-izleme-merkezi.detail | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: WarehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: TahsilatBankaMutabakatDto |
+| GET | `/api/muhasebe-islemleri/izleme/yevmiye-detay` | JWT + muhasebe-islemleri.muhasebe-izleme-merkezi.detail | query: Date / string (date-time) (zorunlu)<br>query: SlipNo / integer (int32)<br>query: WarehouseNo / integer (int32)<br>query: ZNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: YevmiyeFisDetayDto |
+| GET | `/api/muhasebe-islemleri/izleme/yevmiye-saglik` | JWT + muhasebe-islemleri.muhasebe-izleme-merkezi.detail | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: WarehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: YevmiyeSaglikDto |
 | GET | `/api/muhasebe-islemleri/izleme/z-rapor-yevmiye-mutabakat` | JWT + muhasebe-islemleri.muhasebe-izleme-merkezi.detail | query: Date / string (date-time) (zorunlu)<br>query: WarehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: ZRaporYevmiyeMutabakatDto |
 | GET | `/api/operasyon-islemleri/axata-depo-operasyonlari/capacity` | JWT + operasyon-islemleri.axata-depo-kokpiti.list | query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: AxataCapacityDto |
 | GET | `/api/operasyon-islemleri/axata-depo-operasyonlari/documents` | JWT + operasyon-islemleri.axata-depo-kokpiti.list | query: startDate / string (date)<br>query: endDate / string (date)<br>query: documentType / string<br>query: movementType / string<br>query: status / string<br>query: searchTerm / string<br>query: skip / integer (int32)<br>query: take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: AxataWarehouseDocumentListDto<br>400: ProblemDetails |
@@ -5391,9 +5398,14 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `isArchived` | boolean | Hayir |  |
 | `isPrinted` | boolean | Hayir |  |
 | `isProcessed` | boolean | Hayir |  |
+| `isProcessedInMikro` | boolean | Hayir | nullable |
 | `isSeen` | boolean | Hayir | nullable |
 | `isStandard` | boolean | Hayir |  |
 | `message` | string | Hayir | nullable |
+| `mikroAmountDifference` | number (double) | Hayir | nullable |
+| `mikroDocumentDate` | string (date-time) | Hayir | nullable |
+| `mikroDocumentNo` | string | Hayir | nullable |
+| `mikroTotal` | number (double) | Hayir | nullable |
 | `orderDocumentId` | string | Hayir | nullable |
 | `status` | string | Hayir | nullable |
 | `statusCode` | string | Hayir | nullable |
@@ -8131,6 +8143,310 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `since` | string (date-time) | Hayir | nullable |
 | `syncToken` | string (date-time) | Hayir | nullable |
 
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.AxataSenkronAnomaliRowDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `documentKey` | string | Hayir | nullable |
+| `failureCount` | integer (int32) | Hayir |  |
+| `firstFailedAtUtc` | string (date-time) | Hayir | nullable |
+| `lastError` | string | Hayir | nullable |
+| `lastFailedAtUtc` | string (date-time) | Hayir | nullable |
+| `status` | string | Hayir | nullable |
+| `taskCode` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.BankaPosHavuzRowDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `accountCode` | string | Hayir | nullable |
+| `bankName` | string | Hayir | nullable |
+| `cashSummaryAmount` | number (double) | Hayir |  |
+| `differenceAmount` | number (double) | Hayir |  |
+| `expectedSettlementDate` | string (date-time) | Hayir |  |
+| `issue` | string | Hayir | nullable |
+| `paymentTypeNo` | integer (int32) | Hayir | nullable |
+| `status` | string | Hayir | nullable |
+| `valorDays` | integer (int32) | Hayir |  |
+| `zReportAmount` | number (double) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.DonemAnaliziDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `closeChecklist` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.DonemKapanisKontrolItemDto[] | Hayir | nullable |
+| `dailyTrend` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.DonemGunlukTrendItemDto[] | Hayir | nullable |
+| `endDate` | string (date-time) | Hayir |  |
+| `generatedAtUtc` | string (date-time) | Hayir |  |
+| `heatmap` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.DonemIsiHaritasiRowDto[] | Hayir | nullable |
+| `startDate` | string (date-time) | Hayir |  |
+| `summary` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.DonemAnaliziSummaryDto | Hayir |  |
+| `warehouseNo` | integer (int32) | Hayir | nullable |
+| `warehouseScores` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.DonemSubeSaglikItemDto[] | Hayir | nullable |
+| `warnings` | string[] | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.DonemAnaliziSummaryDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `averageHealthScore` | integer (int32) | Hayir |  |
+| `checklistReadyCount` | integer (int32) | Hayir |  |
+| `checklistTotalCount` | integer (int32) | Hayir |  |
+| `completedCellCount` | integer (int32) | Hayir |  |
+| `criticalCellCount` | integer (int32) | Hayir |  |
+| `dayCount` | integer (int32) | Hayir |  |
+| `totalJournalDebit` | number (double) | Hayir |  |
+| `totalSalesAmount` | number (double) | Hayir |  |
+| `totalZReportAmount` | number (double) | Hayir |  |
+| `warehouseCount` | integer (int32) | Hayir |  |
+| `warningCellCount` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.DonemGunlukTrendItemDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `completedWarehouseCount` | integer (int32) | Hayir |  |
+| `criticalWarehouseCount` | integer (int32) | Hayir |  |
+| `date` | string (date-time) | Hayir |  |
+| `journalCount` | integer (int32) | Hayir |  |
+| `journalDebitAmount` | number (double) | Hayir |  |
+| `salesAmount` | number (double) | Hayir |  |
+| `warningWarehouseCount` | integer (int32) | Hayir |  |
+| `zReportAmount` | number (double) | Hayir |  |
+| `zReportCount` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.DonemIsiHaritasiCellDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `date` | string (date-time) | Hayir |  |
+| `issueSummary` | string | Hayir | nullable |
+| `journalCount` | integer (int32) | Hayir |  |
+| `status` | string | Hayir | nullable |
+| `zReportAmount` | number (double) | Hayir |  |
+| `zReportCount` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.DonemIsiHaritasiRowDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `cells` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.DonemIsiHaritasiCellDto[] | Hayir | nullable |
+| `healthScore` | integer (int32) | Hayir |  |
+| `warehouseName` | string | Hayir | nullable |
+| `warehouseNo` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.DonemKapanisKontrolItemDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `category` | string | Hayir | nullable |
+| `code` | string | Hayir | nullable |
+| `impactAmount` | number (double) | Hayir |  |
+| `issueCount` | integer (int32) | Hayir |  |
+| `passedCount` | integer (int32) | Hayir |  |
+| `status` | string | Hayir | nullable |
+| `summary` | string | Hayir | nullable |
+| `targetTab` | string | Hayir | nullable |
+| `title` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.DonemSubeSaglikItemDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `completedDays` | integer (int32) | Hayir |  |
+| `criticalDays` | integer (int32) | Hayir |  |
+| `healthScore` | integer (int32) | Hayir |  |
+| `missingJournalDays` | integer (int32) | Hayir |  |
+| `status` | string | Hayir | nullable |
+| `topIssue` | string | Hayir | nullable |
+| `totalSalesAmount` | number (double) | Hayir |  |
+| `totalZReportAmount` | number (double) | Hayir |  |
+| `warehouseName` | string | Hayir | nullable |
+| `warehouseNo` | integer (int32) | Hayir |  |
+| `warningDays` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.EBelgeButunlukDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `eDespatchIssues` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.EBelgeIrsaliyeIssueDto[] | Hayir | nullable |
+| `endDate` | string (date-time) | Hayir |  |
+| `generatedAtUtc` | string (date-time) | Hayir |  |
+| `inboxIssues` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.EBelgeGelenFaturaIssueDto[] | Hayir | nullable |
+| `inboxItems` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.EBelgeGelenFaturaItemDto[] | Hayir | nullable |
+| `outgoingIssues` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.EBelgeGidenFaturaIssueDto[] | Hayir | nullable |
+| `startDate` | string (date-time) | Hayir |  |
+| `summary` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.EBelgeButunlukSummaryDto | Hayir |  |
+| `warehouseNo` | integer (int32) | Hayir | nullable |
+| `warnings` | string[] | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.EBelgeButunlukSummaryDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `eDespatchNeedsReviewCount` | integer (int32) | Hayir |  |
+| `eDespatchPendingCount` | integer (int32) | Hayir |  |
+| `eDespatchUnknownCount` | integer (int32) | Hayir |  |
+| `inboxAmountMismatchCount` | integer (int32) | Hayir |  |
+| `inboxMatchedCount` | integer (int32) | Hayir |  |
+| `inboxMatchedTotalAmount` | number (double) | Hayir |  |
+| `inboxMissingInMikroCount` | integer (int32) | Hayir |  |
+| `inboxMissingTotalAmount` | number (double) | Hayir |  |
+| `inboxTotalCount` | integer (int32) | Hayir |  |
+| `mikroEmptyDespatchNoCount` | integer (int32) | Hayir |  |
+| `outgoingEInvoiceCount` | integer (int32) | Hayir |  |
+| `outgoingMissingUuidCount` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.EBelgeGelenFaturaIssueDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `customerTitle` | string | Hayir | nullable |
+| `customerVkn` | string | Hayir | nullable |
+| `invoiceDate` | string (date-time) | Hayir | nullable |
+| `invoiceId` | string | Hayir | nullable |
+| `issue` | string | Hayir | nullable |
+| `mikroTotal` | number (double) | Hayir |  |
+| `status` | string | Hayir | nullable |
+| `uuid` | string | Hayir | nullable |
+| `uyumsoftTotal` | number (double) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.EBelgeGelenFaturaItemDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `customerTitle` | string | Hayir | nullable |
+| `customerVkn` | string | Hayir | nullable |
+| `differenceAmount` | number (double) | Hayir |  |
+| `hasMikroRecord` | boolean | Hayir |  |
+| `invoiceDate` | string (date-time) | Hayir | nullable |
+| `invoiceId` | string | Hayir | nullable |
+| `isProcessedInUyumsoft` | boolean | Hayir |  |
+| `issue` | string | Hayir | nullable |
+| `matchCategory` | string | Hayir | nullable |
+| `mikroDocumentDate` | string (date-time) | Hayir | nullable |
+| `mikroDocumentNo` | string | Hayir | nullable |
+| `mikroTotal` | number (double) | Hayir |  |
+| `status` | string | Hayir | nullable |
+| `uuid` | string | Hayir | nullable |
+| `uyumsoftTotal` | number (double) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.EBelgeGidenFaturaIssueDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `amount` | number (double) | Hayir |  |
+| `customerCode` | string | Hayir | nullable |
+| `documentNo` | string | Hayir | nullable |
+| `documentOrderNo` | integer (int32) | Hayir |  |
+| `documentSerie` | string | Hayir | nullable |
+| `invoiceDate` | string (date-time) | Hayir |  |
+| `issue` | string | Hayir | nullable |
+| `status` | string | Hayir | nullable |
+| `uuid` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.EBelgeIrsaliyeIssueDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `attemptCount` | integer (int32) | Hayir |  |
+| `createdAtUtc` | string (date-time) | Hayir | nullable |
+| `documentKey` | string | Hayir | nullable |
+| `documentNo` | string | Hayir | nullable |
+| `lastError` | string | Hayir | nullable |
+| `source` | string | Hayir | nullable |
+| `status` | string | Hayir | nullable |
+| `submissionStatus` | string | Hayir | nullable |
+| `uuid` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.KdvAltHesapRowDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `accountCode` | string | Hayir | nullable |
+| `creditTotal` | number (double) | Hayir |  |
+| `debitTotal` | number (double) | Hayir |  |
+| `groupType` | string | Hayir | nullable |
+| `isNonStandardCode` | boolean | Hayir |  |
+| `lineCount` | integer (int32) | Hayir |  |
+| `netAmount` | number (double) | Hayir |  |
+| `note` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.KdvMatrahMutabakatDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `endDate` | string (date-time) | Hayir |  |
+| `generatedAtUtc` | string (date-time) | Hayir |  |
+| `rateComparisons` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.KdvOranKarsilastirmaRowDto[] | Hayir | nullable |
+| `startDate` | string (date-time) | Hayir |  |
+| `subAccounts` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.KdvAltHesapRowDto[] | Hayir | nullable |
+| `summary` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.KdvMatrahSummaryDto | Hayir |  |
+| `warehouseNo` | integer (int32) | Hayir | nullable |
+| `warnings` | string[] | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.KdvMatrahSummaryDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `anomalyCount` | integer (int32) | Hayir |  |
+| `fragmentedSubAccountCount` | integer (int32) | Hayir |  |
+| `journal191Total` | number (double) | Hayir |  |
+| `journal391Total` | number (double) | Hayir |  |
+| `journal600Total` | number (double) | Hayir |  |
+| `maxTaxDifference` | number (double) | Hayir |  |
+| `mikroStockNetTotal` | number (double) | Hayir |  |
+| `mikroStockTaxTotal` | number (double) | Hayir |  |
+| `netKdvPayable` | number (double) | Hayir |  |
+| `zReportNetTotal` | number (double) | Hayir |  |
+| `zReportTaxTotal` | number (double) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.KdvOranKarsilastirmaRowDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `expectedJournal391Amount` | number (double) | Hayir |  |
+| `issue` | string | Hayir | nullable |
+| `journal391Amount` | number (double) | Hayir |  |
+| `journal600Amount` | number (double) | Hayir |  |
+| `matrahTo391Diff` | number (double) | Hayir |  |
+| `mikroStockNetAmount` | number (double) | Hayir |  |
+| `mikroStockTaxAmount` | number (double) | Hayir |  |
+| `mikroToJournalTaxDiff` | number (double) | Hayir |  |
+| `status` | string | Hayir | nullable |
+| `taxRate` | integer (int32) | Hayir |  |
+| `zReportNetAmount` | number (double) | Hayir |  |
+| `zReportTaxAmount` | number (double) | Hayir |  |
+| `zToMikroTaxDiff` | number (double) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.MalKabulIadeEtkiRowDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `customerCode` | string | Hayir | nullable |
+| `documentDate` | string (date-time) | Hayir |  |
+| `documentOrderNo` | integer (int32) | Hayir |  |
+| `documentSerie` | string | Hayir | nullable |
+| `issue` | string | Hayir | nullable |
+| `lineCount` | integer (int32) | Hayir |  |
+| `movementKind` | string | Hayir | nullable |
+| `status` | string | Hayir | nullable |
+| `totalAmount` | number (double) | Hayir |  |
+| `warehouseName` | string | Hayir | nullable |
+| `warehouseNo` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.MizanTersBakiyeRowDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `accountCode` | string | Hayir | nullable |
+| `accountGroup` | string | Hayir | nullable |
+| `issue` | string | Hayir | nullable |
+| `netBalance` | number (double) | Hayir |  |
+| `periodCredit` | number (double) | Hayir |  |
+| `periodDebit` | number (double) | Hayir |  |
+| `status` | string | Hayir | nullable |
+
 ### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.MuhasebeGunlukKokpitDto
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
@@ -8210,6 +8526,21 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `sentWithoutJournalCount` | integer (int32) | Hayir |  |
 | `status` | string | Hayir | nullable |
 
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.NakitKasaHavuzRowDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `accounting100Credit` | number (double) | Hayir |  |
+| `accounting100Debit` | number (double) | Hayir |  |
+| `cashSummaryOutflowTotal` | number (double) | Hayir |  |
+| `differenceAmount` | number (double) | Hayir |  |
+| `expectedNetCash` | number (double) | Hayir |  |
+| `issue` | string | Hayir | nullable |
+| `status` | string | Hayir | nullable |
+| `warehouseName` | string | Hayir | nullable |
+| `warehouseNo` | integer (int32) | Hayir |  |
+| `zReportCashTotal` | number (double) | Hayir |  |
+
 ### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.PosMikroMutabakatDto
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
@@ -8255,6 +8586,170 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `receiptCollisionCount` | integer (int32) | Hayir |  |
 | `sourceAmount` | number (double) | Hayir |  |
 | `sourceReceiptCount` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.StokLojistikEtkisiDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `axataIssues` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.AxataSenkronAnomaliRowDto[] | Hayir | nullable |
+| `endDate` | string (date-time) | Hayir |  |
+| `generatedAtUtc` | string (date-time) | Hayir |  |
+| `inTransitItems` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.YoldakiSevkRowDto[] | Hayir | nullable |
+| `receivingAndReturnItems` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.MalKabulIadeEtkiRowDto[] | Hayir | nullable |
+| `startDate` | string (date-time) | Hayir |  |
+| `summary` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.StokLojistikSummaryDto | Hayir |  |
+| `warehouseNo` | integer (int32) | Hayir | nullable |
+| `warnings` | string[] | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.StokLojistikSummaryDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `axataFailedCount` | integer (int32) | Hayir |  |
+| `delayedInTransitCount` | integer (int32) | Hayir |  |
+| `inTransitDocumentCount` | integer (int32) | Hayir |  |
+| `inTransitTotalAmount` | number (double) | Hayir |  |
+| `openCompanyReturnAmount` | number (double) | Hayir |  |
+| `openCompanyReturnCount` | integer (int32) | Hayir |  |
+| `totalFinancialExposure` | number (double) | Hayir |  |
+| `uninvoicedReceivingAmount` | number (double) | Hayir |  |
+| `uninvoicedReceivingCount` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.TahsilatBankaMutabakatDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `bankPosRows` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.BankaPosHavuzRowDto[] | Hayir | nullable |
+| `cashRows` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.NakitKasaHavuzRowDto[] | Hayir | nullable |
+| `endDate` | string (date-time) | Hayir |  |
+| `generatedAtUtc` | string (date-time) | Hayir |  |
+| `mealAndMarketplaceRows` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.YemekPazaryeriHavuzRowDto[] | Hayir | nullable |
+| `startDate` | string (date-time) | Hayir |  |
+| `summary` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.TahsilatBankaSummaryDto | Hayir |  |
+| `warehouseNo` | integer (int32) | Hayir | nullable |
+| `warnings` | string[] | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.TahsilatBankaSummaryDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `bankAccounting102Total` | number (double) | Hayir |  |
+| `bankAccounting108Total` | number (double) | Hayir |  |
+| `bankCommission780Total` | number (double) | Hayir |  |
+| `bankPosDifference` | number (double) | Hayir |  |
+| `bankPosSummaryTotal` | number (double) | Hayir |  |
+| `bankPosZReportTotal` | number (double) | Hayir |  |
+| `cashAccounting100Net` | number (double) | Hayir |  |
+| `cashDifference` | number (double) | Hayir |  |
+| `cashOutflowSummaryTotal` | number (double) | Hayir |  |
+| `cashZReportTotal` | number (double) | Hayir |  |
+| `issueCount` | integer (int32) | Hayir |  |
+| `marketplaceSummaryTotal` | number (double) | Hayir |  |
+| `mealAndMarketplaceAccounting120Total` | number (double) | Hayir |  |
+| `mealCardSummaryTotal` | number (double) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.YemekPazaryeriHavuzRowDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `accountCode` | string | Hayir | nullable |
+| `differenceAmount` | number (double) | Hayir |  |
+| `issue` | string | Hayir | nullable |
+| `mikroCurrentAmount` | number (double) | Hayir |  |
+| `paymentName` | string | Hayir | nullable |
+| `paymentTypeNo` | integer (int32) | Hayir |  |
+| `poolType` | string | Hayir | nullable |
+| `status` | string | Hayir | nullable |
+| `summaryAmount` | number (double) | Hayir |  |
+| `summaryRowCount` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.YevmiyeFisAnomaliRowDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `anomalyType` | string | Hayir | nullable |
+| `creditTotal` | number (double) | Hayir |  |
+| `debitTotal` | number (double) | Hayir |  |
+| `difference` | number (double) | Hayir |  |
+| `issue` | string | Hayir | nullable |
+| `lastUpdatedAt` | string (date-time) | Hayir | nullable |
+| `lineCount` | integer (int32) | Hayir |  |
+| `referenceNo` | string | Hayir | nullable |
+| `slipDate` | string (date-time) | Hayir |  |
+| `slipNo` | integer (int32) | Hayir |  |
+| `status` | string | Hayir | nullable |
+| `warehouseNo` | integer (int32) | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.YevmiyeFisDetayDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `date` | string (date-time) | Hayir |  |
+| `isBalanced` | boolean | Hayir |  |
+| `lines` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.YevmiyeFisSatirDto[] | Hayir | nullable |
+| `slipNo` | integer (int32) | Hayir | nullable |
+| `totalCredit` | number (double) | Hayir |  |
+| `totalDebit` | number (double) | Hayir |  |
+| `warehouseNo` | integer (int32) | Hayir | nullable |
+| `zNo` | integer (int32) | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.YevmiyeFisSatirDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `accountCode` | string | Hayir | nullable |
+| `commercialDocOrderNo` | integer (int32) | Hayir |  |
+| `credit` | number (double) | Hayir |  |
+| `debit` | number (double) | Hayir |  |
+| `description` | string | Hayir | nullable |
+| `documentNo` | string | Hayir | nullable |
+| `lastUpdatedAt` | string (date-time) | Hayir | nullable |
+| `lineIndex` | integer (int32) | Hayir |  |
+| `responsibilityCenter` | string | Hayir | nullable |
+| `slipDate` | string (date-time) | Hayir |  |
+| `slipNo` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.YevmiyeSaglikDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `endDate` | string (date-time) | Hayir |  |
+| `generatedAtUtc` | string (date-time) | Hayir |  |
+| `reverseBalances` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.MizanTersBakiyeRowDto[] | Hayir | nullable |
+| `slipAnomalies` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.YevmiyeFisAnomaliRowDto[] | Hayir | nullable |
+| `startDate` | string (date-time) | Hayir |  |
+| `summary` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.YevmiyeSaglikSummaryDto | Hayir |  |
+| `warehouseNo` | integer (int32) | Hayir | nullable |
+| `warnings` | string[] | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.YevmiyeSaglikSummaryDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `duplicateReferenceCount` | integer (int32) | Hayir |  |
+| `lateModifiedSlipCount` | integer (int32) | Hayir |  |
+| `reverseBalanceAccountCount` | integer (int32) | Hayir |  |
+| `totalCredit` | number (double) | Hayir |  |
+| `totalDebit` | number (double) | Hayir |  |
+| `totalLineCount` | integer (int32) | Hayir |  |
+| `totalSlipCount` | integer (int32) | Hayir |  |
+| `unbalancedSlipCount` | integer (int32) | Hayir |  |
+| `zeroOrEmptySlipCount` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.YoldakiSevkRowDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `daysInTransit` | integer (int32) | Hayir |  |
+| `documentDate` | string (date-time) | Hayir |  |
+| `documentOrderNo` | integer (int32) | Hayir |  |
+| `documentSerie` | string | Hayir | nullable |
+| `issue` | string | Hayir | nullable |
+| `lineCount` | integer (int32) | Hayir |  |
+| `sourceWarehouseName` | string | Hayir | nullable |
+| `sourceWarehouseNo` | integer (int32) | Hayir |  |
+| `status` | string | Hayir | nullable |
+| `totalAmount` | number (double) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.ZRaporYevmiyeMutabakatDto
 
@@ -8650,6 +9145,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `flowKey` | string | Hayir | nullable |
 | `id` | string (uuid) | Hayir |  |
 | `lastChangedByUserId` | string (uuid) | Hayir | nullable |
+| `lastChangedByUserName` | string | Hayir | nullable |
 | `lastError` | string | Hayir | nullable |
 | `sourceWarehouseNo` | integer (int32) | Hayir |  |
 | `status` | string | Hayir | nullable |
@@ -8661,6 +9157,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
 | `changedByUserId` | string (uuid) | Hayir | nullable |
+| `changedByUserName` | string | Hayir | nullable |
 | `error` | string | Hayir | nullable |
 | `id` | string (uuid) | Hayir |  |
 | `message` | string | Hayir | nullable |
@@ -8681,6 +9178,8 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `externalDocumentNo` | string | Hayir | nullable |
 | `externalUuid` | string | Hayir | nullable |
 | `id` | string (uuid) | Hayir |  |
+| `lastChangedByUserId` | string (uuid) | Hayir | nullable |
+| `lastChangedByUserName` | string | Hayir | nullable |
 | `lastError` | string | Hayir | nullable |
 | `sourceWarehouseNo` | integer (int32) | Hayir |  |
 | `status` | string | Hayir | nullable |

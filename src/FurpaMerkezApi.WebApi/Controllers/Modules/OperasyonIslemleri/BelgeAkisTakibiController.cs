@@ -112,6 +112,7 @@ public sealed class BelgeAkisTakibiController(IDocumentFlowService documentFlowS
             "orders" or "siparis" => DocumentFlowCategory.Orders,
             "cash" or "cash-and-store" or "kasa" => DocumentFlowCategory.CashAndStore,
             "stock" or "stock-and-counting" or "stok" => DocumentFlowCategory.StockAndCounting,
+            "operations" or "operation-files" or "operasyon" or "dosya" => DocumentFlowCategory.OperationFiles,
             _ => DocumentFlowCategory.All
         };
     }

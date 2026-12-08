@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 using FurpaMerkezApi.Application.Modules.OperasyonIslemleri.Operations;
 using FurpaMerkezApi.WebApi.Controllers.Modules.Common;
 using FurpaMerkezApi.WebApi.Extensions;
@@ -136,6 +137,10 @@ public sealed class OperationsController(IOperationsService operationsService)
         [FromBody] IReadOnlyCollection<SaveAuthorizationFileHttpRequest> fileList,
         CancellationToken cancellationToken)
     {
+        var warehouseNo = int.TryParse(User.FindFirstValue("warehouse_no"), out var parsedWarehouseNo)
+            ? parsedWarehouseNo
+            : 0;
+
         await operationsService.SaveAuthorizationFilesAsync(
             fileList
                 .Select(item => new SaveAuthorizationFileItemRequest(
@@ -145,7 +150,9 @@ public sealed class OperationsController(IOperationsService operationsService)
                     item.R,
                     item.X))
                 .ToArray(),
-            cancellationToken);
+            cancellationToken,
+            User.GetRequiredUserId(),
+            warehouseNo);
 
         return StatusCode(StatusCodes.Status201Created);
     }

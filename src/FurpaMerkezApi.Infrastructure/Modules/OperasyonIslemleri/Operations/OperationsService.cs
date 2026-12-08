@@ -1,3 +1,4 @@
+using FurpaMerkezApi.Application.Modules.OperasyonIslemleri.BelgeAkisTakibi;
 using FurpaMerkezApi.Application.Modules.OperasyonIslemleri.Operations;
 using FurpaMerkezApi.Infrastructure.Persistence.Furpa;
 using FurpaMerkezApi.Infrastructure.Persistence.Furpa.Models;
@@ -8,7 +9,8 @@ namespace FurpaMerkezApi.Infrastructure.Modules.OperasyonIslemleri.Operations;
 
 internal sealed class OperationsService(
     FurpaDbContext furpaDbContext,
-    OperationsJobQueue jobQueue)
+    OperationsJobQueue jobQueue,
+    IDocumentFlowService? documentFlowService = null)
     : IOperationsService
 {
     public Task<OperationJobDto> QueueScalesFileAsync(
@@ -70,7 +72,9 @@ internal sealed class OperationsService(
 
     public async Task SaveAuthorizationFilesAsync(
         IReadOnlyCollection<SaveAuthorizationFileItemRequest> fileList,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? changedByUserId = null,
+        int warehouseNo = 0)
     {
         if (fileList.Count == 0)
         {
@@ -129,6 +133,17 @@ internal sealed class OperationsService(
         }
 
         await furpaDbContext.SaveChangesAsync(cancellationToken);
+
+        if (documentFlowService is not null)
+        {
+            await documentFlowService.RecordAsync(
+                OperationsDocumentFlowHelper.CreateAuthorizationFileUpdateRecord(
+                    warehouseNo,
+                    changedByUserId,
+                    fileList.Count,
+                    fileList.Select(item => item.Name.Trim()).ToArray()),
+                cancellationToken);
+        }
     }
 
     private OperationJobDto Enqueue(OperationFileKind kind, int warehouseNo, Guid requestedByUserId)

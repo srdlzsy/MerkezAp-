@@ -33,5 +33,7 @@ public interface IOperationsService
 
     Task SaveAuthorizationFilesAsync(
         IReadOnlyCollection<SaveAuthorizationFileItemRequest> fileList,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        Guid? changedByUserId = null,
+        int warehouseNo = 0);
 }

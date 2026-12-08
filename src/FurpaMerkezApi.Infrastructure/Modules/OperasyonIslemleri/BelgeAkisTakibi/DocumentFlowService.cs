@@ -1,7 +1,9 @@
+using System.Security.Claims;
 using FurpaMerkezApi.Application.Abstractions.Time;
 using FurpaMerkezApi.Application.Modules.OperasyonIslemleri.BelgeAkisTakibi;
 using FurpaMerkezApi.Domain.Entities;
 using FurpaMerkezApi.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -12,7 +14,8 @@ public sealed class DocumentFlowService(
     AuthDbContext authDbContext,
     IClock clock,
     IOptionsMonitor<DocumentFlowTrackingOptions> trackingOptions,
-    ILogger<DocumentFlowService> logger)
+    ILogger<DocumentFlowService> logger,
+    IHttpContextAccessor? httpContextAccessor = null)
     : IDocumentFlowService
 {
     private static readonly TimeSpan PersistenceTimeout = TimeSpan.FromSeconds(10);
@@ -93,10 +96,19 @@ public sealed class DocumentFlowService(
             .Take(take)
             .ToListAsync(cancellationToken);
 
+        var fallbackEventUsers = await ResolveLatestEventUserIdsAsync(
+            flows.Where(flow => !flow.LastChangedByUserId.HasValue || flow.LastChangedByUserId.Value == Guid.Empty)
+                .Select(flow => flow.Id),
+            cancellationToken);
+
+        var userNames = await ResolveUserDisplayNamesAsync(
+            flows.Select(flow => ResolveFlowLastUserId(flow, fallbackEventUsers)),
+            cancellationToken);
+
         return new DocumentFlowListResponse(
             trackingOptions.CurrentValue.Enabled,
             totalCount,
-            flows.Select(ToListItem).ToArray(),
+            flows.Select(flow => ToListItem(flow, fallbackEventUsers, userNames)).ToArray(),
             summary);
     }
 
@@ -121,6 +133,18 @@ public sealed class DocumentFlowService(
         var flow = await query.SingleOrDefaultAsync(cancellationToken)
             ?? throw new KeyNotFoundException("Document flow was not found.");
 
+        var effectiveLastUserId = flow.LastChangedByUserId is { } lastUserId && lastUserId != Guid.Empty
+            ? lastUserId
+            : flow.Events
+                .Where(flowEvent => flowEvent.ChangedByUserId.HasValue && flowEvent.ChangedByUserId.Value != Guid.Empty)
+                .OrderByDescending(flowEvent => flowEvent.OccurredAtUtc)
+                .Select(flowEvent => flowEvent.ChangedByUserId)
+                .FirstOrDefault();
+
+        var userNames = await ResolveUserDisplayNamesAsync(
+            flow.Events.Select(flowEvent => flowEvent.ChangedByUserId).Append(effectiveLastUserId),
+            cancellationToken);
+
         return new DocumentFlowDetailDto(
             flow.Id,
             flow.FlowKey,
@@ -135,7 +159,7 @@ public sealed class DocumentFlowService(
             flow.Status.ToString(),
             flow.CurrentStep.ToString(),
             flow.LastError,
-            flow.LastChangedByUserId,
+            effectiveLastUserId,
             flow.CreatedAtUtc,
             flow.UpdatedAtUtc,
             flow.Events
@@ -147,8 +171,10 @@ public sealed class DocumentFlowService(
                     flowEvent.Message,
                     flowEvent.Error,
                     flowEvent.ChangedByUserId,
-                    flowEvent.OccurredAtUtc))
-                .ToArray());
+                    flowEvent.OccurredAtUtc,
+                    ResolveUserName(flowEvent.ChangedByUserId, userNames)))
+                .ToArray(),
+            ResolveUserName(effectiveLastUserId, userNames));
     }
 
     public async Task RecordAsync(
@@ -221,7 +247,7 @@ public sealed class DocumentFlowService(
                     request.Status,
                     request.Message,
                     request.Error,
-                    request.ChangedByUserId,
+                    ResolveEffectiveUserId(request.ChangedByUserId),
                     clock.UtcNow,
                     request.DocumentNo,
                     request.ExternalDocumentNo,
@@ -315,6 +341,13 @@ public sealed class DocumentFlowService(
                 flow.DocumentType == DocumentFlowType.WarehouseCard ||
                 flow.DocumentType == DocumentFlowType.CustomerCard ||
                 flow.DocumentType == DocumentFlowType.StockSalesPrice),
+            DocumentFlowCategory.OperationFiles => query.Where(flow =>
+                flow.DocumentType == DocumentFlowType.ScalesFileExport ||
+                flow.DocumentType == DocumentFlowType.ProductFileExport ||
+                flow.DocumentType == DocumentFlowType.CashierFileExport ||
+                flow.DocumentType == DocumentFlowType.PromoFileExport ||
+                flow.DocumentType == DocumentFlowType.CustomerFileExport ||
+                flow.DocumentType == DocumentFlowType.AuthorizationFileUpdate),
             _ => query
         };
 
@@ -682,7 +715,7 @@ public sealed class DocumentFlowService(
             request.Status,
             request.Message,
             request.Error,
-            request.ChangedByUserId,
+            ResolveEffectiveUserId(request.ChangedByUserId),
             clock.UtcNow,
             request.DocumentNo,
             request.ExternalDocumentNo,
@@ -712,8 +745,13 @@ public sealed class DocumentFlowService(
             or DocumentFlowStep.AxataOrderSent
             or DocumentFlowStep.AxataDocumentImported;
 
-    private static DocumentFlowListItemDto ToListItem(DocumentFlow flow) =>
-        new(
+    private static DocumentFlowListItemDto ToListItem(
+        DocumentFlow flow,
+        IReadOnlyDictionary<Guid, Guid> fallbackEventUsers,
+        IReadOnlyDictionary<Guid, string> userNames)
+    {
+        var effectiveUserId = ResolveFlowLastUserId(flow, fallbackEventUsers);
+        return new DocumentFlowListItemDto(
             flow.Id,
             flow.DocumentType.ToString(),
             flow.SourceWarehouseNo,
@@ -727,7 +765,138 @@ public sealed class DocumentFlowService(
             flow.CurrentStep.ToString(),
             flow.LastError,
             flow.CreatedAtUtc,
-            flow.UpdatedAtUtc);
+            flow.UpdatedAtUtc,
+            effectiveUserId,
+            ResolveUserName(effectiveUserId, userNames));
+    }
+
+    private Guid? ResolveEffectiveUserId(Guid? explicitUserId)
+    {
+        if (explicitUserId.HasValue && explicitUserId.Value != Guid.Empty)
+        {
+            return explicitUserId.Value;
+        }
+
+        var user = httpContextAccessor?.HttpContext?.User;
+        if (user is null)
+        {
+            return null;
+        }
+
+        var raw = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? user.FindFirstValue("sub");
+        return Guid.TryParse(raw, out var parsed) && parsed != Guid.Empty
+            ? parsed
+            : null;
+    }
+
+    private static Guid? ResolveFlowLastUserId(
+        DocumentFlow flow,
+        IReadOnlyDictionary<Guid, Guid> fallbackEventUsers)
+    {
+        if (flow.LastChangedByUserId.HasValue && flow.LastChangedByUserId.Value != Guid.Empty)
+        {
+            return flow.LastChangedByUserId.Value;
+        }
+
+        return fallbackEventUsers.TryGetValue(flow.Id, out var fallbackUserId)
+            ? fallbackUserId
+            : null;
+    }
+
+    private async Task<IReadOnlyDictionary<Guid, Guid>> ResolveLatestEventUserIdsAsync(
+        IEnumerable<Guid> flowIds,
+        CancellationToken cancellationToken)
+    {
+        var ids = flowIds.Distinct().ToArray();
+        if (ids.Length == 0)
+        {
+            return new Dictionary<Guid, Guid>();
+        }
+
+        try
+        {
+            var eventUsers = await authDbContext.DocumentFlowEvents
+                .AsNoTracking()
+                .Where(flowEvent => ids.Contains(flowEvent.DocumentFlowId) && flowEvent.ChangedByUserId != null)
+                .OrderByDescending(flowEvent => flowEvent.OccurredAtUtc)
+                .Select(flowEvent => new { flowEvent.DocumentFlowId, flowEvent.ChangedByUserId })
+                .ToListAsync(cancellationToken);
+
+            var map = new Dictionary<Guid, Guid>();
+            foreach (var row in eventUsers)
+            {
+                if (row.ChangedByUserId.HasValue && row.ChangedByUserId.Value != Guid.Empty)
+                {
+                    map.TryAdd(row.DocumentFlowId, row.ChangedByUserId.Value);
+                }
+            }
+
+            return map;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Document flow gecmis kullanici kimlikleri cozulurken hata olustu.");
+            return new Dictionary<Guid, Guid>();
+        }
+    }
+
+    private async Task<IReadOnlyDictionary<Guid, string>> ResolveUserDisplayNamesAsync(
+        IEnumerable<Guid?> userIds,
+        CancellationToken cancellationToken)
+    {
+        var ids = userIds
+            .Where(id => id.HasValue && id.Value != Guid.Empty)
+            .Select(id => id!.Value)
+            .Distinct()
+            .ToArray();
+
+        if (ids.Length == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        try
+        {
+            var users = await authDbContext.Users
+                .AsNoTracking()
+                .Where(user => ids.Contains(user.Id))
+                .Select(user => new { user.Id, user.FirstName, user.LastName, user.Username })
+                .ToListAsync(cancellationToken);
+
+            var map = new Dictionary<Guid, string>(users.Count);
+            foreach (var user in users)
+            {
+                var fullName = $"{user.FirstName} {user.LastName}".Trim();
+                map[user.Id] = string.IsNullOrWhiteSpace(fullName)
+                    ? user.Username
+                    : string.IsNullOrWhiteSpace(user.Username)
+                        ? fullName
+                        : $"{fullName} ({user.Username})";
+            }
+
+            return map;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Document flow kullanici adlari cozulurken hata olustu.");
+            return new Dictionary<Guid, string>();
+        }
+    }
+
+    private static string? ResolveUserName(
+        Guid? userId,
+        IReadOnlyDictionary<Guid, string> userNames) =>
+        userId.HasValue && userNames.TryGetValue(userId.Value, out var name)
+            ? name
+            : null;
 
     private static DateTime ToLocalDayStartUtc(DateTime value)
     {
