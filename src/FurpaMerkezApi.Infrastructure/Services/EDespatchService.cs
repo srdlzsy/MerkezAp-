@@ -1911,7 +1911,8 @@ public sealed class EDespatchService(
         }
 
         var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-        int? expectedLineCount;
+        int? originalLineCount;
+        int? createdLineCount;
         bool matches;
         try
         {
@@ -1921,12 +1922,13 @@ public sealed class EDespatchService(
                 var originalRequest = DeserializeCreateRequest<CreateWarehouseReturnRequest>(
                     create.RequestPayload,
                     jsonOptions);
-                expectedLineCount = originalRequest?.Lines.Count ?? response?.LineCount;
+                originalLineCount = originalRequest?.Lines.Count;
+                createdLineCount = response?.LineCount;
                 matches = response is not null && MatchesCompletedDocumentCreate(
                     response.DocumentSerie, response.DocumentOrderNo, response.SourceWarehouseNo,
                     response.LineCount, request.DocumentSerie, request.DocumentOrderNo,
                     request.WarehouseNo, document.Detail.Items.Count,
-                    originalRequest?.Lines.Count);
+                    originalLineCount);
             }
             else
             {
@@ -1934,11 +1936,12 @@ public sealed class EDespatchService(
                 var originalRequest = DeserializeCreateRequest<CreateInterWarehouseShipmentRequest>(
                     create.RequestPayload,
                     jsonOptions);
-                expectedLineCount = originalRequest?.Lines.Count ?? response?.LineCount;
+                originalLineCount = originalRequest?.Lines.Count;
+                createdLineCount = response?.LineCount;
                 matches = MatchesCompletedShipmentCreate(
                     response, request.DocumentSerie, request.DocumentOrderNo,
                     request.WarehouseNo, document.Detail.Items.Count,
-                    originalRequest?.Lines.Count);
+                    originalLineCount);
             }
         }
         catch (JsonException exception)
@@ -1947,16 +1950,28 @@ public sealed class EDespatchService(
                 "Shipment create response could not be verified; no e-despatch was sent.", exception);
         }
 
+        var expectedLineCount = originalLineCount ?? createdLineCount;
         if (!matches)
         {
             logger.LogWarning(
-                "E-despatch create/detail line count mismatch. Document={DocumentSerie}/{DocumentOrderNo}, ExpectedCount={ExpectedCount}, ActualCount={ActualCount}",
+                "E-despatch create/detail line count mismatch. Document={DocumentSerie}/{DocumentOrderNo}, ExpectedCount={ExpectedCount}, CreatedCount={CreatedCount}, ActualCount={ActualCount}",
                 request.DocumentSerie,
                 request.DocumentOrderNo,
                 expectedLineCount,
+                createdLineCount,
                 document.Detail.Items.Count);
             throw new InvalidOperationException(
                 "Shipment create response and current document lines differ; no e-despatch was sent.");
+        }
+
+        if (expectedLineCount.HasValue && expectedLineCount.Value != document.Detail.Items.Count)
+        {
+            logger.LogInformation(
+                "Inter-warehouse e-despatch document {DocumentSerie}/{DocumentOrderNo} was revised after creation (Original lines: {OriginalCount}, Current Mikro lines: {MikroCount}). Proceeding with current Mikro document.",
+                request.DocumentSerie,
+                request.DocumentOrderNo,
+                expectedLineCount.Value,
+                document.Detail.Items.Count);
         }
     }
 
@@ -2126,11 +2141,28 @@ public sealed class EDespatchService(
         int documentOrderNo,
         int warehouseNo,
         int lineCount,
-        int? originalRequestLineCount = null) =>
-        createdSerie == documentSerie &&
-        createdOrderNo == documentOrderNo &&
-        createdWarehouseNo == warehouseNo &&
-        (originalRequestLineCount ?? createdLineCount) == lineCount;
+        int? originalRequestLineCount = null)
+    {
+        if (createdSerie != documentSerie ||
+            createdOrderNo != documentOrderNo ||
+            createdWarehouseNo != warehouseNo ||
+            createdLineCount <= 0 ||
+            lineCount <= 0)
+        {
+            return false;
+        }
+
+        // Model 1 (ERP Priority — consistent with CompanyEDespatchCreateGuard):
+        // Once the initial create completed with all requested lines, subsequent edits/additions/deletions
+        // in the app (DocumentUpdated) or Mikro Desktop are authoritative ERP revisions.
+        if (originalRequestLineCount.HasValue)
+        {
+            return createdLineCount == originalRequestLineCount.Value
+                || originalRequestLineCount.Value == lineCount;
+        }
+
+        return createdLineCount == lineCount;
+    }
 
     private static TRequest? DeserializeCreateRequest<TRequest>(
         string? requestPayload,

@@ -435,6 +435,27 @@ public sealed class EDespatchServiceTests
     }
 
     [Fact]
+    public void MatchesCompletedShipmentCreate_AllowsPostCreateLineRevisionsWhenInitialCreateCompleted()
+    {
+        var response = new FurpaMerkezApi.Application.Modules.SevkIslemleri.DepolarArasiSevkler.Create.CreateInterWarehouseShipmentResponse(
+            "F56", 91473, DateTime.Today, DateTime.Today, "", 56, 102, 60, 31, 7, 768.47, 52398.65, "MikroConnection");
+
+        Assert.True(EDespatchService.MatchesCompletedShipmentCreate(response, "F56", 91473, 56, 30, 31));
+        Assert.True(EDespatchService.MatchesCompletedShipmentCreate(response, "F56", 91473, 56, 33, 31));
+        Assert.False(EDespatchService.MatchesCompletedShipmentCreate(response, "F56", 91473, 56, 0, 31));
+        Assert.False(EDespatchService.MatchesCompletedShipmentCreate(response, "F56", 91474, 56, 30, 31));
+    }
+
+    [Fact]
+    public void MatchesCompletedDocumentCreate_AllowsPostCreateWarehouseReturnRevisionsWhenInitialCreateCompleted()
+    {
+        Assert.True(EDespatchService.MatchesCompletedDocumentCreate(
+            "F56", 91475, 56, 10, "F56", 91475, 56, 8, 10));
+        Assert.False(EDespatchService.MatchesCompletedDocumentCreate(
+            "F56", 91475, 56, 9, "F56", 91475, 56, 8, 10));
+    }
+
+    [Fact]
     public void ToEndpointOptions_UsesConfiguredDespatchTimeout()
     {
         var config = new EDespatchOptions(
