@@ -1,15 +1,21 @@
+using System.Data;
 using System.Globalization;
 using FurpaMerkezApi.Application.Abstractions.Time;
 using FurpaMerkezApi.Application.Modules.FaturaIslemleri.FaturaGoruntuleme;
 using FurpaMerkezApi.Domain.Entities;
 using FurpaMerkezApi.Infrastructure.Persistence;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.FaturaIslemleri.FaturaGoruntuleme;
 
 public sealed class InvoiceViewingQueryExecutor(
     AuthDbContext authDbContext,
-    IClock clock)
+    IClock clock,
+    IConfiguration? configuration = null,
+    ILogger<InvoiceViewingQueryExecutor>? logger = null)
 {
     public async Task<InvoiceViewingListResponse> ListAsync(
         InvoiceViewingListRequest request,
@@ -77,8 +83,18 @@ public sealed class InvoiceViewingQueryExecutor(
                 item.IsArchived,
                 item.InvoiceTipType,
                 item.InvoiceTipTypeCode,
-                item.IsSeen))
+                item.IsSeen,
+                null,
+                null,
+                null,
+                null,
+                null))
             .ToListAsync(cancellationToken);
+
+        if (request.CheckMikroStatus)
+        {
+            items = await EnrichWithMikroStatusAsync(items, request.StartDate, request.EndDate, cancellationToken);
+        }
 
         var totalCount = items.Count;
 
@@ -500,6 +516,260 @@ public sealed class InvoiceViewingQueryExecutor(
             NumberStyles.Number | NumberStyles.AllowCurrencySymbol,
             CultureInfo.InvariantCulture,
             out parsedDecimal);
+
+    private async Task<List<InvoiceViewingListItemDto>> EnrichWithMikroStatusAsync(
+        List<InvoiceViewingListItemDto> items,
+        DateTime requestStartDate,
+        DateTime requestEndDate,
+        CancellationToken cancellationToken)
+    {
+        if (items.Count == 0)
+        {
+            return items;
+        }
+
+        var mikroConnectionString = configuration?.GetConnectionString("MikroConnection");
+        if (string.IsNullOrWhiteSpace(mikroConnectionString))
+        {
+            return items;
+        }
+
+        try
+        {
+            var effectiveDates = items
+                .Select(i => (i.InvoiceDate ?? i.CreateDate)?.Date)
+                .Where(d => d.HasValue)
+                .Select(d => d!.Value)
+                .ToArray();
+
+            var minDate = effectiveDates.Length > 0
+                ? effectiveDates.Min()
+                : requestStartDate.Date;
+            var maxDate = effectiveDates.Length > 0
+                ? effectiveDates.Max()
+                : requestEndDate.Date;
+
+            var scanStart = minDate.AddDays(-15);
+            var scanEndExclusive = maxDate.AddDays(46);
+            var todayPlusOne = clock.UtcNow.AddHours(3).Date.AddDays(1);
+            if (todayPlusOne > scanEndExclusive && (todayPlusOne - maxDate).TotalDays <= 90)
+            {
+                scanEndExclusive = todayPlusOne;
+            }
+
+            var index = await LoadMikroPurchaseIndexAsync(
+                mikroConnectionString,
+                scanStart,
+                scanEndExclusive,
+                cancellationToken);
+
+            return items.Select(item =>
+            {
+                var matched = index.FindMatch(item.DocumentId, item.InvoiceId, item.CustomerTcknVkn);
+                if (matched is null)
+                {
+                    return item with
+                    {
+                        IsProcessedInMikro = false
+                    };
+                }
+
+                return item with
+                {
+                    IsProcessedInMikro = true,
+                    MikroDocumentNo = matched.DocumentNo,
+                    MikroDocumentDate = matched.DocumentDate,
+                    MikroTotal = matched.TotalAmount,
+                    MikroAmountDifference = item.InvoiceTotal - matched.TotalAmount
+                };
+            }).ToList();
+        }
+        catch (Exception exception)
+        {
+            logger?.LogWarning(
+                exception,
+                "Fatura goruntuleme Mikro islenme kontrolu yapilamadi; AuthDb is_processed degeri kullanildi.");
+            return items;
+        }
+    }
+
+    private async Task<MikroPurchaseIndex> LoadMikroPurchaseIndexAsync(
+        string connectionString,
+        DateTime startDate,
+        DateTime nextEndDate,
+        CancellationToken cancellationToken)
+    {
+        const string sql = """
+            SELECT
+                LTRIM(RTRIM(ISNULL(c.cha_evrakno_seri, ''))) AS DocumentSerie,
+                ISNULL(c.cha_evrakno_sira, 0) AS DocumentOrderNo,
+                LTRIM(RTRIM(ISNULL(c.cha_belge_no, ''))) AS DocumentNo,
+                LTRIM(RTRIM(ISNULL(c.cha_uuid, ''))) AS Uuid,
+                LTRIM(RTRIM(ISNULL(h.cari_vdaire_no, ''))) AS CustomerVkn,
+                CONVERT(decimal(18, 2), SUM(ISNULL(c.cha_meblag, 0))) AS TotalAmount,
+                MIN(CAST(c.cha_tarihi AS date)) AS DocumentDate
+            FROM dbo.CARI_HESAP_HAREKETLERI AS c WITH (READUNCOMMITTED)
+            LEFT JOIN dbo.CARI_HESAPLAR AS h WITH (READUNCOMMITTED)
+                ON h.cari_kod = c.cha_kod
+            WHERE c.cha_tarihi >= @startDate
+              AND c.cha_tarihi < @nextEndDate
+              AND c.cha_evrak_tip IN (0, 61)
+              AND ISNULL(c.cha_iptal, 0) = 0
+            GROUP BY
+                LTRIM(RTRIM(ISNULL(c.cha_evrakno_seri, ''))),
+                ISNULL(c.cha_evrakno_sira, 0),
+                LTRIM(RTRIM(ISNULL(c.cha_belge_no, ''))),
+                LTRIM(RTRIM(ISNULL(c.cha_uuid, ''))),
+                LTRIM(RTRIM(ISNULL(h.cari_vdaire_no, '')));
+            """;
+
+        var timeout = Math.Clamp(configuration?.GetValue<int?>("DatabaseCommandTimeouts:MikroReadSeconds") ?? 120, 30, 600);
+        await using var connection = new SqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var command = new SqlCommand(sql, connection) { CommandTimeout = timeout };
+        command.Parameters.Add("@startDate", SqlDbType.DateTime).Value = startDate;
+        command.Parameters.Add("@nextEndDate", SqlDbType.DateTime).Value = nextEndDate;
+
+        var index = new MikroPurchaseIndex();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            index.Add(
+                reader.GetString(0),
+                reader.GetInt32(1),
+                reader.GetString(2),
+                reader.GetString(3),
+                reader.GetString(4),
+                reader.GetDecimal(5),
+                reader.IsDBNull(6) ? null : reader.GetDateTime(6));
+        }
+
+        return index;
+    }
+
+    private sealed record MikroPurchaseMatch(string DocumentNo, decimal TotalAmount, DateTime? DocumentDate);
+
+    private sealed class MikroPurchaseIndex
+    {
+        private readonly Dictionary<string, MikroPurchaseMatch> _byUuid = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, MikroPurchaseMatch> _byDocumentNo = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, MikroPurchaseMatch> _byDocumentNoAndVkn = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, MikroPurchaseMatch> _byPrefixVknOrder = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, MikroPurchaseMatch> _byExactSerieOrder = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _ambiguousUuids = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _ambiguousDocumentNos = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _ambiguousDocumentNoAndVknKeys = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _ambiguousPrefixVknOrderKeys = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _ambiguousExactSerieOrders = new(StringComparer.OrdinalIgnoreCase);
+
+        public void Add(
+            string serie,
+            int orderNo,
+            string belgeNo,
+            string uuid,
+            string customerVkn,
+            decimal totalAmount,
+            DateTime? documentDate)
+        {
+            var docLabel = !string.IsNullOrWhiteSpace(belgeNo)
+                ? belgeNo
+                : orderNo > 0 ? $"{serie}/{orderNo}" : serie;
+            var entry = new MikroPurchaseMatch(docLabel, totalAmount, documentDate);
+
+            if (!string.IsNullOrWhiteSpace(uuid))
+            {
+                AddUnique(_byUuid, _ambiguousUuids, uuid, entry);
+            }
+            if (!string.IsNullOrWhiteSpace(belgeNo))
+            {
+                AddUnique(_byDocumentNo, _ambiguousDocumentNos, belgeNo, entry);
+                if (!string.IsNullOrWhiteSpace(customerVkn))
+                {
+                    AddUnique(
+                        _byDocumentNoAndVkn,
+                        _ambiguousDocumentNoAndVknKeys,
+                        $"{belgeNo}|{customerVkn}",
+                        entry);
+                }
+            }
+            if (!string.IsNullOrWhiteSpace(serie) && orderNo > 0)
+            {
+                AddUnique(
+                    _byExactSerieOrder,
+                    _ambiguousExactSerieOrders,
+                    $"{serie}|{orderNo}",
+                    entry);
+                var prefix5 = serie.Length >= 5 ? serie[..5] : serie;
+                if (!string.IsNullOrWhiteSpace(customerVkn))
+                {
+                    AddUnique(
+                        _byPrefixVknOrder,
+                        _ambiguousPrefixVknOrderKeys,
+                        $"{prefix5}|{customerVkn}|{orderNo}",
+                        entry);
+                }
+            }
+        }
+
+        public MikroPurchaseMatch? FindMatch(string? uuid, string? invoiceId, string? customerVkn)
+        {
+            var trimmedUuid = uuid?.Trim();
+            if (!string.IsNullOrWhiteSpace(trimmedUuid) && _byUuid.TryGetValue(trimmedUuid, out var byUuid))
+            {
+                return byUuid;
+            }
+
+            var trimmedInvoiceId = invoiceId?.Trim();
+            var trimmedVkn = customerVkn?.Trim();
+            if (!string.IsNullOrWhiteSpace(trimmedInvoiceId)
+                && !string.IsNullOrWhiteSpace(trimmedVkn)
+                && _byDocumentNoAndVkn.TryGetValue($"{trimmedInvoiceId}|{trimmedVkn}", out var byDocAndVkn))
+            {
+                return byDocAndVkn;
+            }
+            if (!string.IsNullOrWhiteSpace(trimmedInvoiceId) && _byDocumentNo.TryGetValue(trimmedInvoiceId, out var byDoc))
+            {
+                return byDoc;
+            }
+
+            if (trimmedInvoiceId is { Length: 16 } && int.TryParse(trimmedInvoiceId.AsSpan(7, 9), out var orderNo) && orderNo > 0)
+            {
+                var prefix5 = string.Concat(trimmedInvoiceId.AsSpan(0, 3), trimmedInvoiceId.AsSpan(5, 2));
+                if (!string.IsNullOrWhiteSpace(trimmedVkn)
+                    && _byPrefixVknOrder.TryGetValue($"{prefix5}|{trimmedVkn}|{orderNo}", out var byVkn))
+                {
+                    return byVkn;
+                }
+                if (_byExactSerieOrder.TryGetValue($"{prefix5}|{orderNo}", out var byExact))
+                {
+                    return byExact;
+                }
+            }
+
+            return null;
+        }
+
+        private static void AddUnique(
+            IDictionary<string, MikroPurchaseMatch> index,
+            ISet<string> ambiguousKeys,
+            string key,
+            MikroPurchaseMatch value)
+        {
+            if (ambiguousKeys.Contains(key))
+            {
+                return;
+            }
+
+            if (index.TryGetValue(key, out var existing) && existing != value)
+            {
+                index.Remove(key);
+                ambiguousKeys.Add(key);
+                return;
+            }
+
+            index.TryAdd(key, value);
+        }
+    }
 }
 
 public sealed record InvoiceViewingRenderContext(

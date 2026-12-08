@@ -101,6 +101,40 @@ public sealed class InvoiceViewingQueryExecutorTests
         Assert.Equal("DOC-IN-DATE", result.Items.Single().DocumentId);
     }
 
+    [Fact]
+    public async Task ListAsync_WhenMikroCheckIsEnabled_PreservesUyumsoftProcessedFilter()
+    {
+        await using var authDbContext = CreateAuthDbContext();
+        var now = new DateTime(2026, 7, 29, 9, 0, 0, DateTimeKind.Utc);
+
+        authDbContext.UyumsoftInboxInvoices.Add(CreateInvoice(
+            "DOC-WAITING",
+            "S902026000000001",
+            new DateTime(2026, 7, 29),
+            now));
+        authDbContext.UyumsoftInboxInvoices.Add(CreateInvoice(
+            "DOC-PROCESSED",
+            "S902026000000002",
+            new DateTime(2026, 7, 29),
+            now,
+            isProcessed: true));
+        await authDbContext.SaveChangesAsync();
+
+        var executor = new InvoiceViewingQueryExecutor(authDbContext, new FixedClock(now));
+        var request = CreateRequest(searchField: null, searchText: null) with
+        {
+            IsProcessed = false,
+            CheckMikroStatus = true
+        };
+
+        var result = await executor.ListAsync(request, CancellationToken.None);
+
+        var item = Assert.Single(result.Items);
+        Assert.Equal("DOC-WAITING", item.DocumentId);
+        Assert.False(item.IsProcessed);
+        Assert.Null(item.IsProcessedInMikro);
+    }
+
     private static InvoiceViewingListRequest CreateRequest(
         InvoiceViewingSearchField? searchField,
         string? searchText,
@@ -131,7 +165,8 @@ public sealed class InvoiceViewingQueryExecutorTests
         string documentId,
         string invoiceId,
         DateTime invoiceDate,
-        DateTime synchronizedAtUtc) =>
+        DateTime synchronizedAtUtc,
+        bool isProcessed = false) =>
         new(
             Guid.NewGuid(),
             documentId,
@@ -145,7 +180,7 @@ public sealed class InvoiceViewingQueryExecutorTests
             invoiceType: "SATIS",
             invoiceTotal: 100m,
             despatchId: string.Empty,
-            isProcessed: false,
+            isProcessed,
             isPrinted: false,
             isStandard: true,
             statusCode: "1000",

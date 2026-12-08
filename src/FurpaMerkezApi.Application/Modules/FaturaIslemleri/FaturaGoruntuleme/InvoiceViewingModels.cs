@@ -22,7 +22,8 @@ public sealed record InvoiceViewingListRequest(
     string? SearchText,
     int PageNumber,
     int PageSize,
-    bool ApplyDateFilterWithSearch = false);
+    bool ApplyDateFilterWithSearch = false,
+    bool CheckMikroStatus = false);
 
 public sealed record InvoiceViewingSynchronizationRequest(
     DateTime StartDate,
@@ -131,7 +132,12 @@ public sealed record InvoiceViewingListItemDto(
     bool IsArchived,
     string InvoiceTipType,
     int InvoiceTipTypeCode,
-    bool? IsSeen);
+    bool? IsSeen,
+    bool? IsProcessedInMikro = null,
+    string? MikroDocumentNo = null,
+    DateTime? MikroDocumentDate = null,
+    decimal? MikroTotal = null,
+    decimal? MikroAmountDifference = null);
 
 public sealed record InvoiceViewingDetailDto(
     InvoiceViewingListItemDto Summary,
