@@ -19591,7 +19591,7 @@ Trendyol Go Market baglanti katmani `api.tgoapis.com` adresini kullanir. Asagida
 
 Fiyat/stok onizlemesi yonetim ayarindaki fiyat listesi ve odeme plani degerlerini kullanir; veritabaninda yonetim kaydi yoksa `TrendyolGo` config degerleri ilk kurulum varsayilani olur. Liste `1` veya genel satis fiyati fallback olarak kullanilmaz. TGO'nun HTTP istegini kabul etmesi basari sayilmaz: `batchRequestId` kalici takip tablosuna yazilir, urun bazli sonuc worker tarafindan kesinlestirilir ve yalniz basarili urunler opsiyonel sube POS kuyruguna aktarilir.
 
-Yonetim sekmesi magaza/depo eslesmelerini, genel ve magaza bazli stok rezervini, fiyat listesi/odeme planini, sube POS senkron anahtarini, resmi TGO kategori agacini, onayli Mikro kategori kurallarini ve urun bazli kategori istisnalarini Auth DB'de saklar. Token, sifre ve base URL gibi secret/deployment ayarlari bu endpointlerden degistirilmez. Kategori onceligi `urun istisnasi > kategori+ana grup > kategori > ana grup > celiskisiz eski esleme` seklindedir; sonuc yoksa urun `MappingRequired` kalir.
+Yonetim sekmesi magaza/depo eslesmelerini, genel ve magaza bazli stok rezervini, fiyat listesi/odeme planini, sube POS senkron anahtarini, resmi TGO kategori agacini, onayli Mikro marka/kategori kurallarini ve urun bazli kategori istisnalarini Auth DB'de saklar. Fiyat/stok worker'i guvenli alternatif barkod eslesmelerini magaza + stok + birim bazinda otomatik ogrenir; sonraki gonderimde TGO katalogu tekrar taranmadan bu esleme kullanilir. Token, sifre ve base URL gibi secret/deployment ayarlari bu endpointlerden degistirilmez. Kategori onceligi `urun istisnasi > kategori+ana grup > kategori > ana grup > celiskisiz eski esleme` seklindedir; sonuc yoksa urun `MappingRequired` kalir.
 
 POS sync varsayilan olarak depoya ait `BranchDetails.BranchIpAddress` adresini kullanir. Merkez veya farkli PostgreSQL sunucusu kullanan istisna depolar `WarehouseHosts` icinde depo no anahtariyla override edilir; depo `50` merkez PostgreSQL hostuna bu sekilde yonlendirilir. Tum depolar icin ortak host gerekirse `TrendyolGo:BranchPosPriceSync:Host` ayari kullanilabilir. `Password`, `AuthorizationToken`, `ApiKey` ve `ApiSecret` kaynak dosyaya yazilmaz; local gelistirmede User Secrets, canlida `TrendyolGo__BranchPosPriceSync__Password` dahil ortam degiskenleri kullanilir. PostgreSQL `pg_hba.conf` kullanici/veritabani yetkisi hazir olmadan POS sync acilmamalidir.
 
@@ -19626,7 +19626,7 @@ Config:
     "TimeoutSeconds": 30,
     "PriceListNo": 3,
     "PaymentPlanNo": 0,
-    "PreviewRefreshIntervalSeconds": 1800,
+    "PreviewRefreshIntervalSeconds": 21600,
     "PreviewWarmupStoreIds": [],
     "PreviewPageParallelism": 1,
     "PreviewFetchPageSize": 100,
@@ -19660,6 +19660,8 @@ Endpointler:
 | `PUT /api/entegrasyon-islemleri/trendyol-go/management/stores` | `TrendyolGoStoreSettingHttpRequest` | `TrendyolGoStoreSettingDto` | `update` |
 | `DELETE /api/entegrasyon-islemleri/trendyol-go/management/stores/{storeId}` | path | `204`; magaza tanimi pasif olur | `update` |
 | `POST /api/entegrasyon-islemleri/trendyol-go/management/categories/refresh` | body yok | `TrendyolGoCategorySyncResult` | `update` |
+| `PUT /api/entegrasyon-islemleri/trendyol-go/management/brand-mappings` | `TrendyolGoBrandMappingHttpRequest` | `TrendyolGoBrandMappingDto` | `update` |
+| `DELETE /api/entegrasyon-islemleri/trendyol-go/management/brand-mappings/{id}` | path | `204`; kural pasif olur | `update` |
 | `PUT /api/entegrasyon-islemleri/trendyol-go/management/category-mappings` | `TrendyolGoCategoryMappingHttpRequest` | `TrendyolGoCategoryMappingDto` | `update` |
 | `DELETE /api/entegrasyon-islemleri/trendyol-go/management/category-mappings/{id}` | path | `204`; kural pasif olur | `update` |
 | `PUT /api/entegrasyon-islemleri/trendyol-go/management/product-overrides` | `TrendyolGoProductCategoryOverrideHttpRequest` | `TrendyolGoProductCategoryOverrideDto` | `update` |

@@ -14,6 +14,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
     ITrendyolGoIntegrationService trendyol,
     MikroDbContext mikroDbContext,
     TrendyolGoBatchFollowUpQueue batchFollowUpQueue,
+    TrendyolGoProductBarcodeMappingService barcodeMappingService,
     TrendyolGoPriceStockSnapshotCoordinator snapshotCoordinator,
     ITrendyolGoCatalogWorkbench catalogWorkbench,
     IOptionsMonitor<TrendyolGoOptions> options,
@@ -255,7 +256,10 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                     continue;
                 }
 
-                var distinctItems = items.DistinctBy(i => i.Barcode, StringComparer.Ordinal).ToArray();
+                var distinctItems = await barcodeMappingService.ApplyAsync(
+                    store.StoreId,
+                    items.DistinctBy(i => i.Barcode, StringComparer.Ordinal).ToArray(),
+                    cancellationToken);
                 var handledBarcodes = distinctItems.Select(i => i.Barcode).ToHashSet(StringComparer.Ordinal);
                 var saleOffItems = distinctItems.Where(item => item.SalesBlocked != 0).ToArray();
                 var activeItems = distinctItems.Where(item => item.SalesBlocked == 0).ToArray();
@@ -380,9 +384,14 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                         stockReserveQuantity,
                         runtime.UseStockSummaryTable,
                         cancellationToken);
-                    var stockOnlyItems = webActiveItems
+                    var mappedWebActiveItems = await barcodeMappingService.ApplyAsync(
+                        store.StoreId,
+                        webActiveItems
+                            .DistinctBy(item => item.Barcode, StringComparer.Ordinal)
+                            .ToArray(),
+                        cancellationToken);
+                    var stockOnlyItems = mappedWebActiveItems
                         .Where(item => !handledBarcodes.Contains(item.Barcode))
-                        .DistinctBy(item => item.Barcode, StringComparer.Ordinal)
                         .ToArray();
 
                     var skippedDuplicateChunks = 0;
@@ -851,7 +860,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
         var config = options.CurrentValue;
         var runtime = await runtimeSettingsProvider.GetAsync(cancellationToken);
         if (runtime.PriceListNo < 1 || runtime.PaymentPlanNo < 0 ||
-            config.PreviewRefreshIntervalSeconds is < 60 or > 3600)
+            config.PreviewRefreshIntervalSeconds is < 60 or > 86400)
         {
             throw new InvalidOperationException("Trendyol Go price-stock configuration is invalid.");
         }

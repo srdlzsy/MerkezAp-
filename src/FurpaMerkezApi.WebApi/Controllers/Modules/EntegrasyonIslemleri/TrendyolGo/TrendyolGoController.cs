@@ -102,6 +102,24 @@ public sealed class TrendyolGoController(
         return NoContent();
     }
 
+    [HttpPut("management/brand-mappings")]
+    [Authorize(Policy = UpdatePolicy)]
+    [ProducesResponseType(typeof(TrendyolGoBrandMappingDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<TrendyolGoBrandMappingDto>> UpsertBrandMapping(
+        [FromBody] TrendyolGoBrandMappingHttpRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await administrationService.UpsertBrandMappingAsync(
+            request.ToApplicationRequest(), CurrentActor(), cancellationToken));
+
+    [HttpDelete("management/brand-mappings/{id:guid}")]
+    [Authorize(Policy = UpdatePolicy)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> DeleteBrandMapping(Guid id, CancellationToken cancellationToken)
+    {
+        await administrationService.DeleteBrandMappingAsync(id, CurrentActor(), cancellationToken);
+        return NoContent();
+    }
+
     [HttpPut("management/product-overrides")]
     [Authorize(Policy = UpdatePolicy)]
     [ProducesResponseType(typeof(TrendyolGoProductCategoryOverrideDto), StatusCodes.Status200OK)]
@@ -466,6 +484,17 @@ public sealed class TrendyolGoCategoryMappingHttpRequest
 
     public TrendyolGoCategoryMappingUpdate ToApplicationRequest() =>
         new(Id, MikroCategoryCode, MikroMainGroupCode, CategoryId);
+}
+
+public sealed class TrendyolGoBrandMappingHttpRequest
+{
+    public Guid? Id { get; init; }
+    [Required, MaxLength(100)] public string MikroBrandCode { get; init; } = string.Empty;
+    [Range(1, long.MaxValue)] public long TrendyolBrandId { get; init; }
+    [MaxLength(300)] public string? TrendyolBrandName { get; init; }
+
+    public TrendyolGoBrandMappingUpdate ToApplicationRequest() =>
+        new(Id, MikroBrandCode, TrendyolBrandId, TrendyolBrandName);
 }
 
 public sealed class TrendyolGoProductCategoryOverrideHttpRequest

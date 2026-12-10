@@ -15,6 +15,9 @@ public interface ITrendyolGoAdministrationService
     Task<TrendyolGoCategoryMappingDto> UpsertCategoryMappingAsync(
         TrendyolGoCategoryMappingUpdate request, string actor, CancellationToken cancellationToken);
     Task DeleteCategoryMappingAsync(Guid id, string actor, CancellationToken cancellationToken);
+    Task<TrendyolGoBrandMappingDto> UpsertBrandMappingAsync(
+        TrendyolGoBrandMappingUpdate request, string actor, CancellationToken cancellationToken);
+    Task DeleteBrandMappingAsync(Guid id, string actor, CancellationToken cancellationToken);
     Task<TrendyolGoProductCategoryOverrideDto> UpsertProductOverrideAsync(
         TrendyolGoProductCategoryOverrideUpdate request, string actor, CancellationToken cancellationToken);
     Task DeleteProductOverrideAsync(Guid id, string actor, CancellationToken cancellationToken);
@@ -25,6 +28,7 @@ public sealed record TrendyolGoAdministrationOverview(
     IReadOnlyCollection<TrendyolGoStoreSettingDto> Stores,
     IReadOnlyCollection<TrendyolGoCategoryDto> Categories,
     IReadOnlyCollection<TrendyolGoCategoryMappingDto> CategoryMappings,
+    IReadOnlyCollection<TrendyolGoBrandMappingDto> BrandMappings,
     IReadOnlyCollection<TrendyolGoProductCategoryOverrideDto> ProductOverrides,
     IReadOnlyCollection<TrendyolGoBranchPosSyncTaskDto> BranchPosSyncTasks,
     int ActiveCategoryCount,
@@ -93,6 +97,21 @@ public sealed record TrendyolGoCategoryMappingUpdate(
     string MikroCategoryCode,
     string? MikroMainGroupCode,
     long CategoryId);
+
+public sealed record TrendyolGoBrandMappingDto(
+    Guid Id,
+    string MikroBrandCode,
+    long TrendyolBrandId,
+    string TrendyolBrandName,
+    bool IsActive,
+    string UpdatedBy,
+    DateTime UpdatedAtUtc);
+
+public sealed record TrendyolGoBrandMappingUpdate(
+    Guid? Id,
+    string MikroBrandCode,
+    long TrendyolBrandId,
+    string? TrendyolBrandName);
 
 public sealed record TrendyolGoProductCategoryOverrideDto(
     Guid Id,

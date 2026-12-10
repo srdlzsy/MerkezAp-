@@ -127,5 +127,5 @@ internal sealed class TrendyolGoPriceStockSnapshotWorker(
     }
 
     internal static TimeSpan GetRefreshInterval(TrendyolGoOptions config) =>
-        TimeSpan.FromSeconds(Math.Clamp(config.PreviewRefreshIntervalSeconds, 60, 3600));
+        TimeSpan.FromSeconds(Math.Clamp(config.PreviewRefreshIntervalSeconds, 60, 86400));
 }

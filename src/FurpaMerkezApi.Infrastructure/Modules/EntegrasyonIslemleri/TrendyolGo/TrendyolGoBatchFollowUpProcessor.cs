@@ -21,6 +21,7 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
     ITrendyolGoCatalogWorkbench catalogWorkbench,
     TrendyolGoBranchPosPriceSyncService branchPosPriceSync,
     TrendyolGoBatchFollowUpQueue queue,
+    TrendyolGoProductBarcodeMappingService barcodeMappingService,
     IClock clock,
     ILogger<TrendyolGoBatchFollowUpProcessor> logger)
 {
@@ -100,13 +101,14 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
                         await CompletePriceStockAsync(task, parsed, cancellationToken);
                         break;
                     case TrendyolGoBatchFollowUpKind.CatalogThenPriceStock:
+                    case TrendyolGoBatchFollowUpKind.CatalogThenStockOnly:
                         await CompleteCatalogAndQueuePriceStockAsync(task, parsed, cancellationToken);
                         break;
                     case TrendyolGoBatchFollowUpKind.SaleStatus:
                         await CompleteSaleStatusAsync(task, parsed, cancellationToken);
                         break;
                     case TrendyolGoBatchFollowUpKind.StockOnly:
-                        CompleteStockOnly(task, parsed);
+                        await CompleteStockOnlyAsync(task, parsed, cancellationToken);
                         break;
                     default:
                         throw new InvalidOperationException($"Unsupported Trendyol Go batch kind: {task.Kind}.");
@@ -187,7 +189,7 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
             var error = BuildFailureMessage(parsed);
             if (!string.IsNullOrWhiteSpace(recovery.CatalogFailureMessage))
             {
-                error = $"{error} Otomatik katalog: {recovery.CatalogFailureMessage}";
+                error = $"{error} | Otomatik katalog: {recovery.CatalogFailureMessage}";
             }
 
             if (successfulItems.Length == 0 &&
@@ -249,16 +251,26 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         }
     }
 
-    private void CompleteStockOnly(
+    private async Task CompleteStockOnlyAsync(
         TrendyolGoBatchFollowUpTask task,
-        TrendyolGoParsedBatchResult parsed)
+        TrendyolGoParsedBatchResult parsed,
+        CancellationToken cancellationToken)
     {
         var payload = DeserializePayload(task);
         var successfulItems = SelectSuccessfulItems(payload.Items, parsed);
+        var recovery = await RecoverMissingProductsAsync(task, payload, parsed, cancellationToken);
         var completedAt = clock.UtcNow;
         var summary =
             $"TGO stok senkron batch'i tamamlandi. Basarili={successfulItems.Length}, Hatali={parsed.FailedItemCount}. " +
-            "Sube POS kuyruguna yazilmadi (sadece stok guncellemesi).";
+            "Sube POS kuyruguna yazilmadi (sadece stok guncellemesi)." +
+            (recovery.AlternateBarcodeRecoveredCount > 0
+                ? $" Farkli barkodla kayitli {recovery.AlternateBarcodeRecoveredCount} urun dogru Trendyol barkoduyla yeniden kuyruga alindi ve esleme kaydedildi."
+                : string.Empty) +
+            (recovery.CatalogCreatedCount > 0
+                ? $" Katalogda olmayan {recovery.CatalogCreatedCount} urun katalog akisina alindi; katalog kabulunden sonra yalniz stok gonderilecek."
+                : !string.IsNullOrWhiteSpace(recovery.CatalogFailureMessage)
+                    ? $" Katalog islemi tamamlanamadi: {recovery.CatalogFailureMessage}"
+                    : string.Empty);
 
         if (parsed.FailedItemCount == 0)
         {
@@ -267,7 +279,14 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         }
 
         var error = BuildFailureMessage(parsed);
-        if (successfulItems.Length == 0)
+        if (!string.IsNullOrWhiteSpace(recovery.CatalogFailureMessage))
+        {
+            error = $"{error} | Otomatik katalog: {recovery.CatalogFailureMessage}";
+        }
+
+        if (successfulItems.Length == 0 &&
+            recovery.AlternateBarcodeRecoveredCount == 0 &&
+            recovery.CatalogCreatedCount == 0)
         {
             task.MarkFailed(error, completedAt);
         }
@@ -324,29 +343,40 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
                     var matchResult = MatchAlternateBarcodes(failedItems, candidateProducts, mikroActiveBarcodes);
                     if (matchResult.Matched.Count > 0)
                     {
+                        await barcodeMappingService.RememberAsync(
+                            task.StoreId,
+                            matchResult.LearnedMappings,
+                            cancellationToken);
                         foreach (var chunk in matchResult.Matched.Chunk(1000))
                         {
                             var response = await trendyol.UpdatePriceAndInventoryAsync(
-                                JsonSerializer.SerializeToElement(new
-                                {
-                                    items = chunk.Select(item => new
-                                    {
-                                        barcode = item.Barcode,
-                                        sellingPrice = item.SellingPrice,
-                                        quantity = item.Quantity,
-                                        storeId = task.StoreId
-                                    }).ToArray()
-                                }),
+                                IsStockOnlyFlow(task.Kind)
+                                    ? BuildDeferredStockOnlyPayload(task.StoreId, chunk)
+                                    : BuildDeferredPriceStockPayload(task.StoreId, chunk),
                                 cancellationToken);
                             var batchRequestId = RequireBatchRequestId(response, "alternate-barcode price-stock dispatch");
-                            await queue.EnqueuePriceStockAsync(
-                                batchRequestId,
-                                task.StoreId,
-                                task.WarehouseNo,
-                                chunk,
-                                cancellationToken,
-                                autoCreateMissingCatalog: false,
-                                allowAlternateBarcodeRecovery: false);
+                            if (IsStockOnlyFlow(task.Kind))
+                            {
+                                await queue.EnqueueStockOnlyAsync(
+                                    batchRequestId,
+                                    task.StoreId,
+                                    task.WarehouseNo,
+                                    chunk,
+                                    cancellationToken,
+                                    autoCreateMissingCatalog: false,
+                                    allowAlternateBarcodeRecovery: false);
+                            }
+                            else
+                            {
+                                await queue.EnqueuePriceStockAsync(
+                                    batchRequestId,
+                                    task.StoreId,
+                                    task.WarehouseNo,
+                                    chunk,
+                                    cancellationToken,
+                                    autoCreateMissingCatalog: false,
+                                    allowAlternateBarcodeRecovery: false);
+                            }
                         }
 
                         alternateRecoveredCount = matchResult.Matched.Count;
@@ -407,13 +437,26 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
                     $"Katalog batch {submission.BatchRequestId} icin takip edilecek urun bulunamadi.");
             }
 
-            await queue.EnqueueCatalogThenPriceStockAsync(
-                submission.BatchRequestId,
-                task.StoreId,
-                task.WarehouseNo,
-                submissionItems,
-                submission.Barcodes,
-                cancellationToken);
+            if (IsStockOnlyFlow(task.Kind))
+            {
+                await queue.EnqueueCatalogThenStockOnlyAsync(
+                    submission.BatchRequestId,
+                    task.StoreId,
+                    task.WarehouseNo,
+                    submissionItems,
+                    submission.Barcodes,
+                    cancellationToken);
+            }
+            else
+            {
+                await queue.EnqueueCatalogThenPriceStockAsync(
+                    submission.BatchRequestId,
+                    task.StoreId,
+                    task.WarehouseNo,
+                    submissionItems,
+                    submission.Barcodes,
+                    cancellationToken);
+            }
         }
 
         return new MissingProductRecoveryOutcome(alternateRecoveredCount, autoResult.CreatedCount, null);
@@ -482,6 +525,39 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         return results.SelectMany(items => items).ToArray();
     }
 
+    private async Task<IReadOnlyCollection<TrendyolGoPriceStockWorkbench.TrendyolProduct>> LookupTrendyolProductsByBarcodesAsync(
+        long storeId,
+        IReadOnlyCollection<string> barcodes,
+        CancellationToken cancellationToken)
+    {
+        using var gate = new SemaphoreSlim(TargetedStockCodeLookupParallelism, TargetedStockCodeLookupParallelism);
+        var tasks = barcodes.Select(async barcode =>
+        {
+            await gate.WaitAsync(cancellationToken);
+            try
+            {
+                var response = await trendyol.ListProductsAsync(
+                    new TrendyolGoProductListRequest(storeId, "ALL_PRODUCT", barcode, null, null, null, [], 0, 10),
+                    cancellationToken);
+                if (!response.TryGetProperty("content", out var content) || content.ValueKind != JsonValueKind.Array)
+                {
+                    return [];
+                }
+
+                return content.EnumerateArray()
+                    .Select(TrendyolGoPriceStockWorkbench.ReadProduct)
+                    .ToArray();
+            }
+            finally
+            {
+                gate.Release();
+            }
+        });
+
+        var results = await Task.WhenAll(tasks);
+        return results.SelectMany(items => items).DistinctBy(item => item.Barcode, StringComparer.Ordinal).ToArray();
+    }
+
     internal static bool ReportsMissingCatalog(IReadOnlyCollection<string> failureReasons)
     {
         var normalized = string.Join(' ', failureReasons).ToLowerInvariant();
@@ -526,6 +602,7 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
                     .ToHashSet(StringComparer.Ordinal));
 
         var matched = new List<TrendyolGoDeferredPriceStockItem>();
+        var learnedMappings = new List<TrendyolGoProductBarcodeMappingService.LearnedBarcodeMapping>();
         var unmatched = new List<TrendyolGoDeferredPriceStockItem>();
         var assignedTargetBarcodes = new HashSet<string>(StringComparer.Ordinal);
 
@@ -549,6 +626,11 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
             if (candidates.Length == 1 && assignedTargetBarcodes.Add(candidates[0]))
             {
                 matched.Add(item with { Barcode = candidates[0] });
+                learnedMappings.Add(new TrendyolGoProductBarcodeMappingService.LearnedBarcodeMapping(
+                    stockCode,
+                    item.UnitPointer,
+                    item.Barcode,
+                    candidates[0]));
             }
             else
             {
@@ -556,7 +638,7 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
             }
         }
 
-        return new AlternateBarcodeMatchResult(matched, unmatched);
+        return new AlternateBarcodeMatchResult(matched, unmatched, learnedMappings);
     }
 
     private async Task<MikroActiveBarcode[]> ReadMikroActiveBarcodesAsync(
@@ -626,7 +708,8 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
 
     internal sealed record AlternateBarcodeMatchResult(
         IReadOnlyCollection<TrendyolGoDeferredPriceStockItem> Matched,
-        IReadOnlyCollection<TrendyolGoDeferredPriceStockItem> Unmatched);
+        IReadOnlyCollection<TrendyolGoDeferredPriceStockItem> Unmatched,
+        IReadOnlyCollection<TrendyolGoProductBarcodeMappingService.LearnedBarcodeMapping> LearnedMappings);
 
     private readonly record struct StockUnitKey(string StockCode, int UnitPointer)
     {
@@ -664,10 +747,20 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
             return;
         }
 
-        await snapshotRefresher.RefreshSnapshotAsync(task.StoreId, cancellationToken);
-        var snapshot = snapshotCoordinator.GetState(task.StoreId).Snapshot
-            ?? throw new InvalidOperationException("Refreshed Trendyol Go catalog snapshot is unavailable.");
-        var existingBarcodes = snapshot.Products
+        IReadOnlyCollection<TrendyolGoPriceStockWorkbench.TrendyolProduct> visibleProducts;
+        if (expectedCatalogBarcodes.Count <= TargetedStockCodeLookupLimit)
+        {
+            visibleProducts = await LookupTrendyolProductsByBarcodesAsync(
+                task.StoreId, expectedCatalogBarcodes, cancellationToken);
+        }
+        else
+        {
+            await snapshotRefresher.RefreshSnapshotAsync(task.StoreId, cancellationToken);
+            visibleProducts = snapshotCoordinator.GetState(task.StoreId).Snapshot?.Products
+                ?? throw new InvalidOperationException("Refreshed Trendyol Go catalog snapshot is unavailable.");
+        }
+
+        var existingBarcodes = visibleProducts
             .Select(item => item.Barcode)
             .Where(item => !string.IsNullOrWhiteSpace(item))
             .ToHashSet(StringComparer.Ordinal);
@@ -695,30 +788,38 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         foreach (var chunk in eligibleItems.Chunk(1000))
         {
             var response = await trendyol.UpdatePriceAndInventoryAsync(
-                JsonSerializer.SerializeToElement(new
-                {
-                    items = chunk.Select(item => new
-                    {
-                        barcode = item.Barcode,
-                        sellingPrice = item.SellingPrice,
-                        quantity = item.Quantity,
-                        storeId = task.StoreId
-                    }).ToArray()
-                }),
+                IsStockOnlyFlow(task.Kind)
+                    ? BuildDeferredStockOnlyPayload(task.StoreId, chunk)
+                    : BuildDeferredPriceStockPayload(task.StoreId, chunk),
                 cancellationToken);
             var batchRequestId = RequireBatchRequestId(response, "automatic price-stock dispatch");
-            await queue.EnqueuePriceStockAsync(
-                batchRequestId,
-                task.StoreId,
-                task.WarehouseNo,
-                chunk,
-                cancellationToken);
+            if (IsStockOnlyFlow(task.Kind))
+            {
+                await queue.EnqueueStockOnlyAsync(
+                    batchRequestId,
+                    task.StoreId,
+                    task.WarehouseNo,
+                    chunk,
+                    cancellationToken,
+                    autoCreateMissingCatalog: false,
+                    allowAlternateBarcodeRecovery: false);
+            }
+            else
+            {
+                await queue.EnqueuePriceStockAsync(
+                    batchRequestId,
+                    task.StoreId,
+                    task.WarehouseNo,
+                    chunk,
+                    cancellationToken);
+            }
             queuedPriceBatches++;
         }
 
         var completedAt = clock.UtcNow;
+        var nextOperation = IsStockOnlyFlow(task.Kind) ? "stok" : "fiyat/stok";
         var summary =
-            $"Katalog batch tamamlandi. {eligibleItems.Length} urun icin {queuedPriceBatches} fiyat/stok batch'i otomatik kuyruga alindi.";
+            $"Katalog batch tamamlandi. {eligibleItems.Length} urun icin {queuedPriceBatches} {nextOperation} batch'i otomatik kuyruga alindi.";
         if (parsed.FailedItemCount > 0)
         {
             task.MarkPartiallySucceeded(summary, BuildFailureMessage(parsed), completedAt);
@@ -745,6 +846,36 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
 
         return items.Where(item => parsed.SuccessfulBarcodes.Contains(item.Barcode)).ToArray();
     }
+
+    private static bool IsStockOnlyFlow(TrendyolGoBatchFollowUpKind kind) =>
+        kind is TrendyolGoBatchFollowUpKind.StockOnly or TrendyolGoBatchFollowUpKind.CatalogThenStockOnly;
+
+    private static JsonElement BuildDeferredStockOnlyPayload(
+        long storeId,
+        IReadOnlyCollection<TrendyolGoDeferredPriceStockItem> items) =>
+        JsonSerializer.SerializeToElement(new
+        {
+            items = items.Select(item => new
+            {
+                barcode = item.Barcode,
+                quantity = item.Quantity,
+                storeId
+            }).ToArray()
+        });
+
+    private static JsonElement BuildDeferredPriceStockPayload(
+        long storeId,
+        IReadOnlyCollection<TrendyolGoDeferredPriceStockItem> items) =>
+        JsonSerializer.SerializeToElement(new
+        {
+            items = items.Select(item => new
+            {
+                barcode = item.Barcode,
+                sellingPrice = item.SellingPrice,
+                quantity = item.Quantity,
+                storeId
+            }).ToArray()
+        });
 
     private static TrendyolGoBatchFollowUpPayload DeserializePayload(TrendyolGoBatchFollowUpTask task) =>
         JsonSerializer.Deserialize<TrendyolGoBatchFollowUpPayload>(task.PayloadJson)

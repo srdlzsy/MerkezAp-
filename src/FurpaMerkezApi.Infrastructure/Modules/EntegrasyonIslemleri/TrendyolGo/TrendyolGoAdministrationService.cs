@@ -99,6 +99,11 @@ internal sealed class TrendyolGoAdministrationService(
             .Where(item => item.IsActive)
             .OrderBy(item => item.StockCode)
             .ToArrayAsync(cancellationToken);
+        var brandMappings = await authDbContext.TrendyolGoBrandMappings
+            .AsNoTracking()
+            .Where(item => item.IsActive)
+            .OrderBy(item => item.MikroBrandCode)
+            .ToArrayAsync(cancellationToken);
         var branchPosTaskEntities = await authDbContext.TrendyolGoBranchPosPriceSyncTasks
             .AsNoTracking()
             .OrderByDescending(item => item.CreatedAtUtc)
@@ -168,6 +173,7 @@ internal sealed class TrendyolGoAdministrationService(
                 .ToArray(),
             categories,
             mappings.Select(item => ToDto(item, categoryNames)).ToArray(),
+            brandMappings.Select(ToDto).ToArray(),
             productOverrides.Select(item => ToDto(item, categoryNames)).ToArray(),
             branchPosTasks,
             activeCategoryCount,
@@ -352,6 +358,63 @@ internal sealed class TrendyolGoAdministrationService(
         await authDbContext.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<TrendyolGoBrandMappingDto> UpsertBrandMappingAsync(
+        TrendyolGoBrandMappingUpdate request,
+        string actor,
+        CancellationToken cancellationToken)
+    {
+        var code = request.MikroBrandCode?.Trim();
+        if (string.IsNullOrWhiteSpace(code)) throw new ArgumentException("Mikro marka kodu zorunludur.");
+        if (request.TrendyolBrandId <= 0) throw new ArgumentOutOfRangeException(nameof(request.TrendyolBrandId));
+
+        TrendyolGoBrandMapping? entity = null;
+        if (request.Id is Guid id && id != Guid.Empty)
+        {
+            entity = await authDbContext.TrendyolGoBrandMappings
+                .SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
+                ?? throw new KeyNotFoundException($"Marka eslemesi {id} bulunamadi.");
+
+            var codeOwnedByAnotherMapping = await authDbContext.TrendyolGoBrandMappings
+                .AnyAsync(
+                    item => item.Id != id && item.MikroBrandCode == code,
+                    cancellationToken);
+            if (codeOwnedByAnotherMapping)
+            {
+                throw new InvalidOperationException(
+                    "Ayni Mikro marka kodu icin baska bir Trendyol Go marka eslemesi zaten var.");
+            }
+        }
+        else
+        {
+            entity = await authDbContext.TrendyolGoBrandMappings
+                .SingleOrDefaultAsync(item => item.MikroBrandCode == code, cancellationToken);
+        }
+
+        if (entity is null)
+        {
+            entity = new TrendyolGoBrandMapping(
+                Guid.NewGuid(), code, request.TrendyolBrandId,
+                request.TrendyolBrandName, actor, clock.UtcNow);
+            authDbContext.TrendyolGoBrandMappings.Add(entity);
+        }
+        else
+        {
+            entity.Update(code, request.TrendyolBrandId, request.TrendyolBrandName, actor, clock.UtcNow);
+        }
+
+        await authDbContext.SaveChangesAsync(cancellationToken);
+        return ToDto(entity);
+    }
+
+    public async Task DeleteBrandMappingAsync(Guid id, string actor, CancellationToken cancellationToken)
+    {
+        var entity = await authDbContext.TrendyolGoBrandMappings
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
+            ?? throw new KeyNotFoundException($"Marka eslemesi {id} bulunamadi.");
+        entity.Deactivate(actor, clock.UtcNow);
+        await authDbContext.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<TrendyolGoProductCategoryOverrideDto> UpsertProductOverrideAsync(
         TrendyolGoProductCategoryOverrideUpdate request,
         string actor,
@@ -428,6 +491,16 @@ internal sealed class TrendyolGoAdministrationService(
             item.CategoryId, category?.Name, category?.Path, item.IsActive,
             item.UpdatedBy, item.UpdatedAtUtc);
     }
+
+    private static TrendyolGoBrandMappingDto ToDto(TrendyolGoBrandMapping item) =>
+        new(
+            item.Id,
+            item.MikroBrandCode,
+            item.TrendyolBrandId,
+            item.TrendyolBrandName,
+            item.IsActive,
+            item.UpdatedBy,
+            item.UpdatedAtUtc);
 
     private static TrendyolGoProductCategoryOverrideDto ToDto(
         TrendyolGoProductCategoryOverride item,

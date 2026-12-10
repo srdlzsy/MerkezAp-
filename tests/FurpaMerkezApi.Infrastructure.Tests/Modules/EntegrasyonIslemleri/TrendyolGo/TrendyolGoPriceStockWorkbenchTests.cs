@@ -222,7 +222,7 @@ public sealed class TrendyolGoPriceStockWorkbenchTests
         Assert.Equal(3, options.PriceListNo);
         Assert.Equal(0, options.PaymentPlanNo);
         Assert.Equal(2, options.StockReserveQuantity);
-        Assert.Equal(300, options.PreviewRefreshIntervalSeconds);
+        Assert.Equal(21600, options.PreviewRefreshIntervalSeconds);
         Assert.Equal(0, options.Catalog.DefaultBrandId);
         Assert.Equal(0, options.Catalog.DefaultCategoryId);
     }

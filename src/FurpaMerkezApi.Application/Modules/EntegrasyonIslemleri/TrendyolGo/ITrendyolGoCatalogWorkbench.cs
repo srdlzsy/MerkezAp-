@@ -31,7 +31,9 @@ public sealed record TrendyolGoCatalogPreview(
     long StoreId, int WarehouseNo, string StoreName, string PreviewHash,
     int TotalCount, int ExistingCount, int ReadyCount, int MappingRequiredCount,
     int SkippedCount, string View, int VisibleCount,
-    IReadOnlyCollection<TrendyolGoCatalogRow> Items);
+    IReadOnlyCollection<TrendyolGoCatalogRow> Items,
+    string SnapshotStatus = "Ready",
+    string? RefreshError = null);
 
 public sealed record TrendyolGoCatalogRow(
     string StockCode, string ProductName, string? Barcode,

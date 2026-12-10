@@ -7789,6 +7789,56 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                     b.ToTable("trendyol_go_branch_pos_price_sync_tasks", (string)null);
                 });
 
+            modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.TrendyolGoBrandMapping", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("MikroBrandCode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("mikro_brand_code");
+
+                    b.Property<long>("TrendyolBrandId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("trendyol_brand_id");
+
+                    b.Property<string>("TrendyolBrandName")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .HasColumnName("trendyol_brand_name");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MikroBrandCode")
+                        .IsUnique();
+
+                    b.HasIndex("IsActive", "TrendyolBrandId");
+
+                    b.ToTable("trendyol_go_brand_mappings", (string)null);
+                });
+
             modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.TrendyolGoCategory", b =>
                 {
                     b.Property<long>("CategoryId")
@@ -7883,6 +7933,67 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                     b.HasIndex("IsActive", "CategoryId");
 
                     b.ToTable("trendyol_go_category_mappings", (string)null);
+                });
+
+            modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.TrendyolGoProductBarcodeMapping", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("MatchSource")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("match_source");
+
+                    b.Property<string>("MikroBarcode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("mikro_barcode");
+
+                    b.Property<string>("StockCode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("stock_code");
+
+                    b.Property<long>("StoreId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("store_id");
+
+                    b.Property<string>("TrendyolBarcode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("trendyol_barcode");
+
+                    b.Property<int>("UnitPointer")
+                        .HasColumnType("int")
+                        .HasColumnName("unit_pointer");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StoreId", "TrendyolBarcode")
+                        .IsUnique();
+
+                    b.HasIndex("StoreId", "StockCode", "UnitPointer")
+                        .IsUnique();
+
+                    b.ToTable("trendyol_go_product_barcode_mappings", (string)null);
                 });
 
             modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.TrendyolGoProductCategoryOverride", b =>

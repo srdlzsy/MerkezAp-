@@ -1,6 +1,6 @@
 # Trendyol Go Market Entegrasyonu
 
-Son kod/dokuman karsilastirmasi: 12.11.2026. Kapsam Uber Eats Trendyol Go **Market/Grocery** API'sidir; Yemek API'si degildir. Bu belge mevcut kodun yaptigini anlatir, canli sistemde basarili islem yapildigina dair kanit yerine gecmez.
+Son kod/dokuman karsilastirmasi: 10.12.2026. Kapsam Uber Eats Trendyol Go **Market/Grocery** API'sidir; Yemek API'si degildir. Bu belge mevcut kodun yaptigini anlatir, canli sistemde basarili islem yapildigina dair kanit yerine gecmez.
 
 ## Kisa cevap
 
@@ -73,7 +73,7 @@ Tum route'lar `/api/entegrasyon-islemleri/trendyol-go` kokunun altindadir. Tam q
 | Mikro fiyat/stok (Dogrudan / Hizli) | `GET /price-stock/direct-preview?storeId=&mode=changed` | `POST /price-stock/direct-dispatch` |
 | Kalici batch akisi | `GET /batch-workflows?take=100`, `GET /workflow-status?take=100` | - |
 | Mikro urun katalogu | `GET /catalog/preview?storeId=&view=actionable` | `POST /catalog/dispatch` |
-| Yonetim | `GET /management?categorySearch=` | `PUT /management/settings`, `PUT/DELETE /management/stores`, `POST /management/categories/refresh`, `PUT/DELETE /management/category-mappings`, `PUT/DELETE /management/product-overrides` |
+| Yonetim | `GET /management?categorySearch=` | `PUT /management/settings`, `PUT/DELETE /management/stores`, `POST /management/categories/refresh`, `PUT/DELETE /management/brand-mappings`, `PUT/DELETE /management/category-mappings`, `PUT/DELETE /management/product-overrides` |
 | Fatura linki | - | `POST /invoice-links` |
 | Iade | `GET /claims`, `/claims/{claimId}/items/objectionable` | `PUT /claims/{claimId}/accept`, `/reject`, `POST /claims/{claimId}/items/objections` |
 
@@ -83,7 +83,7 @@ GET islemleri icin `list` veya `detail`, yazmalar icin `update` permission gerek
 
 1. `GET /stores` ile magaza secilir; `storeId` -> `warehouseNo` eslesmesi gorulur.
 2. `GET /price-stock/preview?storeId={id}` hazir snapshot'i hemen doner. Ilk snapshot yoksa uzun taramayi request icinde bekletmez; `snapshotStatus=Preparing` doner ve hosted worker yenilemeyi kuyruktan yapar. UI hazirlanma boyunca ayni GET'i kontrollu araliklarla tekrar cagirir. `PreviewWarmupStoreIds` bos oldugunda uygulama acilisinda katalog taramasi yapilmaz; ilk ekran istegi yenilemeyi kuyruga alir.
-3. Worker TGO katalogunun tum sayfalarini `PreviewPageParallelism` siniriyla tarar; canli varsayilan `1` istektir. Sayfalar toplandiktan sonra benzersiz barkodlari Mikro'da en fazla 1000 barkodluk toplu sorgularla **tam eslesme** uzerinden bulur; her TGO sayfasi icin ayri Mikro sorgusu calistirmaz. Hazir snapshot varsayilan 1800 saniyelik `PreviewRefreshIntervalSeconds` araliginda yenilenir. Yenileme boyunca eski snapshot ekranda kalir ve durum `Refreshing` olur.
+3. Worker TGO katalogunun tum sayfalarini `PreviewPageParallelism` siniriyla tarar; canli varsayilan `1` istektir. Sayfalar toplandiktan sonra benzersiz barkodlari Mikro'da en fazla 1000 barkodluk toplu sorgularla **tam eslesme** uzerinden bulur; her TGO sayfasi icin ayri Mikro sorgusu calistirmaz. Hazir snapshot varsayilan 21600 saniyelik (6 saat) `PreviewRefreshIntervalSeconds` araliginda yenilenir. Yenileme boyunca eski snapshot ekranda kalir ve durum `Refreshing` olur.
 4. Mikro fiyat, Trendyol Go icin ayrilan `TrendyolGo:PriceListNo` listesinden (varsayilan `3`) ve `PaymentPlanNo` degerinden (varsayilan `0`) depo ve barkod birimi esleserek okunur. Liste 1 veya genel satis fiyati fallback olarak kullanilmaz. Stok kaynagi `UseStockSummaryTable=true` iken hizli ve toplu `STOK_HAREKETLERI_OZET`, kapaliyken `dbo.fn_DepodakiMiktar(stockCode,warehouseNo,today)` fonksiyonudur. Negatif stok sifira cekilir, kesirli stok tam sayiya asagi yuvarlanir. `StockReserveQuantity` artik dusulecek miktar degil esiktir: depo stogu esikten buyukse tam miktar, esite veya altina inmisse `0` gonderilir. Magaza bazinda farkli esik gerekiyorsa ilgili `Stores` kaydina `StockReserveQuantity` yazilir; bu deger genel ayari ezer.
 5. `Ready` fiyat/stok farki olan ve gonderilebilir satirdir. `Unchanged` fark yoktur. `Skipped` Mikro barkodu/fiyati eksik, stok karti pasif/satisa kapali veya sayfada duplicate barkod gibi bir neden tasir. UI sebebi gostermelidir.
 6. Manuel `Yenile` butonu `POST /price-stock/preview/refresh?storeId={id}` cagirir. Cevap `202 Accepted` olur; ayni magazanin isi zaten kuyrukta/calisiyorsa ikinci yenileme acilmaz.
@@ -118,10 +118,11 @@ Onizleme ham depo stokunu, magaza rezerv esigini ve TGO'ya gidecek stogu ayri al
 
 1. Mikro'da aktif olan barkodlar en fazla 1000 satirlik fiyat/stok batch'lerine gonderilir. Satisi durdurulan, pasife alinan, web gonderimi kapatilan veya fiyati iptal edilen barkodlar `SELLER_CLOSED` sebebiyle magazaya ozel `sale-off` batch'ine ayrilir.
 2. Fiyat, stok ve satis kapatma batch'leri kalici takibe alinir. Worker TGO sonucunu urun bazinda kontrol eder; yalniz basarili barkodlari sube POS kuyruguna yazar.
-3. TGO'nun katalogda bulunamadigi icin reddettigi barkodlarda katalog snapshot'i yalniz bu hata olustugunda yenilenir.
-4. Eksik barkodlar Mikro marka, kategori, KDV ve barkod kurallarini geciyorsa katalog create batch'ine gonderilir.
-5. Katalog batch'i kabul edilince worker katalogu yeniden okur ve ayni urunlerin ilk fiyat/stok batch'ini otomatik acar. Kullanici yeniden gondermez.
-6. Diger fiyat/stok dogrulama hatalari katalog hatasi sayilmaz; gerekcesiyle birlikte takip ekraninda kalir.
+3. TGO'nun katalogda bulunamadigi icin reddettigi barkodlarda once ayni stok kodu ve birime ait TGO barkodu hedefli sorguyla aranir. Tek ve guvenli eslesme bulunursa magaza bazli olarak Auth DB'ye kaydedilir; sonraki gonderimler dogrudan bu barkodu kullanir.
+4. Alternatif barkod bulunamayan urunlerde tam katalog yalniz gerekliyse yenilenir. En fazla 50 urunluk kurtarmada tum katalog yerine hedefli TGO urun sorgulari kullanilir.
+5. Eksik barkodlar Mikro marka, kategori, KDV ve barkod kurallarini geciyorsa katalog create batch'ine gonderilir. DB'deki Mikro marka ve kategori eslemeleri config varsayilanlarini ezer.
+6. Katalog batch'i kabul edilince worker ayni urunlerin ilk fiyat/stok veya yalniz stok batch'ini otomatik acar. Kurtarma batch'inde barkod/katalog kurtarmasi tekrar acilmaz; hatali kayit sonsuz kuyruk olusturmaz.
+7. Diger fiyat/stok dogrulama hatalari katalog hatasi sayilmaz. Takip ekraninda her sorun icin sebep, etki, yapilacak islem ve etkilenen urun sayisi ayri gosterilir.
 
 `syncWebProductStocks=true` gonderildiginde secilen fiyat/stok kalemlerine ek olarak Mikro'da web gonderimine acik diger urunlerin stoklari yalniz `barcode + quantity + storeId` ile senkronlanir. Bu satirlar `StockOnly` takip turunde izlenir, fiyat degistirmez ve sube POS fiyat kuyruguna yazilmaz. Fiyat/stok grubunda zaten bulunan barkodlar ikinci kez stok paketine alinmaz. TGO'nun ayni govdeyi 15 dakika icinde tekrar kabul etmedigi paketler basarili sayilmaz; sonuc uyarili olarak kullaniciya doner.
 
@@ -185,11 +186,13 @@ Angular Trendyol Go sayfasindaki `Yonetim` sekmesi su canli ayarlari Auth DB'de 
 - TGO magaza ID - Mikro depo no eslesmesi, aktiflik ve magaza bazli stok rezervi,
 - sube POS fiyat senkronunu acma/kapama,
 - TGO resmi kategori agaci,
+- Mikro marka kodu -> TGO marka kurallari,
 - Mikro kategori/ana grup -> TGO leaf kategori kurallari,
 - stok koduna ozel kategori istisnalari,
+- magaza + stok kodu + birim bazinda otomatik ogrenilen alternatif barkodlar,
 - son sube POS senkron kuyruklarinin durum ve hatalari.
 
-API token, sifre, supplier kimligi, base URL ve PostgreSQL parolasi panelden degistirilmez; bunlar deployment secret/config olarak kalir. `20261112105132_AddTrendyolGoManagement` migration'i hedef Auth DB'ye uygulanmadan yonetim endpointleri kullanilamaz.
+API token, sifre, supplier kimligi, base URL ve PostgreSQL parolasi panelden degistirilmez; bunlar deployment secret/config olarak kalir. Yonetim ve ogrenilen barkod tablolarina ait guncel migration'lar hedef Auth DB'ye uygulanmadan bu ozellikler kullanilamaz.
 
 ```json
 {

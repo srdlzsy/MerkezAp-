@@ -37,6 +37,30 @@ internal sealed class TrendyolGoCatalogWorkbench(
         }
 
         var normalizedView = NormalizeView(view);
+        var runtime = await runtimeSettingsProvider.GetAsync(cancellationToken);
+        var store = runtime.RequireStore(storeId);
+        var snapshotState = snapshotCoordinator.GetState(storeId);
+        if (snapshotState.Snapshot is null)
+        {
+            if (snapshotState.RefreshState is SnapshotRefreshState.None or SnapshotRefreshState.Failed)
+            {
+                snapshotCoordinator.RequestRefresh(storeId);
+                snapshotState = snapshotCoordinator.GetState(storeId);
+            }
+
+            return new TrendyolGoCatalogPreview(
+                store.StoreId,
+                store.WarehouseNo,
+                store.StoreName,
+                string.Empty,
+                0, 0, 0, 0, 0,
+                normalizedView,
+                0,
+                [],
+                snapshotState.RefreshState == SnapshotRefreshState.Failed ? "Failed" : "Preparing",
+                snapshotState.RefreshError);
+        }
+
         var snapshot = await BuildSnapshotAsync(storeId, cancellationToken);
         var filteredRows = FilterRows(snapshot.Rows, normalizedView, search);
         var visible = take > 0 ? filteredRows.Take(take).ToArray() : filteredRows.ToArray();
@@ -46,7 +70,7 @@ internal sealed class TrendyolGoCatalogWorkbench(
             snapshot.Rows.Count(item => item.Status == "Ready"),
             snapshot.Rows.Count(item => item.Status == "MappingRequired"),
             snapshot.Rows.Count(item => item.Status == "Skipped"),
-            normalizedView, visible.Length, visible);
+            normalizedView, visible.Length, visible, "Ready", null);
     }
 
     public async Task<TrendyolGoCatalogDispatch> DispatchAsync(
@@ -143,6 +167,7 @@ internal sealed class TrendyolGoCatalogWorkbench(
         }
 
         var approvedRules = await LoadApprovedCategoryRulesAsync(cancellationToken);
+        var approvedBrandMappings = await LoadBrandMappingsAsync(config.Catalog.BrandMappings, cancellationToken);
         var duplicateBarcodes = mikroProducts
             .Where(item => !string.IsNullOrWhiteSpace(item.Barcode))
             .GroupBy(item => item.Barcode!, StringComparer.Ordinal)
@@ -236,7 +261,7 @@ internal sealed class TrendyolGoCatalogWorkbench(
         var brandMappings = InferMappings(
             mappingSourceProducts, mappingMikroByBarcode,
             item => item.BrandCode, item => item.BrandId,
-            config.Catalog.BrandMappings);
+            approvedBrandMappings);
         var categoryMappings = InferMappings(
             mappingSourceProducts, mappingMikroByBarcode,
             item => item.EffectiveCategoryCode, item => item.CategoryId,
@@ -276,7 +301,7 @@ internal sealed class TrendyolGoCatalogWorkbench(
                     brandMappings = InferMappings(
                         mappingSourceProducts, mappingMikroByBarcode,
                         item => item.BrandCode, item => item.BrandId,
-                        config.Catalog.BrandMappings);
+                        approvedBrandMappings);
                     categoryMappings = InferMappings(
                         mappingSourceProducts, mappingMikroByBarcode,
                         item => item.EffectiveCategoryCode, item => item.CategoryId,
@@ -383,7 +408,7 @@ internal sealed class TrendyolGoCatalogWorkbench(
         var brandMappings = InferMappings(
             priceStockSnapshot.Products, mikroByBarcode,
             item => item.BrandCode, item => item.BrandId,
-            config.Catalog.BrandMappings);
+            await LoadBrandMappingsAsync(config.Catalog.BrandMappings, cancellationToken));
         var categoryMappings = InferMappings(
             priceStockSnapshot.Products, mikroByBarcode,
             item => item.EffectiveCategoryCode, item => item.CategoryId,
@@ -749,6 +774,24 @@ internal sealed class TrendyolGoCatalogWorkbench(
             overrides.ToDictionary(item => item.StockCode, item => item.CategoryId, StringComparer.OrdinalIgnoreCase));
     }
 
+    private async Task<IReadOnlyDictionary<string, long>> LoadBrandMappingsAsync(
+        IReadOnlyDictionary<string, long> configuredMappings,
+        CancellationToken cancellationToken)
+    {
+        var merged = new Dictionary<string, long>(configuredMappings, StringComparer.OrdinalIgnoreCase);
+        var databaseMappings = await authDbContext.TrendyolGoBrandMappings
+            .AsNoTracking()
+            .Where(item => item.IsActive)
+            .Select(item => new { item.MikroBrandCode, item.TrendyolBrandId })
+            .ToArrayAsync(cancellationToken);
+        foreach (var mapping in databaseMappings)
+        {
+            merged[mapping.MikroBrandCode] = mapping.TrendyolBrandId;
+        }
+
+        return merged;
+    }
+
     internal static ApprovedCategoryResolution ResolveApprovedCategory(
         MikroCatalogProduct product,
         ApprovedCategoryRules rules)
@@ -905,6 +948,9 @@ internal sealed class TrendyolGoCatalogWorkbench(
                 INNER JOIN dbo.BARKOD_TANIMLARI AS barcode WITH (NOLOCK)
                   ON barcode.bar_stokkodu = stock.sto_kod
                 WHERE COALESCE(barcode.bar_iptal, 0) = 0
+                  AND COALESCE(stock.sto_iptal, 0) = 0
+                  AND COALESCE(stock.sto_pasif_fl, 0) = 0
+                  AND COALESCE(stock.sto_webe_gonderilecek_fl, 0) = 1
                   AND NULLIF(LTRIM(RTRIM(barcode.bar_kodu)), '') IS NOT NULL
                   AND (
                       stock.sto_marka_kodu IN (SELECT CONVERT(nvarchar(100), [value]) FROM OPENJSON(@brandCodesJson))

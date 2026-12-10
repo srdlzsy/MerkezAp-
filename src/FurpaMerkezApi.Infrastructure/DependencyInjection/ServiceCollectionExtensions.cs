@@ -789,6 +789,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITrendyolGoAdministrationService, TrendyolGoAdministrationService>();
         services.AddScoped<TrendyolGoBranchPosPriceSyncService>();
         services.AddScoped<TrendyolGoBatchFollowUpQueue>();
+        services.AddScoped<TrendyolGoProductBarcodeMappingService>();
         services.AddScoped<ITrendyolGoBatchWorkflowQueries>(serviceProvider =>
             serviceProvider.GetRequiredService<TrendyolGoBatchFollowUpQueue>());
         services.AddScoped<TrendyolGoBatchFollowUpProcessor>();

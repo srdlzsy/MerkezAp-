@@ -41,7 +41,7 @@ public sealed class TrendyolGoOptions
     public int PreviewCacheSeconds { get; init; } = 120;
 
     // Ready snapshots stay visible while a newer catalog is prepared in the background.
-    public int PreviewRefreshIntervalSeconds { get; init; } = 300;
+    public int PreviewRefreshIntervalSeconds { get; init; } = 21600;
 
     // Only frequently used stores should be warmed at startup to avoid unnecessary TGO traffic.
     public long[] PreviewWarmupStoreIds { get; init; } = [];
