@@ -117,7 +117,7 @@ public sealed record TrendyolGoStoreMappingDto(
     string StoreName);
 
 public sealed record TrendyolGoOrderListRequest(
-    long StoreId,
+    long? StoreId,
     long? StartDate,
     long? EndDate,
     int Page,

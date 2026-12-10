@@ -15,6 +15,7 @@ public sealed class TrendyolGoRuntimeSettingConfiguration : IEntityTypeConfigura
         builder.Property(item => item.PaymentPlanNo).HasColumnName("payment_plan_no");
         builder.Property(item => item.StockReserveQuantity).HasColumnName("stock_reserve_quantity");
         builder.Property(item => item.BranchPosPriceSyncEnabled).HasColumnName("branch_pos_price_sync_enabled");
+        builder.Property(item => item.UseStockSummaryTable).HasColumnName("use_stock_summary_table").HasDefaultValue(true);
         builder.Property(item => item.UpdatedBy).HasColumnName("updated_by").HasMaxLength(200);
         builder.Property(item => item.UpdatedAtUtc).HasColumnName("updated_at_utc");
     }

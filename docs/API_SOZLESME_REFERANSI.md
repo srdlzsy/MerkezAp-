@@ -4897,6 +4897,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `targetStoresCount` | integer (int32) | Hayir |  |
 | `totalCatalogCreated` | integer (int32) | Hayir |  |
 | `totalItemsDispatched` | integer (int32) | Hayir |  |
+| `totalStockSyncItems` | integer (int32) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoDirectPriceStockItem
 
@@ -4930,6 +4931,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `storeId` | integer (int64) | Hayir |  |
 | `storeName` | string | Hayir | nullable |
 | `totalCount` | integer (int32) | Hayir |  |
+| `useStockSummaryTable` | boolean | Hayir |  |
 | `warehouseNo` | integer (int32) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoDirectStoreDispatchResult
@@ -4943,6 +4945,8 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `errorMessage` | string | Hayir | nullable |
 | `followUpTaskIds` | string (uuid)[] | Hayir | nullable |
 | `itemCount` | integer (int32) | Hayir |  |
+| `stockSyncBatchCount` | integer (int32) | Hayir |  |
+| `stockSyncItemCount` | integer (int32) | Hayir |  |
 | `storeId` | integer (int64) | Hayir |  |
 | `storeName` | string | Hayir | nullable |
 | `success` | boolean | Hayir |  |
@@ -5042,6 +5046,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `stockReserveQuantity` | integer (int32) | Hayir |  |
 | `updatedAtUtc` | string (date-time) | Hayir | nullable |
 | `updatedBy` | string | Hayir | nullable |
+| `useStockSummaryTable` | boolean | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoStoreMappingDto
 
@@ -6456,6 +6461,8 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `cashRegisterNo` | integer (int32) | Hayir | nullable |
 | `date` | string (date-time) | Hayir |  |
 | `rows` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketCashSummaryComparisonRowDto[] | Hayir | nullable |
+| `shopigoIncluded` | boolean | Hayir |  |
+| `shopigoWarning` | string | Hayir | nullable |
 | `summary` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketCashSummaryComparisonSummaryDto | Hayir |  |
 | `tolerance` | number (double) | Hayir |  |
 
@@ -6474,6 +6481,8 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `movementExpense` | number (double) | Hayir |  |
 | `movementNetAmount` | number (double) | Hayir |  |
 | `movementZReportAmount` | number (double) | Hayir |  |
+| `posSource` | string | Hayir | nullable |
+| `posSourceName` | string | Hayir | nullable |
 | `status` | string | Hayir | nullable |
 | `statusName` | string | Hayir | nullable |
 
@@ -12978,6 +12987,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `search` | string | Hayir | maxLength=100; nullable |
 | `sinceDate` | string (date-time) | Hayir | nullable |
 | `storeIds` | integer (int64)[] | Hayir | nullable |
+| `syncWebProductStocks` | boolean | Hayir |  |
 
 ### FurpaMerkezApi.WebApi.Controllers.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoInvoiceHttpRequest
 
@@ -13014,6 +13024,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `paymentPlanNo` | integer (int32) | Hayir | min=0; max=100000 |
 | `priceListNo` | integer (int32) | Hayir | min=1; max=1000 |
 | `stockReserveQuantity` | integer (int32) | Hayir | min=0; max=100000 |
+| `useStockSummaryTable` | boolean | Hayir |  |
 
 ### FurpaMerkezApi.WebApi.Controllers.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoStoreSettingHttpRequest
 

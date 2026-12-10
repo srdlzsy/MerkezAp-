@@ -133,7 +133,8 @@ internal sealed class TrendyolGoAdministrationService(
                 configured.Catalog.DefaultCategoryId,
                 runtime.Source,
                 runtime.UpdatedBy,
-                runtime.UpdatedAtUtc),
+                runtime.UpdatedAtUtc,
+                runtime.UseStockSummaryTable),
             configuredStores.Keys
                 .Concat(databaseStores.Keys)
                 .Distinct()
@@ -184,21 +185,22 @@ internal sealed class TrendyolGoAdministrationService(
         {
             entity = new TrendyolGoRuntimeSetting(
                 request.PriceListNo, request.PaymentPlanNo, request.StockReserveQuantity,
-                request.BranchPosPriceSyncEnabled, actor, clock.UtcNow);
+                request.BranchPosPriceSyncEnabled, actor, clock.UtcNow, request.UseStockSummaryTable);
             authDbContext.TrendyolGoRuntimeSettings.Add(entity);
         }
         else
         {
             entity.Update(
                 request.PriceListNo, request.PaymentPlanNo, request.StockReserveQuantity,
-                request.BranchPosPriceSyncEnabled, actor, clock.UtcNow);
+                request.BranchPosPriceSyncEnabled, actor, clock.UtcNow, request.UseStockSummaryTable);
         }
 
         await authDbContext.SaveChangesAsync(cancellationToken);
         return new TrendyolGoRuntimeSettingsDto(
             entity.PriceListNo, entity.PaymentPlanNo, entity.StockReserveQuantity,
             entity.BranchPosPriceSyncEnabled, options.CurrentValue.Catalog.DefaultBrandId,
-            options.CurrentValue.Catalog.DefaultCategoryId, "Database", entity.UpdatedBy, entity.UpdatedAtUtc);
+            options.CurrentValue.Catalog.DefaultCategoryId, "Database", entity.UpdatedBy, entity.UpdatedAtUtc,
+            entity.UseStockSummaryTable);
     }
 
     public async Task<TrendyolGoStoreSettingDto> UpsertStoreAsync(

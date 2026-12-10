@@ -53,7 +53,8 @@ internal sealed class TrendyolGoRuntimeSettingsProvider(
             stores.Values.OrderBy(item => item.WarehouseNo).ToArray(),
             runtime is null ? "Configuration" : "Database",
             runtime?.UpdatedBy,
-            runtime?.UpdatedAtUtc);
+            runtime?.UpdatedAtUtc,
+            runtime?.UseStockSummaryTable ?? configured.UseStockSummaryTable);
     }
 }
 
@@ -65,7 +66,8 @@ internal sealed record TrendyolGoRuntimeSettingsSnapshot(
     IReadOnlyCollection<TrendyolGoRuntimeStore> Stores,
     string Source,
     string? UpdatedBy,
-    DateTime? UpdatedAtUtc)
+    DateTime? UpdatedAtUtc,
+    bool UseStockSummaryTable = true)
 {
     public TrendyolGoRuntimeStore RequireStore(long storeId) =>
         Stores.SingleOrDefault(item => item.StoreId == storeId)

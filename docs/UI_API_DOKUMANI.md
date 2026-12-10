@@ -15170,8 +15170,9 @@ Icmal karsilastirma:
 
 Amac:
 
-- Kasa hareket aktarim raporundaki eski `Z Raporu` degeri ile Mikro `Summaries` icmal kayitlarini sube+kasa bazinda karsilastirir.
-- Aktarim tarafi `PosFaturas` ve `PosFaturaOdemes` staging tablolarindan okunur.
+- Eski POS ve Shopigo hareketlerinden hesaplanan `Z Raporu` degeri ile Mikro `Summaries` icmal kayitlarini sube+kasa bazinda karsilastirir.
+- Eski POS tarafi `PosFaturas` ve `PosFaturaOdemes` staging tablolarindan, yeni POS tarafi `ShopigoCiroConnection` uzerindeki tamamlanmis ve silinmemis satis/iade/odeme kayitlarindan okunur.
+- Ayni sube+kasa gun icinde iki POS kaynaginda da hareket urettiyse tutarlar toplanir ve satir `posSource=mixed` olarak isaretlenir. Farkli kasa numaralari birbirine karistirilmaz.
 - Icmal tarafi Mikro `Summaries` tablosundan okunur.
 
 Query:
@@ -15187,15 +15188,16 @@ Karsilastirma hesabi:
 
 ```text
 movementZReportAmount = netAmount - expense - checkAmount
-cashSummaryAmount     = Summaries icinde PaymentTypeID < 100 veya PaymentTypeID = 500 olan Amount toplami
+cashSummaryAmount     = Summaries icinde PaymentTypeID < 100, PaymentTypeID = 500 veya PaymentTypeID 110-113 olan Amount toplami
 differenceAmount      = movementZReportAmount - cashSummaryAmount
 ```
 
 Not:
 
-- `PaymentTypeID >= 100` gider/masraf gruplari karsilastirma toplaminda sayilmaz. Bu davranis `kasa-sayimlari` liste toplam mantigiyla aynidir.
+- `PaymentTypeID 110-113` magaza masrafi satirlari icmal toplaminda sayilir. Diger `PaymentTypeID >= 100` gider/masraf gruplari sayilmaz.
 - Satir anahtari `branchNo + cashRegisterNo` seklindedir.
 - Sadece aktarimda veya sadece icmalde olan kasa satirlari da response'a dahil edilir.
+- Shopigo baglantisi yapilandirilmamissa veya okunamiyorsa eski POS ile devam edilir; `shopigoIncluded=false` ve kullaniciya gosterilecek `shopigoWarning` doner.
 
 Response:
 
@@ -15205,6 +15207,8 @@ Response:
   "branchNo": 110,
   "cashRegisterNo": 1,
   "tolerance": 0.01,
+  "shopigoIncluded": true,
+  "shopigoWarning": null,
   "summary": {
     "rowCount": 1,
     "balancedCount": 0,
@@ -15229,7 +15233,9 @@ Response:
       "cashSummaryDocumentCount": 1,
       "differenceAmount": 50,
       "status": "difference",
-      "statusName": "Fark Var"
+      "statusName": "Fark Var",
+      "posSource": "mixed",
+      "posSourceName": "Eski POS + Shopigo"
     }
   ]
 }
@@ -15266,7 +15272,7 @@ receiptTake     opsiyonel; default 500, max 5000. Fis listesinde getirilecek mak
 Response ana bolumleri:
 
 ```text
-movementReport             aktarim raporundaki sube+kasa satiri
+movementReport             eski POS + Shopigo birlesik sube+kasa hareket satiri
 comparison                 aktarim Z raporu ile Mikro icmal toplam farki
 summary                    detay ekraninin ust KPI toplamlarÄ±
 cashierSummaries           aktarim fislerinden kasiyer bazli ozet
@@ -30710,6 +30716,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `targetStoresCount` | integer (int32) | Hayir |  |
 | `totalCatalogCreated` | integer (int32) | Hayir |  |
 | `totalItemsDispatched` | integer (int32) | Hayir |  |
+| `totalStockSyncItems` | integer (int32) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoDirectPriceStockItem
 
@@ -30743,6 +30750,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `storeId` | integer (int64) | Hayir |  |
 | `storeName` | string | Hayir | nullable |
 | `totalCount` | integer (int32) | Hayir |  |
+| `useStockSummaryTable` | boolean | Hayir |  |
 | `warehouseNo` | integer (int32) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoDirectStoreDispatchResult
@@ -30756,6 +30764,8 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `errorMessage` | string | Hayir | nullable |
 | `followUpTaskIds` | string (uuid)[] | Hayir | nullable |
 | `itemCount` | integer (int32) | Hayir |  |
+| `stockSyncBatchCount` | integer (int32) | Hayir |  |
+| `stockSyncItemCount` | integer (int32) | Hayir |  |
 | `storeId` | integer (int64) | Hayir |  |
 | `storeName` | string | Hayir | nullable |
 | `success` | boolean | Hayir |  |
@@ -30855,6 +30865,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `stockReserveQuantity` | integer (int32) | Hayir |  |
 | `updatedAtUtc` | string (date-time) | Hayir | nullable |
 | `updatedBy` | string | Hayir | nullable |
+| `useStockSummaryTable` | boolean | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoStoreMappingDto
 
@@ -32269,6 +32280,8 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `cashRegisterNo` | integer (int32) | Hayir | nullable |
 | `date` | string (date-time) | Hayir |  |
 | `rows` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketCashSummaryComparisonRowDto[] | Hayir | nullable |
+| `shopigoIncluded` | boolean | Hayir |  |
+| `shopigoWarning` | string | Hayir | nullable |
 | `summary` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketCashSummaryComparisonSummaryDto | Hayir |  |
 | `tolerance` | number (double) | Hayir |  |
 
@@ -32287,6 +32300,8 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `movementExpense` | number (double) | Hayir |  |
 | `movementNetAmount` | number (double) | Hayir |  |
 | `movementZReportAmount` | number (double) | Hayir |  |
+| `posSource` | string | Hayir | nullable |
+| `posSourceName` | string | Hayir | nullable |
 | `status` | string | Hayir | nullable |
 | `statusName` | string | Hayir | nullable |
 
@@ -38791,6 +38806,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `search` | string | Hayir | maxLength=100; nullable |
 | `sinceDate` | string (date-time) | Hayir | nullable |
 | `storeIds` | integer (int64)[] | Hayir | nullable |
+| `syncWebProductStocks` | boolean | Hayir |  |
 
 ### FurpaMerkezApi.WebApi.Controllers.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoInvoiceHttpRequest
 
@@ -38827,6 +38843,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `paymentPlanNo` | integer (int32) | Hayir | min=0; max=100000 |
 | `priceListNo` | integer (int32) | Hayir | min=1; max=1000 |
 | `stockReserveQuantity` | integer (int32) | Hayir | min=0; max=100000 |
+| `useStockSummaryTable` | boolean | Hayir |  |
 
 ### FurpaMerkezApi.WebApi.Controllers.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoStoreSettingHttpRequest
 

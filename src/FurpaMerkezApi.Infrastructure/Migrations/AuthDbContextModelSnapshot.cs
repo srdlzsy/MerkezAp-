@@ -7961,6 +7961,12 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         .HasColumnType("nvarchar(200)")
                         .HasColumnName("updated_by");
 
+                    b.Property<bool>("UseStockSummaryTable")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true)
+                        .HasColumnName("use_stock_summary_table");
+
                     b.HasKey("Id");
 
                     b.ToTable("trendyol_go_runtime_settings", (string)null);

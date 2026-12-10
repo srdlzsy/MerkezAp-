@@ -12,6 +12,7 @@ using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.KasaIslemleri.KasaHareketAktarimi;
 
@@ -19,7 +20,8 @@ public sealed class KasaHareketAktarimiService(
     FurpaDbContext furpaDbContext,
     MikroDbContext mikroDbContext,
     IConfiguration configuration,
-    IDocumentFlowService documentFlowService)
+    IDocumentFlowService documentFlowService,
+    ILogger<KasaHareketAktarimiService>? logger = null)
     : IKasaHareketAktarimiService
 {
     private const string DefaultFileRootPath = @"\\10.0.0.55\kasa\";
@@ -2921,13 +2923,20 @@ public sealed class KasaHareketAktarimiService(
             throw new ArgumentException("Tolerance can not be negative.", nameof(request.Tolerance));
         }
 
-        var reportRows = await GetReportAsync(
-            new KasaHareketReportRequest(request.Date, request.BranchNo, request.CashRegisterNo),
+        var reportRequest = new KasaHareketReportRequest(
+            request.Date,
+            request.BranchNo,
+            request.CashRegisterNo);
+        var legacyReportRows = await GetReportAsync(reportRequest, cancellationToken);
+        var (shopigoReportRows, shopigoIncluded, shopigoWarning) = await GetShopigoReportRowsAsync(
+            reportRequest,
             cancellationToken);
         var cashSummaryRows = await GetCashSummaryRowsAsync(request, cancellationToken);
-        var reportByKey = reportRows.ToDictionary(
-            row => (row.BranchNo, row.CashRegisterNo),
-            row => row);
+
+        var reportByKey = MergePosReportRows(
+            request.Date.Date,
+            legacyReportRows,
+            shopigoReportRows);
         var cashSummaryByKey = cashSummaryRows.ToDictionary(
             row => (row.BranchNo, row.CashRegisterNo),
             row => row);
@@ -2970,7 +2979,9 @@ public sealed class KasaHareketAktarimiService(
                     cashSummaryRow?.DocumentCount ?? 0,
                     differenceAmount,
                     status.Code,
-                    status.Name);
+                    status.Name,
+                    reportRow?.PosSource ?? "none",
+                    reportRow?.PosSourceName ?? "-");
             })
             .ToArray();
 
@@ -2990,7 +3001,9 @@ public sealed class KasaHareketAktarimiService(
             request.CashRegisterNo,
             request.Tolerance,
             summary,
-            rows);
+            rows,
+            shopigoIncluded,
+            shopigoWarning);
     }
 
     public async Task<KasaHareketDetailDto> GetDetailAsync(
@@ -3010,11 +3023,6 @@ public sealed class KasaHareketAktarimiService(
         }
 
         var receiptTake = Math.Clamp(request.ReceiptTake, 0, 5000);
-        var exactReportRequest = new KasaHareketReportRequest(
-            request.Date,
-            request.BranchNo,
-            request.CashRegisterNo);
-        var movementReport = (await GetReportAsync(exactReportRequest, cancellationToken)).FirstOrDefault();
         var comparison = await GetCashSummaryComparisonAsync(
             new KasaHareketCashSummaryComparisonRequest(
                 request.Date,
@@ -3024,6 +3032,17 @@ public sealed class KasaHareketAktarimiService(
             cancellationToken);
         var comparisonRow = comparison.Rows.FirstOrDefault()
             ?? CreateEmptyComparisonRow(request.Date.Date, request.BranchNo, request.CashRegisterNo);
+        var movementReport = comparisonRow.PosSource == "none"
+            ? null
+            : new KasaHareketReportRowDto(
+                comparisonRow.Date,
+                comparisonRow.BranchNo,
+                comparisonRow.BranchName,
+                comparisonRow.CashRegisterNo,
+                comparisonRow.MovementNetAmount,
+                comparisonRow.MovementExpense,
+                comparisonRow.MovementCheckAmount,
+                comparisonRow.MovementZReportAmount);
 
         var cashierSummaries = (await GetCashierSummariesAsync(request, cancellationToken)).ToArray();
         var movementPaymentSummaries = await GetMovementPaymentSummariesAsync(request, cancellationToken);
@@ -3141,7 +3160,8 @@ public sealed class KasaHareketAktarimiService(
                     s.DocumentSerie,
                     s.DocumentOrderNo,
                     s.PaymentTypeID,
-                    s.Amount
+                    s.Amount,
+                    CASE WHEN s.PaymentTypeID BETWEEN 110 AND 113 THEN s.Id ELSE NULL END AS StoreExpenseRowId
                 FROM dbo.Summaries AS s WITH (NOLOCK)
                 WHERE s.SummaryDate >= @date
                   AND s.SummaryDate < @nextDate
@@ -3152,7 +3172,7 @@ public sealed class KasaHareketAktarimiService(
                 BusinessDate,
                 BranchNo,
                 CashNo AS CashRegisterNo,
-                SUM(CASE WHEN PaymentTypeID < 100 OR PaymentTypeID = 500 THEN ISNULL(Amount, 0) ELSE 0 END) AS CashSummaryAmount,
+                SUM(CASE WHEN PaymentTypeID < 100 OR PaymentTypeID = 500 OR PaymentTypeID BETWEEN 110 AND 113 THEN ISNULL(Amount, 0) ELSE 0 END) AS CashSummaryAmount,
                 COUNT(DISTINCT ISNULL(DocumentSerie, N'') + N'/' + CONVERT(nvarchar(20), ISNULL(DocumentOrderNo, 0))) AS DocumentCount
             FROM DistinctSummaries
             GROUP BY
@@ -3181,6 +3201,236 @@ public sealed class KasaHareketAktarimiService(
                 ReadDecimal(reader, "CashSummaryAmount"),
                 ReadInt(reader, "DocumentCount")),
             cancellationToken);
+    }
+
+    private async Task<(IReadOnlyCollection<KasaHareketReportRowDto> Rows, bool Included, string? Warning)> GetShopigoReportRowsAsync(
+        KasaHareketReportRequest request,
+        CancellationToken cancellationToken)
+    {
+        var connectionString = configuration.GetConnectionString("ShopigoCiroConnection");
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            return ([], false, null);
+        }
+
+        var businessDate = request.Date.Date;
+        var nextDate = businessDate.AddDays(1);
+        const string sql = """
+            WITH Sales AS (
+                SELECT
+                    TRY_CONVERT(int, COALESCE(NULLIF(LTRIM(RTRIM(s.subeno)), N''), s.market_id)) AS BranchNo,
+                    TRY_CONVERT(int, s.kasano) AS CashRegisterNo,
+                    SUM(CAST(ISNULL(s.total_price, 0) AS DECIMAL(19, 4))) AS NetAmount
+                FROM dbo.received_sales AS s WITH (NOLOCK)
+                WHERE s.deleted_at IS NULL
+                  AND s.status = N'4'
+                  AND s.received_at >= @date
+                  AND s.received_at < @nextDate
+                  AND (@branchNo IS NULL OR TRY_CONVERT(int, COALESCE(NULLIF(LTRIM(RTRIM(s.subeno)), N''), s.market_id)) = @branchNo)
+                  AND (@cashRegisterNo IS NULL OR TRY_CONVERT(int, s.kasano) = @cashRegisterNo)
+                GROUP BY
+                    TRY_CONVERT(int, COALESCE(NULLIF(LTRIM(RTRIM(s.subeno)), N''), s.market_id)),
+                    TRY_CONVERT(int, s.kasano)
+            ),
+            Refunds AS (
+                SELECT
+                    COALESCE(TRY_CONVERT(int, NULLIF(LTRIM(RTRIM(r.market_id)), N'')), TRY_CONVERT(int, NULLIF(LTRIM(RTRIM(orig.subeno)), N'')), TRY_CONVERT(int, orig.market_id)) AS BranchNo,
+                    COALESCE(TRY_CONVERT(int, NULLIF(LTRIM(RTRIM(r.workstation_uuid)), N'')), TRY_CONVERT(int, orig.kasano)) AS CashRegisterNo,
+                    SUM(CAST(ISNULL(r.total_refund_amount, 0) AS DECIMAL(19, 4))) AS Expense
+                FROM dbo.sale_refunds AS r WITH (NOLOCK)
+                LEFT JOIN dbo.received_sales AS orig WITH (NOLOCK)
+                    ON orig.uuid = r.sale_uuid
+                WHERE r.deleted_at IS NULL
+                  AND r.received_at >= @date
+                  AND r.received_at < @nextDate
+                  AND (@branchNo IS NULL OR COALESCE(TRY_CONVERT(int, NULLIF(LTRIM(RTRIM(r.market_id)), N'')), TRY_CONVERT(int, NULLIF(LTRIM(RTRIM(orig.subeno)), N'')), TRY_CONVERT(int, orig.market_id)) = @branchNo)
+                  AND (@cashRegisterNo IS NULL OR COALESCE(TRY_CONVERT(int, NULLIF(LTRIM(RTRIM(r.workstation_uuid)), N'')), TRY_CONVERT(int, orig.kasano)) = @cashRegisterNo)
+                GROUP BY
+                    COALESCE(TRY_CONVERT(int, NULLIF(LTRIM(RTRIM(r.market_id)), N'')), TRY_CONVERT(int, NULLIF(LTRIM(RTRIM(orig.subeno)), N'')), TRY_CONVERT(int, orig.market_id)),
+                    COALESCE(TRY_CONVERT(int, NULLIF(LTRIM(RTRIM(r.workstation_uuid)), N'')), TRY_CONVERT(int, orig.kasano))
+            ),
+            Checks AS (
+                SELECT
+                    TRY_CONVERT(int, COALESCE(NULLIF(LTRIM(RTRIM(s.subeno)), N''), s.market_id)) AS BranchNo,
+                    TRY_CONVERT(int, s.kasano) AS CashRegisterNo,
+                    SUM(CAST(ISNULL(p.amount, 0) AS DECIMAL(19, 4))) AS CheckAmount
+                FROM dbo.payments AS p WITH (NOLOCK)
+                INNER JOIN dbo.received_sales AS s WITH (NOLOCK)
+                    ON s.uuid = p.sale_uuid
+                WHERE p.deleted_at IS NULL
+                  AND ISNULL(p.refunded, 0) = 0
+                  AND LTRIM(RTRIM(ISNULL(p.payment_method, N''))) = N'0'
+                  AND s.deleted_at IS NULL
+                  AND s.status = N'4'
+                  AND s.received_at >= @date
+                  AND s.received_at < @nextDate
+                  AND (@branchNo IS NULL OR TRY_CONVERT(int, COALESCE(NULLIF(LTRIM(RTRIM(s.subeno)), N''), s.market_id)) = @branchNo)
+                  AND (@cashRegisterNo IS NULL OR TRY_CONVERT(int, s.kasano) = @cashRegisterNo)
+                GROUP BY
+                    TRY_CONVERT(int, COALESCE(NULLIF(LTRIM(RTRIM(s.subeno)), N''), s.market_id)),
+                    TRY_CONVERT(int, s.kasano)
+            ),
+            RegisterKeys AS (
+                SELECT BranchNo, CashRegisterNo FROM Sales
+                UNION
+                SELECT BranchNo, CashRegisterNo FROM Refunds
+                UNION
+                SELECT BranchNo, CashRegisterNo FROM Checks
+            )
+            SELECT
+                k.BranchNo,
+                k.CashRegisterNo,
+                CAST(ISNULL(s.NetAmount, 0) AS DECIMAL(19, 2)) AS NetAmount,
+                CAST(ISNULL(r.Expense, 0) AS DECIMAL(19, 2)) AS Expense,
+                CAST(ISNULL(c.CheckAmount, 0) AS DECIMAL(19, 2)) AS CheckAmount,
+                CAST(ISNULL(s.NetAmount, 0) - ISNULL(r.Expense, 0) - ISNULL(c.CheckAmount, 0) AS DECIMAL(19, 2)) AS Difference
+            FROM RegisterKeys AS k
+            LEFT JOIN Sales AS s
+                ON s.BranchNo = k.BranchNo
+               AND s.CashRegisterNo = k.CashRegisterNo
+            LEFT JOIN Refunds AS r
+                ON r.BranchNo = k.BranchNo
+               AND r.CashRegisterNo = k.CashRegisterNo
+            LEFT JOIN Checks AS c
+                ON c.BranchNo = k.BranchNo
+               AND c.CashRegisterNo = k.CashRegisterNo
+            WHERE k.BranchNo > 0
+              AND k.CashRegisterNo >= 0
+            ORDER BY
+                k.BranchNo,
+                k.CashRegisterNo
+            OPTION (RECOMPILE);
+            """;
+
+        try
+        {
+            await using var connection = new SqlConnection(connectionString);
+            await connection.OpenAsync(cancellationToken);
+
+            await using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            command.CommandTimeout = Math.Clamp(
+                configuration.GetValue<int?>("DatabaseCommandTimeouts:ShopigoCiroSeconds")
+                ?? DefaultShopigoReportCommandTimeoutSeconds,
+                30,
+                600);
+            command.Parameters.Add("@date", SqlDbType.DateTime2).Value = businessDate;
+            command.Parameters.Add("@nextDate", SqlDbType.DateTime2).Value = nextDate;
+            command.Parameters.Add("@branchNo", SqlDbType.Int).Value =
+                request.BranchNo.HasValue ? request.BranchNo.Value : DBNull.Value;
+            command.Parameters.Add("@cashRegisterNo", SqlDbType.Int).Value =
+                request.CashRegisterNo.HasValue ? request.CashRegisterNo.Value : DBNull.Value;
+
+            var rows = new List<KasaHareketReportRowDto>();
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                rows.Add(new KasaHareketReportRowDto(
+                    businessDate,
+                    ReadInt(reader, "BranchNo"),
+                    string.Empty,
+                    ReadInt(reader, "CashRegisterNo"),
+                    ReadDecimal(reader, "NetAmount"),
+                    ReadDecimal(reader, "Expense"),
+                    ReadDecimal(reader, "CheckAmount"),
+                    ReadDecimal(reader, "Difference")));
+            }
+
+            return (rows, true, null);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            logger?.LogWarning(
+                ex,
+                "Shopigo icmal karsilastirma hareketleri okunamadi; yalnizca Eski POS hareketleri ile devam ediliyor. Date={Date}, BranchNo={BranchNo}, CashRegisterNo={CashRegisterNo}",
+                businessDate,
+                request.BranchNo,
+                request.CashRegisterNo);
+            return ([], false, "Shopigo veritabanina erisilemedigi icin yalnizca Eski POS hareketleri karsilastirildi.");
+        }
+    }
+
+    internal static IReadOnlyDictionary<(int BranchNo, int CashRegisterNo), CombinedPosMovementRow> MergePosReportRows(
+        DateTime businessDate,
+        IEnumerable<KasaHareketReportRowDto> legacyRows,
+        IEnumerable<KasaHareketReportRowDto> shopigoRows)
+    {
+        var legacyByKey = AggregateReportRowsByKey(businessDate, legacyRows);
+        var shopigoByKey = AggregateReportRowsByKey(businessDate, shopigoRows);
+        var merged = new Dictionary<(int BranchNo, int CashRegisterNo), CombinedPosMovementRow>();
+
+        foreach (var key in legacyByKey.Keys.Concat(shopigoByKey.Keys).Distinct())
+        {
+            var hasLegacy = legacyByKey.TryGetValue(key, out var legacy);
+            var hasShopigo = shopigoByKey.TryGetValue(key, out var shopigo);
+            if (!hasLegacy && !hasShopigo)
+            {
+                continue;
+            }
+
+            var netAmount = Round((legacy?.NetAmount ?? 0m) + (shopigo?.NetAmount ?? 0m));
+            var expense = Round((legacy?.Expense ?? 0m) + (shopigo?.Expense ?? 0m));
+            var checkAmount = Round((legacy?.CheckAmount ?? 0m) + (shopigo?.CheckAmount ?? 0m));
+            var difference = Round(netAmount - expense - checkAmount);
+            var branchName = !string.IsNullOrWhiteSpace(legacy?.BranchName)
+                ? legacy!.BranchName
+                : shopigo?.BranchName ?? string.Empty;
+            var (posSource, posSourceName) = (hasLegacy, hasShopigo) switch
+            {
+                (true, true) => ("mixed", "Eski POS + Shopigo"),
+                (true, false) => ("legacy", "Eski POS"),
+                _ => ("shopigo", "Shopigo")
+            };
+
+            merged[key] = new CombinedPosMovementRow(
+                businessDate.Date,
+                key.BranchNo,
+                branchName,
+                key.CashRegisterNo,
+                netAmount,
+                expense,
+                checkAmount,
+                difference,
+                posSource,
+                posSourceName);
+        }
+
+        return merged;
+    }
+
+    private static Dictionary<(int BranchNo, int CashRegisterNo), KasaHareketReportRowDto> AggregateReportRowsByKey(
+        DateTime businessDate,
+        IEnumerable<KasaHareketReportRowDto> rows)
+    {
+        var aggregated = new Dictionary<(int BranchNo, int CashRegisterNo), KasaHareketReportRowDto>();
+        foreach (var row in rows)
+        {
+            var key = (row.BranchNo, row.CashRegisterNo);
+            if (aggregated.TryGetValue(key, out var existing))
+            {
+                var netAmount = Round(existing.NetAmount + row.NetAmount);
+                var expense = Round(existing.Expense + row.Expense);
+                var checkAmount = Round(existing.CheckAmount + row.CheckAmount);
+                var difference = Round(netAmount - expense - checkAmount);
+                var branchName = !string.IsNullOrWhiteSpace(existing.BranchName)
+                    ? existing.BranchName
+                    : row.BranchName;
+                aggregated[key] = existing with
+                {
+                    BranchName = branchName,
+                    NetAmount = netAmount,
+                    Expense = expense,
+                    CheckAmount = checkAmount,
+                    Difference = difference
+                };
+            }
+            else
+            {
+                aggregated[key] = row with { Date = businessDate.Date };
+            }
+        }
+
+        return aggregated;
     }
 
     private async Task<IReadOnlyCollection<KasaHareketCashierSummaryDto>> GetCashierSummariesAsync(
@@ -3325,7 +3575,8 @@ public sealed class KasaHareketAktarimiService(
                     s.DocumentOrderNo,
                     s.PaymentTypeID,
                     s.Amount,
-                    s.SlipNumber
+                    s.SlipNumber,
+                    CASE WHEN s.PaymentTypeID BETWEEN 110 AND 113 THEN s.Id ELSE NULL END AS StoreExpenseRowId
                 FROM dbo.Summaries AS s WITH (NOLOCK)
                 WHERE s.SummaryDate >= @date
                   AND s.SummaryDate < @nextDate
@@ -3406,7 +3657,8 @@ public sealed class KasaHareketAktarimiService(
                     s.SummaryDate,
                     s.PaymentTypeID,
                     s.Amount,
-                    s.CreateDate
+                    s.CreateDate,
+                    CASE WHEN s.PaymentTypeID BETWEEN 110 AND 113 THEN s.Id ELSE NULL END AS StoreExpenseRowId
                 FROM dbo.Summaries AS s WITH (NOLOCK)
                 WHERE s.SummaryDate >= @date
                   AND s.SummaryDate < @nextDate
@@ -3421,7 +3673,7 @@ public sealed class KasaHareketAktarimiService(
                 MAX(ISNULL(CashierNo, 0)) AS CashierNo,
                 MAX(ISNULL(ManagerNo, 0)) AS ManagerNo,
                 MAX(SummaryDate) AS SummaryDate,
-                SUM(CASE WHEN PaymentTypeID < 100 OR PaymentTypeID = 500 THEN ISNULL(Amount, 0) ELSE 0 END) AS TotalAmount,
+                SUM(CASE WHEN PaymentTypeID < 100 OR PaymentTypeID = 500 OR PaymentTypeID BETWEEN 110 AND 113 THEN ISNULL(Amount, 0) ELSE 0 END) AS TotalAmount,
                 COUNT(1) AS PaymentLineCount,
                 MAX(CreateDate) AS CreateDate
             FROM DistinctSummaries
@@ -5874,8 +6126,8 @@ public sealed class KasaHareketAktarimiService(
             : string.Empty;
     }
 
-    private static (string Code, string Name) ResolveComparisonStatus(
-        KasaHareketReportRowDto? reportRow,
+    internal static (string Code, string Name) ResolveComparisonStatus(
+        CombinedPosMovementRow? reportRow,
         CashSummarySqlRow? cashSummaryRow,
         decimal differenceAmount,
         decimal tolerance)
@@ -5973,8 +6225,10 @@ public sealed class KasaHareketAktarimiService(
             status.Name);
     }
 
-    private static bool IsCashSummaryPaymentIncluded(int paymentTypeId) =>
-        paymentTypeId < 100 || paymentTypeId == 500;
+    internal static bool IsCashSummaryPaymentIncluded(int paymentTypeId) =>
+        paymentTypeId < 100
+        || paymentTypeId == 500
+        || (paymentTypeId >= 110 && paymentTypeId <= 113);
 
     private static string ResolveMovementPaymentTypeName(int paymentType) =>
         paymentType switch
@@ -6471,7 +6725,19 @@ public sealed class KasaHareketAktarimiService(
         int DocumentCount,
         long LineCount);
 
-    private sealed record CashSummarySqlRow(
+    internal sealed record CombinedPosMovementRow(
+        DateTime Date,
+        int BranchNo,
+        string BranchName,
+        int CashRegisterNo,
+        decimal NetAmount,
+        decimal Expense,
+        decimal CheckAmount,
+        decimal Difference,
+        string PosSource,
+        string PosSourceName);
+
+    internal sealed record CashSummarySqlRow(
         DateTime Date,
         int BranchNo,
         int CashRegisterNo,

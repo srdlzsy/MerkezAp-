@@ -533,13 +533,15 @@ internal sealed class TrendyolGoIntegrationService(
 
     private string BuildOrdersPath(TrendyolGoOrderListRequest request)
     {
-        var query = new List<string>
+        var query = new List<string>();
+        if (request.StoreId.HasValue)
         {
-            $"storeId={request.StoreId.ToString(CultureInfo.InvariantCulture)}",
-            $"page={request.Page.ToString(CultureInfo.InvariantCulture)}",
-            $"size={request.Size.ToString(CultureInfo.InvariantCulture)}",
-            $"sortDirection={Uri.EscapeDataString(request.SortDirection)}"
-        };
+            query.Add($"storeId={request.StoreId.Value.ToString(CultureInfo.InvariantCulture)}");
+        }
+
+        query.Add($"page={request.Page.ToString(CultureInfo.InvariantCulture)}");
+        query.Add($"size={request.Size.ToString(CultureInfo.InvariantCulture)}");
+        query.Add($"sortDirection={Uri.EscapeDataString(request.SortDirection)}");
 
         if (request.StartDate.HasValue)
         {
@@ -557,7 +559,7 @@ internal sealed class TrendyolGoIntegrationService(
 
     private static void ValidateOrderListRequest(TrendyolGoOrderListRequest request)
     {
-        if (request.StoreId <= 0)
+        if (request.StoreId is <= 0)
         {
             throw new ArgumentException("storeId must be greater than zero.", nameof(request));
         }

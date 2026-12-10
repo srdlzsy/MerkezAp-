@@ -122622,6 +122622,10 @@
           "totalCatalogCreated": {
             "type": "integer",
             "format": "int32"
+          },
+          "totalStockSyncItems": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -122735,6 +122739,9 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoDirectPriceStockItem"
             },
             "nullable": true
+          },
+          "useStockSummaryTable": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -122798,6 +122805,14 @@
           "workflowStatus": {
             "type": "string",
             "nullable": true
+          },
+          "stockSyncItemCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stockSyncBatchCount": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -123100,6 +123115,9 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "useStockSummaryTable": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -127585,6 +127603,13 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketCashSummaryComparisonRowDto"
             },
             "nullable": true
+          },
+          "shopigoIncluded": {
+            "type": "boolean"
+          },
+          "shopigoWarning": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -127641,6 +127666,14 @@
             "nullable": true
           },
           "statusName": {
+            "type": "string",
+            "nullable": true
+          },
+          "posSource": {
+            "type": "string",
+            "nullable": true
+          },
+          "posSourceName": {
             "type": "string",
             "nullable": true
           }
@@ -149471,6 +149504,9 @@
           },
           "autoCreateMissingCatalog": {
             "type": "boolean"
+          },
+          "syncWebProductStocks": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -149588,6 +149624,9 @@
             "format": "int32"
           },
           "branchPosPriceSyncEnabled": {
+            "type": "boolean"
+          },
+          "useStockSummaryTable": {
             "type": "boolean"
           }
         },

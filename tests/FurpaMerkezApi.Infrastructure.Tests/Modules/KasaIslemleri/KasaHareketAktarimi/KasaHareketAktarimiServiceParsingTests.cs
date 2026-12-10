@@ -567,6 +567,110 @@ public sealed class KasaHareketAktarimiServiceParsingTests
         Assert.Equal(expected, result);
     }
 
+    [Fact]
+    public void MergePosReportRows_CombinesLegacyAndShopigoRegistersPerBranchAndCashRegister()
+    {
+        var date = new DateTime(2026, 12, 8);
+        var legacyRows = new[]
+        {
+            new KasaHareketReportRowDto(date, 135, "Panayir Premium", 129, 10000m, 100m, 500m, 9400m)
+        };
+        var shopigoRows = new[]
+        {
+            new KasaHareketReportRowDto(date, 135, string.Empty, 130, 382017.91m, 0m, 0m, 382017.91m),
+            new KasaHareketReportRowDto(date, 116, string.Empty, 238, 297271.72m, 589.40m, 1000m, 295682.32m)
+        };
+
+        var merged = KasaHareketAktarimiService.MergePosReportRows(date, legacyRows, shopigoRows);
+
+        Assert.Equal(3, merged.Count);
+
+        var legacyRegister = merged[(135, 129)];
+        Assert.Equal("legacy", legacyRegister.PosSource);
+        Assert.Equal("Eski POS", legacyRegister.PosSourceName);
+        Assert.Equal("Panayir Premium", legacyRegister.BranchName);
+        Assert.Equal(9400m, legacyRegister.Difference);
+
+        var shopigoRegister1 = merged[(135, 130)];
+        Assert.Equal("shopigo", shopigoRegister1.PosSource);
+        Assert.Equal("Shopigo", shopigoRegister1.PosSourceName);
+        Assert.Equal(382017.91m, shopigoRegister1.Difference);
+
+        var shopigoRegister2 = merged[(116, 238)];
+        Assert.Equal("shopigo", shopigoRegister2.PosSource);
+        Assert.Equal(297271.72m, shopigoRegister2.NetAmount);
+        Assert.Equal(589.40m, shopigoRegister2.Expense);
+        Assert.Equal(1000m, shopigoRegister2.CheckAmount);
+        Assert.Equal(295682.32m, shopigoRegister2.Difference);
+    }
+
+    [Fact]
+    public void MergePosReportRows_SumsCutoverRegisterPresentInBothLegacyAndShopigo()
+    {
+        var date = new DateTime(2026, 12, 8);
+        var legacyRows = new[]
+        {
+            new KasaHareketReportRowDto(date, 116, "Ozluce Premium", 57, 50000m, 200m, 1000m, 48800m)
+        };
+        var shopigoRows = new[]
+        {
+            new KasaHareketReportRowDto(date, 116, string.Empty, 57, 123546.94m, 300m, 500m, 122746.94m)
+        };
+
+        var merged = KasaHareketAktarimiService.MergePosReportRows(date, legacyRows, shopigoRows);
+
+        Assert.Single(merged);
+        var combined = merged[(116, 57)];
+        Assert.Equal("mixed", combined.PosSource);
+        Assert.Equal("Eski POS + Shopigo", combined.PosSourceName);
+        Assert.Equal("Ozluce Premium", combined.BranchName);
+        Assert.Equal(173546.94m, combined.NetAmount);
+        Assert.Equal(500m, combined.Expense);
+        Assert.Equal(1500m, combined.CheckAmount);
+        Assert.Equal(171546.94m, combined.Difference);
+    }
+
+    [Fact]
+    public void ResolveComparisonStatus_RecognizesShopigoMovementAsBalancedOrDifference()
+    {
+        var date = new DateTime(2026, 12, 8);
+        var shopigoMovement = new KasaHareketAktarimiService.CombinedPosMovementRow(
+            date, 110, "Yesilova", 34, 83249.73m, 188.95m, 2000m, 81060.78m, "shopigo", "Shopigo");
+        var summaryRow = new KasaHareketAktarimiService.CashSummarySqlRow(
+            date, 110, 34, 81060.78m, 1);
+
+        var balanced = KasaHareketAktarimiService.ResolveComparisonStatus(shopigoMovement, summaryRow, 0m, 0.01m);
+        Assert.Equal("balanced", balanced.Code);
+
+        var diff = KasaHareketAktarimiService.ResolveComparisonStatus(shopigoMovement, summaryRow, -0.56m, 0.01m);
+        Assert.Equal("difference", diff.Code);
+
+        var missingMovement = KasaHareketAktarimiService.ResolveComparisonStatus(null, summaryRow, -81060.78m, 0.01m);
+        Assert.Equal("missing-movement", missingMovement.Code);
+
+        var missingSummary = KasaHareketAktarimiService.ResolveComparisonStatus(shopigoMovement, null, 81060.78m, 0.01m);
+        Assert.Equal("missing-cash-summary", missingSummary.Code);
+    }
+
+    [Theory]
+    [InlineData(3, true)]
+    [InlineData(50, true)]
+    [InlineData(60, true)]
+    [InlineData(100, false)]
+    [InlineData(101, false)]
+    [InlineData(110, true)]
+    [InlineData(111, true)]
+    [InlineData(112, true)]
+    [InlineData(113, true)]
+    [InlineData(114, false)]
+    [InlineData(500, true)]
+    public void IsCashSummaryPaymentIncluded_IncludesStoreExpensesAndExcludesExpenseCompass(
+        int paymentTypeId,
+        bool expected)
+    {
+        Assert.Equal(expected, KasaHareketAktarimiService.IsCashSummaryPaymentIncluded(paymentTypeId));
+    }
+
     private static decimal InvokeDecimal(string methodName, string value)
     {
         var method = typeof(KasaHareketAktarimiService).GetMethod(

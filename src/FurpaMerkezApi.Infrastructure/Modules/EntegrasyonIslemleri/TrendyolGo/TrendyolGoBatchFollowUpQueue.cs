@@ -57,6 +57,20 @@ internal sealed class TrendyolGoBatchFollowUpQueue(
             new TrendyolGoBatchFollowUpPayload(items, [], false),
             cancellationToken);
 
+    public Task<Guid> EnqueueStockOnlyAsync(
+        string batchRequestId,
+        long storeId,
+        int warehouseNo,
+        IReadOnlyCollection<TrendyolGoDeferredPriceStockItem> items,
+        CancellationToken cancellationToken) =>
+        EnqueueAsync(
+            TrendyolGoBatchFollowUpKind.StockOnly,
+            batchRequestId,
+            storeId,
+            warehouseNo,
+            new TrendyolGoBatchFollowUpPayload(items, [], AutoCreateMissingCatalog: false, AllowAlternateBarcodeRecovery: false),
+            cancellationToken);
+
     private static readonly Regex SucceededCountRegex = new(@"Basarili\s*=\s*(\d+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex FailedCountRegex = new(@"Hatali\s*=\s*(\d+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex AlternateRecoveredRegex = new(@"Farkli\s+barkodla\s+kayitli\s+(\d+)\s+urun", RegexOptions.IgnoreCase | RegexOptions.Compiled);

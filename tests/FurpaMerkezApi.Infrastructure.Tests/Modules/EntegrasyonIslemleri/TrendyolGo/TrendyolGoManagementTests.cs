@@ -15,7 +15,7 @@ public sealed class TrendyolGoManagementTests
     {
         await using var db = CreateDbContext();
         var now = new DateTime(2026, 11, 12, 8, 0, 0, DateTimeKind.Utc);
-        db.TrendyolGoRuntimeSettings.Add(new TrendyolGoRuntimeSetting(5, 7, 4, false, "tester", now));
+        db.TrendyolGoRuntimeSettings.Add(new TrendyolGoRuntimeSetting(5, 7, 4, false, "tester", now, useStockSummaryTable: false));
         var inactiveStore = new TrendyolGoStoreSetting(1002, 102, "Inactive Store", null, "tester", now);
         inactiveStore.Update(102, "Inactive Store", null, false, "tester", now);
         db.TrendyolGoStoreSettings.AddRange(
@@ -51,6 +51,7 @@ public sealed class TrendyolGoManagementTests
         Assert.Equal(7, result.PaymentPlanNo);
         Assert.Equal(4, result.StockReserveQuantity);
         Assert.False(result.BranchPosPriceSyncEnabled);
+        Assert.False(result.UseStockSummaryTable);
         Assert.Equal("Database", result.Source);
         Assert.Collection(
             result.Stores.OrderBy(item => item.StoreId),

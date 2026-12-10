@@ -91,7 +91,8 @@ public sealed record TrendyolGoDirectPriceStockPreview(
     string Mode,
     DateTime? SinceDate,
     int TotalCount,
-    IReadOnlyCollection<TrendyolGoDirectPriceStockItem> Items);
+    IReadOnlyCollection<TrendyolGoDirectPriceStockItem> Items,
+    bool UseStockSummaryTable = true);
 
 public sealed record TrendyolGoDirectPriceStockDispatchRequest(
     IReadOnlyCollection<long>? StoreIds = null,
@@ -101,7 +102,8 @@ public sealed record TrendyolGoDirectPriceStockDispatchRequest(
     bool? OnlyFlaggedChanged = null,
     string? Search = null,
     IReadOnlyCollection<string>? Barcodes = null,
-    bool AutoCreateMissingCatalog = true);
+    bool AutoCreateMissingCatalog = true,
+    bool SyncWebProductStocks = false);
 
 public sealed record TrendyolGoDirectStoreDispatchResult(
     long StoreId,
@@ -115,13 +117,16 @@ public sealed record TrendyolGoDirectStoreDispatchResult(
     int CatalogCreatedCount = 0,
     IReadOnlyCollection<string>? CatalogBatchRequestIds = null,
     IReadOnlyCollection<Guid>? FollowUpTaskIds = null,
-    string WorkflowStatus = "Queued");
+    string WorkflowStatus = "Queued",
+    int StockSyncItemCount = 0,
+    int StockSyncBatchCount = 0);
 
 public sealed record TrendyolGoDirectPriceStockDispatchResult(
     int TargetStoresCount,
     int TotalItemsDispatched,
     IReadOnlyCollection<TrendyolGoDirectStoreDispatchResult> StoreResults,
-    int TotalCatalogCreated = 0);
+    int TotalCatalogCreated = 0,
+    int TotalStockSyncItems = 0);
 
 public interface ITrendyolGoBatchWorkflowQueries
 {

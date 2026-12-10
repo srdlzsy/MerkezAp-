@@ -711,7 +711,7 @@ public sealed class KasaHareketAktarimiController(IKasaHareketAktarimiService se
         IReadOnlyCollection<KasaHareketCashSummaryComparisonRowDto> rows)
     {
         var builder = new StringBuilder();
-        builder.AppendLine("Tarih;SubeNo;SubeAdi;KasaNo;AktarimNetTutar;AktarimGiderPusulasi;AktarimCek;AktarimZRaporu;IcmalToplam;IcmalBelgeSayisi;Fark;Durum");
+        builder.AppendLine("Tarih;SubeNo;SubeAdi;KasaNo;PosKaynagi;AktarimNetTutar;AktarimGiderPusulasi;AktarimCek;AktarimZRaporu;IcmalToplam;IcmalBelgeSayisi;Fark;Durum");
 
         foreach (var row in rows)
         {
@@ -720,6 +720,7 @@ public sealed class KasaHareketAktarimiController(IKasaHareketAktarimiService se
                 .Append(row.BranchNo.ToString(CultureInfo.InvariantCulture)).Append(';')
                 .Append(Csv(row.BranchName)).Append(';')
                 .Append(row.CashRegisterNo.ToString(CultureInfo.InvariantCulture)).Append(';')
+                .Append(Csv(row.PosSourceName)).Append(';')
                 .Append(FormatDecimal(row.MovementNetAmount)).Append(';')
                 .Append(FormatDecimal(row.MovementExpense)).Append(';')
                 .Append(FormatDecimal(row.MovementCheckAmount)).Append(';')

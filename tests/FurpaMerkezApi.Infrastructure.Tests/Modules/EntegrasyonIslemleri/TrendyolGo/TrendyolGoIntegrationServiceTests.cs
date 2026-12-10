@@ -41,6 +41,34 @@ public sealed class TrendyolGoIntegrationServiceTests
     }
 
     [Fact]
+    public async Task ListOrders_OmitsStoreIdWhenQueryingAllStores()
+    {
+        var handler = new CapturingHandler("{\"content\":[]}");
+        var service = CreateService(handler);
+
+        var response = await service.ListOrdersAsync(
+            new TrendyolGoOrderListRequest(
+                null,
+                1_700_000_000_000,
+                1_700_000_100_000,
+                0,
+                50,
+                ["Created"],
+                "DESC"),
+            CancellationToken.None);
+
+        Assert.Equal(JsonValueKind.Object, response.ValueKind);
+        Assert.NotNull(handler.Request);
+        Assert.Equal(
+            "/integrator/order/grocery/suppliers/475658/packages?page=0&size=50&sortDirection=DESC&startDate=1700000000000&endDate=1700000100000&status=Created",
+            handler.Request.PathAndQuery);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => service.ListOrdersAsync(
+            new TrendyolGoOrderListRequest(0, null, null, 0, 50, [], "DESC"),
+            CancellationToken.None));
+    }
+
+    [Fact]
     public async Task MarkOrderInvoiced_SendsCamelCasePayload()
     {
         var handler = new CapturingHandler(string.Empty, HttpStatusCode.NoContent);

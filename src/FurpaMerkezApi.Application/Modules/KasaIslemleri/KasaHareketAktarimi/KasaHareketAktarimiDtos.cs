@@ -273,7 +273,9 @@ public sealed record KasaHareketCashSummaryComparisonDto(
     int? CashRegisterNo,
     decimal Tolerance,
     KasaHareketCashSummaryComparisonSummaryDto Summary,
-    IReadOnlyCollection<KasaHareketCashSummaryComparisonRowDto> Rows);
+    IReadOnlyCollection<KasaHareketCashSummaryComparisonRowDto> Rows,
+    bool ShopigoIncluded = false,
+    string? ShopigoWarning = null);
 
 public sealed record KasaHareketCashSummaryComparisonSummaryDto(
     int RowCount,
@@ -298,7 +300,9 @@ public sealed record KasaHareketCashSummaryComparisonRowDto(
     int CashSummaryDocumentCount,
     decimal DifferenceAmount,
     string Status,
-    string StatusName);
+    string StatusName,
+    string PosSource = "none",
+    string PosSourceName = "-");
 
 public sealed record KasaHareketDetailDto(
     DateTime Date,

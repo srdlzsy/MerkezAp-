@@ -276,23 +276,42 @@ public sealed class TrendyolGoPriceStockWorkbenchTests
     }
 
     [Fact]
-    public void BuildRow_LeavesConfiguredStockReserveInTheWarehouse()
+    public void BuildRow_SendsFullWarehouseQuantityWhenAboveReserve()
     {
         var row = TrendyolGoPriceStockWorkbench.BuildRow(
             new("8690000000000", "Product", 90m, 7),
-            new("015550", "Mikro Product", 99.90m, 8.9m, false),
-            stockReserveQuantity: 2);
+            new("015550", "Mikro Product", 99.90m, 11.9m, false),
+            stockReserveQuantity: 10);
 
-        Assert.Equal(8, row.WarehouseQuantity);
-        Assert.Equal(2, row.StockReserveQuantity);
-        Assert.Equal(6, row.MikroQuantity);
+        Assert.Equal(11, row.WarehouseQuantity);
+        Assert.Equal(10, row.StockReserveQuantity);
+        Assert.Equal(11, row.MikroQuantity);
     }
 
     [Fact]
-    public void SellableQuantity_NeverDropsBelowZero()
+    public void BuildRow_SendsZeroWhenWarehouseQuantityIsAtOrBelowReserve()
     {
-        Assert.Equal(0, TrendyolGoPriceStockWorkbench.CalculateSellableQuantity(1.9m, 2));
+        var equalRow = TrendyolGoPriceStockWorkbench.BuildRow(
+            new("8690000000000", "Product", 90m, 7),
+            new("015550", "Mikro Product", 99.90m, 10.9m, false),
+            stockReserveQuantity: 10);
+
+        Assert.Equal(10, equalRow.WarehouseQuantity);
+        Assert.Equal(10, equalRow.StockReserveQuantity);
+        Assert.Equal(0, equalRow.MikroQuantity);
+    }
+
+    [Fact]
+    public void SellableQuantity_AppliesReserveAsThreshold()
+    {
+        Assert.Equal(11, TrendyolGoPriceStockWorkbench.CalculateSellableQuantity(11m, 10));
+        Assert.Equal(11, TrendyolGoPriceStockWorkbench.CalculateSellableQuantity(11.8m, 10));
+        Assert.Equal(0, TrendyolGoPriceStockWorkbench.CalculateSellableQuantity(10.9m, 10));
+        Assert.Equal(0, TrendyolGoPriceStockWorkbench.CalculateSellableQuantity(10m, 10));
+        Assert.Equal(0, TrendyolGoPriceStockWorkbench.CalculateSellableQuantity(9m, 10));
         Assert.Equal(0, TrendyolGoPriceStockWorkbench.CalculateSellableQuantity(-4m, 2));
+        Assert.Equal(5, TrendyolGoPriceStockWorkbench.CalculateSellableQuantity(5m, 0));
+        Assert.Equal(0, TrendyolGoPriceStockWorkbench.CalculateSellableQuantity(0m, 0));
     }
 
     [Fact]
@@ -662,6 +681,41 @@ public sealed class TrendyolGoPriceStockWorkbenchTests
         Assert.Equal("SELLER_CLOSED", row.GetProperty("saleOffReason").GetString());
         Assert.Equal(486064, row.GetProperty("storeId").GetInt64());
         Assert.False(row.TryGetProperty("sellingPrice", out _));
+    }
+
+    [Fact]
+    public void StockOnlyPayload_IsStoreScopedAndOmitsSellingPrice()
+    {
+        TrendyolGoDirectPriceStockItem[] items =
+        [
+            new("8690000000001", "STK001", "Test Urun", 49.90m, 14, false, null, 116, SalesBlocked: 0)
+        ];
+
+        var payload = TrendyolGoPriceStockWorkbench.BuildStockOnlyPayload(426716, items);
+        var row = payload.GetProperty("items")[0];
+
+        Assert.Equal("8690000000001", row.GetProperty("barcode").GetString());
+        Assert.Equal(14, row.GetProperty("quantity").GetInt32());
+        Assert.Equal(426716, row.GetProperty("storeId").GetInt64());
+        Assert.False(row.TryGetProperty("sellingPrice", out _));
+    }
+
+    [Fact]
+    public void DuplicateRequestWindowError_DetectsTrendyol15MinuteRateLimit()
+    {
+        Assert.True(TrendyolGoPriceStockWorkbench.IsDuplicateRequestWindowError(
+            new InvalidOperationException("15 dakika boyunca aynı isteği tekrarlı olarak atamazsınız!")));
+        Assert.True(TrendyolGoPriceStockWorkbench.IsDuplicateRequestWindowError(
+            new InvalidOperationException("You cannot repeatedly send the same request for 15 minutes!")));
+        Assert.False(TrendyolGoPriceStockWorkbench.IsDuplicateRequestWindowError(
+            new InvalidOperationException("Upstream returned 500 Internal Server Error.")));
+    }
+
+    [Fact]
+    public void Options_DefaultUseStockSummaryTableToTrue()
+    {
+        var options = new TrendyolGoOptions();
+        Assert.True(options.UseStockSummaryTable);
     }
 
     [Fact]

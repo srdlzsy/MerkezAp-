@@ -439,9 +439,10 @@ public sealed class TrendyolGoRuntimeSettingsHttpRequest
     [Range(0, 100000)] public int PaymentPlanNo { get; init; }
     [Range(0, 100000)] public int StockReserveQuantity { get; init; }
     public bool BranchPosPriceSyncEnabled { get; init; }
+    public bool UseStockSummaryTable { get; init; } = true;
 
     public TrendyolGoRuntimeSettingsUpdate ToApplicationRequest() =>
-        new(PriceListNo, PaymentPlanNo, StockReserveQuantity, BranchPosPriceSyncEnabled);
+        new(PriceListNo, PaymentPlanNo, StockReserveQuantity, BranchPosPriceSyncEnabled, UseStockSummaryTable);
 }
 
 public sealed class TrendyolGoStoreSettingHttpRequest
@@ -480,7 +481,7 @@ public sealed class TrendyolGoProductCategoryOverrideHttpRequest
 public sealed class TrendyolGoOrderListHttpRequest
 {
     [Range(1, long.MaxValue)]
-    public long StoreId { get; init; }
+    public long? StoreId { get; init; }
 
     [Range(0, long.MaxValue)]
     public long? StartDate { get; init; }
@@ -652,6 +653,8 @@ public sealed class TrendyolGoDirectPriceStockDispatchHttpRequest
 
     public bool AutoCreateMissingCatalog { get; init; } = true;
 
+    public bool SyncWebProductStocks { get; init; }
+
     public TrendyolGoDirectPriceStockDispatchRequest ToApplicationRequest() =>
-        new(StoreIds, AllStores, Mode, SinceDate, OnlyFlaggedChanged, Search, Barcodes, AutoCreateMissingCatalog);
+        new(StoreIds, AllStores, Mode, SinceDate, OnlyFlaggedChanged, Search, Barcodes, AutoCreateMissingCatalog, SyncWebProductStocks);
 }

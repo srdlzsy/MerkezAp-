@@ -17,10 +17,16 @@ public sealed class SearchWarehousesUseCase(MikroDbContext mikroDbContext) : ISe
         var searchText = NormalizeOrNull(request.SearchText);
         var searchWarehouseNo = TryParseWarehouseNo(searchText);
         var like = searchText is null ? null : $"%{searchText}%";
+        var minimumWarehouseNo = request.WarehouseNo.HasValue || searchText is not null
+            ? 0
+            : 1;
 
         var query = mikroDbContext.DEPOLARs
             .AsNoTracking()
-            .Where(warehouse => warehouse.dep_iptal != true && warehouse.dep_no.HasValue);
+            .Where(warehouse =>
+                warehouse.dep_iptal != true &&
+                warehouse.dep_no.HasValue &&
+                warehouse.dep_no > minimumWarehouseNo);
 
         if (request.WarehouseNo.HasValue)
         {

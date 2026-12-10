@@ -39,13 +39,15 @@ public sealed record TrendyolGoRuntimeSettingsDto(
     long DefaultCategoryId,
     string Source,
     string? UpdatedBy,
-    DateTime? UpdatedAtUtc);
+    DateTime? UpdatedAtUtc,
+    bool UseStockSummaryTable = true);
 
 public sealed record TrendyolGoRuntimeSettingsUpdate(
     int PriceListNo,
     int PaymentPlanNo,
     int StockReserveQuantity,
-    bool BranchPosPriceSyncEnabled);
+    bool BranchPosPriceSyncEnabled,
+    bool UseStockSummaryTable = true);
 
 public sealed record TrendyolGoStoreSettingDto(
     long StoreId,

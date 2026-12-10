@@ -98,7 +98,8 @@ public enum TrendyolGoBatchFollowUpKind
 {
     PriceStock = 1,
     CatalogThenPriceStock = 2,
-    SaleStatus = 3
+    SaleStatus = 3,
+    StockOnly = 4
 }
 
 public enum TrendyolGoBatchFollowUpStatus

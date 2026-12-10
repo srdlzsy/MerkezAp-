@@ -23,7 +23,7 @@ public sealed class SearchSourceWarehousesUseCase(MikroDbContext mikroDbContext)
             .Where(warehouse =>
                 warehouse.dep_iptal != true &&
                 warehouse.dep_no.HasValue &&
-                warehouse.dep_no > 0 &&
+                warehouse.dep_no > 1 &&
                 warehouse.dep_barkod_yazici_yolu != null &&
                 warehouse.dep_barkod_yazici_yolu.Trim() != string.Empty);
 

@@ -118,7 +118,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
         {
             var mikro = await ReadMikroProductsAsync(
                 snapshot.WarehouseNo, batch.Select(item => item.Barcode).ToArray(),
-                runtime.PriceListNo, runtime.PaymentPlanNo, cancellationToken);
+                runtime.PriceListNo, runtime.PaymentPlanNo, runtime.UseStockSummaryTable, cancellationToken);
             EnsureSelectedValuesAreCurrent(batch, snapshot.Products, mikro, stockReserveQuantity);
             var payload = JsonSerializer.SerializeToElement(new
             {
@@ -179,6 +179,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             runtime.PriceListNo,
             runtime.PaymentPlanNo,
             stockReserveQuantity,
+            runtime.UseStockSummaryTable,
             cancellationToken);
 
         return new TrendyolGoDirectPriceStockPreview(
@@ -189,7 +190,8 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             request.Mode.Trim().ToLowerInvariant(),
             request.SinceDate,
             items.Count,
-            items);
+            items,
+            runtime.UseStockSummaryTable);
     }
 
     public async Task<TrendyolGoDirectPriceStockDispatchResult> DirectDispatchAsync(
@@ -220,6 +222,8 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             var completedBatchCount = 0;
             var priceStockBatchCount = 0;
             var saleOffBatchCount = 0;
+            var stockSyncItemCount = 0;
+            var stockSyncBatchCount = 0;
             var catalogCreatedCount = 0;
             var batchRequestIds = new List<string>();
             var catalogBatchRequestIds = new List<string>();
@@ -240,9 +244,10 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                     runtime.PriceListNo,
                     runtime.PaymentPlanNo,
                     stockReserveQuantity,
+                    runtime.UseStockSummaryTable,
                     cancellationToken);
 
-                if (items.Count == 0)
+                if (items.Count == 0 && !request.SyncWebProductStocks)
                 {
                     storeResults.Add(new TrendyolGoDirectStoreDispatchResult(
                         store.StoreId, store.WarehouseNo, store.StoreName,
@@ -251,6 +256,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                 }
 
                 var distinctItems = items.DistinctBy(i => i.Barcode, StringComparer.Ordinal).ToArray();
+                var handledBarcodes = distinctItems.Select(i => i.Barcode).ToHashSet(StringComparer.Ordinal);
                 var saleOffItems = distinctItems.Where(item => item.SalesBlocked != 0).ToArray();
                 var activeItems = distinctItems.Where(item => item.SalesBlocked == 0).ToArray();
 
@@ -365,19 +371,87 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                         request.AutoCreateMissingCatalog));
                 }
 
+                if (request.SyncWebProductStocks)
+                {
+                    var webActiveItems = await QueryDirectWebActiveStockItemsAsync(
+                        store.WarehouseNo,
+                        runtime.PriceListNo,
+                        runtime.PaymentPlanNo,
+                        stockReserveQuantity,
+                        runtime.UseStockSummaryTable,
+                        cancellationToken);
+                    var stockOnlyItems = webActiveItems
+                        .Where(item => !handledBarcodes.Contains(item.Barcode))
+                        .DistinctBy(item => item.Barcode, StringComparer.Ordinal)
+                        .ToArray();
+
+                    var skippedDuplicateChunks = 0;
+                    foreach (var chunk in stockOnlyItems.Chunk(1000))
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        JsonElement? stockResponse;
+                        try
+                        {
+                            stockResponse = await trendyol.UpdatePriceAndInventoryAsync(
+                                BuildStockOnlyPayload(store.StoreId, chunk),
+                                cancellationToken);
+                        }
+                        catch (Exception ex) when (IsDuplicateRequestWindowError(ex))
+                        {
+                            skippedDuplicateChunks++;
+                            continue;
+                        }
+
+                        var batchId = TrendyolGoBatchFollowUpProcessor.RequireBatchRequestId(
+                            stockResponse,
+                            "stock-only dispatch");
+                        batchRequestIds.Add(batchId);
+                        followUpTaskIds.Add(await batchFollowUpQueue.EnqueueStockOnlyAsync(
+                            batchId,
+                            store.StoreId,
+                            store.WarehouseNo,
+                            chunk.Select(item => ToDeferredItem(item, runtime.PriceListNo)).ToArray(),
+                            cancellationToken));
+                        dispatchedItemCount += chunk.Length;
+                        completedBatchCount++;
+                        stockSyncItemCount += chunk.Length;
+                        stockSyncBatchCount++;
+                    }
+
+                    if (skippedDuplicateChunks > 0)
+                    {
+                        warnings.Add(
+                            $"Stok senkronu: {skippedDuplicateChunks} paket son 15 dakika icinde ayni stokla gonderildigi icin Trendyol tarafindan atlandi.");
+                    }
+                }
+
+                if (dispatchedItemCount == 0 && warnings.Count == 0)
+                {
+                    storeResults.Add(new TrendyolGoDirectStoreDispatchResult(
+                        store.StoreId, store.WarehouseNo, store.StoreName,
+                        0, 0, true, "Gonderilecek uygun fiyat/stok kalemi bulunamadi.", []));
+                    continue;
+                }
+
                 totalItemsDispatched += dispatchedItemCount;
                 var warningMessage = warnings.Count == 0 ? null : string.Join(" | ", warnings);
+                var workflowStatus = warnings.Count > 0
+                    ? "QueuedWithWarnings"
+                    : catalogCreatedCount > 0
+                        ? "CatalogAndPriceStockQueued"
+                        : (priceStockBatchCount > 0 || saleOffBatchCount > 0) && stockSyncBatchCount > 0
+                            ? "PriceStockAndStockSyncQueued"
+                            : stockSyncBatchCount > 0
+                                ? "StockOnlyQueued"
+                                : saleOffBatchCount > 0 && priceStockBatchCount > 0
+                                    ? "PriceStockAndSaleOffQueued"
+                                    : saleOffBatchCount > 0 ? "SaleOffQueued" : "PriceStockQueued";
                 storeResults.Add(new TrendyolGoDirectStoreDispatchResult(
                     store.StoreId, store.WarehouseNo, store.StoreName,
                     dispatchedItemCount, completedBatchCount, warnings.Count == 0, warningMessage, batchRequestIds,
                     catalogCreatedCount, catalogBatchRequestIds, followUpTaskIds,
-                    warnings.Count > 0
-                        ? "QueuedWithWarnings"
-                        : catalogCreatedCount > 0
-                            ? "CatalogAndPriceStockQueued"
-                            : saleOffBatchCount > 0 && priceStockBatchCount > 0
-                                ? "PriceStockAndSaleOffQueued"
-                                : saleOffBatchCount > 0 ? "SaleOffQueued" : "PriceStockQueued"));
+                    workflowStatus,
+                    stockSyncItemCount, stockSyncBatchCount));
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -389,16 +463,19 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                 storeResults.Add(new TrendyolGoDirectStoreDispatchResult(
                     store.StoreId, store.WarehouseNo, store.StoreName,
                     dispatchedItemCount, completedBatchCount, false, ex.Message, batchRequestIds,
-                    catalogCreatedCount, catalogBatchRequestIds, followUpTaskIds, "Failed"));
+                    catalogCreatedCount, catalogBatchRequestIds, followUpTaskIds, "Failed",
+                    stockSyncItemCount, stockSyncBatchCount));
             }
         }
 
         var totalCatalogCreated = storeResults.Sum(s => s.CatalogCreatedCount);
+        var totalStockSyncItems = storeResults.Sum(s => s.StockSyncItemCount);
         return new TrendyolGoDirectPriceStockDispatchResult(
             targetStores.Count,
             totalItemsDispatched,
             storeResults,
-            totalCatalogCreated);
+            totalCatalogCreated,
+            totalStockSyncItems);
     }
 
     internal static IReadOnlyList<TrendyolGoStoreMappingOptions> ResolveDirectTargetStores(
@@ -449,6 +526,87 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             }).ToArray()
         });
 
+    internal static JsonElement BuildStockOnlyPayload(
+        long storeId,
+        IReadOnlyCollection<TrendyolGoDirectPriceStockItem> items) =>
+        JsonSerializer.SerializeToElement(new
+        {
+            items = items.Select(item => new
+            {
+                barcode = item.Barcode,
+                quantity = item.Quantity,
+                storeId
+            }).ToArray()
+        });
+
+    internal static bool IsDuplicateRequestWindowError(Exception ex)
+    {
+        for (Exception? current = ex; current is not null; current = current.InnerException)
+        {
+            var message = current.Message;
+            if (string.IsNullOrWhiteSpace(message))
+            {
+                continue;
+            }
+
+            if (message.Contains("15 dakika", StringComparison.OrdinalIgnoreCase) ||
+                message.Contains("15 minutes", StringComparison.OrdinalIgnoreCase) ||
+                message.Contains("repeatedly send the same request", StringComparison.OrdinalIgnoreCase) ||
+                message.Contains("aynı isteği tekrarlı", StringComparison.OrdinalIgnoreCase) ||
+                message.Contains("ayni istegi tekrarli", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private const string DirectSaleBlockedExpression = """
+        (COALESCE(stock.sto_iptal, 0) = 1
+         OR COALESCE(stock.sto_pasif_fl, 0) = 1
+         OR COALESCE(stock.sto_satis_dursun, 0) <> 0
+         OR COALESCE(detail.sdp_Pasif_fl, 0) = 1
+         OR COALESCE(detail.sdp_satisdursun, 0) <> 0
+         OR COALESCE(stock.sto_webe_gonderilecek_fl, 0) = 0
+         OR COALESCE(priceRow.sfiyat_iptal, 0) = 1
+         OR COALESCE(priceRow.sfiyat_fiyati, 0) <= 0)
+        """;
+
+    private const string DirectStockSummaryCte = """
+        StockSummary AS (
+            SELECT
+                sho_StokKodu AS StockCode,
+                SUM((sho_GirisNormal + sho_GirisIade) - (sho_CikisNormal + sho_CikisIade)) AS Quantity
+            FROM dbo.STOK_HAREKETLERI_OZET WITH (NOLOCK)
+            WHERE sho_Depo = @warehouseNo
+              AND sho_HareketCins NOT IN (9, 15)
+            GROUP BY sho_StokKodu
+        )
+        """;
+
+    private async Task<IReadOnlyList<TrendyolGoDirectPriceStockItem>> QueryDirectWebActiveStockItemsAsync(
+        int warehouseNo,
+        int priceListNo,
+        int paymentPlanNo,
+        int stockReserveQuantity,
+        bool useStockSummaryTable,
+        CancellationToken cancellationToken) =>
+        await QueryDirectMikroProductsCoreAsync(
+            warehouseNo,
+            mode: "all",
+            sinceDate: null,
+            onlyFlaggedChanged: null,
+            search: null,
+            take: 0,
+            barcodes: null,
+            priceListNo,
+            paymentPlanNo,
+            stockReserveQuantity,
+            useStockSummaryTable,
+            onlyActiveWebProducts: true,
+            cancellationToken);
+
     private async Task<IReadOnlyList<TrendyolGoDirectPriceStockItem>> QueryDirectMikroProductsAsync(
         int warehouseNo,
         string mode,
@@ -460,6 +618,36 @@ internal sealed class TrendyolGoPriceStockWorkbench(
         int priceListNo,
         int paymentPlanNo,
         int stockReserveQuantity,
+        bool useStockSummaryTable,
+        CancellationToken cancellationToken) =>
+        await QueryDirectMikroProductsCoreAsync(
+            warehouseNo,
+            mode,
+            sinceDate,
+            onlyFlaggedChanged,
+            search,
+            take,
+            barcodes,
+            priceListNo,
+            paymentPlanNo,
+            stockReserveQuantity,
+            useStockSummaryTable,
+            onlyActiveWebProducts: false,
+            cancellationToken);
+
+    private async Task<IReadOnlyList<TrendyolGoDirectPriceStockItem>> QueryDirectMikroProductsCoreAsync(
+        int warehouseNo,
+        string mode,
+        DateTime? sinceDate,
+        bool? onlyFlaggedChanged,
+        string? search,
+        int take,
+        IReadOnlyCollection<string>? barcodes,
+        int priceListNo,
+        int paymentPlanNo,
+        int stockReserveQuantity,
+        bool useStockSummaryTable,
+        bool onlyActiveWebProducts,
         CancellationToken cancellationToken)
     {
         var isAllMode = string.Equals(mode?.Trim(), "all", StringComparison.OrdinalIgnoreCase);
@@ -481,25 +669,19 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                 command.CommandType = CommandType.Text;
                 command.CommandTimeout = 300;
 
-                const string saleBlockedExpression = """
-                    (COALESCE(stock.sto_iptal, 0) = 1
-                     OR COALESCE(stock.sto_pasif_fl, 0) = 1
-                     OR COALESCE(stock.sto_satis_dursun, 0) <> 0
-                     OR COALESCE(detail.sdp_Pasif_fl, 0) = 1
-                     OR COALESCE(detail.sdp_satisdursun, 0) <> 0
-                     OR COALESCE(stock.sto_webe_gonderilecek_fl, 0) = 0
-                     OR COALESCE(priceRow.sfiyat_iptal, 0) = 1
-                     OR COALESCE(priceRow.sfiyat_fiyati, 0) <= 0)
-                    """;
                 var whereClauses = new List<string>();
 
-                if (!isAllMode)
+                if (onlyActiveWebProducts)
+                {
+                    whereClauses.Add($"NOT {DirectSaleBlockedExpression}");
+                }
+                else if (!isAllMode)
                 {
                     if (flaggedOnly)
                     {
                         whereClauses.Add($"""
                             (COALESCE(priceRow.sfiyat_degisti, 0) = 1
-                             OR ({saleBlockedExpression}
+                             OR ({DirectSaleBlockedExpression}
                                  AND (COALESCE(detail.sdp_lastup_date, '19000101') >= CAST(GETDATE() AS date)
                                       OR COALESCE(stock.sto_lastup_date, '19000101') >= CAST(GETDATE() AS date)
                                       OR COALESCE(priceRow.sfiyat_lastup_date, priceRow.sfiyat_create_date, '19000101') >= CAST(GETDATE() AS date))))
@@ -541,10 +723,20 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                 var topClause = take > 0 ? $"TOP ({take})" : "";
 
                 var rankedBarcodesCte = TrendyolGoBarcodeRule.SqlRankedBarcodesCte();
+                var cteBlock = useStockSummaryTable
+                    ? $"{rankedBarcodesCte},\n{DirectStockSummaryCte}"
+                    : rankedBarcodesCte;
+                var quantitySelect = useStockSummaryTable
+                    ? "CASE WHEN ABS(COALESCE(stockSummary.Quantity, 0)) <= 1E-8 THEN 0 ELSE ROUND(COALESCE(stockSummary.Quantity, 0), 8) END AS Quantity"
+                    : "CASE WHEN stock.sto_kod IS NULL THEN 0 ELSE dbo.fn_DepodakiMiktar(stock.sto_kod, @warehouseNo, CONVERT(date, GETDATE())) END AS Quantity";
+                var stockSummaryJoin = useStockSummaryTable
+                    ? "LEFT JOIN StockSummary AS stockSummary ON stockSummary.StockCode = stock.sto_kod"
+                    : string.Empty;
+
                 command.CommandText = $"""
                     SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
 
-                    WITH {rankedBarcodesCte}
+                    WITH {cteBlock}
                     SELECT {topClause}
                         {barcodeExpression} AS Barcode,
                         stock.sto_kod AS StockCode,
@@ -554,7 +746,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                         COALESCE(priceRow.sfiyat_fiyati, 0) AS SellingPrice,
                         COALESCE(priceRow.sfiyat_degisti, 0) AS PriceChanged,
                         COALESCE(priceRow.sfiyat_lastup_date, priceRow.sfiyat_create_date) AS PriceLastUpDate,
-                        CASE WHEN {saleBlockedExpression} THEN 1 ELSE 0 END AS SalesBlocked,
+                        CASE WHEN {DirectSaleBlockedExpression} THEN 1 ELSE 0 END AS SalesBlocked,
                         COALESCE(detail.sdp_sipdursun, 0) AS OrderBlocked,
                         COALESCE(detail.sdp_malkabuldursun, 0) AS GoodsAcceptanceBlocked,
                         (SELECT MAX(changedAt)
@@ -563,8 +755,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                              (stock.sto_lastup_date),
                              (COALESCE(priceRow.sfiyat_lastup_date, priceRow.sfiyat_create_date))
                          ) AS changeDates(changedAt)) AS WarehouseLastUpDate,
-                        CASE WHEN stock.sto_kod IS NULL THEN 0
-                             ELSE dbo.fn_DepodakiMiktar(stock.sto_kod, @warehouseNo, CONVERT(date, GETDATE())) END AS Quantity
+                        {quantitySelect}
                     FROM dbo.STOKLAR AS stock WITH (NOLOCK)
                     INNER JOIN RankedBarcodes AS barcode
                         ON barcode.StockCode = stock.sto_kod AND barcode.RowNo = 1
@@ -580,6 +771,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                     LEFT JOIN dbo.STOK_BIRIM_TANIMLARI_DIKEY AS unitDefinition WITH (NOLOCK)
                         ON unitDefinition.sto_kod = stock.sto_kod
                        AND unitDefinition.sto_birimID = COALESCE(barcode.UnitPointer, 1)
+                    {stockSummaryJoin}
                     WHERE {(whereClauses.Count == 0 ? "1 = 1" : string.Join(" AND ", whereClauses))}
                     ORDER BY COALESCE(priceRow.sfiyat_lastup_date, priceRow.sfiyat_create_date) DESC, stock.sto_kod ASC;
                     """;
@@ -697,7 +889,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             .Distinct(StringComparer.Ordinal)
             .ToArray();
         var mikro = await ReadMikroProductsInBatchesAsync(
-            store.WarehouseNo, barcodes, runtime.PriceListNo, runtime.PaymentPlanNo, cancellationToken);
+            store.WarehouseNo, barcodes, runtime.PriceListNo, runtime.PaymentPlanNo, runtime.UseStockSummaryTable, cancellationToken);
         var duplicateBarcodes = products.GroupBy(item => item.Barcode, StringComparer.Ordinal)
             .Where(group => group.Count() > 1)
             .Select(group => group.Key)
@@ -729,13 +921,14 @@ internal sealed class TrendyolGoPriceStockWorkbench(
         IReadOnlyCollection<string> barcodes,
         int priceListNo,
         int paymentPlanNo,
+        bool useStockSummaryTable,
         CancellationToken cancellationToken)
     {
         var result = new Dictionary<string, MikroProduct>(StringComparer.Ordinal);
         foreach (var batch in barcodes.Chunk(1000))
         {
             var items = await ReadMikroProductsAsync(
-                warehouseNo, batch, priceListNo, paymentPlanNo, cancellationToken);
+                warehouseNo, batch, priceListNo, paymentPlanNo, useStockSummaryTable, cancellationToken);
             foreach (var item in items)
             {
                 result[item.Key] = item.Value;
@@ -849,6 +1042,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
         IReadOnlyCollection<string> barcodes,
         int priceListNo,
         int paymentPlanNo,
+        bool useStockSummaryTable,
         CancellationToken cancellationToken)
     {
         var result = new Dictionary<string, MikroProduct>(StringComparer.Ordinal);
@@ -873,6 +1067,30 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             command.CommandType = CommandType.Text;
             command.CommandTimeout = 300;
             var valueRows = barcodes.Select((_, index) => $"(@barcode{index})");
+            var quantitySelect = useStockSummaryTable
+                ? """
+                  CASE WHEN stock.sto_kod IS NULL THEN NULL
+                       ELSE stockSummary.Quantity END AS Quantity,
+                  """
+                : """
+                  CASE WHEN stock.sto_kod IS NULL THEN NULL
+                       ELSE dbo.fn_DepodakiMiktar(stock.sto_kod, @warehouseNo, CONVERT(date, GETDATE())) END AS Quantity,
+                  """;
+            var stockSummaryOuterApply = useStockSummaryTable
+                ? """
+                  OUTER APPLY
+                  (
+                      SELECT CASE WHEN ABS(COALESCE(SUM((sho_GirisNormal + sho_GirisIade) - (sho_CikisNormal + sho_CikisIade)), 0)) <= 1E-8
+                                  THEN 0
+                                  ELSE ROUND(COALESCE(SUM((sho_GirisNormal + sho_GirisIade) - (sho_CikisNormal + sho_CikisIade)), 0), 8)
+                             END AS Quantity
+                      FROM dbo.STOK_HAREKETLERI_OZET WITH (NOLOCK, INDEX = NDX_STOK_HAREKETLERI_OZET_01)
+                      WHERE sho_StokKodu = stock.sto_kod
+                        AND sho_Depo = @warehouseNo
+                        AND sho_HareketCins NOT IN (9, 15)
+                  ) AS stockSummary
+                  """
+                : string.Empty;
             command.CommandText = $"""
                 SELECT requested.Barcode, stock.sto_kod AS StockCode, stock.sto_isim AS StockName,
                        price.Price, COALESCE(price.UnitPointer, barcode.bar_birimpntr, 1) AS UnitPointer,
@@ -881,8 +1099,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                        COALESCE(detail.sdp_sipdursun, 0) AS OrderBlocked,
                        COALESCE(detail.sdp_malkabuldursun, 0) AS GoodsAcceptanceBlocked,
                        price.PriceUpdatedAt, detail.sdp_lastup_date AS WarehouseUpdatedAt,
-                       CASE WHEN stock.sto_kod IS NULL THEN NULL
-                            ELSE dbo.fn_DepodakiMiktar(stock.sto_kod, @warehouseNo, CONVERT(date, GETDATE())) END AS Quantity,
+                       {quantitySelect}
                        CASE WHEN COALESCE(stock.sto_iptal, 0) = 1
                                       OR COALESCE(detail.sdp_Pasif_fl, stock.sto_pasif_fl, 0) = 1
                                       OR COALESCE(detail.sdp_satisdursun, stock.sto_satis_dursun, 0) <> 0
@@ -906,6 +1123,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                 LEFT JOIN dbo.STOK_BIRIM_TANIMLARI_DIKEY AS unitDefinition
                   ON unitDefinition.sto_kod = stock.sto_kod
                  AND unitDefinition.sto_birimID = COALESCE(barcode.bar_birimpntr, 1)
+                {stockSummaryOuterApply}
                 OUTER APPLY
                 (
                     SELECT TOP (1) priceRow.sfiyat_fiyati AS Price,
@@ -1015,7 +1233,8 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                 "Stock reserve quantity cannot be negative.");
         }
 
-        return Math.Max(0, NormalizeWarehouseQuantity(rawQuantity) - stockReserveQuantity);
+        var warehouseQuantity = NormalizeWarehouseQuantity(rawQuantity);
+        return warehouseQuantity > stockReserveQuantity ? warehouseQuantity : 0;
     }
 
     private static int NormalizeWarehouseQuantity(decimal rawQuantity) =>

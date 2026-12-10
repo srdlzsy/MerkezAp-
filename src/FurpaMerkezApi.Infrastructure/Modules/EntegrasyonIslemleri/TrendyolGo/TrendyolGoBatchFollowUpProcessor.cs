@@ -105,6 +105,9 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
                     case TrendyolGoBatchFollowUpKind.SaleStatus:
                         await CompleteSaleStatusAsync(task, parsed, cancellationToken);
                         break;
+                    case TrendyolGoBatchFollowUpKind.StockOnly:
+                        CompleteStockOnly(task, parsed);
+                        break;
                     default:
                         throw new InvalidOperationException($"Unsupported Trendyol Go batch kind: {task.Kind}.");
                 }
@@ -228,6 +231,34 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
                 : successfulItems.Length > 0
                     ? "Sube kasa aktarimi kapali."
                     : "Sube POS kuyruguna urun yazilmadi.");
+
+        if (parsed.FailedItemCount == 0)
+        {
+            task.MarkSucceeded(summary, completedAt);
+            return;
+        }
+
+        var error = BuildFailureMessage(parsed);
+        if (successfulItems.Length == 0)
+        {
+            task.MarkFailed(error, completedAt);
+        }
+        else
+        {
+            task.MarkPartiallySucceeded(summary, error, completedAt);
+        }
+    }
+
+    private void CompleteStockOnly(
+        TrendyolGoBatchFollowUpTask task,
+        TrendyolGoParsedBatchResult parsed)
+    {
+        var payload = DeserializePayload(task);
+        var successfulItems = SelectSuccessfulItems(payload.Items, parsed);
+        var completedAt = clock.UtcNow;
+        var summary =
+            $"TGO stok senkron batch'i tamamlandi. Basarili={successfulItems.Length}, Hatali={parsed.FailedItemCount}. " +
+            "Sube POS kuyruguna yazilmadi (sadece stok guncellemesi).";
 
         if (parsed.FailedItemCount == 0)
         {

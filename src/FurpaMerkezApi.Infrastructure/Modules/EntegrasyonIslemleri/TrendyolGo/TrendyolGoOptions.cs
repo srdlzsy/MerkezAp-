@@ -31,8 +31,11 @@ public sealed class TrendyolGoOptions
 
     public int PaymentPlanNo { get; init; }
 
-    // Keeps this many base-unit items in the branch instead of exposing all Mikro stock to TGO.
+    // Stock threshold: quantities at or below this value are sent as zero; higher quantities are sent in full.
     public int StockReserveQuantity { get; init; } = 2;
+
+    // When true, reads warehouse stock from STOK_HAREKETLERI_OZET (fast set-based join) instead of scalar fn_DepodakiMiktar.
+    public bool UseStockSummaryTable { get; init; } = true;
 
     // Kept for configuration compatibility; snapshots now refresh in the background.
     public int PreviewCacheSeconds { get; init; } = 120;
