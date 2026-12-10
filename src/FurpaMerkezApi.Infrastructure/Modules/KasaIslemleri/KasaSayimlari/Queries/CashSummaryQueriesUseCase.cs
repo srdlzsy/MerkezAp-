@@ -133,7 +133,8 @@ public sealed class CashSummaryQueriesUseCase(
                     s.ManagerNo,
                     s.SummaryDate,
                     s.PaymentTypeID,
-                    s.Amount
+                    s.Amount,
+                    CASE WHEN s.PaymentTypeID BETWEEN 110 AND 113 THEN s.Id ELSE NULL END AS StoreExpenseRowId
                 FROM Summaries s
                 LEFT JOIN DEPOLAR w ON s.BranchNo = w.dep_no
                 WHERE s.SummaryDate >= @date
@@ -150,7 +151,13 @@ public sealed class CashSummaryQueriesUseCase(
                 MAX(ds.CashierNo) AS CashierNo,
                 MAX(ds.ManagerNo) AS ManagerNo,
                 MAX(ds.SummaryDate) AS SummaryDate,
-                SUM(CASE WHEN ds.PaymentTypeID < 100 OR ds.PaymentTypeID = 500 THEN ds.Amount ELSE 0 END) AS Total
+                SUM(CASE
+                    WHEN ds.PaymentTypeID < 100
+                      OR ds.PaymentTypeID BETWEEN 110 AND 113
+                      OR ds.PaymentTypeID = 500
+                    THEN ds.Amount
+                    ELSE 0
+                END) AS Total
             FROM DistinctSummaries ds
             GROUP BY
                 ds.WarehouseNo,
