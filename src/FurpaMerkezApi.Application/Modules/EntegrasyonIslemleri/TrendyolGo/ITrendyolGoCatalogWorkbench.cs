@@ -40,7 +40,9 @@ public sealed record TrendyolGoCatalogRow(
     string? MikroBrandCode, long? TrendyolBrandId,
     string? MikroCategoryCode, string? MikroMainGroupCode, long? TrendyolCategoryId,
     string? CategoryMappingSource,
-    int? VatRate, decimal? MikroPrice, string Status, string? Reason)
+    int? VatRate, decimal? MikroPrice, string Status, string? Reason,
+    string? MikroBrandName = null,
+    string? MikroCategoryName = null)
 {
     public TrendyolGoCatalogRow(
         string stockCode,

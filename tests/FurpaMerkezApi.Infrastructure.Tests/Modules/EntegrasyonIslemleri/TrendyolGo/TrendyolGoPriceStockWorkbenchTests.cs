@@ -724,11 +724,12 @@ public sealed class TrendyolGoPriceStockWorkbenchTests
         var now = new DateTime(2026, 12, 2, 9, 0, 0, DateTimeKind.Utc);
         var freshSnapshot = new TrendyolGoPriceStockSnapshot(
             426716, 116, "Ozluce Premium", 2, 10, 1000, "hash",
-            now.AddMinutes(-2), [], []);
-        var staleSnapshot = freshSnapshot with { GeneratedAtUtc = now.AddMinutes(-20) };
+            now.AddHours(-2), [], []);
+        var staleSnapshot = freshSnapshot with { GeneratedAtUtc = now.AddHours(-7) };
 
         Assert.True(TrendyolGoBatchFollowUpProcessor.HasFreshSnapshot(freshSnapshot, now, snapshotRefreshed: false));
         Assert.False(TrendyolGoBatchFollowUpProcessor.HasFreshSnapshot(staleSnapshot, now, snapshotRefreshed: false));
+        Assert.False(TrendyolGoBatchFollowUpProcessor.HasFreshSnapshot(freshSnapshot, now, snapshotRefreshed: false, TimeSpan.FromMinutes(15)));
         Assert.False(TrendyolGoBatchFollowUpProcessor.HasFreshSnapshot(null, now, snapshotRefreshed: false));
         Assert.True(TrendyolGoBatchFollowUpProcessor.HasFreshSnapshot(null, now, snapshotRefreshed: true));
     }

@@ -163,16 +163,203 @@ internal sealed class TrendyolGoIntegrationService(
             throw new ArgumentException("Brand page must be non-negative and size must be between 1 and 200.");
         }
 
-        var path = string.IsNullOrWhiteSpace(name)
-            ? $"/integrator/product/grocery/brands?page={page}&size={size}"
-            : $"/integrator/product/grocery/brands/by-name?name={Uri.EscapeDataString(name.Trim())}";
-        return ReadRequiredJson(await apiClient.GetAsync(path, cancellationToken), "Brand list");
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            return ReadRequiredJson(
+                await apiClient.GetAsync($"/integrator/product/grocery/brands?page={page}&size={size}", cancellationToken),
+                "Brand list");
+        }
+
+        var candidates = BuildBrandSearchCandidates(name);
+        JsonElement lastResult = default;
+        var hasLastResult = false;
+        foreach (var candidate in candidates)
+        {
+            var path = $"/integrator/product/grocery/brands/by-name?name={Uri.EscapeDataString(candidate)}";
+            var response = ReadRequiredJson(await apiClient.GetAsync(path, cancellationToken), "Brand list");
+            lastResult = response;
+            hasLastResult = true;
+            if (HasBrandResults(response))
+            {
+                return response;
+            }
+        }
+
+        return hasLastResult
+            ? lastResult
+            : JsonSerializer.SerializeToElement(Array.Empty<object>());
     }
 
-    public async Task<JsonElement> ListCategoriesAsync(CancellationToken cancellationToken) =>
-        ReadRequiredJson(
-            await apiClient.GetAsync("/integrator/product/grocery/categories", cancellationToken),
+    internal static IReadOnlyList<string> BuildBrandSearchCandidates(string rawName)
+    {
+        var trimmed = rawName.Trim();
+        if (string.IsNullOrWhiteSpace(trimmed))
+        {
+            return [];
+        }
+
+        var candidates = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        void AddCandidate(string? value)
+        {
+            var cleaned = value?.Trim();
+            if (!string.IsNullOrWhiteSpace(cleaned) && seen.Add(cleaned))
+            {
+                candidates.Add(cleaned);
+            }
+        }
+
+        // Trendyol Go's brands/by-name endpoint returns [] for Turkish diacritics (Ü, İ, Ö, Ç, Ş, Ğ, ı),
+        // while matching the exact same brands once folded to ASCII (e.g. "ÜLKER" -> "ULKER", "KİRİ" -> "KIRI").
+        var ascii = FoldTurkishToAscii(trimmed);
+        AddCandidate(ascii);
+        AddCandidate(trimmed);
+
+        var rawParts = ascii
+            .Split([' ', '-', '/', '.', '_', ','], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var meaningfulTokens = rawParts
+            .Where(token => token.Length >= 3)
+            .ToArray();
+        if (rawParts.Length > 1 && meaningfulTokens.Length > 0)
+        {
+            AddCandidate(meaningfulTokens[0]);
+            if (meaningfulTokens.Length > 1)
+            {
+                AddCandidate($"{meaningfulTokens[0]} {meaningfulTokens[1]}");
+            }
+        }
+        else if (rawParts.Length == 1 && meaningfulTokens.Length == 1 && meaningfulTokens[0].Length >= 8)
+        {
+            // Concatenated brand names in Mikro (e.g. "LAVACHEQUIRIT" -> "LAVACH" matches "La Vache Qui Rit")
+            AddCandidate(meaningfulTokens[0][..6]);
+        }
+
+        return candidates;
+    }
+
+    private static string FoldTurkishToAscii(string value) =>
+        value
+            .Replace('Ç', 'C').Replace('ç', 'c')
+            .Replace('Ğ', 'G').Replace('ğ', 'g')
+            .Replace('İ', 'I').Replace('ı', 'i')
+            .Replace('Ö', 'O').Replace('ö', 'o')
+            .Replace('Ş', 'S').Replace('ş', 's')
+            .Replace('Ü', 'U').Replace('ü', 'u');
+
+    private static bool HasBrandResults(JsonElement element)
+    {
+        if (element.ValueKind == JsonValueKind.Array)
+        {
+            return element.GetArrayLength() > 0;
+        }
+
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var property in new[] { "brands", "content", "items" })
+            {
+                if (element.TryGetProperty(property, out var list) &&
+                    list.ValueKind == JsonValueKind.Array &&
+                    list.GetArrayLength() > 0)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    public async Task<JsonElement> ListCategoriesAsync(CancellationToken cancellationToken)
+    {
+        const int pageSize = 500;
+        const int maxPages = 50;
+
+        var firstPage = ReadRequiredJson(
+            await apiClient.GetAsync($"/integrator/product/grocery/categories?page=0&size={pageSize}", cancellationToken),
             "Category list");
+        if (!TryReadCategoryPage(firstPage, out var firstPageItems))
+        {
+            return firstPage;
+        }
+
+        var items = new List<JsonElement>();
+        foreach (var item in firstPageItems)
+        {
+            items.Add(item.Clone());
+        }
+
+        var page = 1;
+        var lastPageCount = firstPageItems.Count;
+        var totalPages = ReadTotalPages(firstPage);
+        var seenPages = new HashSet<string>(StringComparer.Ordinal) { firstPage.GetRawText() };
+        while ((page < totalPages || (totalPages <= 0 && lastPageCount >= pageSize)) && page < maxPages)
+        {
+            var nextPage = ReadRequiredJson(
+                await apiClient.GetAsync($"/integrator/product/grocery/categories?page={page}&size={pageSize}", cancellationToken),
+                "Category list");
+            if (!seenPages.Add(nextPage.GetRawText()) ||
+                !TryReadCategoryPage(nextPage, out var nextPageItems))
+            {
+                break;
+            }
+
+            foreach (var item in nextPageItems)
+            {
+                items.Add(item.Clone());
+            }
+
+            lastPageCount = nextPageItems.Count;
+            totalPages = Math.Max(totalPages, ReadTotalPages(nextPage));
+            page++;
+        }
+
+        return JsonSerializer.SerializeToElement(items);
+    }
+
+    private static bool TryReadCategoryPage(JsonElement response, out IReadOnlyList<JsonElement> items)
+    {
+        if (response.ValueKind == JsonValueKind.Array)
+        {
+            items = response.EnumerateArray().ToArray();
+            return true;
+        }
+
+        if (response.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var propertyName in new[] { "content", "items", "categories" })
+            {
+                if (response.TryGetProperty(propertyName, out var value) && value.ValueKind == JsonValueKind.Array)
+                {
+                    items = value.EnumerateArray().ToArray();
+                    return true;
+                }
+            }
+        }
+
+        items = [];
+        return false;
+    }
+
+    private static int ReadTotalPages(JsonElement response)
+    {
+        if (response.ValueKind != JsonValueKind.Object)
+        {
+            return 0;
+        }
+
+        foreach (var propertyName in new[] { "totalPages", "pageCount" })
+        {
+            if (response.TryGetProperty(propertyName, out var value) &&
+                value.ValueKind == JsonValueKind.Number &&
+                value.TryGetInt32(out var totalPages))
+            {
+                return Math.Max(0, totalPages);
+            }
+        }
+
+        return 0;
+    }
 
     public async Task<JsonElement?> CreateProductsAsync(
         JsonElement payload,

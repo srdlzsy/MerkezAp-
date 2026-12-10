@@ -20,6 +20,8 @@ public interface ITrendyolGoAdministrationService
     Task DeleteBrandMappingAsync(Guid id, string actor, CancellationToken cancellationToken);
     Task<TrendyolGoProductCategoryOverrideDto> UpsertProductOverrideAsync(
         TrendyolGoProductCategoryOverrideUpdate request, string actor, CancellationToken cancellationToken);
+    Task<IReadOnlyCollection<TrendyolGoProductCategoryOverrideDto>> UpsertProductOverridesAsync(
+        TrendyolGoProductCategoryOverridesUpdate request, string actor, CancellationToken cancellationToken);
     Task DeleteProductOverrideAsync(Guid id, string actor, CancellationToken cancellationToken);
 }
 
@@ -124,6 +126,10 @@ public sealed record TrendyolGoProductCategoryOverrideDto(
     DateTime UpdatedAtUtc);
 
 public sealed record TrendyolGoProductCategoryOverrideUpdate(Guid? Id, string StockCode, long CategoryId);
+
+public sealed record TrendyolGoProductCategoryOverridesUpdate(
+    IReadOnlyCollection<string> StockCodes,
+    long CategoryId);
 
 public sealed record TrendyolGoBranchPosSyncTaskDto(
     Guid Id,

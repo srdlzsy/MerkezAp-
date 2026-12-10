@@ -460,6 +460,61 @@ internal sealed class TrendyolGoAdministrationService(
         return ToDto(entity, new Dictionary<long, TrendyolGoCategory> { [category.CategoryId] = category });
     }
 
+    public async Task<IReadOnlyCollection<TrendyolGoProductCategoryOverrideDto>> UpsertProductOverridesAsync(
+        TrendyolGoProductCategoryOverridesUpdate request,
+        string actor,
+        CancellationToken cancellationToken)
+    {
+        var stockCodes = request.StockCodes
+            .Select(item => item?.Trim())
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .Select(item => item!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (stockCodes.Length == 0)
+        {
+            throw new ArgumentException("En az bir stok kodu zorunludur.", nameof(request));
+        }
+        if (stockCodes.Any(item => item.Length > 100))
+        {
+            throw new ArgumentException("Stok kodu 100 karakterden uzun olamaz.", nameof(request));
+        }
+
+        var category = await RequireLeafCategoryAsync(request.CategoryId, cancellationToken);
+        var existing = new List<TrendyolGoProductCategoryOverride>();
+        foreach (var chunk in stockCodes.Chunk(1000))
+        {
+            existing.AddRange(await authDbContext.TrendyolGoProductCategoryOverrides
+                .Where(item => chunk.Contains(item.StockCode))
+                .ToArrayAsync(cancellationToken));
+        }
+        var existingByStockCode = existing.ToDictionary(
+            item => item.StockCode,
+            StringComparer.OrdinalIgnoreCase);
+        var now = clock.UtcNow;
+        var result = new List<TrendyolGoProductCategoryOverride>(stockCodes.Length);
+
+        foreach (var stockCode in stockCodes)
+        {
+            if (existingByStockCode.TryGetValue(stockCode, out var entity))
+            {
+                entity.Update(stockCode, request.CategoryId, actor, now);
+                result.Add(entity);
+                continue;
+            }
+
+            entity = new TrendyolGoProductCategoryOverride(
+                Guid.NewGuid(), stockCode, request.CategoryId, actor, now);
+            authDbContext.TrendyolGoProductCategoryOverrides.Add(entity);
+            result.Add(entity);
+        }
+
+        // Tek SaveChanges, grubun tamamini atomik yazar; yarim kalmis kategori istisnasi birakmaz.
+        await authDbContext.SaveChangesAsync(cancellationToken);
+        var categories = new Dictionary<long, TrendyolGoCategory> { [category.CategoryId] = category };
+        return result.Select(item => ToDto(item, categories)).ToArray();
+    }
+
     public async Task DeleteProductOverrideAsync(Guid id, string actor, CancellationToken cancellationToken)
     {
         var entity = await authDbContext.TrendyolGoProductCategoryOverrides.SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
@@ -516,7 +571,39 @@ internal sealed class TrendyolGoAdministrationService(
     {
         var parsed = new Dictionary<long, ParsedCategory>();
         ParseNode(root, null, [], parsed);
-        return parsed.Values.OrderBy(item => item.Path).ToArray();
+        var resolved = ResolveFlatCategoryPaths(parsed);
+        return resolved.Values.OrderBy(item => item.Path, StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    private static Dictionary<long, ParsedCategory> ResolveFlatCategoryPaths(
+        Dictionary<long, ParsedCategory> parsed)
+    {
+        var resolved = new Dictionary<long, ParsedCategory>(parsed.Count);
+        foreach (var entry in parsed)
+        {
+            var item = entry.Value;
+            if (item.ParentCategoryId is null || item.Path.Contains(" > ", StringComparison.Ordinal))
+            {
+                resolved[entry.Key] = item;
+                continue;
+            }
+
+            var parts = new List<string> { item.Name };
+            var visited = new HashSet<long> { item.CategoryId };
+            var cursorParentId = item.ParentCategoryId;
+            while (cursorParentId is > 0 &&
+                   visited.Add(cursorParentId.Value) &&
+                   parsed.TryGetValue(cursorParentId.Value, out var parent))
+            {
+                parts.Add(parent.Name);
+                cursorParentId = parent.ParentCategoryId;
+            }
+
+            parts.Reverse();
+            resolved[entry.Key] = item with { Path = string.Join(" > ", parts) };
+        }
+
+        return resolved;
     }
 
     private static void ParseNode(
@@ -541,8 +628,10 @@ internal sealed class TrendyolGoAdministrationService(
 
         var id = ReadLong(node, "id", "categoryId");
         var name = ReadString(node, "name", "categoryName", "title");
+        var explicitParentId = ReadLong(node, "parentId", "parentCategoryId");
+        var resolvedParentId = parentCategoryId ?? (explicitParentId is > 0 ? explicitParentId : null);
         var children = FindChildren(node);
-        var currentParentId = parentCategoryId;
+        var currentParentId = resolvedParentId;
         var currentPath = parentPath;
         if (id is > 0 && !string.IsNullOrWhiteSpace(name))
         {
@@ -550,7 +639,7 @@ internal sealed class TrendyolGoAdministrationService(
             var isLeaf = ReadBoolean(node, "leaf", "isLeaf") ?? children.Count == 0;
             var isActive = ReadBoolean(node, "active", "isActive") ?? true;
             parsed[id.Value] = new ParsedCategory(
-                id.Value, name.Trim(), parentCategoryId, string.Join(" > ", pathParts), isLeaf, isActive);
+                id.Value, name.Trim(), resolvedParentId, string.Join(" > ", pathParts), isLeaf, isActive);
             currentParentId = id;
             currentPath = pathParts;
         }
@@ -592,7 +681,21 @@ internal sealed class TrendyolGoAdministrationService(
     {
         foreach (var name in names)
         {
-            if (node.TryGetProperty(name, out var value) && value.TryGetInt64(out var parsed)) return parsed;
+            if (!node.TryGetProperty(name, out var value))
+            {
+                continue;
+            }
+
+            if (value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var parsed))
+            {
+                return parsed;
+            }
+            if (value.ValueKind == JsonValueKind.String &&
+                long.TryParse(value.GetString(), System.Globalization.NumberStyles.Integer,
+                    System.Globalization.CultureInfo.InvariantCulture, out parsed))
+            {
+                return parsed;
+            }
         }
         return null;
     }

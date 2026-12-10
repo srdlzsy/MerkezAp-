@@ -22,9 +22,8 @@ internal sealed class TrendyolGoCatalogWorkbench(
 {
     private static readonly HashSet<int> AllowedVatRates = [0, 1, 10, 20];
     private const string UnsupportedCharacters = "?/&%+^'*_";
-    private static readonly TimeSpan FreshSnapshotWindow = TimeSpan.FromMinutes(15);
-    internal const int TargetedAutoCreateLookupLimit = 50;
-    private const int TargetedLookupParallelism = 3;
+    internal const int TargetedAutoCreateLookupLimit = 250;
+    private const int TargetedLookupParallelism = 6;
     private const int PeerSamplesPerCode = 3;
     private const int MaxTotalPeerLookups = 30;
 
@@ -181,26 +180,46 @@ internal sealed class TrendyolGoCatalogWorkbench(
 
         IReadOnlyCollection<TrendyolGoPriceStockWorkbench.TrendyolProduct> storeProducts;
         var storeSnapshot = snapshotCoordinator.GetState(storeId).Snapshot;
+        var freshSnapshotWindow = TrendyolGoPriceStockSnapshotWorker.GetRefreshInterval(config);
         var usedStoreSnapshot = false;
+        var candidateStockCodes = eligibleCandidates
+            .Select(item => item.StockCode.Trim())
+            .Where(code => !string.IsNullOrWhiteSpace(code))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 
         if (eligibleCandidates.Length == 0)
         {
             storeProducts = storeSnapshot?.Products ?? [];
         }
         else if (storeSnapshot is not null &&
-                 DateTime.UtcNow - storeSnapshot.GeneratedAtUtc <= FreshSnapshotWindow)
+                 DateTime.UtcNow - storeSnapshot.GeneratedAtUtc <= freshSnapshotWindow)
         {
-            storeProducts = storeSnapshot.Products;
+            var cachedCodes = storeSnapshot.Products
+                .Select(item => item.StockCode?.Trim())
+                .Where(item => !string.IsNullOrWhiteSpace(item))
+                .Select(item => item!)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var missingCodes = candidateStockCodes
+                .Except(cachedCodes, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            if (missingCodes.Length is > 0 and <= TargetedAutoCreateLookupLimit)
+            {
+                var targeted = await LookupStoreProductsByStockCodesAsync(
+                    storeId, missingCodes, cancellationToken);
+                storeProducts = storeSnapshot.Products
+                    .Concat(targeted)
+                    .DistinctBy(item => $"{item.StockCode}\0{item.Barcode}", StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+            }
+            else
+            {
+                storeProducts = storeSnapshot.Products;
+            }
             usedStoreSnapshot = true;
         }
         else
         {
-            var candidateStockCodes = eligibleCandidates
-                .Select(item => item.StockCode.Trim())
-                .Where(code => !string.IsNullOrWhiteSpace(code))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-
             if (candidateStockCodes.Length <= TargetedAutoCreateLookupLimit)
             {
                 storeProducts = await LookupStoreProductsByStockCodesAsync(
@@ -255,7 +274,7 @@ internal sealed class TrendyolGoCatalogWorkbench(
         if (!usedStoreSnapshot)
         {
             mappingSourceProducts.AddRange(snapshotCoordinator.GetCachedProductsGeneratedSince(
-                DateTime.UtcNow - FreshSnapshotWindow));
+                DateTime.UtcNow - freshSnapshotWindow));
         }
 
         var brandMappings = InferMappings(
@@ -529,7 +548,8 @@ internal sealed class TrendyolGoCatalogWorkbench(
         return new TrendyolGoCatalogRow(
             product.StockCode, product.ProductName, barcode,
             product.BrandCode, brandId, product.CategoryCode, product.MainGroupCode, categoryId,
-            categoryMappingSource, product.VatRate, product.Price, status, reason);
+            categoryMappingSource, product.VatRate, product.Price, status, reason,
+            product.BrandName, product.CategoryName);
     }
 
     internal static IReadOnlyDictionary<string, string> BuildExistingStockCodeMap(
@@ -844,7 +864,9 @@ internal sealed class TrendyolGoCatalogWorkbench(
                        COALESCE(stock.sto_isim, '') AS ProductName,
                        {barcodeExpression} AS Barcode,
                        NULLIF(LTRIM(RTRIM(stock.sto_marka_kodu)), '') AS BrandCode,
+                       NULLIF(LTRIM(RTRIM(brand.mrk_ismi)), '') AS BrandName,
                        NULLIF(LTRIM(RTRIM(stock.sto_kategori_kodu)), '') AS CategoryCode,
+                       NULLIF(LTRIM(RTRIM(category.ktg_isim)), '') AS CategoryName,
                        NULLIF(LTRIM(RTRIM(stock.sto_anagrup_kod)), '') AS MainGroupCode,
                        CAST(tax.Rate AS decimal(9, 2)) AS VatRate,
                        price.Price,
@@ -858,6 +880,10 @@ internal sealed class TrendyolGoCatalogWorkbench(
                 FROM dbo.STOKLAR AS stock
                 LEFT JOIN RankedBarcodes AS barcode
                   ON barcode.StockCode = stock.sto_kod AND barcode.RowNo = 1
+                LEFT JOIN dbo.STOK_MARKALARI AS brand WITH (NOLOCK)
+                  ON brand.mrk_kod = stock.sto_marka_kodu
+                LEFT JOIN dbo.STOK_KATEGORILERI AS category WITH (NOLOCK)
+                  ON category.ktg_kod = stock.sto_kategori_kodu
                 LEFT JOIN dbo.STOK_DEPO_DETAYLARI AS detail
                   ON detail.sdp_depo_kod = stock.sto_kod AND detail.sdp_depo_no = @warehouseNo
                 LEFT JOIN dbo.fn_hs_vergi_oran_listesi() AS tax
@@ -897,7 +923,9 @@ internal sealed class TrendyolGoCatalogWorkbench(
                     reader["MainGroupCode"] is DBNull ? null : Convert.ToString(reader["MainGroupCode"], CultureInfo.InvariantCulture),
                     vatRate,
                     reader["Price"] is DBNull ? null : Convert.ToDecimal(reader["Price"], CultureInfo.InvariantCulture),
-                    Convert.ToInt32(reader["Blocked"], CultureInfo.InvariantCulture) != 0));
+                    Convert.ToInt32(reader["Blocked"], CultureInfo.InvariantCulture) != 0,
+                    reader["BrandName"] is DBNull ? null : Convert.ToString(reader["BrandName"], CultureInfo.InvariantCulture),
+                    reader["CategoryName"] is DBNull ? null : Convert.ToString(reader["CategoryName"], CultureInfo.InvariantCulture)));
             }
         }
         finally
@@ -1018,7 +1046,9 @@ internal sealed class TrendyolGoCatalogWorkbench(
                        COALESCE(stock.sto_isim, '') AS ProductName,
                        {barcodeExpression} AS Barcode,
                        NULLIF(LTRIM(RTRIM(stock.sto_marka_kodu)), '') AS BrandCode,
+                       NULLIF(LTRIM(RTRIM(brand.mrk_ismi)), '') AS BrandName,
                        NULLIF(LTRIM(RTRIM(stock.sto_kategori_kodu)), '') AS CategoryCode,
+                       NULLIF(LTRIM(RTRIM(category.ktg_isim)), '') AS CategoryName,
                        NULLIF(LTRIM(RTRIM(stock.sto_anagrup_kod)), '') AS MainGroupCode,
                        CAST(tax.Rate AS decimal(9, 2)) AS VatRate,
                        price.Price,
@@ -1032,6 +1062,10 @@ internal sealed class TrendyolGoCatalogWorkbench(
                 FROM dbo.STOKLAR AS stock WITH (NOLOCK)
                 INNER JOIN RankedBarcodes AS barcode
                   ON barcode.StockCode = stock.sto_kod AND barcode.RowNo = 1
+                LEFT JOIN dbo.STOK_MARKALARI AS brand WITH (NOLOCK)
+                  ON brand.mrk_kod = stock.sto_marka_kodu
+                LEFT JOIN dbo.STOK_KATEGORILERI AS category WITH (NOLOCK)
+                  ON category.ktg_kod = stock.sto_kategori_kodu
                 LEFT JOIN dbo.STOK_DEPO_DETAYLARI AS detail WITH (NOLOCK)
                   ON detail.sdp_depo_kod = stock.sto_kod AND detail.sdp_depo_no = @warehouseNo
                 LEFT JOIN dbo.fn_hs_vergi_oran_listesi() AS tax
@@ -1072,7 +1106,9 @@ internal sealed class TrendyolGoCatalogWorkbench(
                     reader["MainGroupCode"] is DBNull ? null : Convert.ToString(reader["MainGroupCode"], CultureInfo.InvariantCulture),
                     vatRate,
                     reader["Price"] is DBNull ? null : Convert.ToDecimal(reader["Price"], CultureInfo.InvariantCulture),
-                    Convert.ToInt32(reader["Blocked"], CultureInfo.InvariantCulture) != 0));
+                    Convert.ToInt32(reader["Blocked"], CultureInfo.InvariantCulture) != 0,
+                    reader["BrandName"] is DBNull ? null : Convert.ToString(reader["BrandName"], CultureInfo.InvariantCulture),
+                    reader["CategoryName"] is DBNull ? null : Convert.ToString(reader["CategoryName"], CultureInfo.InvariantCulture)));
             }
         }
         finally
@@ -1102,7 +1138,12 @@ internal sealed class TrendyolGoCatalogWorkbench(
             filtered = filtered.Where(item =>
                 item.StockCode.Contains(term, StringComparison.OrdinalIgnoreCase) ||
                 item.ProductName.Contains(term, StringComparison.OrdinalIgnoreCase) ||
-                (item.Barcode?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false));
+                (item.Barcode?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (item.MikroBrandCode?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (item.MikroBrandName?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (item.MikroCategoryCode?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (item.MikroCategoryName?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (item.Reason?.Contains(term, StringComparison.OrdinalIgnoreCase) ?? false));
         }
 
         return filtered;
@@ -1137,7 +1178,8 @@ internal sealed class TrendyolGoCatalogWorkbench(
     internal sealed record MikroCatalogProduct(
         string StockCode, string ProductName, string? Barcode,
         string? BrandCode, string? CategoryCode, string? MainGroupCode,
-        int? VatRate, decimal? Price, bool Blocked)
+        int? VatRate, decimal? Price, bool Blocked,
+        string? BrandName = null, string? CategoryName = null)
     {
         public MikroCatalogProduct(
             string stockCode,

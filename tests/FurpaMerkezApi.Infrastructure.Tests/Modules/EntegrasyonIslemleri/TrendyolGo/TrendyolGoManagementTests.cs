@@ -1,4 +1,6 @@
 using System.Text.Json;
+using FurpaMerkezApi.Application.Abstractions.Time;
+using FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo;
 using FurpaMerkezApi.Domain.Entities;
 using FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.TrendyolGo;
 using FurpaMerkezApi.Infrastructure.Persistence;
@@ -98,6 +100,96 @@ public sealed class TrendyolGoManagementTests
         Assert.True(vegetable.IsLeaf);
     }
 
+    [Fact]
+    public void ParseCategories_ReadsFlatCategoriesWithParentIdAndBuildsFullPath()
+    {
+        using var json = JsonDocument.Parse("""
+            [
+              { "id": 5632, "name": "Acı Sos", "parentId": 1441, "isActive": true, "leaf": true },
+              { "id": 1441, "name": "Soslar", "parentId": 6121, "isActive": true, "leaf": false },
+              { "id": 6121, "name": "Gıda", "parentId": null, "isActive": true, "leaf": false }
+            ]
+            """);
+
+        var result = TrendyolGoAdministrationService.ParseCategories(json.RootElement);
+
+        Assert.Equal(3, result.Count);
+        var hotSauce = Assert.Single(result, item => item.CategoryId == 5632);
+        Assert.Equal(1441, hotSauce.ParentCategoryId);
+        Assert.Equal("Gıda > Soslar > Acı Sos", hotSauce.Path);
+        Assert.True(hotSauce.IsLeaf);
+    }
+
+    [Fact]
+    public void ParseCategories_AcceptsNumericIdsReturnedAsStrings()
+    {
+        using var json = JsonDocument.Parse("""
+            [
+              { "id": "5632", "name": "Acı Sos", "parentId": "1441", "leaf": true },
+              { "id": "1441", "name": "Soslar", "parentId": null, "leaf": false }
+            ]
+            """);
+
+        var result = TrendyolGoAdministrationService.ParseCategories(json.RootElement);
+
+        var hotSauce = Assert.Single(result, item => item.CategoryId == 5632);
+        Assert.Equal(1441, hotSauce.ParentCategoryId);
+        Assert.Equal("Soslar > Acı Sos", hotSauce.Path);
+    }
+
+    [Fact]
+    public async Task UpsertProductOverrides_WritesWholeGroupInOneOperationAndReactivatesExistingRows()
+    {
+        await using var db = CreateDbContext();
+        var now = new DateTime(2026, 12, 10, 10, 0, 0, DateTimeKind.Utc);
+        db.TrendyolGoCategories.Add(new TrendyolGoCategory(
+            5632, "Acı Sos", 1441, "Gıda > Soslar > Acı Sos", true, true, now));
+        var existing = new TrendyolGoProductCategoryOverride(
+            Guid.NewGuid(), "STK001", 1111, "old-user", now.AddDays(-1));
+        existing.Deactivate("old-user", now.AddHours(-1));
+        db.TrendyolGoProductCategoryOverrides.Add(existing);
+        await db.SaveChangesAsync();
+
+        var options = new StaticOptionsMonitor<TrendyolGoOptions>(new TrendyolGoOptions());
+        var service = new TrendyolGoAdministrationService(
+            db,
+            null!,
+            new TrendyolGoRuntimeSettingsProvider(db, options),
+            options,
+            new FixedClock(now));
+
+        var result = await service.UpsertProductOverridesAsync(
+            new TrendyolGoProductCategoryOverridesUpdate([" STK001 ", "STK002", "stk002"], 5632),
+            "tester",
+            CancellationToken.None);
+
+        Assert.Equal(2, result.Count);
+        var rows = await db.TrendyolGoProductCategoryOverrides.OrderBy(item => item.StockCode).ToArrayAsync();
+        Assert.Equal(2, rows.Length);
+        Assert.All(rows, row =>
+        {
+            Assert.True(row.IsActive);
+            Assert.Equal(5632, row.CategoryId);
+            Assert.Equal("tester", row.UpdatedBy);
+        });
+    }
+
+    [Fact]
+    public void BuildBrandSearchCandidates_FoldsTurkishCharactersAndAddsFallbacks()
+    {
+        var ulker = TrendyolGoIntegrationService.BuildBrandSearchCandidates("ÜLKER");
+        Assert.Equal("ULKER", ulker[0]);
+        Assert.Contains("ÜLKER", ulker);
+
+        var bursaSu = TrendyolGoIntegrationService.BuildBrandSearchCandidates("BURSA SU");
+        Assert.Equal("BURSA SU", bursaSu[0]);
+        Assert.Contains("BURSA", bursaSu);
+
+        var concatenated = TrendyolGoIntegrationService.BuildBrandSearchCandidates("LAVACHEQUİRİT");
+        Assert.Equal("LAVACHEQUIRIT", concatenated[0]);
+        Assert.Contains("LAVACH", concatenated);
+    }
+
     private static AuthDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<AuthDbContext>()
@@ -111,5 +203,10 @@ public sealed class TrendyolGoManagementTests
         public T CurrentValue => value;
         public T Get(string? name) => value;
         public IDisposable? OnChange(Action<T, string?> listener) => null;
+    }
+
+    private sealed class FixedClock(DateTime utcNow) : IClock
+    {
+        public DateTime UtcNow { get; } = utcNow;
     }
 }

@@ -9,6 +9,7 @@ using FurpaMerkezApi.Infrastructure.Persistence;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.TrendyolGo;
 
@@ -22,13 +23,13 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
     TrendyolGoBranchPosPriceSyncService branchPosPriceSync,
     TrendyolGoBatchFollowUpQueue queue,
     TrendyolGoProductBarcodeMappingService barcodeMappingService,
+    IOptionsMonitor<TrendyolGoOptions> options,
     IClock clock,
     ILogger<TrendyolGoBatchFollowUpProcessor> logger)
 {
     private static readonly TimeSpan MaximumTrackingAge = TimeSpan.FromHours(3.75);
-    private static readonly TimeSpan FreshSnapshotWindow = TimeSpan.FromMinutes(15);
-    private const int TargetedStockCodeLookupLimit = 50;
-    private const int TargetedStockCodeLookupParallelism = 3;
+    private const int TargetedStockCodeLookupLimit = 250;
+    private const int TargetedStockCodeLookupParallelism = 6;
 
     internal static TimeSpan ResolvePollDelay(int attemptCount) => attemptCount switch
     {
@@ -402,7 +403,8 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
             !HasFreshSnapshot(
                 snapshotCoordinator.GetState(task.StoreId).Snapshot,
                 clock.UtcNow,
-                snapshotRefreshed))
+                snapshotRefreshed,
+                GetFreshSnapshotWindow()))
         {
             await snapshotRefresher.RefreshSnapshotAsync(task.StoreId, cancellationToken);
             snapshotRefreshed = true;
@@ -465,9 +467,14 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
     internal static bool HasFreshSnapshot(
         TrendyolGoPriceStockSnapshot? snapshot,
         DateTime utcNow,
-        bool snapshotRefreshed) =>
+        bool snapshotRefreshed,
+        TimeSpan? freshWindow = null) =>
         snapshotRefreshed ||
-        (snapshot is not null && utcNow - snapshot.GeneratedAtUtc <= FreshSnapshotWindow);
+        (snapshot is not null &&
+         utcNow - snapshot.GeneratedAtUtc <= (freshWindow ?? TrendyolGoPriceStockSnapshotWorker.GetRefreshInterval(new TrendyolGoOptions())));
+
+    private TimeSpan GetFreshSnapshotWindow() =>
+        TrendyolGoPriceStockSnapshotWorker.GetRefreshInterval(options.CurrentValue);
 
     private async Task<IReadOnlyCollection<TrendyolGoPriceStockWorkbench.TrendyolProduct>> ResolveTrendyolProductsForStockCodesAsync(
         long storeId,
@@ -476,10 +483,34 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         Action markSnapshotRefreshed)
     {
         var cachedSnapshot = snapshotCoordinator.GetState(storeId).Snapshot;
-        if (HasFreshSnapshot(cachedSnapshot, clock.UtcNow, snapshotRefreshed: false))
+        if (HasFreshSnapshot(cachedSnapshot, clock.UtcNow, snapshotRefreshed: false, GetFreshSnapshotWindow()))
         {
-            markSnapshotRefreshed();
-            return cachedSnapshot!.Products;
+            var requestedCodes = stockCodes
+                .Select(item => item.Trim())
+                .Where(item => !string.IsNullOrWhiteSpace(item))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var cachedCodes = cachedSnapshot!.Products
+                .Select(item => item.StockCode?.Trim())
+                .Where(item => !string.IsNullOrWhiteSpace(item))
+                .Select(item => item!)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var missingCodes = requestedCodes.Except(cachedCodes, StringComparer.OrdinalIgnoreCase).ToArray();
+            if (missingCodes.Length == 0)
+            {
+                return cachedSnapshot.Products;
+            }
+
+            // Snapshot taze olsa bile yeni acilan/degisen urun snapshot'a henuz girmemis olabilir.
+            // Yalniz eksik kodlari hedefli sorgulayarak hem tekrar katalog acmayi hem tam yenilemeyi onleriz.
+            if (missingCodes.Length <= TargetedStockCodeLookupLimit)
+            {
+                var targeted = await LookupTrendyolProductsByStockCodesAsync(
+                    storeId, missingCodes, cancellationToken);
+                return cachedSnapshot.Products
+                    .Concat(targeted)
+                    .DistinctBy(item => $"{item.StockCode}\0{item.Barcode}", StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+            }
         }
 
         if (stockCodes.Count <= TargetedStockCodeLookupLimit)

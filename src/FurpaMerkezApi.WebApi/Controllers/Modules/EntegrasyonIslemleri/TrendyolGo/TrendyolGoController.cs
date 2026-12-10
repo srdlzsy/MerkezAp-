@@ -129,6 +129,15 @@ public sealed class TrendyolGoController(
         Ok(await administrationService.UpsertProductOverrideAsync(
             request.ToApplicationRequest(), CurrentActor(), cancellationToken));
 
+    [HttpPut("management/product-overrides/bulk")]
+    [Authorize(Policy = UpdatePolicy)]
+    [ProducesResponseType(typeof(IReadOnlyCollection<TrendyolGoProductCategoryOverrideDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyCollection<TrendyolGoProductCategoryOverrideDto>>> UpsertProductOverrides(
+        [FromBody] TrendyolGoProductCategoryOverridesHttpRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await administrationService.UpsertProductOverridesAsync(
+            request.ToApplicationRequest(), CurrentActor(), cancellationToken));
+
     [HttpDelete("management/product-overrides/{id:guid}")]
     [Authorize(Policy = UpdatePolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -505,6 +514,18 @@ public sealed class TrendyolGoProductCategoryOverrideHttpRequest
 
     public TrendyolGoProductCategoryOverrideUpdate ToApplicationRequest() =>
         new(Id, StockCode, CategoryId);
+}
+
+public sealed class TrendyolGoProductCategoryOverridesHttpRequest
+{
+    [Required, MinLength(1)]
+    public IReadOnlyCollection<string> StockCodes { get; init; } = [];
+
+    [Range(1, long.MaxValue)]
+    public long CategoryId { get; init; }
+
+    public TrendyolGoProductCategoryOverridesUpdate ToApplicationRequest() =>
+        new(StockCodes, CategoryId);
 }
 
 public sealed class TrendyolGoOrderListHttpRequest
