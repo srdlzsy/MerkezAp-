@@ -17,6 +17,10 @@ public sealed class ShopigoCiroDbContext(DbContextOptions<ShopigoCiroDbContext> 
 
     public DbSet<ShopigoSaleItem> SaleItems => Set<ShopigoSaleItem>();
 
+    public DbSet<ShopigoSaleRefund> SaleRefunds => Set<ShopigoSaleRefund>();
+
+    public DbSet<ShopigoSaleRefundItem> SaleRefundItems => Set<ShopigoSaleRefundItem>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<ShopigoBranch>(entity =>
@@ -77,6 +81,7 @@ public sealed class ShopigoCiroDbContext(DbContextOptions<ShopigoCiroDbContext> 
             entity.Property(item => item.Uuid).HasColumnName("uuid");
             entity.Property(item => item.Status).HasColumnName("status");
             entity.Property(item => item.InitiatedBy).HasColumnName("initiated_by");
+            entity.Property(item => item.Customer).HasColumnName("customer");
             entity.Property(item => item.ReceiptNumber).HasColumnName("receipt_number");
             entity.Property(item => item.InvoiceNo).HasColumnName("InvoiceNo");
             entity.Property(item => item.DocumentNo).HasColumnName("DocumentNo");
@@ -108,6 +113,32 @@ public sealed class ShopigoCiroDbContext(DbContextOptions<ShopigoCiroDbContext> 
             entity.Property(item => item.Quantity).HasColumnName("quantity").HasPrecision(10, 3);
             entity.Property(item => item.TotalPrice).HasColumnName("total_price");
             entity.Property(item => item.Refunded).HasColumnName("refunded");
+            entity.Property(item => item.DeletedAt).HasColumnName("deleted_at");
+        });
+
+        modelBuilder.Entity<ShopigoSaleRefund>(entity =>
+        {
+            entity.ToTable("sale_refunds");
+            entity.HasKey(item => item.Uuid);
+
+            entity.Property(item => item.Uuid).HasColumnName("uuid");
+            entity.Property(item => item.SaleUuid).HasColumnName("sale_uuid");
+            entity.Property(item => item.MarketId).HasColumnName("market_id");
+            entity.Property(item => item.ReceiptNumber).HasColumnName("receipt_number");
+            entity.Property(item => item.TotalRefundAmount).HasColumnName("total_refund_amount");
+            entity.Property(item => item.MikroyaAktarildi).HasColumnName("mikroya_aktarildi");
+            entity.Property(item => item.ReceivedAt).HasColumnName("received_at");
+            entity.Property(item => item.CreatedAt).HasColumnName("created_at");
+            entity.Property(item => item.DeletedAt).HasColumnName("deleted_at");
+        });
+
+        modelBuilder.Entity<ShopigoSaleRefundItem>(entity =>
+        {
+            entity.ToTable("sale_refund_items");
+            entity.HasKey(item => item.Id);
+
+            entity.Property(item => item.Id).HasColumnName("id");
+            entity.Property(item => item.RefundUuid).HasColumnName("refund_uuid");
             entity.Property(item => item.DeletedAt).HasColumnName("deleted_at");
         });
     }

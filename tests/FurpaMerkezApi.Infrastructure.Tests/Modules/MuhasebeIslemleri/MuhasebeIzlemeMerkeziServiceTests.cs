@@ -76,4 +76,48 @@ public sealed class MuhasebeIzlemeMerkeziServiceTests
         await Assert.ThrowsAsync<ArgumentException>(() =>
             service.GetYevmiyeDetayAsync(new YevmiyeDetayRequest(DateTime.Today.AddDays(-1), null, 110, null), CancellationToken.None));
     }
+
+    [Theory]
+    [InlineData("116", "116", 116)]
+    [InlineData("116", "101", 116)]
+    [InlineData("", "101", 101)]
+    [InlineData("invalid", "101", 101)]
+    [InlineData("", "", 0)]
+    public void ResolveWarehouseNo_PrefersValidMarketIdAndFallsBackToBranch(
+        string marketId,
+        string branchNo,
+        int expected)
+    {
+        Assert.Equal(expected, MuhasebeIzlemeMerkeziService.ResolveWarehouseNo(marketId, branchNo));
+    }
+
+    [Theory]
+    [InlineData("116", "101", true)]
+    [InlineData("116", "116", false)]
+    [InlineData("", "116", false)]
+    [InlineData("invalid", "116", false)]
+    public void HasWarehouseCodeConflict_RequiresTwoDifferentValidWarehouseNumbers(
+        string marketId,
+        string branchNo,
+        bool expected)
+    {
+        Assert.Equal(expected, MuhasebeIzlemeMerkeziService.HasWarehouseCodeConflict(marketId, branchNo));
+    }
+
+    [Theory]
+    [InlineData("111111", true, "OpenAccount", "ONL116")]
+    [InlineData("111111", false, "Sale", "PSF116")]
+    [InlineData("120.P001", true, "Sale", "PSF116")]
+    public void ResolveSourceKind_ClassifiesOpenAccountOnlyWhenCustomerAndPaymentAgree(
+        string customerCode,
+        bool hasOpenAccountPayment,
+        string expectedKind,
+        string expectedSeries)
+    {
+        var kind = MuhasebeIzlemeMerkeziService.ResolveSourceKind(customerCode, hasOpenAccountPayment);
+
+        Assert.Equal(expectedKind, kind);
+        Assert.Equal(expectedSeries, MuhasebeIzlemeMerkeziService.BuildExpectedSeries(kind, 116));
+        Assert.Equal("GPS116", MuhasebeIzlemeMerkeziService.BuildExpectedSeries("Refund", 116));
+    }
 }

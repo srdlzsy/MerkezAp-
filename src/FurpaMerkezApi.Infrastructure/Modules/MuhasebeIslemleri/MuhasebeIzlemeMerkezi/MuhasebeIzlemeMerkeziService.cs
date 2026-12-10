@@ -122,15 +122,18 @@ public sealed partial class MuhasebeIzlemeMerkeziService(
 
         var date = request.Date.Date;
         var nextDate = date.AddDays(1);
-        var sourceRows = await shopigoDbContext.ReceivedSales
+        var salesScope = shopigoDbContext.ReceivedSales
             .AsNoTracking()
             .Where(item => item.DeletedAt == null
                            && item.Status == "4"
-                           && item.ReceivedAt >= date
-                           && item.ReceivedAt < nextDate)
-            .Select(item => new PavoSourceRow(
+                           && item.IsRefund != true
+                           && (item.CreatedAt ?? item.ReceivedAt) >= date
+                           && (item.CreatedAt ?? item.ReceivedAt) < nextDate);
+        var sales = await salesScope
+            .Select(item => new PavoSaleSourceRow(
                 item.Id,
                 item.Uuid ?? string.Empty,
+                item.MarketId ?? string.Empty,
                 item.Subeno ?? string.Empty,
                 item.Kasano ?? string.Empty,
                 item.ReceiptNumber ?? string.Empty,
@@ -138,23 +141,126 @@ public sealed partial class MuhasebeIzlemeMerkeziService(
                 item.CihazSeriNo ?? string.Empty,
                 item.TotalPrice ?? 0d,
                 item.MikroyaAktarildi == 1 || item.Transferred == 1 || item.SyncTransferred == 1,
-                item.IsRefund == true,
+                item.Customer ?? string.Empty,
+                item.CreatedAt,
                 item.ReceivedAt))
             .ToArrayAsync(cancellationToken);
 
-        var normalized = sourceRows
-            .Select(item => item with
-            {
-                WarehouseNo = ParseWarehouseNo(item.WarehouseCode),
-                InvoiceNo = item.InvoiceNo.Trim(),
-                ReceiptNumber = item.ReceiptNumber.Trim()
-            })
+        var openAccountMediatorCodes = (await shopigoDbContext.PaymentMethods
+                .AsNoTracking()
+                .Where(item => item.PavoType == 22 && item.PavoMediator == 14)
+                .Select(item => item.PavoMediator)
+                .Distinct()
+                .ToArrayAsync(cancellationToken))
+            .Select(item => item.ToString(CultureInfo.InvariantCulture))
+            .ToArray();
+        var openAccountSaleUuids = openAccountMediatorCodes.Length == 0 || sales.Length == 0
+            ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            : (await (from sale in salesScope
+                      join payment in shopigoDbContext.Payments.AsNoTracking()
+                          on sale.Uuid equals payment.SaleUuid
+                      where payment.DeletedAt == null
+                            && payment.PaymentMethod != null
+                            && openAccountMediatorCodes.Contains(payment.PaymentMethod)
+                      select sale.Uuid!)
+                    .Distinct()
+                    .ToArrayAsync(cancellationToken))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var saleLineCounts = sales.Length == 0
+            ? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            : (await (from sale in salesScope
+                      join line in shopigoDbContext.SaleItems.AsNoTracking()
+                          on sale.Uuid equals line.SaleUuid
+                      where line.DeletedAt == null
+                      select line)
+                    .GroupBy(line => line.SaleUuid!)
+                    .Select(group => new { Uuid = group.Key, Count = group.Count() })
+                    .ToArrayAsync(cancellationToken))
+                .ToDictionary(item => item.Uuid, item => item.Count, StringComparer.OrdinalIgnoreCase);
+
+        var refundScope = shopigoDbContext.SaleRefunds
+            .AsNoTracking()
+            .Where(item => item.DeletedAt == null
+                           && (item.CreatedAt ?? item.ReceivedAt) >= date
+                           && (item.CreatedAt ?? item.ReceivedAt) < nextDate);
+        var refunds = await refundScope
+            .Select(item => new PavoRefundSourceRow(
+                item.Uuid,
+                item.SaleUuid ?? string.Empty,
+                item.MarketId ?? string.Empty,
+                item.ReceiptNumber ?? string.Empty,
+                item.TotalRefundAmount ?? 0d,
+                item.MikroyaAktarildi == 1,
+                item.CreatedAt,
+                item.ReceivedAt))
+            .ToArrayAsync(cancellationToken);
+        var refundLineCounts = refunds.Length == 0
+            ? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            : (await (from refund in refundScope
+                      join line in shopigoDbContext.SaleRefundItems.AsNoTracking()
+                          on refund.Uuid equals line.RefundUuid
+                      where line.DeletedAt == null
+                      select line)
+                    .GroupBy(line => line.RefundUuid!)
+                    .Select(group => new { Uuid = group.Key, Count = group.Count() })
+                    .ToArrayAsync(cancellationToken))
+                .ToDictionary(item => item.Uuid, item => item.Count, StringComparer.OrdinalIgnoreCase);
+
+        var normalizedSales = sales.Select(item =>
+        {
+            var uuid = item.Uuid.Trim();
+            var sourceKind = ResolveSourceKind(item.Customer, openAccountSaleUuids.Contains(uuid));
+            var warehouseNo = ResolveWarehouseNo(item.MarketId, item.WarehouseCode);
+            return new PavoSourceRow(
+                uuid.Length > 0 ? $"sale:{uuid}" : $"sale-id:{item.Id}",
+                item.Id,
+                uuid,
+                sourceKind,
+                string.Empty,
+                warehouseNo,
+                item.CashRegisterNo.Trim(),
+                item.ReceiptNumber.Trim(),
+                item.InvoiceNo.Trim(),
+                item.DeviceSerialNo.Trim(),
+                item.TotalPrice,
+                item.MarkedTransferred,
+                BuildExpectedSeries(sourceKind, warehouseNo),
+                saleLineCounts.GetValueOrDefault(uuid),
+                item.CreatedAt,
+                item.ReceivedAt,
+                HasWarehouseCodeConflict(item.MarketId, item.WarehouseCode));
+        });
+        var normalizedRefunds = refunds.Select((item, index) =>
+        {
+            var uuid = item.Uuid.Trim();
+            var warehouseNo = ParseWarehouseNo(item.MarketId);
+            return new PavoSourceRow(
+                uuid.Length > 0 ? $"refund:{uuid}" : $"refund-row:{index}",
+                0,
+                uuid,
+                PavoSourceKind.Refund,
+                item.OriginalSaleUuid.Trim(),
+                warehouseNo,
+                string.Empty,
+                item.ReceiptNumber.Trim(),
+                string.Empty,
+                string.Empty,
+                item.TotalPrice,
+                item.MarkedTransferred,
+                BuildExpectedSeries(PavoSourceKind.Refund, warehouseNo),
+                refundLineCounts.GetValueOrDefault(uuid),
+                item.CreatedAt,
+                item.ReceivedAt,
+                false);
+        });
+        var normalized = normalizedSales
+            .Concat(normalizedRefunds)
             .Where(item => item.WarehouseNo > 0
                            && (!request.WarehouseNo.HasValue || item.WarehouseNo == request.WarehouseNo.Value))
             .ToArray();
 
         var targets = await ReadPavoMikroTargetsAsync(date, normalized, cancellationToken);
-        var targetBySourceId = targets.ToDictionary(item => item.SourceId);
+        var targetBySourceKey = targets.ToDictionary(item => item.SourceKey, StringComparer.OrdinalIgnoreCase);
         var duplicateInvoiceNos = normalized
             .Where(item => item.InvoiceNo.Length > 0)
             .GroupBy(item => item.InvoiceNo, StringComparer.OrdinalIgnoreCase)
@@ -171,12 +277,30 @@ public sealed partial class MuhasebeIzlemeMerkeziService(
 
         var allItems = normalized.Select(source =>
         {
-            targetBySourceId.TryGetValue(source.Id, out var target);
-            target ??= new PavoTargetRow(source.Id, 0, 0m, false);
+            targetBySourceKey.TryGetValue(source.SourceKey, out var target);
+            target ??= new PavoTargetRow(source.SourceKey, 0, 0m, 0, string.Empty, 0);
             var sourceAmount = Convert.ToDecimal(source.TotalPrice, CultureInfo.InvariantCulture)
-                               * (source.IsRefund ? -1m : 1m);
+                               * (source.SourceKind == PavoSourceKind.Refund ? -1m : 1m);
+            var matchMethod = target.UuidDocumentCount > 0
+                ? PavoMatchMethod.Uuid
+                : target.InvoiceCandidateCount > 0
+                    ? PavoMatchMethod.InvoiceCandidate
+                    : PavoMatchMethod.None;
+            var hasStockMovement = target.StockMovementCount > 0;
+            var hasLineCountMismatch = source.SourceLineCount > 0
+                                       && target.StockMovementCount != source.SourceLineCount;
+            var hasSeriesMismatch = target.ActualSeries.Length > 0
+                                    && !target.ActualSeries.Equals(source.ExpectedSeries, StringComparison.OrdinalIgnoreCase);
             var issues = new List<string>();
-            if (source.InvoiceNo.Length == 0)
+            if (source.Uuid.Length == 0)
+            {
+                issues.Add("Kaynak UUID bos; guvenli Mikro eslestirmesi yapilamaz.");
+            }
+            if (source.SourceLineCount == 0)
+            {
+                issues.Add("Kaynak fisin aktif urun satiri bulunamadi.");
+            }
+            if (source.SourceKind != PavoSourceKind.Refund && source.InvoiceNo.Length == 0)
             {
                 issues.Add("Pavo fisinde e-belge/fatura numarasi yok.");
             }
@@ -188,25 +312,48 @@ public sealed partial class MuhasebeIzlemeMerkeziService(
             {
                 issues.Add("Ayni fis numarasi ayni subede birden fazla kasada kullanilmis.");
             }
-            if (source.InvoiceNo.Length > 0 && target.CurrentDocumentCount == 0)
+            if (source.WarehouseCodeConflict)
             {
-                issues.Add("Mikro cari hareketi bulunamadi.");
+                issues.Add("Shopigo market_id ile subeno farkli; hedef sube market_id onceligiyle belirlendi.");
             }
-            if (source.InvoiceNo.Length > 0 && !target.HasStockMovement)
+            if (source.CreatedAt.HasValue && source.ReceivedAt.HasValue
+                && source.CreatedAt.Value.Date != source.ReceivedAt.Value.Date)
             {
-                issues.Add("Mikro stok hareketi bulunamadi.");
+                issues.Add("Satis tarihi ile sisteme alinma tarihi farkli gunlerde.");
             }
-            if (target.CurrentDocumentCount > 1)
+            if (target.UuidDocumentCount == 0)
             {
-                issues.Add("Mikro'da ayni belge numarasiyla birden fazla cari evrak bulundu.");
+                issues.Add(target.InvoiceCandidateCount > 0
+                    ? "Mikro'da belge numarasiyla aday evrak var ancak Shopigo UUID eslesmiyor."
+                    : "Mikro'da Shopigo UUID ile eslesen cari hareketi bulunamadi.");
             }
-            if (target.CurrentDocumentCount > 0 && Math.Abs(sourceAmount - target.CurrentAmount) > AmountTolerance)
+            if (target.UuidDocumentCount > 1)
+            {
+                issues.Add("Ayni Shopigo UUID birden fazla Mikro cari hareketinde kullanilmis.");
+            }
+            if (hasSeriesMismatch)
+            {
+                issues.Add($"Mikro evrak serisi beklenen {source.ExpectedSeries} yerine {target.ActualSeries}.");
+            }
+            if (target.UuidDocumentCount > 0 && !hasStockMovement)
+            {
+                issues.Add("UUID ile cari hareket bulundu ancak bagli Mikro stok hareketi yok.");
+            }
+            if (target.UuidDocumentCount > 0 && hasLineCountMismatch)
+            {
+                issues.Add($"Kaynakta {source.SourceLineCount}, Mikro'da {target.StockMovementCount} stok satiri var.");
+            }
+            if (target.UuidDocumentCount == 1 && Math.Abs(sourceAmount - target.CurrentAmount) > AmountTolerance)
             {
                 issues.Add($"Pavo ile Mikro cari tutari arasinda {Math.Abs(sourceAmount - target.CurrentAmount):N2} TL fark var.");
             }
-            if (source.MarkedTransferred && (target.CurrentDocumentCount == 0 || !target.HasStockMovement))
+            if (source.MarkedTransferred && (target.UuidDocumentCount != 1 || !hasStockMovement || hasLineCountMismatch))
             {
-                issues.Add("Kaynak aktarildi diyor ancak Mikro kaniti eksik.");
+                issues.Add("Kaynak aktarildi diyor ancak Mikro kaniti eksik veya kismi.");
+            }
+            if (!source.MarkedTransferred && target.UuidDocumentCount == 1 && hasStockMovement && !hasLineCountMismatch)
+            {
+                issues.Add("Mikro evraki dogrulandi ancak Shopigo aktarim isareti guncel degil.");
             }
 
             return new PosMikroMutabakatItemDto(
@@ -221,12 +368,22 @@ public sealed partial class MuhasebeIzlemeMerkeziService(
                 source.Uuid,
                 sourceAmount,
                 source.MarkedTransferred,
-                target.CurrentDocumentCount,
+                target.UuidDocumentCount,
                 target.CurrentAmount,
-                target.HasStockMovement,
+                hasStockMovement,
                 ResolvePavoItemStatus(source, target, duplicateInvoiceNos, receiptCollisions, sourceAmount),
                 issues,
-                source.ReceivedAt);
+                source.ReceivedAt,
+                source.SourceKey,
+                source.SourceKind,
+                source.OriginalSaleUuid,
+                source.ExpectedSeries,
+                target.ActualSeries,
+                matchMethod,
+                source.SourceLineCount,
+                target.StockMovementCount,
+                source.CreatedAt,
+                source.WarehouseCodeConflict);
         }).OrderBy(item => item.WarehouseNo).ThenBy(item => item.CashRegisterNo).ThenBy(item => item.ReceiptNumber).ToArray();
 
         var filtered = ApplyPavoFilters(allItems, request.Status, request.Search);
@@ -246,10 +403,25 @@ public sealed partial class MuhasebeIzlemeMerkeziService(
                 allItems.Count(item => item.MikroCurrentDocumentCount == 0),
                 allItems.Count(item => !item.HasMikroStockMovement),
                 allItems.Count(item => item.SourceMarkedTransferred
-                                       && (item.MikroCurrentDocumentCount == 0 || !item.HasMikroStockMovement)),
-                allItems.Count(item => string.IsNullOrWhiteSpace(item.InvoiceNo)),
+                                       && (item.MikroCurrentDocumentCount != 1
+                                           || !item.HasMikroStockMovement
+                                           || item.SourceLineCount != item.MikroStockMovementCount)),
+                allItems.Count(item => item.SourceKind != PavoSourceKind.Refund && string.IsNullOrWhiteSpace(item.InvoiceNo)),
                 allItems.Count(item => item.Issues.Any(issue => issue.Contains("birden fazla Pavo", StringComparison.Ordinal))),
-                allItems.Count(item => item.Issues.Any(issue => issue.Contains("birden fazla kasada", StringComparison.Ordinal)))),
+                allItems.Count(item => item.Issues.Any(issue => issue.Contains("birden fazla kasada", StringComparison.Ordinal))),
+                allItems.Count(item => item.SourceKind == PavoSourceKind.Sale),
+                allItems.Count(item => item.SourceKind == PavoSourceKind.OpenAccount),
+                allItems.Count(item => item.SourceKind == PavoSourceKind.Refund),
+                allItems.Count(item => item.MatchMethod == PavoMatchMethod.Uuid),
+                allItems.Count(item => item.MatchMethod == PavoMatchMethod.InvoiceCandidate),
+                allItems.Count(item => !item.SourceMarkedTransferred
+                                       && item.MikroCurrentDocumentCount == 1
+                                       && item.HasMikroStockMovement
+                                       && item.SourceLineCount == item.MikroStockMovementCount),
+                allItems.Count(item => item.MikroCurrentDocumentCount > 0
+                                       && item.SourceLineCount != item.MikroStockMovementCount),
+                allItems.Count(item => item.ActualSeries.Length > 0
+                                       && !item.ActualSeries.Equals(item.ExpectedSeries, StringComparison.OrdinalIgnoreCase))),
             filtered);
     }
 
@@ -318,12 +490,11 @@ public sealed partial class MuhasebeIzlemeMerkeziService(
         CancellationToken cancellationToken)
     {
         var expected = sources
-            .Where(item => item.InvoiceNo.Length > 0)
             .Select(item => new
             {
-                SourceId = item.Id,
-                item.WarehouseNo,
-                Series = $"PSF{item.WarehouseNo}",
+                item.SourceKey,
+                SourceUuid = item.Uuid,
+                item.ExpectedSeries,
                 item.InvoiceNo
             })
             .ToArray();
@@ -335,83 +506,104 @@ public sealed partial class MuhasebeIzlemeMerkeziService(
         const string sql = """
             DECLARE @Expected TABLE
             (
-                SourceId int NOT NULL PRIMARY KEY,
-                WarehouseNo int NOT NULL,
-                Series nvarchar(20) NOT NULL,
+                SourceKey nvarchar(180) NOT NULL PRIMARY KEY,
+                SourceUuid nvarchar(100) NOT NULL,
+                ExpectedSeries nvarchar(20) NOT NULL,
                 InvoiceNo nvarchar(50) NOT NULL
             );
 
-            INSERT INTO @Expected (SourceId, WarehouseNo, Series, InvoiceNo)
-            SELECT SourceId, WarehouseNo, Series, InvoiceNo
+            INSERT INTO @Expected (SourceKey, SourceUuid, ExpectedSeries, InvoiceNo)
+            SELECT SourceKey, SourceUuid, ExpectedSeries, InvoiceNo
             FROM OPENJSON(@expectedJson)
             WITH
             (
-                SourceId int '$.SourceId',
-                WarehouseNo int '$.WarehouseNo',
-                Series nvarchar(20) '$.Series',
+                SourceKey nvarchar(180) '$.SourceKey',
+                SourceUuid nvarchar(100) '$.SourceUuid',
+                ExpectedSeries nvarchar(20) '$.ExpectedSeries',
                 InvoiceNo nvarchar(50) '$.InvoiceNo'
             );
 
-            WITH CurrentDocuments AS
+            WITH UuidDocuments AS
             (
-                SELECT expected.SourceId, movement.cha_evrakno_seri, movement.cha_evrakno_sira
+                SELECT
+                    expected.SourceKey,
+                    movement.cha_Guid,
+                    movement.cha_evrakno_seri,
+                    movement.cha_meblag,
+                    movement.cha_tip
                 FROM @Expected AS expected
                 INNER JOIN dbo.CARI_HESAP_HAREKETLERI AS movement WITH (READUNCOMMITTED)
-                    ON movement.cha_belge_no = expected.InvoiceNo
-                   AND movement.cha_evrakno_seri = expected.Series
+                    ON NULLIF(expected.SourceUuid, N'') IS NOT NULL
+                   AND movement.cha_diger_belge_adi = expected.SourceUuid
                    AND movement.cha_tarihi >= @date
                    AND movement.cha_tarihi < @nextDate
-                GROUP BY expected.SourceId, movement.cha_evrakno_seri, movement.cha_evrakno_sira
             ),
-            CurrentAmounts AS
+            UuidDocumentTotals AS
             (
-                SELECT expected.SourceId, SUM(ISNULL(movement.cha_meblag, 0)) AS CurrentAmount
-                FROM @Expected AS expected
-                INNER JOIN dbo.CARI_HESAP_HAREKETLERI AS movement WITH (READUNCOMMITTED)
-                    ON movement.cha_belge_no = expected.InvoiceNo
-                   AND movement.cha_evrakno_seri = expected.Series
-                   AND movement.cha_tarihi >= @date
-                   AND movement.cha_tarihi < @nextDate
-                GROUP BY expected.SourceId
+                SELECT
+                    document.SourceKey,
+                    COUNT(DISTINCT document.cha_Guid) AS UuidDocumentCount,
+                    SUM(CASE WHEN document.cha_tip = 1
+                             THEN -ABS(ISNULL(document.cha_meblag, 0))
+                             ELSE ISNULL(document.cha_meblag, 0) END) AS CurrentAmount,
+                    MAX(document.cha_evrakno_seri) AS ActualSeries
+                FROM UuidDocuments AS document
+                GROUP BY document.SourceKey
             ),
             StockEvidence AS
             (
-                SELECT expected.SourceId, CONVERT(bit, 1) AS HasStockMovement
-                FROM @Expected AS expected
+                SELECT
+                    document.SourceKey,
+                    COUNT(DISTINCT movement.sth_Guid) AS StockMovementCount
+                FROM UuidDocuments AS document
                 INNER JOIN dbo.STOK_HAREKETLERI AS movement WITH (READUNCOMMITTED)
-                    ON movement.sth_belge_no = expected.InvoiceNo
-                   AND movement.sth_evrakno_seri = expected.Series
-                   AND movement.sth_tarih >= @date
-                   AND movement.sth_tarih < @nextDate
-                GROUP BY expected.SourceId
+                    ON movement.sth_fat_uid = document.cha_Guid
+                GROUP BY document.SourceKey
+            ),
+            InvoiceCandidates AS
+            (
+                SELECT
+                    expected.SourceKey,
+                    COUNT(DISTINCT movement.cha_Guid) AS InvoiceCandidateCount
+                FROM @Expected AS expected
+                INNER JOIN dbo.CARI_HESAP_HAREKETLERI AS movement WITH (READUNCOMMITTED)
+                    ON NULLIF(expected.InvoiceNo, N'') IS NOT NULL
+                   AND movement.cha_belge_no = expected.InvoiceNo
+                   AND movement.cha_evrakno_seri = expected.ExpectedSeries
+                   AND movement.cha_tarihi >= @date
+                   AND movement.cha_tarihi < @nextDate
+                GROUP BY expected.SourceKey
             )
             SELECT
-                expected.SourceId,
-                COUNT(document.SourceId) AS CurrentDocumentCount,
-                ISNULL(amount.CurrentAmount, 0) AS CurrentAmount,
-                ISNULL(stock.HasStockMovement, 0) AS HasStockMovement
+                expected.SourceKey,
+                ISNULL(document.UuidDocumentCount, 0) AS UuidDocumentCount,
+                ISNULL(document.CurrentAmount, 0) AS CurrentAmount,
+                ISNULL(stock.StockMovementCount, 0) AS StockMovementCount,
+                ISNULL(document.ActualSeries, N'') AS ActualSeries,
+                ISNULL(candidate.InvoiceCandidateCount, 0) AS InvoiceCandidateCount
             FROM @Expected AS expected
-            LEFT JOIN CurrentDocuments AS document ON document.SourceId = expected.SourceId
-            LEFT JOIN CurrentAmounts AS amount ON amount.SourceId = expected.SourceId
-            LEFT JOIN StockEvidence AS stock ON stock.SourceId = expected.SourceId
-            GROUP BY expected.SourceId, amount.CurrentAmount, stock.HasStockMovement;
+            LEFT JOIN UuidDocumentTotals AS document ON document.SourceKey = expected.SourceKey
+            LEFT JOIN StockEvidence AS stock ON stock.SourceKey = expected.SourceKey
+            LEFT JOIN InvoiceCandidates AS candidate ON candidate.SourceKey = expected.SourceKey;
             """;
 
         await using var connection = CreateMikroConnection();
         await connection.OpenAsync(cancellationToken);
         await using var command = new SqlCommand(sql, connection) { CommandTimeout = GetCommandTimeoutSeconds() };
-        command.Parameters.AddWithValue("@expectedJson", JsonSerializer.Serialize(expected));
-        command.Parameters.AddWithValue("@date", date);
-        command.Parameters.AddWithValue("@nextDate", date.AddDays(1));
+        command.Parameters.Add("@expectedJson", SqlDbType.NVarChar, -1).Value = JsonSerializer.Serialize(expected);
+        command.Parameters.Add("@date", SqlDbType.Date).Value = date;
+        command.Parameters.Add("@nextDate", SqlDbType.Date).Value = date.AddDays(1);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         var rows = new List<PavoTargetRow>(expected.Length);
         while (await reader.ReadAsync(cancellationToken))
         {
             rows.Add(new PavoTargetRow(
-                reader.GetInt32(0),
+                reader.GetString(0),
                 reader.GetInt32(1),
                 Convert.ToDecimal(reader.GetValue(2), CultureInfo.InvariantCulture),
-                reader.GetBoolean(3)));
+                reader.GetInt32(3),
+                reader.GetString(4),
+                reader.GetInt32(5)));
         }
         return rows;
     }
@@ -608,6 +800,10 @@ public sealed partial class MuhasebeIzlemeMerkeziService(
             query = query.Where(item => item.InvoiceNo.Contains(term, StringComparison.OrdinalIgnoreCase)
                                         || item.ReceiptNumber.Contains(term, StringComparison.OrdinalIgnoreCase)
                                         || item.SourceUuid.Contains(term, StringComparison.OrdinalIgnoreCase)
+                                        || item.OriginalSaleUuid.Contains(term, StringComparison.OrdinalIgnoreCase)
+                                        || item.SourceKind.Contains(term, StringComparison.OrdinalIgnoreCase)
+                                        || item.ExpectedSeries.Contains(term, StringComparison.OrdinalIgnoreCase)
+                                        || item.ActualSeries.Contains(term, StringComparison.OrdinalIgnoreCase)
                                         || item.CashRegisterNo.Contains(term, StringComparison.OrdinalIgnoreCase)
                                         || item.WarehouseName.Contains(term, StringComparison.OrdinalIgnoreCase));
         }
@@ -621,13 +817,27 @@ public sealed partial class MuhasebeIzlemeMerkeziService(
         IReadOnlySet<(int WarehouseNo, string ReceiptNo)> receiptCollisions,
         decimal sourceAmount)
     {
-        if (source.InvoiceNo.Length == 0 || target.CurrentDocumentCount == 0 || !target.HasStockMovement
-            || target.CurrentDocumentCount > 1 || Math.Abs(sourceAmount - target.CurrentAmount) > AmountTolerance)
+        var lineCountMismatch = source.SourceLineCount > 0
+                                && source.SourceLineCount != target.StockMovementCount;
+        var seriesMismatch = target.ActualSeries.Length > 0
+                             && !target.ActualSeries.Equals(source.ExpectedSeries, StringComparison.OrdinalIgnoreCase);
+        if (source.Uuid.Length == 0
+            || source.SourceLineCount == 0
+            || target.UuidDocumentCount != 1
+            || target.StockMovementCount == 0
+            || lineCountMismatch
+            || seriesMismatch
+            || Math.Abs(sourceAmount - target.CurrentAmount) > AmountTolerance)
         {
             return MonitoringStatus.Critical;
         }
-        if (duplicateInvoiceNos.Contains(source.InvoiceNo)
-            || receiptCollisions.Contains((source.WarehouseNo, source.ReceiptNumber.ToUpperInvariant())))
+        if ((source.SourceKind != PavoSourceKind.Refund && source.InvoiceNo.Length == 0)
+            || duplicateInvoiceNos.Contains(source.InvoiceNo)
+            || receiptCollisions.Contains((source.WarehouseNo, source.ReceiptNumber.ToUpperInvariant()))
+            || !source.MarkedTransferred
+            || source.WarehouseCodeConflict
+            || source.CreatedAt.HasValue && source.ReceivedAt.HasValue
+               && source.CreatedAt.Value.Date != source.ReceivedAt.Value.Date)
         {
             return MonitoringStatus.Warning;
         }
@@ -682,8 +892,10 @@ public sealed partial class MuhasebeIzlemeMerkeziService(
             group.Count(item => item.MikroCurrentDocumentCount == 0),
             group.Count(item => !item.HasMikroStockMovement),
             group.Count(item => item.SourceMarkedTransferred
-                                && (item.MikroCurrentDocumentCount == 0 || !item.HasMikroStockMovement)),
-            group.Count(item => item.InvoiceNo.Length == 0),
+                                && (item.MikroCurrentDocumentCount != 1
+                                    || !item.HasMikroStockMovement
+                                    || item.SourceLineCount != item.MikroStockMovementCount)),
+            group.Count(item => item.SourceKind != PavoSourceKind.Refund && item.InvoiceNo.Length == 0),
             group.Count(item => item.Issues.Any(issue => issue.Contains("birden fazla Pavo", StringComparison.Ordinal))),
             group.Count(item => item.Issues.Any(issue => issue.Contains("birden fazla kasada", StringComparison.Ordinal))));
 
@@ -790,6 +1002,31 @@ public sealed partial class MuhasebeIzlemeMerkeziService(
     private static int ParseWarehouseNo(string value) =>
         int.TryParse(value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var result) ? result : 0;
 
+    internal static int ResolveWarehouseNo(string marketId, string branchNo)
+    {
+        var marketWarehouseNo = ParseWarehouseNo(marketId);
+        return marketWarehouseNo > 0 ? marketWarehouseNo : ParseWarehouseNo(branchNo);
+    }
+
+    internal static bool HasWarehouseCodeConflict(string marketId, string branchNo)
+    {
+        var marketWarehouseNo = ParseWarehouseNo(marketId);
+        var branchWarehouseNo = ParseWarehouseNo(branchNo);
+        return marketWarehouseNo > 0 && branchWarehouseNo > 0 && marketWarehouseNo != branchWarehouseNo;
+    }
+
+    internal static string ResolveSourceKind(string customerCode, bool hasOpenAccountPayment) =>
+        customerCode.Trim().Equals("111111", StringComparison.OrdinalIgnoreCase) && hasOpenAccountPayment
+            ? PavoSourceKind.OpenAccount
+            : PavoSourceKind.Sale;
+
+    internal static string BuildExpectedSeries(string sourceKind, int warehouseNo) => sourceKind switch
+    {
+        PavoSourceKind.OpenAccount => $"ONL{warehouseNo}",
+        PavoSourceKind.Refund => $"GPS{warehouseNo}",
+        _ => $"PSF{warehouseNo}"
+    };
+
     private static void ValidateDate(DateTime date)
     {
         if (date == default)
@@ -804,9 +1041,10 @@ public sealed partial class MuhasebeIzlemeMerkeziService(
 
     private sealed record CapturedResult<T>(T? Value, string? Error);
 
-    private sealed record PavoSourceRow(
+    private sealed record PavoSaleSourceRow(
         int Id,
         string Uuid,
+        string MarketId,
         string WarehouseCode,
         string CashRegisterNo,
         string ReceiptNumber,
@@ -814,17 +1052,60 @@ public sealed partial class MuhasebeIzlemeMerkeziService(
         string DeviceSerialNo,
         double TotalPrice,
         bool MarkedTransferred,
-        bool IsRefund,
-        DateTime? ReceivedAt)
-    {
-        public int WarehouseNo { get; init; }
-    }
+        string Customer,
+        DateTime? CreatedAt,
+        DateTime? ReceivedAt);
+
+    private sealed record PavoRefundSourceRow(
+        string Uuid,
+        string OriginalSaleUuid,
+        string MarketId,
+        string ReceiptNumber,
+        double TotalPrice,
+        bool MarkedTransferred,
+        DateTime? CreatedAt,
+        DateTime? ReceivedAt);
+
+    private sealed record PavoSourceRow(
+        string SourceKey,
+        int Id,
+        string Uuid,
+        string SourceKind,
+        string OriginalSaleUuid,
+        int WarehouseNo,
+        string CashRegisterNo,
+        string ReceiptNumber,
+        string InvoiceNo,
+        string DeviceSerialNo,
+        double TotalPrice,
+        bool MarkedTransferred,
+        string ExpectedSeries,
+        int SourceLineCount,
+        DateTime? CreatedAt,
+        DateTime? ReceivedAt,
+        bool WarehouseCodeConflict);
 
     private sealed record PavoTargetRow(
-        int SourceId,
-        int CurrentDocumentCount,
+        string SourceKey,
+        int UuidDocumentCount,
         decimal CurrentAmount,
-        bool HasStockMovement);
+        int StockMovementCount,
+        string ActualSeries,
+        int InvoiceCandidateCount);
+
+    internal static class PavoSourceKind
+    {
+        public const string Sale = "Sale";
+        public const string OpenAccount = "OpenAccount";
+        public const string Refund = "Refund";
+    }
+
+    internal static class PavoMatchMethod
+    {
+        public const string Uuid = "Uuid";
+        public const string InvoiceCandidate = "InvoiceCandidate";
+        public const string None = "None";
+    }
 
     private sealed record ZReportSourceRow(
         int TotalId,

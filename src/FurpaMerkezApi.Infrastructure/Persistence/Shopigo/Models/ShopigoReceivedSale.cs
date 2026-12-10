@@ -10,6 +10,8 @@ public sealed class ShopigoReceivedSale
 
     public string? InitiatedBy { get; set; }
 
+    public string? Customer { get; set; }
+
     public string? ReceiptNumber { get; set; }
 
     public string? InvoiceNo { get; set; }

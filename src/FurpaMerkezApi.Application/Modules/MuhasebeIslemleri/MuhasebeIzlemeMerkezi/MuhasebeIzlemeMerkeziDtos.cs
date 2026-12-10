@@ -86,7 +86,15 @@ public sealed record PosMikroMutabakatSummaryDto(
     int FalseTransferredCount,
     int NullInvoiceNoCount,
     int DuplicateInvoiceNoCount,
-    int ReceiptCollisionCount);
+    int ReceiptCollisionCount,
+    int SaleCount,
+    int OpenAccountCount,
+    int RefundCount,
+    int UuidMatchedCount,
+    int InvoiceCandidateCount,
+    int AckMissingCount,
+    int PartialTargetCount,
+    int SeriesMismatchCount);
 
 public sealed record PosMikroMutabakatItemDto(
     int SourceId,
@@ -105,7 +113,17 @@ public sealed record PosMikroMutabakatItemDto(
     bool HasMikroStockMovement,
     string Status,
     IReadOnlyCollection<string> Issues,
-    DateTime? ReceivedAt);
+    DateTime? ReceivedAt,
+    string SourceKey,
+    string SourceKind,
+    string OriginalSaleUuid,
+    string ExpectedSeries,
+    string ActualSeries,
+    string MatchMethod,
+    int SourceLineCount,
+    int MikroStockMovementCount,
+    DateTime? SourceCreatedAt,
+    bool WarehouseCodeConflict);
 
 public sealed record ZRaporYevmiyeMutabakatDto(
     DateTime Date,
