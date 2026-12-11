@@ -346,8 +346,12 @@ public sealed class ResolveBarcodeUseCase(
                                    !isCaseBarcode &&
                                    !isPrimaryBarcode &&
                                    !lookup.IsVariableWeightBarcode;
-        var barcodeKind = ResolveBarcodeKind(
+        var resolvedLookup = BarcodeLookupNormalizer.ResolveMatchedQuantity(
             lookup,
+            matchedBarcode,
+            stock.Unit1Name);
+        var barcodeKind = ResolveBarcodeKind(
+            resolvedLookup,
             resolutionSource,
             isPrimaryBarcode,
             isCaseBarcode,
@@ -511,7 +515,7 @@ public sealed class ResolveBarcodeUseCase(
 
         return CreateResponse(
             true,
-            lookup,
+            resolvedLookup,
             request.WarehouseNo,
             screenCode,
             operationType,

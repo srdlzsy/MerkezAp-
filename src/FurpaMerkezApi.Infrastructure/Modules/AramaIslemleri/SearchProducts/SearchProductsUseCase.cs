@@ -509,6 +509,12 @@ public sealed class SearchProductsUseCase(
             var goodsAcceptanceBlockCode = ReadNullableInt(reader, "MalKabulDursun");
             var primaryUnitMultiplier = ReadDouble(reader, "BirimKatsayisi");
             var secondaryUnitMultiplier = NormalizeUnitMultiplier(ReadDouble(reader, "BirimKatsayisi2"));
+            var resolvedBarcodeLookup = barcodeLookup is null
+                ? null
+                : BarcodeLookupNormalizer.ResolveMatchedQuantity(
+                    barcodeLookup,
+                    barcode,
+                    ReadString(reader, "AnaBirimAd"));
 
             products.Add(new ProductLookupItemDto(
                 ReadInt(reader, "DepoNo"),
@@ -528,12 +534,12 @@ public sealed class SearchProductsUseCase(
                 IsBlocked(orderBlockCode),
                 IsBlocked(goodsAcceptanceBlockCode),
                 ReadString(reader, "UrunSorumlusu"),
-                barcodeLookup?.OriginalBarcode,
-                barcodeLookup?.LookupBarcode,
-                barcodeLookup?.IsVariableWeightBarcode ?? false,
-                barcodeLookup?.EmbeddedQuantity,
-                barcodeLookup?.EmbeddedQuantityUnit,
-                barcodeLookup?.IsCheckDigitValid));
+                resolvedBarcodeLookup?.OriginalBarcode,
+                resolvedBarcodeLookup?.LookupBarcode,
+                resolvedBarcodeLookup?.IsVariableWeightBarcode ?? false,
+                resolvedBarcodeLookup?.EmbeddedQuantity,
+                resolvedBarcodeLookup?.EmbeddedQuantityUnit,
+                resolvedBarcodeLookup?.IsCheckDigitValid));
         }
 
         return products;
@@ -556,6 +562,7 @@ public sealed class SearchProductsUseCase(
                 price.sfiyat_birim_pntr AS FiyatTipKodu,
                 unit.sto_birim_ad AS BirimAd,
                 unit.sto_birim_katsayi AS BirimKatsayisi,
+                stock.sto_birim1_ad AS AnaBirimAd,
                 stock.sto_birim2_ad AS BirimAd2,
                 stock.sto_birim2_katsayi * -1 AS BirimKatsayisi2,
                 warehouse.sdp_satisdursun AS SatisDursun,

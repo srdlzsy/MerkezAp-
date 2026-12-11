@@ -2,6 +2,7 @@ using System.Data;
 using FurpaMerkezApi.Infrastructure.Modules.Common;
 using System.Text.Json;
 using FurpaMerkezApi.Application.Modules.Common.OfflineSync;
+using FurpaMerkezApi.Application.Modules.AramaIslemleri.Common;
 using FurpaMerkezApi.Application.Modules.StokIslemleri.Common;
 using FurpaMerkezApi.Infrastructure.OfflineSync;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
@@ -61,10 +62,19 @@ public sealed class StockReceiptWriteService(
             request.ClientRequestId,
             request,
             (_, innerCancellationToken) => TryRecoverOfflineResponseAsync(request, kind, innerCancellationToken),
-            innerCancellationToken => ExecuteRoutedAsync(request, kind, innerCancellationToken),
+            innerCancellationToken => ExecuteValidatedRoutedAsync(request, kind, innerCancellationToken),
             cancellationToken,
             preventReexecutionAfterUncertainOutcome: true,
             verifyCompletedWithRecovery: true);
+    }
+
+    private async Task<CreateStockReceiptResponse> ExecuteValidatedRoutedAsync(
+        CreateStockReceiptRequest request,
+        StockReceiptKind kind,
+        CancellationToken cancellationToken)
+    {
+        await ValidateLineUnitQuantitiesAsync(request.Lines, cancellationToken);
+        return await ExecuteRoutedAsync(request, kind, cancellationToken);
     }
 
     public Task<OfflineSyncStatusDto<CreateStockReceiptResponse>> GetOfflineSyncStatusAsync(
@@ -95,6 +105,40 @@ public sealed class StockReceiptWriteService(
             var mode => throw new InvalidOperationException(
                 $"Unsupported MikroWriteRouting:StockReceipt mode '{mode}'.")
         };
+
+    private async Task ValidateLineUnitQuantitiesAsync(
+        IReadOnlyCollection<CreateStockReceiptLineRequest> lines,
+        CancellationToken cancellationToken)
+    {
+        var stockCodes = lines
+            .Select(line => line.StockCode.Trim())
+            .Where(stockCode => stockCode.Length > 0)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        var stockUnits = await mikroWriteDbContext.STOKLARs
+            .AsNoTracking()
+            .Where(stock => stockCodes.Contains(stock.sto_kod))
+            .Select(stock => new { StockCode = stock.sto_kod, UnitName = stock.sto_birim1_ad })
+            .ToListAsync(cancellationToken);
+        var pieceStockCodes = stockUnits
+            .Where(stock => BarcodeLookupNormalizer.IsPieceUnit(stock.UnitName))
+            .Select(stock => stock.StockCode)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var line in lines)
+        {
+            if (pieceStockCodes.Contains(line.StockCode.Trim()) && !IsWholeQuantity(line.Quantity))
+            {
+                throw new ArgumentException(
+                    $"{line.StockCode.Trim()} kodlu urun ADET birimlidir; miktar tam sayi olmalidir.",
+                    nameof(lines));
+            }
+        }
+    }
+
+    internal static bool IsWholeQuantity(double quantity) =>
+        Math.Abs(quantity - Math.Round(quantity)) <= 0.000000001d;
 
     private async Task<CreateStockReceiptResponse> ExecuteDatabaseAsync(
         CreateStockReceiptRequest request,

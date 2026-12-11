@@ -59,6 +59,39 @@ public sealed class BarcodeLookupNormalizerTests
     }
 
     [Fact]
+    public void ResolveMatchedQuantity_Converts27PayloadToPieces_WhenAlternate29BarcodeMatchesAdetProduct()
+    {
+        var lookup = BarcodeLookupNormalizer.Normalize("2700284000042");
+
+        var result = BarcodeLookupNormalizer.ResolveMatchedQuantity(
+            lookup,
+            "2900284",
+            "ADET");
+
+        Assert.Equal(4d, result.EmbeddedQuantity);
+        Assert.Equal("ADET", result.EmbeddedQuantityUnit);
+    }
+
+    [Theory]
+    [InlineData("2700284", "ADET")]
+    [InlineData("2900284", "KG")]
+    [InlineData("2909999", "ADET")]
+    public void ResolveMatchedQuantity_KeepsWeight_WhenPieceFallbackConditionsDoNotMatch(
+        string matchedBarcode,
+        string primaryUnitName)
+    {
+        var lookup = BarcodeLookupNormalizer.Normalize("2700284000042");
+
+        var result = BarcodeLookupNormalizer.ResolveMatchedQuantity(
+            lookup,
+            matchedBarcode,
+            primaryUnitName);
+
+        Assert.Equal(0.004d, result.EmbeddedQuantity);
+        Assert.Equal("KG", result.EmbeddedQuantityUnit);
+    }
+
+    [Fact]
     public void Normalize_KeepsBarcode_ForRegularBarcode()
     {
         var result = BarcodeLookupNormalizer.Normalize("8690000000000");

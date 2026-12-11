@@ -68,4 +68,14 @@ public sealed class StockMovementMikroApiPayloadFactoryTests
 
         Assert.Contains("MikroWrite:StockReceiptExpenseCode", exception.Message);
     }
+
+    [Theory]
+    [InlineData(1d, true)]
+    [InlineData(16d, true)]
+    [InlineData(0.002d, false)]
+    [InlineData(1.001d, false)]
+    public void IsWholeQuantity_DetectsFractionalPieceQuantities(double quantity, bool expected)
+    {
+        Assert.Equal(expected, StockReceiptWriteService.IsWholeQuantity(quantity));
+    }
 }

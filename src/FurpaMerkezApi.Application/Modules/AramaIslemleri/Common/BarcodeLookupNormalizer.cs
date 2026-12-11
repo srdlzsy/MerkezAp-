@@ -62,6 +62,39 @@ public static class BarcodeLookupNormalizer
         return candidates;
     }
 
+    public static BarcodeLookupInfo ResolveMatchedQuantity(
+        BarcodeLookupInfo lookup,
+        string? matchedBarcode,
+        string? primaryUnitName)
+    {
+        if (!lookup.IsVariableWeightBarcode ||
+            !lookup.LookupBarcode.StartsWith("27", StringComparison.Ordinal) ||
+            lookup.LookupBarcode.Length != 7 ||
+            !IsPieceUnit(primaryUnitName))
+        {
+            return lookup;
+        }
+
+        var expectedPieceBarcode = "29" + lookup.LookupBarcode[2..];
+        if (!string.Equals(matchedBarcode?.Trim(), expectedPieceBarcode, StringComparison.Ordinal))
+        {
+            return lookup;
+        }
+
+        var pieceQuantity = int.Parse(lookup.OriginalBarcode.AsSpan(7, 5));
+        return lookup with
+        {
+            EmbeddedQuantity = pieceQuantity,
+            EmbeddedQuantityUnit = "ADET"
+        };
+    }
+
+    public static bool IsPieceUnit(string? unitName)
+    {
+        var normalized = unitName?.Trim().ToUpperInvariant();
+        return normalized is "ADET" or "AD" or "TANE";
+    }
+
     public static bool IsPartialSuffixCandidate(string? value) =>
         value is not null &&
         value.Length >= MinPartialBarcodeSuffixLength &&
