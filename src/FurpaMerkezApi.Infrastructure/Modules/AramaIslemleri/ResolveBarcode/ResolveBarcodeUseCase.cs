@@ -559,7 +559,8 @@ public sealed class ResolveBarcodeUseCase(
             operationDecision.IsUsable,
             operationDecision.Reason,
             warnings,
-            errors);
+            errors,
+            NormalizeOrNull(stock.Unit1Name));
     }
 
     private async Task<BarcodeRow?> FindBarcodeRowAsync(
@@ -980,7 +981,8 @@ public sealed class ResolveBarcodeUseCase(
         bool isUsableInOperation,
         string? operationDecision,
         IReadOnlyCollection<string> warnings,
-        IReadOnlyCollection<string> errors) =>
+        IReadOnlyCollection<string> errors,
+        string? primaryUnitName = null) =>
         new(
             isFound,
             lookup.OriginalBarcode,
@@ -1036,7 +1038,8 @@ public sealed class ResolveBarcodeUseCase(
             purchasePriceSource,
             purchaseSupplierCode,
             procurementType,
-            sourceWarehouses);
+            sourceWarehouses,
+            primaryUnitName);
 
     private static OperationEvaluation EvaluateScreenUsability(
         string? screenCode,

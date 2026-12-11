@@ -57,4 +57,5 @@ public sealed record BarcodeResolutionDto(
     string? PurchasePriceSource = null,
     string? PurchaseSupplierCode = null,
     string ProcurementType = "Unassigned",
-    IReadOnlyCollection<ProductSourceWarehouseDto>? SourceWarehouses = null);
+    IReadOnlyCollection<ProductSourceWarehouseDto>? SourceWarehouses = null,
+    string? PrimaryUnitName = null);
