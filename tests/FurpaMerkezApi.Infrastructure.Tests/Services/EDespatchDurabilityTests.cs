@@ -580,6 +580,93 @@ public sealed class EDespatchDurabilityTests
         Assert.False(EDespatchService.IsTransientUyumsoftDeadlock(timeout));
     }
 
+    [Fact]
+    public void SupersededCheck_ReturnsTrueOnlyWhenCompletedSubmissionIsReplacedByDifferentUnmarkedMikroRows()
+    {
+        var originalRow = Row();
+        var submission = new EDespatchSubmission(
+            "CompanyReturn:126:F126:4718",
+            "FRM2026600167388",
+            Uuid,
+            JsonSerializer.Serialize(new EDespatchMetadataUpdateWorkItem(
+                new SendEDespatchRequest(EDespatchDocumentType.CompanyReturn, 126, "F126", 4718, "16ANN345", "Test", "11111111111"),
+                "FRM2026600167388",
+                Uuid,
+                [EDespatchMovementSnapshot.From(originalRow)])),
+            DateTime.UtcNow.AddDays(-2));
+
+        var replacedRowGuid = Guid.NewGuid();
+        var replacedUnmarked = new[]
+        {
+            new EDespatchService.CurrentMovementFingerprint(replacedRowGuid, string.Empty, string.Empty)
+        };
+
+        // Never supersede while submission is Unknown, PendingMetadata, or NeedsReview.
+        Assert.False(EDespatchService.IsSubmissionSupersededByReplacedDocument(submission, replacedUnmarked));
+        submission.ConfirmSubmission(DateTime.UtcNow.AddDays(-2));
+        Assert.False(EDespatchService.IsSubmissionSupersededByReplacedDocument(submission, replacedUnmarked));
+        submission.RequireReview("test");
+        Assert.False(EDespatchService.IsSubmissionSupersededByReplacedDocument(submission, replacedUnmarked));
+
+        // Once Completed, completely different unmarked GUIDs ARE detected as a replaced document.
+        submission.Complete(DateTime.UtcNow.AddDays(-2));
+        Assert.True(EDespatchService.IsSubmissionSupersededByReplacedDocument(submission, replacedUnmarked));
+
+        // Same GUID (even if unmarked) is NEVER treated as superseded (double-send guard preserved).
+        Assert.False(EDespatchService.IsSubmissionSupersededByReplacedDocument(
+            submission,
+            [new EDespatchService.CurrentMovementFingerprint(originalRow.sth_Guid, string.Empty, string.Empty)]));
+
+        // Partial overlap (one original GUID + one new GUID) is NEVER treated as superseded.
+        Assert.False(EDespatchService.IsSubmissionSupersededByReplacedDocument(
+            submission,
+            [
+                new EDespatchService.CurrentMovementFingerprint(originalRow.sth_Guid, string.Empty, string.Empty),
+                new EDespatchService.CurrentMovementFingerprint(replacedRowGuid, string.Empty, string.Empty)
+            ]));
+
+        // Different GUID that already carries an FRM document number or UUID is NEVER treated as superseded.
+        Assert.False(EDespatchService.IsSubmissionSupersededByReplacedDocument(
+            submission,
+            [new EDespatchService.CurrentMovementFingerprint(replacedRowGuid, "FRM2026600199999", string.Empty)]));
+        Assert.False(EDespatchService.IsSubmissionSupersededByReplacedDocument(
+            submission,
+            [new EDespatchService.CurrentMovementFingerprint(replacedRowGuid, string.Empty, Guid.NewGuid().ToString())]));
+
+        // Empty Mikro rows (deleted, not yet replaced) or invalid payload are NEVER treated as superseded.
+        Assert.False(EDespatchService.IsSubmissionSupersededByReplacedDocument(submission, []));
+        var invalidPayloadSubmission = new EDespatchSubmission(Key, Number, Uuid, "{}", DateTime.UtcNow);
+        invalidPayloadSubmission.Complete(DateTime.UtcNow);
+        Assert.False(EDespatchService.IsSubmissionSupersededByReplacedDocument(invalidPayloadSubmission, replacedUnmarked));
+    }
+
+    [Fact]
+    public void ArchiveReplacedKeys_UpdatesCompletedSubmissionAndFlowWithinMaxLength()
+    {
+        var submission = Submission();
+        Assert.Throws<InvalidOperationException>(() => submission.ArchiveReplacedDocumentKey("key:ARCHIVED"));
+
+        submission.Complete(DateTime.UtcNow);
+        var archivedKey = EDespatchService.BuildArchivedDocumentKey(submission.DocumentKey, submission.Id);
+        Assert.True(archivedKey.Length <= 180);
+        Assert.Contains(":ARCHIVED:", archivedKey, StringComparison.Ordinal);
+
+        submission.ArchiveReplacedDocumentKey(archivedKey);
+        Assert.Equal(archivedKey, submission.DocumentKey);
+
+        var flow = new DocumentFlow(
+            Guid.NewGuid(),
+            Key,
+            DocumentFlowType.InterWarehouseShipment,
+            56,
+            132,
+            "F56",
+            88015,
+            DateTime.UtcNow);
+        flow.ArchiveReplacedFlowKey(archivedKey);
+        Assert.Equal(archivedKey, flow.FlowKey);
+    }
+
     private static EDespatchSubmission Submission() => new(Key, Number, Uuid,
         JsonSerializer.Serialize(new EDespatchMetadataUpdateWorkItem(Request, Number, Uuid, [EDespatchMovementSnapshot.From(Row())])), DateTime.UtcNow);
     private static DbContextOptions<AuthDbContext> Options() => new DbContextOptionsBuilder<AuthDbContext>()

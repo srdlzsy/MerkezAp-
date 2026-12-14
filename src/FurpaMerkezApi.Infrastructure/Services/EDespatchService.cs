@@ -102,7 +102,15 @@ public sealed class EDespatchService(
                 {
                     if (existing.Status == EDespatchSubmissionStatus.Unknown)
                         throw new InvalidOperationException(SubmissionVerificationMessage);
-                    return SubmissionResponse(existing);
+                    if (existing.Status == EDespatchSubmissionStatus.Completed &&
+                        await IsSubmissionSupersededInMikroAsync(existing, request, cancellationToken))
+                    {
+                        await ArchiveSupersededSubmissionAsync(existing, cancellationToken);
+                    }
+                    else
+                    {
+                        return SubmissionResponse(existing);
+                    }
                 }
             }
             var response = request.DocumentType switch
@@ -842,9 +850,219 @@ public sealed class EDespatchService(
         SendEDespatchRequest request,
         CancellationToken cancellationToken)
     {
+        var key = SubmissionKey(request);
+        var submission = await authDbContext.EDespatchSubmissions.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.DocumentKey == key, cancellationToken);
+        if (submission is not null &&
+            submission.Status == EDespatchSubmissionStatus.Completed &&
+            await IsSubmissionSupersededInMikroAsync(submission, request, cancellationToken))
+        {
+            return null;
+        }
+
         var result = await FindConfirmedSubmissionAsync(authDbContext, request, cancellationToken);
         return result is null ? null : new SentDespatchInfo(result.Value.DocumentNo, result.Value.Uuid);
     }
+
+    private async Task<bool> IsSubmissionSupersededInMikroAsync(
+        EDespatchSubmission submission,
+        SendEDespatchRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (submission.Status != EDespatchSubmissionStatus.Completed)
+        {
+            return false;
+        }
+
+        var trackedIds = ExtractTrackedMovementIds(submission.PayloadJson);
+        if (trackedIds.Count == 0)
+        {
+            return false;
+        }
+
+        var currentMovements = await TryLoadCurrentMovementFingerprintsAsync(request, cancellationToken);
+        return IsSubmissionSupersededByReplacedDocument(submission, currentMovements);
+    }
+
+    private async Task ArchiveSupersededSubmissionAsync(
+        EDespatchSubmission existing,
+        CancellationToken cancellationToken)
+    {
+        var originalKey = existing.DocumentKey;
+        var archivedKey = BuildArchivedDocumentKey(originalKey, existing.Id);
+
+        var trackedSubmission = await authDbContext.EDespatchSubmissions
+            .SingleOrDefaultAsync(
+                x => x.Id == existing.Id && x.Status == EDespatchSubmissionStatus.Completed,
+                cancellationToken);
+        if (trackedSubmission is not null)
+        {
+            trackedSubmission.ArchiveReplacedDocumentKey(archivedKey);
+        }
+
+        var trackedFlow = await authDbContext.DocumentFlows
+            .SingleOrDefaultAsync(x => x.FlowKey == originalKey, cancellationToken);
+        if (trackedFlow is not null)
+        {
+            trackedFlow.ArchiveReplacedFlowKey(archivedKey);
+        }
+
+        if (trackedSubmission is not null || trackedFlow is not null)
+        {
+            await authDbContext.SaveChangesAsync(cancellationToken);
+            logger.LogWarning(
+                "Archived superseded e-despatch tracking record because Mikro document rows were replaced under the same sequence. OriginalKey={OriginalKey}, ArchivedKey={ArchivedKey}, OldDocumentNo={OldDocumentNo}, OldUuid={OldUuid}",
+                originalKey,
+                archivedKey,
+                existing.DocumentNo,
+                existing.Uuid);
+        }
+    }
+
+    private async Task<IReadOnlyCollection<CurrentMovementFingerprint>> TryLoadCurrentMovementFingerprintsAsync(
+        SendEDespatchRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var rows = await QueryMovementFingerprintsAsync(mikroDbContext, request, cancellationToken);
+            if (rows.Count > 0)
+            {
+                return rows;
+            }
+
+            if (!ReferenceEquals(mikroWriteDbContext, mikroDbContext))
+            {
+                return await QueryMovementFingerprintsAsync(mikroWriteDbContext, request, cancellationToken);
+            }
+
+            return rows;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogWarning(
+                exception,
+                "Could not verify current Mikro movement GUIDs for {Document}; falling back to tracked submission.",
+                SubmissionKey(request));
+            return [];
+        }
+    }
+
+    private static async Task<IReadOnlyCollection<CurrentMovementFingerprint>> QueryMovementFingerprintsAsync(
+        MikroDbContext dbContext,
+        SendEDespatchRequest request,
+        CancellationToken cancellationToken)
+    {
+        var serie = request.DocumentSerie.Trim();
+        var query = dbContext.STOK_HAREKETLERIs
+            .AsNoTracking()
+            .Where(movement =>
+                movement.sth_evrakno_seri == serie &&
+                movement.sth_evrakno_sira == request.DocumentOrderNo &&
+                movement.sth_cikis_depo_no == request.WarehouseNo &&
+                movement.sth_iptal != true);
+
+        query = request.DocumentType switch
+        {
+            EDespatchDocumentType.OutgoingCompanyShipment => query.Where(movement =>
+                movement.sth_evraktip == CompanyDispatchDocumentType &&
+                movement.sth_tip == OutgoingMovementType &&
+                movement.sth_normal_iade == NormalMovement),
+            EDespatchDocumentType.CompanyReturn => query.Where(movement =>
+                movement.sth_evraktip == CompanyDispatchDocumentType &&
+                movement.sth_tip == OutgoingMovementType &&
+                movement.sth_normal_iade == ReturnMovement),
+            EDespatchDocumentType.InterWarehouseShipment => query.Where(movement =>
+                movement.sth_evraktip == InterWarehouseShipmentDocumentType &&
+                movement.sth_normal_iade == NormalMovement),
+            EDespatchDocumentType.WarehouseReturn => query.Where(movement =>
+                movement.sth_evraktip == InterWarehouseShipmentDocumentType &&
+                movement.sth_normal_iade == ReturnMovement),
+            _ => query.Where(_ => false)
+        };
+
+        return await query
+            .Select(movement => new CurrentMovementFingerprint(
+                movement.sth_Guid,
+                movement.sth_belge_no,
+                movement.sth_aciklama))
+            .ToArrayAsync(cancellationToken);
+    }
+
+    internal static IReadOnlySet<Guid> ExtractTrackedMovementIds(string? payloadJson)
+    {
+        if (string.IsNullOrWhiteSpace(payloadJson))
+        {
+            return new HashSet<Guid>();
+        }
+
+        try
+        {
+            var work = JsonSerializer.Deserialize<EDespatchMetadataUpdateWorkItem>(payloadJson);
+            if (work?.Movements is not { Length: > 0 } movements)
+            {
+                return new HashSet<Guid>();
+            }
+
+            return movements
+                .Select(movement => movement.Id)
+                .Where(id => id != Guid.Empty)
+                .ToHashSet();
+        }
+        catch (JsonException)
+        {
+            return new HashSet<Guid>();
+        }
+    }
+
+    internal static bool IsSubmissionSupersededByReplacedDocument(
+        EDespatchSubmission submission,
+        IReadOnlyCollection<CurrentMovementFingerprint> currentMovements)
+    {
+        if (submission.Status != EDespatchSubmissionStatus.Completed || currentMovements.Count == 0)
+        {
+            return false;
+        }
+
+        var trackedIds = ExtractTrackedMovementIds(submission.PayloadJson);
+        if (trackedIds.Count == 0)
+        {
+            return false;
+        }
+
+        if (currentMovements.Any(movement => trackedIds.Contains(movement.Guid)))
+        {
+            return false;
+        }
+
+        if (currentMovements.Any(movement => HasAnyEDespatchMarker(movement.DocumentNo, movement.Description)))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    internal static string BuildArchivedDocumentKey(string originalKey, Guid submissionId)
+    {
+        var suffix = $":ARCHIVED:{submissionId:N}";
+        var maxBaseLength = Math.Max(0, 180 - suffix.Length);
+        var baseKey = originalKey.Length <= maxBaseLength ? originalKey : originalKey[..maxBaseLength];
+        return $"{baseKey}{suffix}";
+    }
+
+    private static bool HasAnyEDespatchMarker(string? documentNo, string? description)
+    {
+        var normalizedDocNo = documentNo?.Trim();
+        var normalizedDesc = description?.Trim();
+        var hasEDespatchDocumentNo =
+            !string.IsNullOrWhiteSpace(normalizedDocNo) &&
+            normalizedDocNo.StartsWith(CommonEDespatchDocumentPrefix, StringComparison.OrdinalIgnoreCase);
+        var hasEDespatchUuid = Guid.TryParse(normalizedDesc, out _);
+        return hasEDespatchDocumentNo || hasEDespatchUuid;
+    }
+
+    internal sealed record CurrentMovementFingerprint(Guid Guid, string? DocumentNo, string? Description);
 
     internal static async Task<(string DocumentNo, string Uuid)?> FindConfirmedSubmissionAsync(
         AuthDbContext db, SendEDespatchRequest request, CancellationToken cancellationToken)
@@ -1568,6 +1786,23 @@ public sealed class EDespatchService(
 
         if (submission is not null)
         {
+            if (submission.Status == EDespatchSubmissionStatus.Completed &&
+                await IsSubmissionSupersededInMikroAsync(submission, sendRequest, cancellationToken))
+            {
+                return new GetEDespatchStatusResponse(
+                    request.DocumentType,
+                    request.DocumentSerie,
+                    request.DocumentOrderNo,
+                    false,
+                    "NotSent",
+                    null,
+                    null,
+                    null,
+                    false,
+                    false,
+                    "Onceki e-irsaliyeli evrak Mikro'dan silinip ayni sira numarasina yeni evrak acilmis. Yeni evrak henuz e-irsaliye olarak gonderilmedi.");
+            }
+
             var isSent = submission.Status is EDespatchSubmissionStatus.PendingMetadata or
                 EDespatchSubmissionStatus.Completed or EDespatchSubmissionStatus.NeedsReview;
             return new GetEDespatchStatusResponse(

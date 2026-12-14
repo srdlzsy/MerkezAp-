@@ -121,6 +121,11 @@ public sealed class DocumentFlow
         return flowEvent;
     }
 
+    public void ArchiveReplacedFlowKey(string archivedFlowKey)
+    {
+        FlowKey = NormalizeRequired(archivedFlowKey, nameof(archivedFlowKey), 180);
+    }
+
     private static int ValidateWarehouseNo(int value, string parameterName)
     {
         if (value < 0)

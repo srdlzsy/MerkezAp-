@@ -65,6 +65,17 @@ public sealed class EDespatchSubmission
         NextAttemptAtUtc = now;
         LastError = null;
     }
+
+    public void ArchiveReplacedDocumentKey(string archivedDocumentKey)
+    {
+        if (Status != EDespatchSubmissionStatus.Completed)
+            throw new InvalidOperationException("Only completed e-despatch submissions can be archived when replaced.");
+        if (string.IsNullOrWhiteSpace(archivedDocumentKey))
+            throw new ArgumentException("Archived document key is required.", nameof(archivedDocumentKey));
+
+        var normalized = archivedDocumentKey.Trim();
+        DocumentKey = normalized.Length <= 180 ? normalized : normalized[..180];
+    }
 }
 
 public enum EDespatchSubmissionStatus
