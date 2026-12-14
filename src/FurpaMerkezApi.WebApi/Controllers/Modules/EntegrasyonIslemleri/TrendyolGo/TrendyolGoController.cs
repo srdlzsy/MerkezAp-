@@ -147,6 +147,56 @@ public sealed class TrendyolGoController(
         return NoContent();
     }
 
+    [HttpPut("management/product-brand-overrides/bulk")]
+    [Authorize(Policy = UpdatePolicy)]
+    [ProducesResponseType(typeof(IReadOnlyCollection<TrendyolGoProductBrandOverrideDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyCollection<TrendyolGoProductBrandOverrideDto>>> UpsertProductBrandOverrides(
+        [FromBody] TrendyolGoProductBrandOverridesHttpRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await administrationService.UpsertProductBrandOverridesAsync(
+            request.ToApplicationRequest(), CurrentActor(), cancellationToken));
+
+    [HttpDelete("management/product-brand-overrides/{id:guid}")]
+    [Authorize(Policy = UpdatePolicy)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> DeleteProductBrandOverride(Guid id, CancellationToken cancellationToken)
+    {
+        await administrationService.DeleteProductBrandOverrideAsync(id, CurrentActor(), cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPost("management/products/lookup-by-barcodes")]
+    [Authorize(Policy = DetailPolicy)]
+    [ProducesResponseType(typeof(IReadOnlyCollection<TrendyolGoBarcodeProductInfoDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyCollection<TrendyolGoBarcodeProductInfoDto>>> LookupProductsByBarcodes(
+        [FromBody] TrendyolGoBarcodeLookupHttpRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await catalogWorkbench.LookupProductsByBarcodesAsync(request.Barcodes, cancellationToken));
+
+    [HttpGet("management/mikro-catalog-lookups")]
+    [Authorize(Policy = DetailPolicy)]
+    [ProducesResponseType(typeof(TrendyolGoMikroCatalogLookupsDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<TrendyolGoMikroCatalogLookupsDto>> GetMikroCatalogLookups(
+        CancellationToken cancellationToken) =>
+        Ok(await catalogWorkbench.ListMikroCatalogLookupsAsync(cancellationToken));
+
+    [HttpGet("management/mikro-products")]
+    [Authorize(Policy = DetailPolicy)]
+    [ProducesResponseType(typeof(IReadOnlyCollection<TrendyolGoMikroProductInfoDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyCollection<TrendyolGoMikroProductInfoDto>>> SearchMikroProducts(
+        [FromQuery, MaxLength(120)] string? search = null,
+        [FromQuery, Range(1, 100)] int take = 30,
+        CancellationToken cancellationToken = default) =>
+        Ok(await catalogWorkbench.SearchMikroProductsAsync(search, take, cancellationToken));
+
+    [HttpPost("management/products/lookup-by-stock-codes")]
+    [Authorize(Policy = DetailPolicy)]
+    [ProducesResponseType(typeof(IReadOnlyCollection<TrendyolGoMikroProductInfoDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyCollection<TrendyolGoMikroProductInfoDto>>> LookupProductsByStockCodes(
+        [FromBody] TrendyolGoStockCodeLookupHttpRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await catalogWorkbench.LookupProductsByStockCodesAsync(request.StockCodes, cancellationToken));
+
     [HttpGet("batch-workflows")]
     [Authorize(Policy = DetailPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<TrendyolGoBatchWorkflowDto>), StatusCodes.Status200OK)]
@@ -526,6 +576,33 @@ public sealed class TrendyolGoProductCategoryOverridesHttpRequest
 
     public TrendyolGoProductCategoryOverridesUpdate ToApplicationRequest() =>
         new(StockCodes, CategoryId);
+}
+
+public sealed class TrendyolGoProductBrandOverridesHttpRequest
+{
+    [Required, MinLength(1)]
+    public IReadOnlyCollection<string> StockCodes { get; init; } = [];
+
+    [Range(1, long.MaxValue)]
+    public long TrendyolBrandId { get; init; }
+
+    [MaxLength(200)]
+    public string? TrendyolBrandName { get; init; }
+
+    public TrendyolGoProductBrandOverridesUpdate ToApplicationRequest() =>
+        new(StockCodes, TrendyolBrandId, TrendyolBrandName);
+}
+
+public sealed class TrendyolGoBarcodeLookupHttpRequest
+{
+    [Required, MinLength(1), MaxLength(2000)]
+    public IReadOnlyCollection<string> Barcodes { get; init; } = [];
+}
+
+public sealed class TrendyolGoStockCodeLookupHttpRequest
+{
+    [Required, MinLength(1), MaxLength(2000)]
+    public IReadOnlyCollection<string> StockCodes { get; init; } = [];
 }
 
 public sealed class TrendyolGoOrderListHttpRequest

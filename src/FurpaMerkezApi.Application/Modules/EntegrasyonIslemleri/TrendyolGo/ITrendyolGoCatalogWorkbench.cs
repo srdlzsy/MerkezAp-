@@ -15,7 +15,42 @@ public interface ITrendyolGoCatalogWorkbench
         long storeId,
         IReadOnlyCollection<string> barcodes,
         CancellationToken cancellationToken);
+
+    Task<IReadOnlyCollection<TrendyolGoBarcodeProductInfoDto>> LookupProductsByBarcodesAsync(
+        IReadOnlyCollection<string> barcodes,
+        CancellationToken cancellationToken);
+
+    Task<TrendyolGoMikroCatalogLookupsDto> ListMikroCatalogLookupsAsync(
+        CancellationToken cancellationToken);
+
+    Task<IReadOnlyCollection<TrendyolGoMikroProductInfoDto>> SearchMikroProductsAsync(
+        string? search,
+        int take,
+        CancellationToken cancellationToken);
+
+    Task<IReadOnlyCollection<TrendyolGoMikroProductInfoDto>> LookupProductsByStockCodesAsync(
+        IReadOnlyCollection<string> stockCodes,
+        CancellationToken cancellationToken);
 }
+
+public sealed record TrendyolGoMikroProductInfoDto(
+    string StockCode,
+    string ProductName,
+    string? Barcode,
+    string? MikroBrandCode,
+    string? MikroBrandName,
+    string? MikroCategoryCode,
+    string? MikroCategoryName);
+
+public sealed record TrendyolGoMikroLookupItemDto(
+    string Code,
+    string Name,
+    int ProductCount);
+
+public sealed record TrendyolGoMikroCatalogLookupsDto(
+    IReadOnlyCollection<TrendyolGoMikroLookupItemDto> Brands,
+    IReadOnlyCollection<TrendyolGoMikroLookupItemDto> Categories,
+    IReadOnlyCollection<TrendyolGoMikroLookupItemDto> MainGroups);
 
 public sealed record TrendyolGoCatalogAutoCreateResult(
     int CreatedCount,

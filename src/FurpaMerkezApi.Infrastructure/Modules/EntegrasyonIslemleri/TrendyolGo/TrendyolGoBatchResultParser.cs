@@ -12,6 +12,7 @@ internal static class TrendyolGoBatchResultParser
         var successfulBarcodes = new HashSet<string>(StringComparer.Ordinal);
         var failedBarcodes = new HashSet<string>(StringComparer.Ordinal);
         var failureReasons = new List<string>();
+        var failureReasonsByBarcode = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         AppendFailureReasons(response, failureReasons);
 
         if (response.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
@@ -31,12 +32,27 @@ internal static class TrendyolGoBatchResultParser
                 }
                 else if (itemStatus == "FAILED")
                 {
+                    var itemReasons = new List<string>();
+                    AppendFailureReasons(item, itemReasons);
+                    foreach (var reason in itemReasons)
+                    {
+                        failureReasons.Add(reason);
+                    }
+
                     if (barcode is not null)
                     {
                         failedBarcodes.Add(barcode);
-                    }
+                        if (itemReasons.Count > 0)
+                        {
+                            if (!failureReasonsByBarcode.TryGetValue(barcode, out var existing))
+                            {
+                                existing = [];
+                                failureReasonsByBarcode[barcode] = existing;
+                            }
 
-                    AppendFailureReasons(item, failureReasons);
+                            existing.AddRange(itemReasons);
+                        }
+                    }
                 }
             }
 
@@ -46,6 +62,11 @@ internal static class TrendyolGoBatchResultParser
             }
         }
 
+        var readonlyByBarcode = failureReasonsByBarcode.ToDictionary(
+            kvp => kvp.Key,
+            kvp => (IReadOnlyCollection<string>)kvp.Value.Distinct(StringComparer.Ordinal).ToArray(),
+            StringComparer.Ordinal);
+
         return new TrendyolGoParsedBatchResult(
             status,
             status is "COMPLETED" or "SUCCESS",
@@ -54,7 +75,8 @@ internal static class TrendyolGoBatchResultParser
             failedItemCount,
             successfulBarcodes,
             failedBarcodes,
-            failureReasons.Distinct(StringComparer.Ordinal).ToArray());
+            failureReasons.Distinct(StringComparer.Ordinal).ToArray(),
+            readonlyByBarcode);
     }
 
     private static string? TryReadBarcode(JsonElement item)
@@ -139,4 +161,5 @@ internal sealed record TrendyolGoParsedBatchResult(
     int FailedItemCount,
     IReadOnlySet<string> SuccessfulBarcodes,
     IReadOnlySet<string> FailedBarcodes,
-    IReadOnlyCollection<string> FailureReasons);
+    IReadOnlyCollection<string> FailureReasons,
+    IReadOnlyDictionary<string, IReadOnlyCollection<string>>? FailureReasonsByBarcode = null);

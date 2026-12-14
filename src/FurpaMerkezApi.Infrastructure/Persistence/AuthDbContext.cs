@@ -57,6 +57,8 @@ public sealed class AuthDbContext(DbContextOptions<AuthDbContext> options) : DbC
 
     public DbSet<TrendyolGoProductCategoryOverride> TrendyolGoProductCategoryOverrides => Set<TrendyolGoProductCategoryOverride>();
 
+    public DbSet<TrendyolGoProductBrandOverride> TrendyolGoProductBrandOverrides => Set<TrendyolGoProductBrandOverride>();
+
     public DbSet<TrendyolGoProductBarcodeMapping> TrendyolGoProductBarcodeMappings => Set<TrendyolGoProductBarcodeMapping>();
 
     public DbSet<TrendyolGoBrandMapping> TrendyolGoBrandMappings => Set<TrendyolGoBrandMapping>();

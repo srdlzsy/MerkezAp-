@@ -104,6 +104,11 @@ internal sealed class TrendyolGoAdministrationService(
             .Where(item => item.IsActive)
             .OrderBy(item => item.MikroBrandCode)
             .ToArrayAsync(cancellationToken);
+        var productBrandOverrides = await authDbContext.TrendyolGoProductBrandOverrides
+            .AsNoTracking()
+            .Where(item => item.IsActive)
+            .OrderBy(item => item.StockCode)
+            .ToArrayAsync(cancellationToken);
         var branchPosTaskEntities = await authDbContext.TrendyolGoBranchPosPriceSyncTasks
             .AsNoTracking()
             .OrderByDescending(item => item.CreatedAtUtc)
@@ -177,7 +182,8 @@ internal sealed class TrendyolGoAdministrationService(
             productOverrides.Select(item => ToDto(item, categoryNames)).ToArray(),
             branchPosTasks,
             activeCategoryCount,
-            activeLeafCategoryCount);
+            activeLeafCategoryCount,
+            productBrandOverrides.Select(ToDto).ToArray());
     }
 
     public async Task<TrendyolGoRuntimeSettingsDto> UpdateRuntimeSettingsAsync(
@@ -523,6 +529,74 @@ internal sealed class TrendyolGoAdministrationService(
         await authDbContext.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyCollection<TrendyolGoProductBrandOverrideDto>> UpsertProductBrandOverridesAsync(
+        TrendyolGoProductBrandOverridesUpdate request,
+        string actor,
+        CancellationToken cancellationToken)
+    {
+        if (request.TrendyolBrandId <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(request), "Trendyol marka id pozitif olmalidir.");
+        }
+
+        var stockCodes = request.StockCodes
+            .Select(item => item?.Trim())
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .Select(item => item!)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (stockCodes.Length == 0)
+        {
+            throw new ArgumentException("En az bir stok kodu zorunludur.", nameof(request));
+        }
+
+        if (stockCodes.Any(item => item.Length > 100))
+        {
+            throw new ArgumentException("Stok kodu 100 karakterden uzun olamaz.", nameof(request));
+        }
+
+        var existing = new List<TrendyolGoProductBrandOverride>();
+        foreach (var chunk in stockCodes.Chunk(1000))
+        {
+            existing.AddRange(await authDbContext.TrendyolGoProductBrandOverrides
+                .Where(item => chunk.Contains(item.StockCode))
+                .ToArrayAsync(cancellationToken));
+        }
+
+        var existingByStockCode = existing.ToDictionary(
+            item => item.StockCode,
+            StringComparer.OrdinalIgnoreCase);
+        var now = clock.UtcNow;
+        var result = new List<TrendyolGoProductBrandOverride>(stockCodes.Length);
+
+        foreach (var stockCode in stockCodes)
+        {
+            if (existingByStockCode.TryGetValue(stockCode, out var entity))
+            {
+                entity.Update(stockCode, request.TrendyolBrandId, request.TrendyolBrandName, actor, now);
+                result.Add(entity);
+                continue;
+            }
+
+            entity = new TrendyolGoProductBrandOverride(
+                Guid.NewGuid(), stockCode, request.TrendyolBrandId, request.TrendyolBrandName, actor, now);
+            authDbContext.TrendyolGoProductBrandOverrides.Add(entity);
+            result.Add(entity);
+        }
+
+        await authDbContext.SaveChangesAsync(cancellationToken);
+        return result.Select(ToDto).ToArray();
+    }
+
+    public async Task DeleteProductBrandOverrideAsync(Guid id, string actor, CancellationToken cancellationToken)
+    {
+        var entity = await authDbContext.TrendyolGoProductBrandOverrides
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
+            ?? throw new KeyNotFoundException($"Urun marka istisnasi {id} bulunamadi.");
+        entity.Deactivate(actor, clock.UtcNow);
+        await authDbContext.SaveChangesAsync(cancellationToken);
+    }
+
     private async Task<TrendyolGoCategory> RequireLeafCategoryAsync(long categoryId, CancellationToken cancellationToken)
     {
         var category = await authDbContext.TrendyolGoCategories
@@ -551,6 +625,16 @@ internal sealed class TrendyolGoAdministrationService(
         new(
             item.Id,
             item.MikroBrandCode,
+            item.TrendyolBrandId,
+            item.TrendyolBrandName,
+            item.IsActive,
+            item.UpdatedBy,
+            item.UpdatedAtUtc);
+
+    private static TrendyolGoProductBrandOverrideDto ToDto(TrendyolGoProductBrandOverride item) =>
+        new(
+            item.Id,
+            item.StockCode,
             item.TrendyolBrandId,
             item.TrendyolBrandName,
             item.IsActive,

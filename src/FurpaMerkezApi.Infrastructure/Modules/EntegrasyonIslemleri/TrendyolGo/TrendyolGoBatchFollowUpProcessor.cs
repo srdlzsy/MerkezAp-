@@ -311,7 +311,22 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         }
 
         var failedItems = payload.Items
-            .Where(item => parsed.FailedBarcodes.Contains(item.Barcode))
+            .Where(item =>
+            {
+                if (!parsed.FailedBarcodes.Contains(item.Barcode))
+                {
+                    return false;
+                }
+
+                if (parsed.FailureReasonsByBarcode is not null &&
+                    parsed.FailureReasonsByBarcode.TryGetValue(item.Barcode, out var itemReasons) &&
+                    itemReasons.Count > 0)
+                {
+                    return ReportsMissingCatalog(itemReasons);
+                }
+
+                return true;
+            })
             .DistinctBy(item => item.Barcode, StringComparer.Ordinal)
             .ToArray();
         if (failedItems.Length == 0)

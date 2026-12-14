@@ -167,6 +167,7 @@ internal sealed class TrendyolGoCatalogWorkbench(
 
         var approvedRules = await LoadApprovedCategoryRulesAsync(cancellationToken);
         var approvedBrandMappings = await LoadBrandMappingsAsync(config.Catalog.BrandMappings, cancellationToken);
+        var approvedProductBrandOverrides = await LoadProductBrandOverridesAsync(cancellationToken);
         var duplicateBarcodes = mikroProducts
             .Where(item => !string.IsNullOrWhiteSpace(item.Barcode))
             .GroupBy(item => item.Barcode!, StringComparer.Ordinal)
@@ -335,6 +336,9 @@ internal sealed class TrendyolGoCatalogWorkbench(
         foreach (var product in mikroProducts)
         {
             var approvedCategory = ResolveApprovedCategory(product, approvedRules);
+            long? approvedBrandId = approvedProductBrandOverrides.TryGetValue(product.StockCode, out var overrideBrandId)
+                ? overrideBrandId
+                : null;
             var row = BuildRow(
                 product,
                 existingBarcodes,
@@ -345,7 +349,8 @@ internal sealed class TrendyolGoCatalogWorkbench(
                 config.Catalog.DefaultCategoryId,
                 existingStockCodes,
                 approvedCategory.CategoryId,
-                approvedCategory.Source);
+                approvedCategory.Source,
+                approvedBrandId);
             rows.Add(row);
             if (row.Status == "Ready")
             {
@@ -433,6 +438,7 @@ internal sealed class TrendyolGoCatalogWorkbench(
             item => item.EffectiveCategoryCode, item => item.CategoryId,
             config.Catalog.CategoryMappings);
         var approvedRules = await LoadApprovedCategoryRulesAsync(cancellationToken);
+        var approvedProductBrandOverrides = await LoadProductBrandOverridesAsync(cancellationToken);
         var duplicateBarcodes = mikroProducts
             .Where(item => !string.IsNullOrWhiteSpace(item.Barcode))
             .GroupBy(item => item.Barcode!, StringComparer.Ordinal)
@@ -443,6 +449,9 @@ internal sealed class TrendyolGoCatalogWorkbench(
         var rows = mikroProducts.Select(product =>
             {
                 var approvedCategory = ResolveApprovedCategory(product, approvedRules);
+                long? approvedBrandId = approvedProductBrandOverrides.TryGetValue(product.StockCode, out var overrideBrandId)
+                    ? overrideBrandId
+                    : null;
                 return BuildRow(
                     product,
                     existingBarcodes,
@@ -453,7 +462,8 @@ internal sealed class TrendyolGoCatalogWorkbench(
                     config.Catalog.DefaultCategoryId,
                     existingStockCodes,
                     approvedCategory.CategoryId,
-                    approvedCategory.Source);
+                    approvedCategory.Source,
+                    approvedBrandId);
             })
             .OrderBy(item => item.StockCode, StringComparer.Ordinal)
             .ToArray();
@@ -473,12 +483,13 @@ internal sealed class TrendyolGoCatalogWorkbench(
         long defaultCategoryId = 0,
         IReadOnlyDictionary<string, string>? existingStockCodes = null,
         long? approvedCategoryId = null,
-        string? categoryMappingSource = null)
+        string? categoryMappingSource = null,
+        long? approvedBrandId = null)
     {
         var barcode = string.IsNullOrWhiteSpace(product.Barcode) ? null : product.Barcode.Trim();
         _ = defaultBrandId;
         _ = defaultCategoryId;
-        var brandId = ResolveMapping(product.BrandCode, brandMappings);
+        var brandId = approvedBrandId ?? ResolveMapping(product.BrandCode, brandMappings);
         var categoryId = approvedCategoryId
             ?? ResolveMapping(product.EffectiveCategoryCode, categoryMappings);
         categoryMappingSource ??= approvedCategoryId.HasValue
@@ -810,6 +821,393 @@ internal sealed class TrendyolGoCatalogWorkbench(
         }
 
         return merged;
+    }
+
+    private async Task<IReadOnlyDictionary<string, long>> LoadProductBrandOverridesAsync(
+        CancellationToken cancellationToken)
+    {
+        var overrides = await authDbContext.TrendyolGoProductBrandOverrides
+            .AsNoTracking()
+            .Where(item => item.IsActive)
+            .Select(item => new { item.StockCode, item.TrendyolBrandId })
+            .ToArrayAsync(cancellationToken);
+        return overrides.ToDictionary(
+            item => item.StockCode,
+            item => item.TrendyolBrandId,
+            StringComparer.OrdinalIgnoreCase);
+    }
+
+    public async Task<IReadOnlyCollection<TrendyolGoBarcodeProductInfoDto>> LookupProductsByBarcodesAsync(
+        IReadOnlyCollection<string> barcodes,
+        CancellationToken cancellationToken)
+    {
+        var distinctRequested = barcodes
+            .Where(item => !string.IsNullOrWhiteSpace(item))
+            .Select(item => item.Trim())
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        if (distinctRequested.Length > 2000)
+        {
+            throw new ArgumentException("Tek istekte en fazla 2000 barkod sorgulanabilir.", nameof(barcodes));
+        }
+
+        if (distinctRequested.Length == 0)
+        {
+            return [];
+        }
+
+        var expandedBarcodes = TrendyolGoBarcodeRule.ExpandLookupBarcodes(distinctRequested);
+        var byBarcode = new Dictionary<string, TrendyolGoBarcodeProductInfoDto>(StringComparer.Ordinal);
+        var connection = mikroDbContext.Database.GetDbConnection();
+        var closeConnection = connection.State == ConnectionState.Closed;
+        if (closeConnection)
+        {
+            await connection.OpenAsync(cancellationToken);
+        }
+
+        try
+        {
+            foreach (var chunk in expandedBarcodes.Chunk(500))
+            {
+                await using var command = connection.CreateCommand();
+                command.CommandType = CommandType.Text;
+                command.CommandTimeout = 60;
+                var parameterNames = new string[chunk.Length];
+                for (var index = 0; index < chunk.Length; index++)
+                {
+                    var name = $"@b{index}";
+                    parameterNames[index] = name;
+                    AddParameter(command, name, chunk[index]);
+                }
+
+                command.CommandText = $"""
+                    SELECT LTRIM(RTRIM(b.bar_kodu)) AS RawBarcode,
+                           LTRIM(RTRIM(s.sto_kod)) AS StockCode,
+                           COALESCE(LTRIM(RTRIM(s.sto_isim)), '') AS ProductName
+                    FROM dbo.BARKOD_TANIMLARI AS b WITH (NOLOCK)
+                    INNER JOIN dbo.STOKLAR AS s WITH (NOLOCK) ON s.sto_kod = b.bar_stokkodu
+                    WHERE b.bar_kodu IN ({string.Join(", ", parameterNames)});
+                    """;
+
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    var rawBarcode = reader.GetString(0);
+                    var stockCode = reader.GetString(1);
+                    var productName = reader.GetString(2);
+                    var formatted = TrendyolGoBarcodeRule.FormatBarcode(rawBarcode) ?? rawBarcode;
+                    byBarcode.TryAdd(rawBarcode, new TrendyolGoBarcodeProductInfoDto(rawBarcode, stockCode, productName));
+                    if (!string.Equals(formatted, rawBarcode, StringComparison.Ordinal))
+                    {
+                        byBarcode.TryAdd(formatted, new TrendyolGoBarcodeProductInfoDto(formatted, stockCode, productName));
+                    }
+                }
+            }
+        }
+        finally
+        {
+            if (closeConnection)
+            {
+                await connection.CloseAsync();
+            }
+        }
+
+        var results = new List<TrendyolGoBarcodeProductInfoDto>(distinctRequested.Length);
+        foreach (var barcode in distinctRequested)
+        {
+            if (byBarcode.TryGetValue(barcode, out var found))
+            {
+                results.Add(found);
+            }
+        }
+
+        return results;
+    }
+
+    public async Task<TrendyolGoMikroCatalogLookupsDto> ListMikroCatalogLookupsAsync(
+        CancellationToken cancellationToken)
+    {
+        var brands = new List<TrendyolGoMikroLookupItemDto>();
+        var categories = new List<TrendyolGoMikroLookupItemDto>();
+        var mainGroups = new List<TrendyolGoMikroLookupItemDto>();
+
+        var connection = mikroDbContext.Database.GetDbConnection();
+        var closeConnection = connection.State == ConnectionState.Closed;
+        if (closeConnection)
+        {
+            await connection.OpenAsync(cancellationToken);
+        }
+
+        try
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandType = CommandType.Text;
+            command.CommandTimeout = 60;
+            command.CommandText = """
+                SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
+
+                SELECT LTRIM(RTRIM(b.mrk_kod)) AS Code,
+                       COALESCE(NULLIF(LTRIM(RTRIM(b.mrk_ismi)), ''), LTRIM(RTRIM(b.mrk_kod))) AS Name,
+                       COUNT(s.sto_kod) AS ProductCount
+                FROM dbo.STOK_MARKALARI AS b WITH (NOLOCK)
+                LEFT JOIN dbo.STOKLAR AS s WITH (NOLOCK)
+                  ON s.sto_marka_kodu = b.mrk_kod
+                 AND COALESCE(s.sto_iptal, 0) = 0
+                 AND COALESCE(s.sto_pasif_fl, 0) = 0
+                 AND COALESCE(s.sto_webe_gonderilecek_fl, 0) = 1
+                WHERE NULLIF(LTRIM(RTRIM(b.mrk_kod)), '') IS NOT NULL
+                GROUP BY LTRIM(RTRIM(b.mrk_kod)),
+                         COALESCE(NULLIF(LTRIM(RTRIM(b.mrk_ismi)), ''), LTRIM(RTRIM(b.mrk_kod)))
+                ORDER BY COUNT(s.sto_kod) DESC, Name ASC;
+
+                SELECT LTRIM(RTRIM(c.ktg_kod)) AS Code,
+                       COALESCE(NULLIF(LTRIM(RTRIM(c.ktg_isim)), ''), LTRIM(RTRIM(c.ktg_kod))) AS Name,
+                       COUNT(s.sto_kod) AS ProductCount
+                FROM dbo.STOK_KATEGORILERI AS c WITH (NOLOCK)
+                LEFT JOIN dbo.STOKLAR AS s WITH (NOLOCK)
+                  ON s.sto_kategori_kodu = c.ktg_kod
+                 AND COALESCE(s.sto_iptal, 0) = 0
+                 AND COALESCE(s.sto_pasif_fl, 0) = 0
+                 AND COALESCE(s.sto_webe_gonderilecek_fl, 0) = 1
+                WHERE NULLIF(LTRIM(RTRIM(c.ktg_kod)), '') IS NOT NULL
+                GROUP BY LTRIM(RTRIM(c.ktg_kod)),
+                         COALESCE(NULLIF(LTRIM(RTRIM(c.ktg_isim)), ''), LTRIM(RTRIM(c.ktg_kod)))
+                ORDER BY COUNT(s.sto_kod) DESC, Name ASC;
+
+                SELECT LTRIM(RTRIM(s.sto_anagrup_kod)) AS Code,
+                       LTRIM(RTRIM(s.sto_anagrup_kod)) AS Name,
+                       COUNT(*) AS ProductCount
+                FROM dbo.STOKLAR AS s WITH (NOLOCK)
+                WHERE COALESCE(s.sto_iptal, 0) = 0
+                  AND COALESCE(s.sto_pasif_fl, 0) = 0
+                  AND COALESCE(s.sto_webe_gonderilecek_fl, 0) = 1
+                  AND NULLIF(LTRIM(RTRIM(s.sto_anagrup_kod)), '') IS NOT NULL
+                GROUP BY LTRIM(RTRIM(s.sto_anagrup_kod))
+                ORDER BY COUNT(*) DESC, Code ASC;
+                """;
+
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                brands.Add(new TrendyolGoMikroLookupItemDto(
+                    reader.GetString(0),
+                    reader.GetString(1),
+                    reader.GetInt32(2)));
+            }
+
+            if (await reader.NextResultAsync(cancellationToken))
+            {
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    categories.Add(new TrendyolGoMikroLookupItemDto(
+                        reader.GetString(0),
+                        reader.GetString(1),
+                        reader.GetInt32(2)));
+                }
+            }
+
+            if (await reader.NextResultAsync(cancellationToken))
+            {
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    mainGroups.Add(new TrendyolGoMikroLookupItemDto(
+                        reader.GetString(0),
+                        reader.GetString(1),
+                        reader.GetInt32(2)));
+                }
+            }
+        }
+        finally
+        {
+            if (closeConnection)
+            {
+                await connection.CloseAsync();
+            }
+        }
+
+        return new TrendyolGoMikroCatalogLookupsDto(brands, categories, mainGroups);
+    }
+
+    public async Task<IReadOnlyCollection<TrendyolGoMikroProductInfoDto>> SearchMikroProductsAsync(
+        string? search,
+        int take,
+        CancellationToken cancellationToken)
+    {
+        var safeTake = Math.Clamp(take, 1, 100);
+        var trimmed = search?.Trim() ?? string.Empty;
+        var results = new List<TrendyolGoMikroProductInfoDto>(safeTake);
+
+        var connection = mikroDbContext.Database.GetDbConnection();
+        var closeConnection = connection.State == ConnectionState.Closed;
+        if (closeConnection)
+        {
+            await connection.OpenAsync(cancellationToken);
+        }
+
+        try
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandType = CommandType.Text;
+            command.CommandTimeout = 30;
+            var barcodeExpression = TrendyolGoBarcodeRule.SqlBarcodeExpression("b.bar_kodu");
+            command.CommandText = $"""
+                SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
+
+                SELECT TOP (@take)
+                       LTRIM(RTRIM(s.sto_kod)) AS StockCode,
+                       COALESCE(LTRIM(RTRIM(s.sto_isim)), '') AS ProductName,
+                       bc.Barcode,
+                       NULLIF(LTRIM(RTRIM(s.sto_marka_kodu)), '') AS BrandCode,
+                       NULLIF(LTRIM(RTRIM(m.mrk_ismi)), '') AS BrandName,
+                       NULLIF(LTRIM(RTRIM(s.sto_kategori_kodu)), '') AS CategoryCode,
+                       NULLIF(LTRIM(RTRIM(k.ktg_isim)), '') AS CategoryName
+                FROM dbo.STOKLAR AS s WITH (NOLOCK)
+                LEFT JOIN dbo.STOK_MARKALARI AS m WITH (NOLOCK) ON m.mrk_kod = s.sto_marka_kodu
+                LEFT JOIN dbo.STOK_KATEGORILERI AS k WITH (NOLOCK) ON k.ktg_kod = s.sto_kategori_kodu
+                OUTER APPLY (
+                    SELECT TOP (1) {barcodeExpression} AS Barcode
+                    FROM dbo.BARKOD_TANIMLARI AS b WITH (NOLOCK)
+                    WHERE b.bar_stokkodu = s.sto_kod
+                      AND COALESCE(b.bar_iptal, 0) = 0
+                      AND NULLIF(LTRIM(RTRIM(b.bar_kodu)), '') IS NOT NULL
+                    ORDER BY b.bar_create_date DESC, b.bar_kodu ASC
+                ) AS bc
+                WHERE COALESCE(s.sto_iptal, 0) = 0
+                  AND COALESCE(s.sto_pasif_fl, 0) = 0
+                  AND (
+                      @term = ''
+                      OR s.sto_kod LIKE @likeTerm
+                      OR s.sto_isim LIKE @likeTerm
+                      OR EXISTS (
+                          SELECT 1
+                          FROM dbo.BARKOD_TANIMLARI AS bx WITH (NOLOCK)
+                          WHERE bx.bar_stokkodu = s.sto_kod
+                            AND COALESCE(bx.bar_iptal, 0) = 0
+                            AND bx.bar_kodu LIKE @likeTerm
+                      )
+                  )
+                ORDER BY COALESCE(s.sto_webe_gonderilecek_fl, 0) DESC,
+                         CASE WHEN s.sto_kod = @term THEN 0 ELSE 1 END,
+                         s.sto_isim ASC;
+                """;
+            AddParameter(command, "@take", safeTake);
+            AddParameter(command, "@term", trimmed);
+            AddParameter(command, "@likeTerm", $"%{trimmed}%");
+
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                results.Add(new TrendyolGoMikroProductInfoDto(
+                    reader.GetString(0),
+                    reader.GetString(1),
+                    reader.IsDBNull(2) ? null : reader.GetString(2),
+                    reader.IsDBNull(3) ? null : reader.GetString(3),
+                    reader.IsDBNull(4) ? null : reader.GetString(4),
+                    reader.IsDBNull(5) ? null : reader.GetString(5),
+                    reader.IsDBNull(6) ? null : reader.GetString(6)));
+            }
+        }
+        finally
+        {
+            if (closeConnection)
+            {
+                await connection.CloseAsync();
+            }
+        }
+
+        return results;
+    }
+
+    public async Task<IReadOnlyCollection<TrendyolGoMikroProductInfoDto>> LookupProductsByStockCodesAsync(
+        IReadOnlyCollection<string> stockCodes,
+        CancellationToken cancellationToken)
+    {
+        var distinctCodes = stockCodes
+            .Where(code => !string.IsNullOrWhiteSpace(code))
+            .Select(code => code.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (distinctCodes.Length > 2000)
+        {
+            throw new ArgumentException("Tek istekte en fazla 2000 stok kodu sorgulanabilir.", nameof(stockCodes));
+        }
+
+        if (distinctCodes.Length == 0)
+        {
+            return [];
+        }
+
+        var results = new List<TrendyolGoMikroProductInfoDto>(distinctCodes.Length);
+        var connection = mikroDbContext.Database.GetDbConnection();
+        var closeConnection = connection.State == ConnectionState.Closed;
+        if (closeConnection)
+        {
+            await connection.OpenAsync(cancellationToken);
+        }
+
+        try
+        {
+            var barcodeExpression = TrendyolGoBarcodeRule.SqlBarcodeExpression("b.bar_kodu");
+            foreach (var chunk in distinctCodes.Chunk(500))
+            {
+                await using var command = connection.CreateCommand();
+                command.CommandType = CommandType.Text;
+                command.CommandTimeout = 60;
+                var parameterNames = new string[chunk.Length];
+                for (var index = 0; index < chunk.Length; index++)
+                {
+                    var name = $"@s{index}";
+                    parameterNames[index] = name;
+                    AddParameter(command, name, chunk[index]);
+                }
+
+                command.CommandText = $"""
+                    SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
+
+                    SELECT LTRIM(RTRIM(s.sto_kod)) AS StockCode,
+                           COALESCE(LTRIM(RTRIM(s.sto_isim)), '') AS ProductName,
+                           bc.Barcode,
+                           NULLIF(LTRIM(RTRIM(s.sto_marka_kodu)), '') AS BrandCode,
+                           NULLIF(LTRIM(RTRIM(m.mrk_ismi)), '') AS BrandName,
+                           NULLIF(LTRIM(RTRIM(s.sto_kategori_kodu)), '') AS CategoryCode,
+                           NULLIF(LTRIM(RTRIM(k.ktg_isim)), '') AS CategoryName
+                    FROM dbo.STOKLAR AS s WITH (NOLOCK)
+                    LEFT JOIN dbo.STOK_MARKALARI AS m WITH (NOLOCK) ON m.mrk_kod = s.sto_marka_kodu
+                    LEFT JOIN dbo.STOK_KATEGORILERI AS k WITH (NOLOCK) ON k.ktg_kod = s.sto_kategori_kodu
+                    OUTER APPLY (
+                        SELECT TOP (1) {barcodeExpression} AS Barcode
+                        FROM dbo.BARKOD_TANIMLARI AS b WITH (NOLOCK)
+                        WHERE b.bar_stokkodu = s.sto_kod
+                          AND COALESCE(b.bar_iptal, 0) = 0
+                          AND NULLIF(LTRIM(RTRIM(b.bar_kodu)), '') IS NOT NULL
+                        ORDER BY b.bar_create_date DESC, b.bar_kodu ASC
+                    ) AS bc
+                    WHERE s.sto_kod IN ({string.Join(", ", parameterNames)});
+                    """;
+
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    results.Add(new TrendyolGoMikroProductInfoDto(
+                        reader.GetString(0),
+                        reader.GetString(1),
+                        reader.IsDBNull(2) ? null : reader.GetString(2),
+                        reader.IsDBNull(3) ? null : reader.GetString(3),
+                        reader.IsDBNull(4) ? null : reader.GetString(4),
+                        reader.IsDBNull(5) ? null : reader.GetString(5),
+                        reader.IsDBNull(6) ? null : reader.GetString(6)));
+                }
+            }
+        }
+        finally
+        {
+            if (closeConnection)
+            {
+                await connection.CloseAsync();
+            }
+        }
+
+        return results;
     }
 
     internal static ApprovedCategoryResolution ResolveApprovedCategory(

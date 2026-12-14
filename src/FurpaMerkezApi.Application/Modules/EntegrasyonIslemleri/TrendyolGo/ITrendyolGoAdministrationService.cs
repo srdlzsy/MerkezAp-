@@ -23,6 +23,9 @@ public interface ITrendyolGoAdministrationService
     Task<IReadOnlyCollection<TrendyolGoProductCategoryOverrideDto>> UpsertProductOverridesAsync(
         TrendyolGoProductCategoryOverridesUpdate request, string actor, CancellationToken cancellationToken);
     Task DeleteProductOverrideAsync(Guid id, string actor, CancellationToken cancellationToken);
+    Task<IReadOnlyCollection<TrendyolGoProductBrandOverrideDto>> UpsertProductBrandOverridesAsync(
+        TrendyolGoProductBrandOverridesUpdate request, string actor, CancellationToken cancellationToken);
+    Task DeleteProductBrandOverrideAsync(Guid id, string actor, CancellationToken cancellationToken);
 }
 
 public sealed record TrendyolGoAdministrationOverview(
@@ -34,7 +37,8 @@ public sealed record TrendyolGoAdministrationOverview(
     IReadOnlyCollection<TrendyolGoProductCategoryOverrideDto> ProductOverrides,
     IReadOnlyCollection<TrendyolGoBranchPosSyncTaskDto> BranchPosSyncTasks,
     int ActiveCategoryCount,
-    int ActiveLeafCategoryCount);
+    int ActiveLeafCategoryCount,
+    IReadOnlyCollection<TrendyolGoProductBrandOverrideDto>? ProductBrandOverrides = null);
 
 public sealed record TrendyolGoRuntimeSettingsDto(
     int PriceListNo,
@@ -130,6 +134,25 @@ public sealed record TrendyolGoProductCategoryOverrideUpdate(Guid? Id, string St
 public sealed record TrendyolGoProductCategoryOverridesUpdate(
     IReadOnlyCollection<string> StockCodes,
     long CategoryId);
+
+public sealed record TrendyolGoProductBrandOverrideDto(
+    Guid Id,
+    string StockCode,
+    long TrendyolBrandId,
+    string TrendyolBrandName,
+    bool IsActive,
+    string UpdatedBy,
+    DateTime UpdatedAtUtc);
+
+public sealed record TrendyolGoProductBrandOverridesUpdate(
+    IReadOnlyCollection<string> StockCodes,
+    long TrendyolBrandId,
+    string? TrendyolBrandName);
+
+public sealed record TrendyolGoBarcodeProductInfoDto(
+    string Barcode,
+    string StockCode,
+    string ProductName);
 
 public sealed record TrendyolGoBranchPosSyncTaskDto(
     Guid Id,

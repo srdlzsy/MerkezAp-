@@ -190,6 +190,72 @@ public sealed class TrendyolGoManagementTests
         Assert.Contains("LAVACH", concatenated);
     }
 
+    [Fact]
+    public async Task UpsertProductBrandOverridesAsync_SavesAndDeactivatesPerStockCode()
+    {
+        await using var db = CreateDbContext();
+        var options = new StaticOptionsMonitor<TrendyolGoOptions>(new TrendyolGoOptions());
+        var runtimeProvider = new TrendyolGoRuntimeSettingsProvider(db, options);
+        var service = new TrendyolGoAdministrationService(
+            db,
+            null!,
+            runtimeProvider,
+            options,
+            new FixedClock(new DateTime(2026, 12, 14, 9, 0, 0, DateTimeKind.Utc)));
+
+        var created = await service.UpsertProductBrandOverridesAsync(
+            new TrendyolGoProductBrandOverridesUpdate(["012331", "012332", "012331"], 98765, "Emel"),
+            "admin",
+            CancellationToken.None);
+
+        Assert.Equal(2, created.Count);
+        Assert.All(created, item =>
+        {
+            Assert.Equal(98765, item.TrendyolBrandId);
+            Assert.Equal("Emel", item.TrendyolBrandName);
+            Assert.True(item.IsActive);
+        });
+
+        var overview = await service.GetOverviewAsync(null, CancellationToken.None);
+        Assert.NotNull(overview.ProductBrandOverrides);
+        Assert.Equal(2, overview.ProductBrandOverrides!.Count);
+
+        var firstId = created.First().Id;
+        await service.DeleteProductBrandOverrideAsync(firstId, "admin", CancellationToken.None);
+
+        var afterDelete = await service.GetOverviewAsync(null, CancellationToken.None);
+        Assert.Single(afterDelete.ProductBrandOverrides!);
+    }
+
+    [Fact]
+    public void CatalogBuildRow_UsesProductBrandOverrideWhenMikroBrandCodeIsEmpty()
+    {
+        var product = new TrendyolGoCatalogWorkbench.MikroCatalogProduct(
+            StockCode: "012331",
+            ProductName: "EMEL GRANIT TAVA 24CM*12",
+            Barcode: "8680114196992",
+            BrandCode: null,
+            CategoryCode: "02.10.04.02",
+            MainGroupCode: "02",
+            VatRate: 20,
+            Price: 299.90m,
+            Blocked: false);
+
+        var row = TrendyolGoCatalogWorkbench.BuildRow(
+            product,
+            new HashSet<string>(StringComparer.Ordinal),
+            new HashSet<string>(StringComparer.Ordinal),
+            new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase),
+            new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase),
+            approvedCategoryId: 4510,
+            categoryMappingSource: "CategoryRule",
+            approvedBrandId: 98765);
+
+        Assert.Equal("Ready", row.Status);
+        Assert.Equal(98765, row.TrendyolBrandId);
+        Assert.Equal(4510, row.TrendyolCategoryId);
+    }
+
     private static AuthDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<AuthDbContext>()

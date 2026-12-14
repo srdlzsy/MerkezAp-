@@ -7,7 +7,7 @@ Kapsam: kayitli HTTP method/route ve alias'lar, binding kaynagi, request alanlar
 
 `bildirilmemis` response tipi, runtime cevabinin bos oldugu anlamina gelmez. Anonim endpointler konfigurasyon/ag/servis kontrollerine tabi olabilir. JWT fallback policy, acik Authorize olmasa da uygulanir.
 
-Endpoint sayisi (method + route): 894. Model sayisi: 917.
+Endpoint sayisi (method + route): 900. Model sayisi: 925.
 
 Bunlara ek olarak EndpointDataSource uzerinden dogrulanan iki health route'u vardir: `/health/live`, `/health/ready`. Bu middleware route'larinda method kisiti yoktur; istemci GET kullanmalidir. Anonimdir, JSON dondurur; Healthy/Degraded=200, Unhealthy=503. `live` yalniz prosesi, `ready` core_dependencies, operations_export_path ve background_workers kontrollerini olcer. Alanlar: status (string), durationMilliseconds (number), checks (ad -> status/durationMilliseconds/description/data). Tum runtime route'lari envanterde yer alir; yeni ve ApiExplorer disinda kalan route eklenirse test basarisiz olur.
 
@@ -213,9 +213,15 @@ Ozel response'lar: `/` Hosting:ExposeDiagnosticsOnRoot=false iken yalniz service
 | POST | `/api/entegrasyon-islemleri/trendyol-go/management/categories/refresh` | JWT + entegrasyon-islemleri.trendyol-go.update |  | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoCategorySyncResult |
 | PUT | `/api/entegrasyon-islemleri/trendyol-go/management/category-mappings` | JWT + entegrasyon-islemleri.trendyol-go.update | body: request / TrendyolGoCategoryMappingHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoCategoryMappingDto |
 | DELETE | `/api/entegrasyon-islemleri/trendyol-go/management/category-mappings/{id}` | JWT + entegrasyon-islemleri.trendyol-go.update | path: id / string (uuid) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>204: bildirilmemis |
+| GET | `/api/entegrasyon-islemleri/trendyol-go/management/mikro-catalog-lookups` | JWT + entegrasyon-islemleri.trendyol-go.detail |  | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoMikroCatalogLookupsDto |
+| GET | `/api/entegrasyon-islemleri/trendyol-go/management/mikro-products` | JWT + entegrasyon-islemleri.trendyol-go.detail | query: search / string<br>query: take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;TrendyolGoMikroProductInfoDto&gt; |
+| PUT | `/api/entegrasyon-islemleri/trendyol-go/management/product-brand-overrides/bulk` | JWT + entegrasyon-islemleri.trendyol-go.update | body: request / TrendyolGoProductBrandOverridesHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;TrendyolGoProductBrandOverrideDto&gt; |
+| DELETE | `/api/entegrasyon-islemleri/trendyol-go/management/product-brand-overrides/{id}` | JWT + entegrasyon-islemleri.trendyol-go.update | path: id / string (uuid) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>204: bildirilmemis |
 | PUT | `/api/entegrasyon-islemleri/trendyol-go/management/product-overrides` | JWT + entegrasyon-islemleri.trendyol-go.update | body: request / TrendyolGoProductCategoryOverrideHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoProductCategoryOverrideDto |
 | PUT | `/api/entegrasyon-islemleri/trendyol-go/management/product-overrides/bulk` | JWT + entegrasyon-islemleri.trendyol-go.update | body: request / TrendyolGoProductCategoryOverridesHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;TrendyolGoProductCategoryOverrideDto&gt; |
 | DELETE | `/api/entegrasyon-islemleri/trendyol-go/management/product-overrides/{id}` | JWT + entegrasyon-islemleri.trendyol-go.update | path: id / string (uuid) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>204: bildirilmemis |
+| POST | `/api/entegrasyon-islemleri/trendyol-go/management/products/lookup-by-barcodes` | JWT + entegrasyon-islemleri.trendyol-go.detail | body: request / TrendyolGoBarcodeLookupHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;TrendyolGoBarcodeProductInfoDto&gt; |
+| POST | `/api/entegrasyon-islemleri/trendyol-go/management/products/lookup-by-stock-codes` | JWT + entegrasyon-islemleri.trendyol-go.detail | body: request / TrendyolGoStockCodeLookupHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;TrendyolGoMikroProductInfoDto&gt; |
 | PUT | `/api/entegrasyon-islemleri/trendyol-go/management/settings` | JWT + entegrasyon-islemleri.trendyol-go.update | body: request / TrendyolGoRuntimeSettingsHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoRuntimeSettingsDto |
 | PUT | `/api/entegrasyon-islemleri/trendyol-go/management/stores` | JWT + entegrasyon-islemleri.trendyol-go.update | body: request / TrendyolGoStoreSettingHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoStoreSettingDto |
 | DELETE | `/api/entegrasyon-islemleri/trendyol-go/management/stores/{storeId}` | JWT + entegrasyon-islemleri.trendyol-go.update | path: storeId / integer (int64) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>204: bildirilmemis |
@@ -4741,9 +4747,18 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `brandMappings` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBrandMappingDto[] | Hayir | nullable |
 | `categories` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoCategoryDto[] | Hayir | nullable |
 | `categoryMappings` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoCategoryMappingDto[] | Hayir | nullable |
+| `productBrandOverrides` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoProductBrandOverrideDto[] | Hayir | nullable |
 | `productOverrides` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoProductCategoryOverrideDto[] | Hayir | nullable |
 | `runtimeSettings` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoRuntimeSettingsDto | Hayir |  |
 | `stores` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoStoreSettingDto[] | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBarcodeProductInfoDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `barcode` | string | Hayir | nullable |
+| `productName` | string | Hayir | nullable |
+| `stockCode` | string | Hayir | nullable |
 
 ### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBatchWorkflowDto
 
@@ -4975,6 +4990,34 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `warehouseNo` | integer (int32) | Hayir |  |
 | `workflowStatus` | string | Hayir | nullable |
 
+### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoMikroCatalogLookupsDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `brands` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoMikroLookupItemDto[] | Hayir | nullable |
+| `categories` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoMikroLookupItemDto[] | Hayir | nullable |
+| `mainGroups` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoMikroLookupItemDto[] | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoMikroLookupItemDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `code` | string | Hayir | nullable |
+| `name` | string | Hayir | nullable |
+| `productCount` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoMikroProductInfoDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `barcode` | string | Hayir | nullable |
+| `mikroBrandCode` | string | Hayir | nullable |
+| `mikroBrandName` | string | Hayir | nullable |
+| `mikroCategoryCode` | string | Hayir | nullable |
+| `mikroCategoryName` | string | Hayir | nullable |
+| `productName` | string | Hayir | nullable |
+| `stockCode` | string | Hayir | nullable |
+
 ### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoPriceStockDispatch
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
@@ -5041,6 +5084,18 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `trendyolPrice` | number (double) | Hayir | nullable |
 | `trendyolQuantity` | integer (int32) | Hayir | nullable |
 | `warehouseQuantity` | integer (int32) | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoProductBrandOverrideDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `id` | string (uuid) | Hayir |  |
+| `isActive` | boolean | Hayir |  |
+| `stockCode` | string | Hayir | nullable |
+| `trendyolBrandId` | integer (int64) | Hayir |  |
+| `trendyolBrandName` | string | Hayir | nullable |
+| `updatedAtUtc` | string (date-time) | Hayir |  |
+| `updatedBy` | string | Hayir | nullable |
 
 ### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoProductCategoryOverrideDto
 
@@ -13008,6 +13063,12 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `barcodes` | string[] | Evet |  |
 | `storeId` | integer (int64) | Hayir | min=1 |
 
+### FurpaMerkezApi.WebApi.Controllers.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBarcodeLookupHttpRequest
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `barcodes` | string[] | Evet |  |
+
 ### FurpaMerkezApi.WebApi.Controllers.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBrandMappingHttpRequest
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
@@ -13068,6 +13129,14 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `sendAll` | boolean | Hayir |  |
 | `storeId` | integer (int64) | Hayir | min=1 |
 
+### FurpaMerkezApi.WebApi.Controllers.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoProductBrandOverridesHttpRequest
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `stockCodes` | string[] | Evet |  |
+| `trendyolBrandId` | integer (int64) | Hayir | min=1 |
+| `trendyolBrandName` | string | Hayir | maxLength=200; nullable |
+
 ### FurpaMerkezApi.WebApi.Controllers.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoProductCategoryOverrideHttpRequest
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
@@ -13092,6 +13161,12 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `priceListNo` | integer (int32) | Hayir | min=1; max=1000 |
 | `stockReserveQuantity` | integer (int32) | Hayir | min=0; max=100000 |
 | `useStockSummaryTable` | boolean | Hayir |  |
+
+### FurpaMerkezApi.WebApi.Controllers.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoStockCodeLookupHttpRequest
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `stockCodes` | string[] | Evet |  |
 
 ### FurpaMerkezApi.WebApi.Controllers.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoStoreSettingHttpRequest
 

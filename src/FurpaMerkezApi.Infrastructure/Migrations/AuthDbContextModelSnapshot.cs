@@ -7996,6 +7996,56 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                     b.ToTable("trendyol_go_product_barcode_mappings", (string)null);
                 });
 
+            modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.TrendyolGoProductBrandOverride", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("StockCode")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("stock_code");
+
+                    b.Property<long>("TrendyolBrandId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("trendyol_brand_id");
+
+                    b.Property<string>("TrendyolBrandName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("trendyol_brand_name");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StockCode")
+                        .IsUnique();
+
+                    b.HasIndex("IsActive", "TrendyolBrandId");
+
+                    b.ToTable("trendyol_go_product_brand_overrides", (string)null);
+                });
+
             modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.TrendyolGoProductCategoryOverride", b =>
                 {
                     b.Property<Guid>("Id")
