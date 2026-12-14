@@ -195,7 +195,15 @@ public sealed class AuthService(
         }
 
         storedToken.Revoke(clock.UtcNow);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Logout is idempotent. A concurrent refresh/logout already revoked the token.
+            dbContext.ChangeTracker.Clear();
+        }
     }
 
     public async Task<UserDto> GetUserByIdAsync(

@@ -1196,6 +1196,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `operationType` | string | Hayir | nullable |
 | `priceTypeCode` | integer (int32) | Hayir | nullable |
 | `primaryBarcode` | string | Hayir | nullable |
+| `primaryUnitName` | string | Hayir | nullable |
 | `procurementType` | string | Hayir | nullable |
 | `productModelCode` | string | Hayir | nullable |
 | `purchaseGrossPrice` | number (double) | Hayir | nullable |
@@ -8596,21 +8597,31 @@ Enum degerleri JSON sozlesmesinde bulunur.
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
+| `actualSeries` | string | Hayir | nullable |
 | `businessDate` | string (date-time) | Hayir |  |
 | `cashRegisterNo` | string | Hayir | nullable |
 | `deviceSerialNo` | string | Hayir | nullable |
+| `expectedSeries` | string | Hayir | nullable |
 | `hasMikroStockMovement` | boolean | Hayir |  |
 | `invoiceNo` | string | Hayir | nullable |
 | `issues` | string[] | Hayir | nullable |
+| `matchMethod` | string | Hayir | nullable |
 | `mikroCurrentAmount` | number (double) | Hayir |  |
 | `mikroCurrentDocumentCount` | integer (int32) | Hayir |  |
+| `mikroStockMovementCount` | integer (int32) | Hayir |  |
+| `originalSaleUuid` | string | Hayir | nullable |
 | `receiptNumber` | string | Hayir | nullable |
 | `receivedAt` | string (date-time) | Hayir | nullable |
 | `sourceAmount` | number (double) | Hayir |  |
+| `sourceCreatedAt` | string (date-time) | Hayir | nullable |
 | `sourceId` | integer (int32) | Hayir |  |
+| `sourceKey` | string | Hayir | nullable |
+| `sourceKind` | string | Hayir | nullable |
+| `sourceLineCount` | integer (int32) | Hayir |  |
 | `sourceMarkedTransferred` | boolean | Hayir |  |
 | `sourceUuid` | string | Hayir | nullable |
 | `status` | string | Hayir | nullable |
+| `warehouseCodeConflict` | boolean | Hayir |  |
 | `warehouseName` | string | Hayir | nullable |
 | `warehouseNo` | integer (int32) | Hayir |  |
 
@@ -8618,15 +8629,23 @@ Enum degerleri JSON sozlesmesinde bulunur.
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
+| `ackMissingCount` | integer (int32) | Hayir |  |
 | `completeCount` | integer (int32) | Hayir |  |
 | `duplicateInvoiceNoCount` | integer (int32) | Hayir |  |
 | `falseTransferredCount` | integer (int32) | Hayir |  |
+| `invoiceCandidateCount` | integer (int32) | Hayir |  |
 | `missingCurrentCount` | integer (int32) | Hayir |  |
 | `missingStockCount` | integer (int32) | Hayir |  |
 | `nullInvoiceNoCount` | integer (int32) | Hayir |  |
+| `openAccountCount` | integer (int32) | Hayir |  |
+| `partialTargetCount` | integer (int32) | Hayir |  |
 | `receiptCollisionCount` | integer (int32) | Hayir |  |
+| `refundCount` | integer (int32) | Hayir |  |
+| `saleCount` | integer (int32) | Hayir |  |
+| `seriesMismatchCount` | integer (int32) | Hayir |  |
 | `sourceAmount` | number (double) | Hayir |  |
 | `sourceReceiptCount` | integer (int32) | Hayir |  |
+| `uuidMatchedCount` | integer (int32) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.StokLojistikEtkisiDto
 

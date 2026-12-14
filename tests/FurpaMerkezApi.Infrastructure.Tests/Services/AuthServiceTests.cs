@@ -184,6 +184,40 @@ public sealed class AuthServiceTests
             service.RefreshAsync(new RefreshTokenRequest(loginResponse.RefreshToken), CancellationToken.None));
     }
 
+    [Fact]
+    public async Task LogoutAsync_TreatsConcurrentRevocationAsSuccess()
+    {
+        var databaseName = $"auth-service-concurrency-{Guid.NewGuid():N}";
+        var options = new DbContextOptionsBuilder<AuthDbContext>()
+            .UseInMemoryDatabase(databaseName)
+            .Options;
+        await using var firstAuthDbContext = new AuthDbContext(options);
+        await using var secondAuthDbContext = new AuthDbContext(options);
+        await using var furpaDbContext = CreateFurpaDbContext();
+        await AddTerminalUserAsync(firstAuthDbContext, "terminal120", "120");
+        await AddBranchAsync(furpaDbContext, 120, "10.0.120.15");
+
+        var firstService = CreateService(firstAuthDbContext, furpaDbContext);
+        var secondService = CreateService(secondAuthDbContext, furpaDbContext);
+        var loginResponse = await firstService.LoginAsync(
+            new LoginRequest("terminal120", Password, "10.0.120.88"),
+            CancellationToken.None);
+
+        firstAuthDbContext.ChangeTracker.Clear();
+        await firstAuthDbContext.RefreshTokens.SingleAsync();
+        await secondAuthDbContext.RefreshTokens.SingleAsync();
+
+        await firstService.LogoutAsync(
+            new LogoutRequest(loginResponse.RefreshToken),
+            CancellationToken.None);
+        await secondService.LogoutAsync(
+            new LogoutRequest(loginResponse.RefreshToken),
+            CancellationToken.None);
+
+        firstAuthDbContext.ChangeTracker.Clear();
+        Assert.NotNull((await firstAuthDbContext.RefreshTokens.SingleAsync()).RevokedAtUtc);
+    }
+
     private static AuthService CreateService(
         AuthDbContext authDbContext,
         FurpaDbContext furpaDbContext,

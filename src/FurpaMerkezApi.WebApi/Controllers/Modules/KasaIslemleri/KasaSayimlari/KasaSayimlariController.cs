@@ -846,13 +846,25 @@ public sealed class KasaSayimlariController(
         giftCheckType ?? giftCheckTypeID ?? throw new ArgumentException("Gift check type is required.");
 }
 
-public sealed class CashSummaryDateHttpRequest
+public sealed class CashSummaryDateHttpRequest : IValidatableObject
 {
+    private static readonly DateTime SqlDateTimeMinimum = new(1753, 1, 1);
+
     [Required]
     public DateTime? DateToGet { get; init; }
 
     [Range(1, int.MaxValue)]
     public int? WarehouseNo { get; init; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (DateToGet.HasValue && DateToGet.Value < SqlDateTimeMinimum)
+        {
+            yield return new ValidationResult(
+                "Tarih 01.01.1753 tarihinden once olamaz.",
+                [nameof(DateToGet)]);
+        }
+    }
 }
 
 public sealed class CashierPairHttpRequest

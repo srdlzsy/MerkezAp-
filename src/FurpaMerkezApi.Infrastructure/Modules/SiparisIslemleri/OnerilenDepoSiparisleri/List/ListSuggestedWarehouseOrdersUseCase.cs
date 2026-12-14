@@ -335,11 +335,22 @@ public sealed class ListSuggestedWarehouseOrdersUseCase(
             ReadCandidate,
             cancellationToken);
 
-        if (queryStopwatch.ElapsedMilliseconds >= 1_000)
+        var queryElapsedMs = queryStopwatch.ElapsedMilliseconds;
+        if (queryElapsedMs >= 5_000)
         {
             logger.LogWarning(
                 "Suggested warehouse order analysis query completed in {ElapsedMs} ms. TargetWarehouseNo={TargetWarehouseNo}, SourceWarehouseNo={SourceWarehouseNo}, LookbackDays={LookbackDays}, CandidateCount={CandidateCount}",
-                queryStopwatch.ElapsedMilliseconds,
+                queryElapsedMs,
+                request.TargetWarehouseNo,
+                request.SourceWarehouseNo,
+                request.LookbackDays,
+                candidates.Count);
+        }
+        else if (queryElapsedMs >= 1_000)
+        {
+            logger.LogInformation(
+                "Suggested warehouse order analysis query completed in {ElapsedMs} ms. TargetWarehouseNo={TargetWarehouseNo}, SourceWarehouseNo={SourceWarehouseNo}, LookbackDays={LookbackDays}, CandidateCount={CandidateCount}",
+                queryElapsedMs,
                 request.TargetWarehouseNo,
                 request.SourceWarehouseNo,
                 request.LookbackDays,

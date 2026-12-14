@@ -111224,6 +111224,10 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.AramaIslemleri.SearchProducts.ProductSourceWarehouseDto"
             },
             "nullable": true
+          },
+          "primaryUnitName": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -134820,6 +134824,46 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "sourceKey": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceKind": {
+            "type": "string",
+            "nullable": true
+          },
+          "originalSaleUuid": {
+            "type": "string",
+            "nullable": true
+          },
+          "expectedSeries": {
+            "type": "string",
+            "nullable": true
+          },
+          "actualSeries": {
+            "type": "string",
+            "nullable": true
+          },
+          "matchMethod": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceLineCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mikroStockMovementCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sourceCreatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "warehouseCodeConflict": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -134860,6 +134904,38 @@
             "format": "int32"
           },
           "receiptCollisionCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "saleCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "openAccountCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "refundCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "uuidMatchedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "invoiceCandidateCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ackMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "partialTargetCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "seriesMismatchCount": {
             "type": "integer",
             "format": "int32"
           }

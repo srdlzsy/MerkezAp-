@@ -27,6 +27,9 @@ public sealed class InventoryCountWriteService(
     private const short MikroUserNo = 39;
     private const string OfflineOperationCode = "stok-islemleri.sayim-sonuclari.create";
     private const string SayimSonuclariKaydetPath = "/Api/apiMethods/SayimSonuclariKaydetV2";
+    private const long DatabasePhaseDiagnosticThresholdMs = 500;
+    private const long DatabasePhaseWarningThresholdMs = 2_000;
+    private const long DatabaseTotalWarningThresholdMs = 2_500;
 
     public async Task<CreateInventoryCountResponse> ExecuteAsync(
         CreateInventoryCountRequest request,
@@ -190,16 +193,31 @@ public sealed class InventoryCountWriteService(
         int warehouseNo,
         int lineCount)
     {
-        if (phaseStopwatch.ElapsedMilliseconds < 500)
+        var phaseElapsedMs = phaseStopwatch.ElapsedMilliseconds;
+        var totalElapsedMs = totalStopwatch.ElapsedMilliseconds;
+        if (phaseElapsedMs < DatabasePhaseDiagnosticThresholdMs)
         {
             return;
         }
 
-        logger.LogWarning(
-            "Slow inventory count database phase {Phase} completed in {PhaseElapsedMs} ms. TotalElapsedMs={TotalElapsedMs}, WarehouseNo={WarehouseNo}, LineCount={LineCount}",
+        if (phaseElapsedMs >= DatabasePhaseWarningThresholdMs ||
+            totalElapsedMs >= DatabaseTotalWarningThresholdMs)
+        {
+            logger.LogWarning(
+                "Slow inventory count database phase {Phase} completed in {PhaseElapsedMs} ms. TotalElapsedMs={TotalElapsedMs}, WarehouseNo={WarehouseNo}, LineCount={LineCount}",
+                phase,
+                phaseElapsedMs,
+                totalElapsedMs,
+                warehouseNo,
+                lineCount);
+            return;
+        }
+
+        logger.LogInformation(
+            "Inventory count database phase {Phase} completed in {PhaseElapsedMs} ms. TotalElapsedMs={TotalElapsedMs}, WarehouseNo={WarehouseNo}, LineCount={LineCount}",
             phase,
-            phaseStopwatch.ElapsedMilliseconds,
-            totalStopwatch.ElapsedMilliseconds,
+            phaseElapsedMs,
+            totalElapsedMs,
             warehouseNo,
             lineCount);
     }
