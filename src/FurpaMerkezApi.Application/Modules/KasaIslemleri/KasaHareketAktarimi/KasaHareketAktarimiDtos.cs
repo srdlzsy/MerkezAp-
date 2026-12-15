@@ -53,17 +53,20 @@ public sealed record KasaHareketVatMismatchReportRequest(
     DateTime StartDate,
     DateTime EndDate,
     int? BranchNo,
-    bool? TransferredToMikro);
+    bool? TransferredToMikro,
+    string? Source = null);
 
 public sealed record KasaHareketReportRequest(
     DateTime Date,
     int? BranchNo,
-    int? CashRegisterNo);
+    int? CashRegisterNo,
+    string? Source = null);
 
 public sealed record KasaHareketDailySalesRefundReportRequest(
     DateTime StartDate,
     DateTime EndDate,
-    int? BranchNo);
+    int? BranchNo,
+    string? Source = null);
 
 public sealed record KasaHareketDailySalesRefundReportRowDto(
     DateTime Date,
@@ -73,7 +76,14 @@ public sealed record KasaHareketDailySalesRefundReportRowDto(
     decimal GrossSales,
     int RefundCount,
     decimal TotalRefund,
-    decimal NetSales);
+    decimal NetSales,
+    decimal LegacyGrossSales = 0m,
+    decimal ShopigoGrossSales = 0m,
+    decimal TrendyolSales = 0m,
+    decimal LegacyRefund = 0m,
+    decimal ShopigoRefund = 0m,
+    string PosSource = "none",
+    string PosSourceName = "-");
 
 public sealed record KasaHareketSalesComparisonRequest(
     DateTime Date,
@@ -164,7 +174,10 @@ public sealed record KasaHareketVatMismatchRowDto(
     decimal GrossAmount,
     decimal CurrentVatAmount,
     decimal ExpectedVatAmount,
-    decimal VatDifference);
+    decimal VatDifference,
+    string PosSource = "legacy",
+    string PosSourceName = "Eski Kasa",
+    string? DocumentId = null);
 
 public sealed record KasaHareketReportRowDto(
     DateTime Date,
@@ -174,7 +187,10 @@ public sealed record KasaHareketReportRowDto(
     decimal NetAmount,
     decimal Expense,
     decimal CheckAmount,
-    decimal Difference);
+    decimal Difference,
+    string PosSource = "legacy",
+    string PosSourceName = "Eski Kasa",
+    decimal TrendyolAmount = 0m);
 
 public sealed record KasaHareketReportSummaryDto(
     DateTime Date,
@@ -184,7 +200,10 @@ public sealed record KasaHareketReportSummaryDto(
     decimal TotalNetAmount,
     decimal TotalExpense,
     decimal TotalCheckAmount,
-    decimal TotalDifference);
+    decimal TotalDifference,
+    decimal TotalTrendyolAmount = 0m,
+    decimal LegacyTotalNetAmount = 0m,
+    decimal ShopigoTotalNetAmount = 0m);
 
 public sealed record KasaHareketSalesComparisonDto(
     DateTime Date,
@@ -506,14 +525,20 @@ public sealed record KasaHareketDosyaIcerikDto(
 // --- Kasa Bazlı Z Raporu Detayı (FormDetay.cs) ---
 public sealed record KasaHareketKasaZDetayRequest(
     DateTime Date,
-    int BranchNo);
+    int? BranchNo,
+    string? Source = null);
 
 public sealed record KasaHareketKasaZDetayReportDto(
     DateTime Date,
-    int BranchNo,
+    int? BranchNo,
     string BranchName,
     decimal TotalAmount,
-    IReadOnlyCollection<KasaHareketKasaZDetayRowDto> Rows);
+    IReadOnlyCollection<KasaHareketKasaZDetayRowDto> Rows,
+    decimal LegacyTotalAmount = 0m,
+    decimal ShopigoTotalAmount = 0m,
+    decimal TrendyolTotalAmount = 0m,
+    bool ShopigoIncluded = false,
+    string? ShopigoWarning = null);
 
 public sealed record KasaHareketKasaZDetayRowDto(
     int BranchNo,
@@ -521,19 +546,31 @@ public sealed record KasaHareketKasaZDetayRowDto(
     decimal ZTutari,
     string DocumentSeries,
     int DocumentSequence,
-    string Description);
+    string Description,
+    string BranchName = "",
+    string PosSource = "legacy",
+    string PosSourceName = "Eski Kasa",
+    decimal? ShopigoDeviceZAmount = null,
+    decimal TrendyolAmount = 0m);
 
 // --- Birlik Kart / Hediye Kartı Raporu (FrmBirlikKart.cs) ---
 public sealed record KasaHareketBirlikKartRequest(
     DateTime Date,
-    int? BranchNo);
+    int? BranchNo,
+    string? Source = null);
 
 public sealed record KasaHareketBirlikKartReportDto(
     DateTime Date,
     int? BranchNo,
     decimal TotalAmount,
     int TotalCount,
-    IReadOnlyCollection<KasaHareketBirlikKartRowDto> Rows);
+    IReadOnlyCollection<KasaHareketBirlikKartRowDto> Rows,
+    decimal LegacyTotalAmount = 0m,
+    int LegacyCount = 0,
+    decimal ShopigoTotalAmount = 0m,
+    int ShopigoCount = 0,
+    bool ShopigoIncluded = false,
+    string? ShopigoWarning = null);
 
 public sealed record KasaHareketBirlikKartRowDto(
     int BranchNo,
@@ -541,13 +578,17 @@ public sealed record KasaHareketBirlikKartRowDto(
     string KasaMaliBellekKodu,
     int CashRegisterNo,
     decimal Tutar,
-    string CekNumarasi);
+    string CekNumarasi,
+    string PosSource = "legacy",
+    string PosSourceName = "Eski Kasa",
+    string? ReceiptNo = null);
 
 // --- Belge / Fiş İptal Raporu & Fiş Detayı (FrmBelgeIptal.cs & FrmFis.cs) ---
 public sealed record KasaHareketFisIptalRequest(
     DateTime StartDate,
     DateTime EndDate,
-    int? BranchNo);
+    int? BranchNo,
+    string? Source = null);
 
 public sealed record KasaHareketFisIptalReportDto(
     DateTime StartDate,
@@ -555,7 +596,13 @@ public sealed record KasaHareketFisIptalReportDto(
     int? BranchNo,
     decimal TotalAmount,
     int TotalCount,
-    IReadOnlyCollection<KasaHareketFisIptalRowDto> Rows);
+    IReadOnlyCollection<KasaHareketFisIptalRowDto> Rows,
+    decimal LegacyTotalAmount = 0m,
+    int LegacyCount = 0,
+    decimal ShopigoTotalAmount = 0m,
+    int ShopigoCount = 0,
+    bool ShopigoIncluded = false,
+    string? ShopigoWarning = null);
 
 public sealed record KasaHareketFisIptalRowDto(
     string RegionCode,
@@ -569,7 +616,10 @@ public sealed record KasaHareketFisIptalRowDto(
     decimal Tutar,
     string CashierName,
     int CashierCode,
-    Guid FaturaGuid);
+    Guid FaturaGuid,
+    string PosSource = "legacy",
+    string PosSourceName = "Eski Kasa",
+    string? DocumentId = null);
 
 public sealed record KasaHareketFisIptalDetailDto(
     Guid FaturaGuid,
@@ -580,7 +630,10 @@ public sealed record KasaHareketFisIptalDetailDto(
     int KasaNo,
     string CashierName,
     decimal ToplamTutar,
-    IReadOnlyCollection<KasaHareketFisIptalLineDto> Lines);
+    IReadOnlyCollection<KasaHareketFisIptalLineDto> Lines,
+    string PosSource = "legacy",
+    string PosSourceName = "Eski Kasa",
+    string? DocumentId = null);
 
 public sealed record KasaHareketFisIptalLineDto(
     string Barcode,
@@ -593,7 +646,8 @@ public sealed record KasaHareketFisIptalLineDto(
 public sealed record KasaHareketGiderPusulasiRequest(
     DateTime StartDate,
     DateTime EndDate,
-    int? BranchNo);
+    int? BranchNo,
+    string? Source = null);
 
 public sealed record KasaHareketGiderPusulasiReportDto(
     DateTime StartDate,
@@ -601,7 +655,13 @@ public sealed record KasaHareketGiderPusulasiReportDto(
     int? BranchNo,
     decimal TotalAmount,
     int TotalCount,
-    IReadOnlyCollection<KasaHareketGiderPusulasiRowDto> Rows);
+    IReadOnlyCollection<KasaHareketGiderPusulasiRowDto> Rows,
+    decimal LegacyTotalAmount = 0m,
+    int LegacyCount = 0,
+    decimal ShopigoTotalAmount = 0m,
+    int ShopigoCount = 0,
+    bool ShopigoIncluded = false,
+    string? ShopigoWarning = null);
 
 public sealed record KasaHareketGiderPusulasiRowDto(
     int BranchNo,
@@ -613,7 +673,11 @@ public sealed record KasaHareketGiderPusulasiRowDto(
     int CashierCode,
     string CashierName,
     decimal Tutar,
-    Guid FaturaGuid);
+    Guid FaturaGuid,
+    string PosSource = "legacy",
+    string PosSourceName = "Eski Kasa",
+    string? DocumentId = null,
+    string? ReceiptNumber = null);
 
 public sealed record KasaHareketGiderPusulasiDetailDto(
     Guid FaturaGuid,
@@ -624,7 +688,11 @@ public sealed record KasaHareketGiderPusulasiDetailDto(
     int KasaNo,
     string CashierName,
     decimal ToplamTutar,
-    IReadOnlyCollection<KasaHareketGiderPusulasiLineDto> Lines);
+    IReadOnlyCollection<KasaHareketGiderPusulasiLineDto> Lines,
+    string PosSource = "legacy",
+    string PosSourceName = "Eski Kasa",
+    string? DocumentId = null,
+    string? ReceiptNumber = null);
 
 public sealed record KasaHareketGiderPusulasiLineDto(
     string ProductCode,
@@ -637,14 +705,25 @@ public sealed record KasaHareketGiderPusulasiLineDto(
 // --- Trendyol Fiş Raporu (FrmTrendyol.cs) ---
 public sealed record KasaHareketTrendyolRequest(
     DateTime Date,
-    int? BranchNo);
+    int? BranchNo,
+    DateTime? EndDate = null,
+    string? Source = null);
 
 public sealed record KasaHareketTrendyolReportDto(
     DateTime Date,
     int? BranchNo,
     decimal TotalAmount,
     int TotalCount,
-    IReadOnlyCollection<KasaHareketTrendyolRowDto> Rows);
+    IReadOnlyCollection<KasaHareketTrendyolRowDto> Rows,
+    DateTime? EndDate = null,
+    decimal LegacyTotalAmount = 0m,
+    int LegacyCount = 0,
+    decimal ShopigoTotalAmount = 0m,
+    int ShopigoCount = 0,
+    decimal MikroOnlTotalAmount = 0m,
+    int MikroOnlCount = 0,
+    bool ShopigoIncluded = false,
+    string? ShopigoWarning = null);
 
 public sealed record KasaHareketTrendyolRowDto(
     int BranchNo,
@@ -653,20 +732,42 @@ public sealed record KasaHareketTrendyolRowDto(
     int FisNo,
     int KasaNo,
     string CashierName,
-    decimal Tutar);
+    decimal Tutar,
+    string PosSource = "legacy",
+    string PosSourceName = "Eski Kasa",
+    string? Saat = null,
+    string? OrderNo = null,
+    string? CustomerCode = null,
+    bool? TransferredToMikro = null,
+    string? DocumentId = null);
 
 // --- Nakit Raporu (FrmNakitRapor.cs) ---
 public sealed record KasaHareketNakitRequest(
-    DateTime Date);
+    DateTime Date,
+    int? BranchNo = null,
+    string? Source = null);
 
 public sealed record KasaHareketNakitReportDto(
     DateTime Date,
     decimal TotalAmount,
     int TotalCount,
-    IReadOnlyCollection<KasaHareketNakitRowDto> Rows);
+    IReadOnlyCollection<KasaHareketNakitRowDto> Rows,
+    int? BranchNo = null,
+    decimal TotalLegacyCash = 0m,
+    decimal TotalShopigoCash = 0m,
+    decimal TotalPosCash = 0m,
+    decimal TotalDifference = 0m,
+    bool ShopigoIncluded = false,
+    string? ShopigoWarning = null);
 
 public sealed record KasaHareketNakitRowDto(
     int BranchNo,
     string BranchName,
     decimal NakitTutar,
-    string Description);
+    string Description,
+    decimal LegacyCashAmount = 0m,
+    decimal ShopigoCashAmount = 0m,
+    decimal TotalPosCashAmount = 0m,
+    decimal DifferenceAmount = 0m,
+    string PosSource = "none",
+    string PosSourceName = "-");

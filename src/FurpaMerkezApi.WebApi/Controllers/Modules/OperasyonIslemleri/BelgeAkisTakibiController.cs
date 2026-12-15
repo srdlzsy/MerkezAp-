@@ -57,6 +57,22 @@ public sealed class BelgeAkisTakibiController(IDocumentFlowService documentFlowS
             cancellationToken));
     }
 
+    [HttpGet("warehouses")]
+    [Authorize(Policy = ListPolicy)]
+    [ProducesResponseType(typeof(IReadOnlyCollection<DocumentFlowWarehouseOptionDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyCollection<DocumentFlowWarehouseOptionDto>>> Warehouses(
+        CancellationToken cancellationToken)
+    {
+        var warehouses = await documentFlowService.ListWarehousesAsync(cancellationToken);
+        if (User.HasPermission(AllWarehousesPolicy))
+        {
+            return Ok(warehouses);
+        }
+
+        var allowedWarehouseNo = User.GetRequiredWarehouseNo();
+        return Ok(warehouses.Where(warehouse => warehouse.WarehouseNo == allowedWarehouseNo).ToArray());
+    }
+
     [HttpGet("{id:guid}")]
     [Authorize(Policy = DetailPolicy)]
     [ProducesResponseType(typeof(DocumentFlowDetailDto), StatusCodes.Status200OK)]

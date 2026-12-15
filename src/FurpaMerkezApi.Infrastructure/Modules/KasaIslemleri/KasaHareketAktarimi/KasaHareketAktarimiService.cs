@@ -16,7 +16,7 @@ using Microsoft.Extensions.Logging;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.KasaIslemleri.KasaHareketAktarimi;
 
-public sealed class KasaHareketAktarimiService(
+public sealed partial class KasaHareketAktarimiService(
     FurpaDbContext furpaDbContext,
     MikroDbContext mikroDbContext,
     IConfiguration configuration,
@@ -60,7 +60,7 @@ public sealed class KasaHareketAktarimiService(
             .ToArray();
     }
 
-    public async Task<IReadOnlyCollection<KasaHareketDailySalesRefundReportRowDto>> GetDailySalesRefundReportAsync(
+    private async Task<IReadOnlyCollection<KasaHareketDailySalesRefundReportRowDto>> GetShopigoDailySalesRefundReportCoreAsync(
         KasaHareketDailySalesRefundReportRequest request,
         CancellationToken cancellationToken)
     {
@@ -636,7 +636,7 @@ public sealed class KasaHareketAktarimiService(
             DateTime.UtcNow);
     }
 
-    public async Task<KasaHareketVatMismatchReportDto> GetVatMismatchReportAsync(
+    private async Task<KasaHareketVatMismatchReportDto> GetLegacyVatMismatchReportAsync(
         KasaHareketVatMismatchReportRequest request,
         CancellationToken cancellationToken)
     {
@@ -794,7 +794,7 @@ public sealed class KasaHareketAktarimiService(
             rows);
     }
 
-    public async Task<IReadOnlyCollection<KasaHareketReportRowDto>> GetReportAsync(
+    private async Task<IReadOnlyCollection<KasaHareketReportRowDto>> GetLegacyReportRowsAsync(
         KasaHareketReportRequest request,
         CancellationToken cancellationToken)
     {
@@ -895,7 +895,7 @@ public sealed class KasaHareketAktarimiService(
             .ToArray();
     }
 
-    public async Task<KasaHareketReportSummaryDto> GetReportSummaryAsync(
+    private async Task<KasaHareketReportSummaryDto> GetLegacyReportSummaryAsync(
         KasaHareketReportRequest request,
         CancellationToken cancellationToken)
     {
@@ -1186,6 +1186,7 @@ public sealed class KasaHareketAktarimiService(
                 ReadDecimal(reader, "CheckAmount")),
             cancellationToken);
 
+        var legacyZReportByBranch = await GetLegacyZReportTotalsByBranchAsync(businessDate, request.BranchNo, cancellationToken);
         var mikroByBranch = mikroRows.ToDictionary(item => item.BranchNo);
         var furpaByBranch = furpaRows.ToDictionary(item => item.BranchNo);
         var candidateBranchNos = mikroByBranch.Keys
@@ -1196,7 +1197,7 @@ public sealed class KasaHareketAktarimiService(
             .ToArray();
         var branchNames = await GetBranchNamesAsync(candidateBranchNos, cancellationToken);
         var branchNos = candidateBranchNos
-            .Where(branchNames.ContainsKey)
+            .Where(branchNo => branchNames.ContainsKey(branchNo) && HasLegacySalesComparisonActivity(branchNo, mikroByBranch, furpaByBranch, legacyZReportByBranch))
             .ToArray();
 
         var rows = branchNos.Select(branchNo =>
@@ -1220,7 +1221,7 @@ public sealed class KasaHareketAktarimiService(
                 furpa?.InvoiceHeaderAmount ?? 0m,
                 furpa?.ExpenseSlipHeaderAmount ?? 0m,
                 furpa?.CheckAmount ?? 0m,
-                mikro?.ZReportAmount ?? 0m,
+                legacyZReportByBranch.TryGetValue(branchNo, out var legacyZAmount) ? legacyZAmount : 0m,
                 tolerance);
         }).ToArray();
 
@@ -1459,6 +1460,7 @@ public sealed class KasaHareketAktarimiService(
                 ReadDecimal(reader, "HediyeKarti")),
             cancellationToken);
 
+        var legacyZReportByBranch = await GetLegacyZReportTotalsByBranchAsync(businessDate, request.BranchNo, cancellationToken);
         var mikroByBranch = mikroRows.ToDictionary(item => item.BranchNo);
         var furpaByBranch = furpaRows.ToDictionary(item => item.BranchNo);
         var branchNos = mikroByBranch.Keys
@@ -1482,7 +1484,7 @@ public sealed class KasaHareketAktarimiService(
             var krediKarti = Round(furpa?.KrediKarti ?? 0m);
             var yemekKarti = Round(furpa?.YemekKarti ?? 0m);
             var hediyeKarti = Round(furpa?.HediyeKarti ?? 0m);
-            var zRaporuTutari = Round(mikro?.ZRaporuTutari ?? 0m);
+            var zRaporuTutari = Round(legacyZReportByBranch.TryGetValue(branchNo, out var legacyMutabakatZ) ? legacyMutabakatZ : 0m);
             var baskaCariTutar = Round(mikro?.BaskaCariTutar ?? 0m);
             var baskaCariDetay = mikro?.BaskaCariDetay ?? string.Empty;
 
@@ -2068,7 +2070,7 @@ public sealed class KasaHareketAktarimiService(
             lines);
     }
 
-    public async Task<KasaHareketKasaZDetayReportDto> GetKasaZDetayReportAsync(
+    private async Task<KasaHareketKasaZDetayReportDto> GetLegacyKasaZDetayReportAsync(
         KasaHareketKasaZDetayRequest request,
         CancellationToken cancellationToken)
     {
@@ -2153,7 +2155,7 @@ public sealed class KasaHareketAktarimiService(
             rows);
     }
 
-    public async Task<KasaHareketBirlikKartReportDto> GetBirlikKartReportAsync(
+    private async Task<KasaHareketBirlikKartReportDto> GetLegacyBirlikKartReportAsync(
         KasaHareketBirlikKartRequest request,
         CancellationToken cancellationToken)
     {
@@ -2238,7 +2240,7 @@ public sealed class KasaHareketAktarimiService(
             rows);
     }
 
-    public async Task<KasaHareketFisIptalReportDto> GetFisIptalReportAsync(
+    private async Task<KasaHareketFisIptalReportDto> GetLegacyFisIptalReportAsync(
         KasaHareketFisIptalRequest request,
         CancellationToken cancellationToken)
     {
@@ -2351,7 +2353,7 @@ public sealed class KasaHareketAktarimiService(
             rows);
     }
 
-    public async Task<KasaHareketFisIptalDetailDto> GetFisIptalDetailAsync(
+    private async Task<KasaHareketFisIptalDetailDto> GetLegacyFisIptalDetailAsync(
         Guid faturaGuid,
         CancellationToken cancellationToken)
     {
@@ -2499,7 +2501,7 @@ public sealed class KasaHareketAktarimiService(
             lines);
     }
 
-    public async Task<KasaHareketGiderPusulasiReportDto> GetGiderPusulasiReportAsync(
+    private async Task<KasaHareketGiderPusulasiReportDto> GetLegacyGiderPusulasiReportAsync(
         KasaHareketGiderPusulasiRequest request,
         CancellationToken cancellationToken)
     {
@@ -2607,7 +2609,7 @@ public sealed class KasaHareketAktarimiService(
             rows);
     }
 
-    public async Task<KasaHareketGiderPusulasiDetailDto> GetGiderPusulasiDetailAsync(
+    private async Task<KasaHareketGiderPusulasiDetailDto> GetLegacyGiderPusulasiDetailAsync(
         Guid faturaGuid,
         CancellationToken cancellationToken)
     {
@@ -2757,7 +2759,7 @@ public sealed class KasaHareketAktarimiService(
             lines);
     }
 
-    public async Task<KasaHareketTrendyolReportDto> GetTrendyolReportAsync(
+    private async Task<KasaHareketTrendyolReportDto> GetLegacyTrendyolReportAsync(
         KasaHareketTrendyolRequest request,
         CancellationToken cancellationToken)
     {
@@ -2846,7 +2848,7 @@ public sealed class KasaHareketAktarimiService(
             rows);
     }
 
-    public async Task<KasaHareketNakitReportDto> GetNakitReportAsync(
+    private async Task<KasaHareketNakitReportDto> GetLegacyNakitReportAsync(
         KasaHareketNakitRequest request,
         CancellationToken cancellationToken)
     {
@@ -2927,7 +2929,7 @@ public sealed class KasaHareketAktarimiService(
             request.Date,
             request.BranchNo,
             request.CashRegisterNo);
-        var legacyReportRows = await GetReportAsync(reportRequest, cancellationToken);
+        var legacyReportRows = await GetLegacyReportRowsAsync(reportRequest, cancellationToken);
         var (shopigoReportRows, shopigoIncluded, shopigoWarning) = await GetShopigoReportRowsAsync(
             reportRequest,
             cancellationToken);
@@ -3044,15 +3046,15 @@ public sealed class KasaHareketAktarimiService(
                 comparisonRow.MovementCheckAmount,
                 comparisonRow.MovementZReportAmount);
 
-        var cashierSummaries = (await GetCashierSummariesAsync(request, cancellationToken)).ToArray();
-        var movementPaymentSummaries = await GetMovementPaymentSummariesAsync(request, cancellationToken);
+        var cashierSummaries = (await GetCombinedCashierSummariesAsync(request, comparisonRow.PosSource, cancellationToken)).ToArray();
+        var movementPaymentSummaries = await GetCombinedMovementPaymentSummariesAsync(request, comparisonRow.PosSource, cancellationToken);
         var cashSummaryPayments = await GetCashSummaryPaymentsAsync(request, cancellationToken);
         var cashSummaryDocuments = (await GetCashSummaryDocumentsAsync(request, cancellationToken)).ToArray();
         var receipts = receiptTake > 0
-            ? (await GetReceiptsAsync(request with { ReceiptTake = receiptTake }, cancellationToken)).ToArray()
+            ? (await GetCombinedReceiptsAsync(request with { ReceiptTake = receiptTake }, comparisonRow.PosSource, cancellationToken)).ToArray()
             : [];
         var canceledReceipts = receiptTake > 0
-            ? (await GetCanceledReceiptsAsync(request with { ReceiptTake = receiptTake }, cancellationToken)).ToArray()
+            ? (await GetCombinedCanceledReceiptsAsync(request with { ReceiptTake = receiptTake }, comparisonRow.PosSource, cancellationToken)).ToArray()
             : [];
 
         var cashierCodes = cashierSummaries

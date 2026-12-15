@@ -774,6 +774,120 @@ public sealed class DocumentFlowServiceTests
         Assert.Equal("Mehmet Kaya (operator1)", detail.LastChangedByUserName);
     }
 
+    [Fact]
+    public async Task ListAsync_SearchMatchesOrderNoSerieSlashOrderAndLastError()
+    {
+        await using var dbContext = CreateDbContext();
+        var clock = new MutableClock(new DateTime(2026, 12, 15, 8, 0, 0, DateTimeKind.Utc));
+        var service = new DocumentFlowService(
+            dbContext,
+            clock,
+            new StaticOptionsMonitor<DocumentFlowTrackingOptions>(new DocumentFlowTrackingOptions { Enabled = true }),
+            NullLogger<DocumentFlowService>.Instance);
+
+        await service.RecordAsync(
+            new RecordDocumentFlowRequest(
+                "CompanyReturn:126:F126:4718",
+                DocumentFlowType.CompanyReturn,
+                126,
+                null,
+                "F126",
+                4718,
+                DocumentFlowStep.EDespatchSubmission,
+                DocumentFlowStatus.Failed,
+                "E-irsaliye gonderilemedi.",
+                Error: "Uyumsoft VKN dogrulama hatasi"),
+            CancellationToken.None);
+
+        var byOrderNo = await service.ListAsync(
+            new DocumentFlowListRequest(null, null, null, null, null, "4718"),
+            CancellationToken.None);
+        Assert.Single(byOrderNo.Items);
+
+        var bySerieOrder = await service.ListAsync(
+            new DocumentFlowListRequest(null, null, null, null, null, "F126 / 4718"),
+            CancellationToken.None);
+        Assert.Single(bySerieOrder.Items);
+
+        var byError = await service.ListAsync(
+            new DocumentFlowListRequest(null, null, null, null, null, "VKN dogrulama"),
+            CancellationToken.None);
+        Assert.Single(byError.Items);
+    }
+
+    [Fact]
+    public async Task ListAsync_IncludesYesterdayDocumentThatFailedTodayInTodayFailedAndActionRequired()
+    {
+        await using var dbContext = CreateDbContext();
+        var clock = new MutableClock(new DateTime(2026, 12, 14, 10, 0, 0, DateTimeKind.Utc));
+        var service = new DocumentFlowService(
+            dbContext,
+            clock,
+            new StaticOptionsMonitor<DocumentFlowTrackingOptions>(new DocumentFlowTrackingOptions { Enabled = true }),
+            NullLogger<DocumentFlowService>.Instance);
+
+        await service.RecordAsync(
+            new RecordDocumentFlowRequest(
+                "CompanyReturn:126:F126:9001",
+                DocumentFlowType.CompanyReturn,
+                126,
+                null,
+                "F126",
+                9001,
+                DocumentFlowStep.DocumentCreated,
+                DocumentFlowStatus.Succeeded,
+                "Iade olusturuldu."),
+            CancellationToken.None);
+
+        clock.UtcNow = new DateTime(2026, 12, 15, 8, 30, 0, DateTimeKind.Utc);
+        await service.RecordAsync(
+            new RecordDocumentFlowRequest(
+                "CompanyReturn:126:F126:9001",
+                DocumentFlowType.CompanyReturn,
+                126,
+                null,
+                "F126",
+                9001,
+                DocumentFlowStep.EDespatchSubmission,
+                DocumentFlowStatus.Failed,
+                "E-irsaliye basarisiz.",
+                Error: "Baglanti hatasi"),
+            CancellationToken.None);
+
+        var today = new DateTime(2026, 12, 15);
+        var failedToday = await service.ListAsync(
+            new DocumentFlowListRequest(
+                126,
+                today,
+                today,
+                null,
+                null,
+                null,
+                Preset: DocumentFlowPreset.FailedOnly),
+            CancellationToken.None);
+
+        Assert.Equal(1, failedToday.TotalCount);
+        Assert.Single(failedToday.Items);
+        Assert.NotNull(failedToday.Summary);
+        Assert.Equal(1, failedToday.Summary.FailedCount);
+        Assert.Equal(1, failedToday.Summary.FailedEDespatchCount);
+        Assert.Equal(1, failedToday.Summary.ActionRequiredCount);
+
+        var actionRequiredToday = await service.ListAsync(
+            new DocumentFlowListRequest(
+                126,
+                today,
+                today,
+                null,
+                null,
+                null,
+                Preset: DocumentFlowPreset.ActionRequired),
+            CancellationToken.None);
+
+        Assert.Equal(1, actionRequiredToday.TotalCount);
+        Assert.Single(actionRequiredToday.Items);
+    }
+
     private static AuthDbContext CreateDbContext()
     {
         var options = new DbContextOptionsBuilder<AuthDbContext>()

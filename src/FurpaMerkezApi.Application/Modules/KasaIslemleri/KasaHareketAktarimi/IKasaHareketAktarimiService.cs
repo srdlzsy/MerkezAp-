@@ -100,12 +100,22 @@ public interface IKasaHareketAktarimiService
         Guid faturaGuid,
         CancellationToken cancellationToken);
 
+    Task<KasaHareketFisIptalDetailDto> GetFisIptalDetailAsync(
+        string documentId,
+        string? source,
+        CancellationToken cancellationToken);
+
     Task<KasaHareketGiderPusulasiReportDto> GetGiderPusulasiReportAsync(
         KasaHareketGiderPusulasiRequest request,
         CancellationToken cancellationToken);
 
     Task<KasaHareketGiderPusulasiDetailDto> GetGiderPusulasiDetailAsync(
         Guid faturaGuid,
+        CancellationToken cancellationToken);
+
+    Task<KasaHareketGiderPusulasiDetailDto> GetGiderPusulasiDetailAsync(
+        string documentId,
+        string? source,
         CancellationToken cancellationToken);
 
     Task<KasaHareketTrendyolReportDto> GetTrendyolReportAsync(

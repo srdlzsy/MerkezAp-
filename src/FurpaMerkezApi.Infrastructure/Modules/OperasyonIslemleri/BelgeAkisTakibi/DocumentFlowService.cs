@@ -1,8 +1,10 @@
+using System.Globalization;
 using System.Security.Claims;
 using FurpaMerkezApi.Application.Abstractions.Time;
 using FurpaMerkezApi.Application.Modules.OperasyonIslemleri.BelgeAkisTakibi;
 using FurpaMerkezApi.Domain.Entities;
 using FurpaMerkezApi.Infrastructure.Persistence;
+using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -15,7 +17,8 @@ public sealed class DocumentFlowService(
     IClock clock,
     IOptionsMonitor<DocumentFlowTrackingOptions> trackingOptions,
     ILogger<DocumentFlowService> logger,
-    IHttpContextAccessor? httpContextAccessor = null)
+    IHttpContextAccessor? httpContextAccessor = null,
+    MikroDbContext? mikroDbContext = null)
     : IDocumentFlowService
 {
     private static readonly TimeSpan PersistenceTimeout = TimeSpan.FromSeconds(10);
@@ -46,12 +49,7 @@ public sealed class DocumentFlowService(
 
         if (!string.IsNullOrWhiteSpace(request.Search))
         {
-            var search = request.Search.Trim();
-            baseQuery = baseQuery.Where(flow =>
-                flow.DocumentSerie.Contains(search) ||
-                (flow.DocumentNo != null && flow.DocumentNo.Contains(search)) ||
-                (flow.ExternalDocumentNo != null && flow.ExternalDocumentNo.Contains(search)) ||
-                (flow.ExternalUuid != null && flow.ExternalUuid.Contains(search)));
+            baseQuery = ApplySearchFilter(baseQuery, request.Search);
         }
 
         var summary = await BuildSummaryAsync(
@@ -61,11 +59,10 @@ public sealed class DocumentFlowService(
             endExclusiveUtc,
             cancellationToken);
 
-        // "Tum akislar" ve "gunluk kabul" listeleri son hareket (guncelleme) tarihine,
-        // bekleyen/eksik islem listeleri ise belgenin olusturulma tarihine gore filtrelenir.
+        // "Tum akislar", "gunluk kabul" ve "hatali" listeleri son hareket (guncelleme) tarihine,
+        // bekleyen/eksik islem listeleri ise belgenin olusturulma tarihine (hatali olanlar guncelleme tarihine) gore filtrelenir.
         // Ozet sayaclari da ayni kurallarla hesaplandigi icin kart sayisi ile liste birebir eslesir.
-        var useUpdatedDate = request.Preset is DocumentFlowPreset.All or DocumentFlowPreset.TodayReceivings;
-        var query = ApplyDateFilter(baseQuery, startUtc, endExclusiveUtc, useUpdatedDate);
+        var query = ApplyPresetDateFilter(baseQuery, startUtc, endExclusiveUtc, request.Preset);
 
         query = ApplyWarehouseAndDirectionFilter(
             query,
@@ -175,6 +172,50 @@ public sealed class DocumentFlowService(
                     ResolveUserName(flowEvent.ChangedByUserId, userNames)))
                 .ToArray(),
             ResolveUserName(effectiveLastUserId, userNames));
+    }
+
+    public async Task<IReadOnlyCollection<DocumentFlowWarehouseOptionDto>> ListWarehousesAsync(
+        CancellationToken cancellationToken)
+    {
+        if (mikroDbContext is not null)
+        {
+            var mikroWarehouses = await mikroDbContext.DEPOLARs
+                .AsNoTracking()
+                .Where(warehouse => warehouse.dep_no.HasValue && warehouse.dep_no.Value > 0 && warehouse.dep_iptal != true)
+                .OrderBy(warehouse => warehouse.dep_no)
+                .Select(warehouse => new
+                {
+                    WarehouseNo = warehouse.dep_no!.Value,
+                    WarehouseName = warehouse.dep_adi ?? string.Empty
+                })
+                .ToListAsync(cancellationToken);
+
+            return mikroWarehouses
+                .Select(warehouse => new DocumentFlowWarehouseOptionDto(
+                    warehouse.WarehouseNo,
+                    warehouse.WarehouseName.Trim()))
+                .ToArray();
+        }
+
+        var sourceNos = await authDbContext.DocumentFlows
+            .AsNoTracking()
+            .Select(flow => flow.SourceWarehouseNo)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+        var targetNos = await authDbContext.DocumentFlows
+            .AsNoTracking()
+            .Where(flow => flow.TargetWarehouseNo.HasValue)
+            .Select(flow => flow.TargetWarehouseNo!.Value)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        return sourceNos
+            .Concat(targetNos)
+            .Where(no => no > 0)
+            .Distinct()
+            .OrderBy(no => no)
+            .Select(no => new DocumentFlowWarehouseOptionDto(no, $"Depo {no}"))
+            .ToArray();
     }
 
     public async Task RecordAsync(
@@ -485,6 +526,95 @@ public sealed class DocumentFlowService(
             _ => query
         };
 
+    private static IQueryable<DocumentFlow> ApplySearchFilter(
+        IQueryable<DocumentFlow> query,
+        string rawSearch)
+    {
+        var search = rawSearch.Trim();
+        var slashIndex = search.IndexOf('/');
+        if (slashIndex > 0 && slashIndex < search.Length - 1)
+        {
+            var seriePart = search[..slashIndex].Trim();
+            var orderPart = search[(slashIndex + 1)..].Trim();
+            if (!string.IsNullOrEmpty(seriePart) &&
+                int.TryParse(orderPart, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedOrderNo))
+            {
+                return query.Where(flow =>
+                    (flow.DocumentSerie.Contains(seriePart) && flow.DocumentOrderNo == parsedOrderNo) ||
+                    (flow.DocumentNo != null && flow.DocumentNo.Contains(search)) ||
+                    (flow.ExternalDocumentNo != null && flow.ExternalDocumentNo.Contains(search)) ||
+                    (flow.ExternalUuid != null && flow.ExternalUuid.Contains(search)) ||
+                    (flow.LastError != null && flow.LastError.Contains(search)));
+            }
+        }
+
+        if (int.TryParse(search, NumberStyles.Integer, CultureInfo.InvariantCulture, out var orderNo))
+        {
+            return query.Where(flow =>
+                flow.DocumentOrderNo == orderNo ||
+                flow.DocumentSerie.Contains(search) ||
+                (flow.DocumentNo != null && flow.DocumentNo.Contains(search)) ||
+                (flow.ExternalDocumentNo != null && flow.ExternalDocumentNo.Contains(search)) ||
+                (flow.ExternalUuid != null && flow.ExternalUuid.Contains(search)) ||
+                (flow.LastError != null && flow.LastError.Contains(search)));
+        }
+
+        return query.Where(flow =>
+            flow.DocumentSerie.Contains(search) ||
+            (flow.DocumentNo != null && flow.DocumentNo.Contains(search)) ||
+            (flow.ExternalDocumentNo != null && flow.ExternalDocumentNo.Contains(search)) ||
+            (flow.ExternalUuid != null && flow.ExternalUuid.Contains(search)) ||
+            (flow.LastError != null && flow.LastError.Contains(search)));
+    }
+
+    private static IQueryable<DocumentFlow> ApplyPresetDateFilter(
+        IQueryable<DocumentFlow> query,
+        DateTime? startUtc,
+        DateTime? endExclusiveUtc,
+        DocumentFlowPreset preset)
+    {
+        if (preset is DocumentFlowPreset.All
+            or DocumentFlowPreset.TodayReceivings
+            or DocumentFlowPreset.FailedOnly
+            or DocumentFlowPreset.FailedEDespatch
+            or DocumentFlowPreset.OtherFailedOperations)
+        {
+            return ApplyDateFilter(query, startUtc, endExclusiveUtc, useUpdatedDate: true);
+        }
+
+        if (preset == DocumentFlowPreset.ActionRequired)
+        {
+            if (startUtc.HasValue && endExclusiveUtc.HasValue)
+            {
+                var start = startUtc.Value;
+                var end = endExclusiveUtc.Value;
+                return query.Where(flow =>
+                    (flow.CreatedAtUtc >= start && flow.CreatedAtUtc < end) ||
+                    (flow.Status == DocumentFlowStatus.Failed && flow.UpdatedAtUtc >= start && flow.UpdatedAtUtc < end));
+            }
+
+            if (startUtc.HasValue)
+            {
+                var start = startUtc.Value;
+                return query.Where(flow =>
+                    flow.CreatedAtUtc >= start ||
+                    (flow.Status == DocumentFlowStatus.Failed && flow.UpdatedAtUtc >= start));
+            }
+
+            if (endExclusiveUtc.HasValue)
+            {
+                var end = endExclusiveUtc.Value;
+                return query.Where(flow =>
+                    flow.CreatedAtUtc < end ||
+                    (flow.Status == DocumentFlowStatus.Failed && flow.UpdatedAtUtc < end));
+            }
+
+            return query;
+        }
+
+        return ApplyDateFilter(query, startUtc, endExclusiveUtc, useUpdatedDate: false);
+    }
+
     private static IQueryable<DocumentFlow> ApplyDateFilter(
         IQueryable<DocumentFlow> query,
         DateTime? startUtc,
@@ -571,7 +701,7 @@ public sealed class DocumentFlowService(
 
         var totalCount = updatedRows.Length;
         var succeededCount = updatedRows.Count(row => row.Status == DocumentFlowStatus.Succeeded);
-        var failedCount = rows.Count(row =>
+        var failedCount = updatedRows.Count(row =>
             row.CurrentStep != DocumentFlowStep.DocumentDeleted &&
             row.Status == DocumentFlowStatus.Failed);
 
@@ -587,7 +717,7 @@ public sealed class DocumentFlowService(
             (!warehouseNo.HasValue || row.SourceWarehouseNo == warehouseNo.Value) &&
             IsPendingOrFailedEDespatch(row));
 
-        var failedEDespatchCount = rows.Count(row =>
+        var failedEDespatchCount = updatedRows.Count(row =>
             (!warehouseNo.HasValue || row.SourceWarehouseNo == warehouseNo.Value) &&
             row.CurrentStep == DocumentFlowStep.EDespatchSubmission &&
             row.Status == DocumentFlowStatus.Failed);
@@ -597,7 +727,8 @@ public sealed class DocumentFlowService(
             row.CurrentStep == DocumentFlowStep.OrderCreated &&
             row.Status == DocumentFlowStatus.Succeeded);
 
-        var actionRequiredCount = rows.Count(row =>
+        var actionRequiredCount = candidateRows.Count(row =>
+            (InRange(row.CreatedAtUtc) || (row.Status == DocumentFlowStatus.Failed && InRange(row.UpdatedAtUtc))) &&
             IsActionRequired(row, warehouseNo));
 
         return new DocumentFlowSummaryDto(

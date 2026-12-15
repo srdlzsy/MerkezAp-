@@ -22334,6 +22334,92 @@
         ]
       }
     },
+    "/api/operasyon-islemleri/belge-akis-takibi/warehouses": {
+      "get": {
+        "tags": [
+          "BelgeAkisTakibi"
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.OperasyonIslemleri.BelgeAkisTakibi.DocumentFlowWarehouseOptionDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.OperasyonIslemleri.BelgeAkisTakibi.DocumentFlowWarehouseOptionDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.OperasyonIslemleri.BelgeAkisTakibi.DocumentFlowWarehouseOptionDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ],
+        "x-permissions": [
+          "operasyon-islemleri.belge-akis-takibi.list"
+        ]
+      }
+    },
     "/api/operasyon-islemleri/belge-akis-takibi/{id}": {
       "get": {
         "tags": [
@@ -48924,6 +49010,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "Source",
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -49058,6 +49153,15 @@
             "schema": {
               "type": "boolean"
             }
+          },
+          {
+            "name": "Source",
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -49146,6 +49250,15 @@
               "minimum": 0,
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "Source",
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
             }
           }
         ],
@@ -49284,6 +49397,15 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "Source",
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -49410,6 +49532,15 @@
               "minimum": 100,
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "Source",
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
             }
           }
         ],
@@ -49665,6 +49796,15 @@
               "minimum": 0,
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "Source",
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
             }
           }
         ],
@@ -50706,12 +50846,20 @@
           {
             "name": "BranchNo",
             "in": "query",
-            "required": true,
             "schema": {
               "maximum": 2147483647,
               "minimum": 1,
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "Source",
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
             }
           }
         ],
@@ -50807,6 +50955,94 @@
         ]
       }
     },
+    "/api/kasa-islemleri/kasa-hareket-aktarimi/kasa-z-detay/excel": {
+      "get": {
+        "tags": [
+          "KasaHareketAktarimi"
+        ],
+        "parameters": [
+          {
+            "name": "Date",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "BranchNo",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Source",
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ],
+        "x-permissions": [
+          "kasa-islemleri.kasa-hareket-aktarimi.detail"
+        ]
+      }
+    },
     "/api/kasa-islemleri/kasa-hareket-aktarimi/birlik-kart-raporu": {
       "get": {
         "tags": [
@@ -50830,6 +51066,15 @@
               "minimum": 1,
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "Source",
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
             }
           }
         ],
@@ -50949,6 +51194,15 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "Source",
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -51036,6 +51290,15 @@
               "minimum": 1,
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "Source",
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
             }
           }
         ],
@@ -51164,6 +51427,15 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "Source",
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -51229,8 +51501,21 @@
             "name": "faturaGuid",
             "in": "query",
             "schema": {
-              "type": "string",
-              "format": "uuid"
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -51359,6 +51644,15 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "Source",
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -51486,6 +51780,15 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "Source",
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -51551,8 +51854,21 @@
             "name": "faturaGuid",
             "in": "query",
             "schema": {
-              "type": "string",
-              "format": "uuid"
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentId",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -51657,7 +51973,22 @@
           {
             "name": "Date",
             "in": "query",
-            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "StartDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "EndDate",
+            "in": "query",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -51671,6 +52002,15 @@
               "minimum": 1,
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "Source",
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
             }
           }
         ],
@@ -51775,7 +52115,22 @@
           {
             "name": "Date",
             "in": "query",
-            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "StartDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "EndDate",
+            "in": "query",
             "schema": {
               "type": "string",
               "format": "date-time"
@@ -51789,6 +52144,15 @@
               "minimum": 1,
               "type": "integer",
               "format": "int32"
+            }
+          },
+          {
+            "name": "Source",
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
             }
           }
         ],
@@ -51858,6 +52222,25 @@
             "schema": {
               "type": "string",
               "format": "date-time"
+            }
+          },
+          {
+            "name": "BranchNo",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Source",
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
             }
           }
         ],
@@ -51966,6 +52349,25 @@
             "schema": {
               "type": "string",
               "format": "date-time"
+            }
+          },
+          {
+            "name": "BranchNo",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Source",
+            "in": "query",
+            "schema": {
+              "maxLength": 20,
+              "minLength": 0,
+              "type": "string"
             }
           }
         ],
@@ -125757,6 +126159,14 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.GreenGrocer.Operations.GreenGrocerOperationsProductItemDto"
             },
             "nullable": true
+          },
+          "totalIncomingTransferQuantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "negativeStockProductCount": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -125933,6 +126343,19 @@
             "items": {
               "type": "string"
             },
+            "nullable": true
+          },
+          "incomingTransferQuantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "incomingTransferDocumentCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastIncomingTransferDate": {
+            "type": "string",
+            "format": "date-time",
             "nullable": true
           }
         },
@@ -128571,6 +128994,29 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketBirlikKartRowDto"
             },
             "nullable": true
+          },
+          "legacyTotalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "legacyCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shopigoTotalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shopigoCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shopigoIncluded": {
+            "type": "boolean"
+          },
+          "shopigoWarning": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -128599,6 +129045,18 @@
             "format": "double"
           },
           "cekNumarasi": {
+            "type": "string",
+            "nullable": true
+          },
+          "posSource": {
+            "type": "string",
+            "nullable": true
+          },
+          "posSourceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "receiptNo": {
             "type": "string",
             "nullable": true
           }
@@ -128953,6 +129411,34 @@
           "netSales": {
             "type": "number",
             "format": "double"
+          },
+          "legacyGrossSales": {
+            "type": "number",
+            "format": "double"
+          },
+          "shopigoGrossSales": {
+            "type": "number",
+            "format": "double"
+          },
+          "trendyolSales": {
+            "type": "number",
+            "format": "double"
+          },
+          "legacyRefund": {
+            "type": "number",
+            "format": "double"
+          },
+          "shopigoRefund": {
+            "type": "number",
+            "format": "double"
+          },
+          "posSource": {
+            "type": "string",
+            "nullable": true
+          },
+          "posSourceName": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -129285,6 +129771,18 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketFisIptalLineDto"
             },
             "nullable": true
+          },
+          "posSource": {
+            "type": "string",
+            "nullable": true
+          },
+          "posSourceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "documentId": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -129345,6 +129843,29 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketFisIptalRowDto"
             },
             "nullable": true
+          },
+          "legacyTotalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "legacyCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shopigoTotalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shopigoCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shopigoIncluded": {
+            "type": "boolean"
+          },
+          "shopigoWarning": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -129399,6 +129920,18 @@
           "faturaGuid": {
             "type": "string",
             "format": "uuid"
+          },
+          "posSource": {
+            "type": "string",
+            "nullable": true
+          },
+          "posSourceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "documentId": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -129443,6 +129976,22 @@
             "items": {
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketGiderPusulasiLineDto"
             },
+            "nullable": true
+          },
+          "posSource": {
+            "type": "string",
+            "nullable": true
+          },
+          "posSourceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "documentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "receiptNumber": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -129508,6 +130057,29 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketGiderPusulasiRowDto"
             },
             "nullable": true
+          },
+          "legacyTotalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "legacyCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shopigoTotalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shopigoCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shopigoIncluded": {
+            "type": "boolean"
+          },
+          "shopigoWarning": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -129554,6 +130126,22 @@
           "faturaGuid": {
             "type": "string",
             "format": "uuid"
+          },
+          "posSource": {
+            "type": "string",
+            "nullable": true
+          },
+          "posSourceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "documentId": {
+            "type": "string",
+            "nullable": true
+          },
+          "receiptNumber": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -129656,7 +130244,8 @@
           },
           "branchNo": {
             "type": "integer",
-            "format": "int32"
+            "format": "int32",
+            "nullable": true
           },
           "branchName": {
             "type": "string",
@@ -129671,6 +130260,25 @@
             "items": {
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketKasaZDetayRowDto"
             },
+            "nullable": true
+          },
+          "legacyTotalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shopigoTotalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "trendyolTotalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shopigoIncluded": {
+            "type": "boolean"
+          },
+          "shopigoWarning": {
+            "type": "string",
             "nullable": true
           }
         },
@@ -129702,6 +130310,27 @@
           "description": {
             "type": "string",
             "nullable": true
+          },
+          "branchName": {
+            "type": "string",
+            "nullable": true
+          },
+          "posSource": {
+            "type": "string",
+            "nullable": true
+          },
+          "posSourceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "shopigoDeviceZAmount": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "trendyolAmount": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -129727,6 +130356,34 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketNakitRowDto"
             },
             "nullable": true
+          },
+          "branchNo": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "totalLegacyCash": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalShopigoCash": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalPosCash": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalDifference": {
+            "type": "number",
+            "format": "double"
+          },
+          "shopigoIncluded": {
+            "type": "boolean"
+          },
+          "shopigoWarning": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -129747,6 +130404,30 @@
             "format": "double"
           },
           "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "legacyCashAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shopigoCashAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalPosCashAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "differenceAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "posSource": {
+            "type": "string",
+            "nullable": true
+          },
+          "posSourceName": {
             "type": "string",
             "nullable": true
           }
@@ -129951,6 +130632,18 @@
           "difference": {
             "type": "number",
             "format": "double"
+          },
+          "posSource": {
+            "type": "string",
+            "nullable": true
+          },
+          "posSourceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "trendyolAmount": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -129989,6 +130682,18 @@
             "format": "double"
           },
           "totalDifference": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalTrendyolAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "legacyTotalNetAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shopigoTotalNetAmount": {
             "type": "number",
             "format": "double"
           }
@@ -130539,6 +131244,42 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketTrendyolRowDto"
             },
             "nullable": true
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "legacyTotalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "legacyCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shopigoTotalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shopigoCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mikroOnlTotalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "mikroOnlCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "shopigoIncluded": {
+            "type": "boolean"
+          },
+          "shopigoWarning": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -130573,6 +131314,34 @@
           "tutar": {
             "type": "number",
             "format": "double"
+          },
+          "posSource": {
+            "type": "string",
+            "nullable": true
+          },
+          "posSourceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "saat": {
+            "type": "string",
+            "nullable": true
+          },
+          "orderNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "customerCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "transferredToMikro": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "documentId": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -130675,6 +131444,18 @@
           "vatDifference": {
             "type": "number",
             "format": "double"
+          },
+          "posSource": {
+            "type": "string",
+            "nullable": true
+          },
+          "posSourceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "documentId": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -137595,6 +138376,20 @@
           "openOrderCount": {
             "type": "integer",
             "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.OperasyonIslemleri.BelgeAkisTakibi.DocumentFlowWarehouseOptionDto": {
+        "type": "object",
+        "properties": {
+          "warehouseNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warehouseName": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

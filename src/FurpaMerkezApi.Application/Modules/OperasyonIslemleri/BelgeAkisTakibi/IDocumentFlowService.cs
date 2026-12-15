@@ -13,6 +13,10 @@ public interface IDocumentFlowService
         int? allowedWarehouseNo,
         CancellationToken cancellationToken);
 
+    Task<IReadOnlyCollection<DocumentFlowWarehouseOptionDto>> ListWarehousesAsync(
+        CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyCollection<DocumentFlowWarehouseOptionDto>>([]);
+
     Task RecordAsync(
         RecordDocumentFlowRequest request,
         CancellationToken cancellationToken);
@@ -75,6 +79,10 @@ public sealed record DocumentFlowListRequest(
     DocumentFlowStep? CurrentStep = null,
     DocumentFlowCategory Category = DocumentFlowCategory.All,
     DocumentFlowPreset Preset = DocumentFlowPreset.All);
+
+public sealed record DocumentFlowWarehouseOptionDto(
+    int WarehouseNo,
+    string WarehouseName);
 
 public sealed record DocumentFlowSummaryDto(
     int TotalCount,

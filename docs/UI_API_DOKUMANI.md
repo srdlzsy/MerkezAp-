@@ -26344,16 +26344,16 @@ Bu bolum test hostundaki ApiExplorer ve Swagger metadata'sindan otomatik uretili
 | GET | `/api/kasa-islemleri/kasa-cirolari/yeni` | JWT + kasa-islemleri.kasa-cirolari.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;CashTurnoverListItemDto&gt;<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/kasa-cirolari/yeni/detay` | JWT + kasa-islemleri.kasa-cirolari.detail | query: WarehouseNo / integer (int32)<br>query: BusinessDate / string (date-time) (zorunlu)<br>query: ShiftNo / integer (int32) (zorunlu)<br>query: CashierCode / string (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: CashTurnoverDetailDto<br>400: ProblemDetails<br>404: ProblemDetails |
 | GET | `/api/kasa-islemleri/kasa-cirolari/yeni/ozet` | JWT + kasa-islemleri.kasa-cirolari.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: CashTurnoverOverviewDto<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/belge-iptal-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketFisIptalReportDto<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/belge-iptal-raporu/detay` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: faturaGuid / string (uuid) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketFisIptalDetailDto<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/belge-iptal-raporu/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/birlik-kart-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketBirlikKartReportDto<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/birlik-kart-raporu/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/belge-iptal-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketFisIptalReportDto<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/belge-iptal-raporu/detay` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: faturaGuid / string<br>query: documentId / string<br>query: source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketFisIptalDetailDto<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/belge-iptal-raporu/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/birlik-kart-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketBirlikKartReportDto<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/birlik-kart-raporu/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/durum` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: CashRegisterNo / integer (int32)<br>query: CashRegisterNos / integer (int32)[] | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketTransferStatusDto<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/gider-pusulasi-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketGiderPusulasiReportDto<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/gider-pusulasi-raporu/detay` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: faturaGuid / string (uuid) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketGiderPusulasiDetailDto<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/gider-pusulasi-raporu/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/gunluk-satis-iade-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;KasaHareketDailySalesRefundReportRowDto&gt;<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/gider-pusulasi-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketGiderPusulasiReportDto<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/gider-pusulasi-raporu/detay` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: faturaGuid / string<br>query: documentId / string<br>query: source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketGiderPusulasiDetailDto<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/gider-pusulasi-raporu/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/gunluk-satis-iade-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;KasaHareketDailySalesRefundReportRowDto&gt;<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/hareket-dosyasi/bilgi` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: BranchNo / integer (int32) (zorunlu)<br>query: CashRegisterNo / integer (int32) (zorunlu)<br>query: Date / string (date-time) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketDosyaBilgiDto<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/hareket-dosyasi/icerik` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: BranchNo / integer (int32) (zorunlu)<br>query: CashRegisterNo / integer (int32) (zorunlu)<br>query: Date / string (date-time)<br>query: TargetLocation / string<br>query: MaxLines / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketDosyaIcerikDto<br>400: ProblemDetails |
 | POST | `/api/kasa-islemleri/kasa-hareket-aktarimi/hareket-dosyasi/kopyala` | JWT + kasa-islemleri.kasa-hareket-aktarimi.update | body: request / KasaHareketDosyaKopyalaHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketDosyaKopyalaResultDto<br>400: ProblemDetails |
@@ -26362,25 +26362,26 @@ Bu bolum test hostundaki ApiExplorer ve Swagger metadata'sindan otomatik uretili
 | GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/icmal-karsilastirma/detay` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32) (zorunlu)<br>query: CashRegisterNo / integer (int32) (zorunlu)<br>query: ReceiptTake / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketDetailDto<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/icmal-karsilastirma/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: CashRegisterNo / integer (int32)<br>query: Tolerance / number (double) | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
 | POST | `/api/kasa-islemleri/kasa-hareket-aktarimi/iptal-belgeleri/aktar` | JWT + kasa-islemleri.kasa-hareket-aktarimi.create | body: request / KasaHareketImportHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketImportResultDto<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/kasa-z-detay` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketKasaZDetayReportDto<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/kdv-uyumsuzluk-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: TransferredToMikro / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketVatMismatchReportDto<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/kdv-uyumsuzluk-raporu/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: TransferredToMikro / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/kasa-z-detay` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketKasaZDetayReportDto<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/kasa-z-detay/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/kdv-uyumsuzluk-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: TransferredToMikro / boolean<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketVatMismatchReportDto<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/kdv-uyumsuzluk-raporu/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: TransferredToMikro / boolean<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
 | DELETE | `/api/kasa-islemleri/kasa-hareket-aktarimi/mikro` | JWT + kasa-islemleri.kasa-hareket-aktarimi.update | body: request / KasaHareketMikroTransferHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketProcedureResultDto<br>400: ProblemDetails |
 | POST | `/api/kasa-islemleri/kasa-hareket-aktarimi/mikro/aktar` | JWT + kasa-islemleri.kasa-hareket-aktarimi.create | body: request / KasaHareketMikroTransferHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketProcedureResultDto<br>400: ProblemDetails |
 | POST | `/api/kasa-islemleri/kasa-hareket-aktarimi/mikro/aralik-aktar` | JWT + kasa-islemleri.kasa-hareket-aktarimi.create | body: request / KasaHareketMikroTransferRangeHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketProcedureResultDto<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/nakit-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | query: Date / string (date-time) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketNakitReportDto<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/nakit-raporu/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/rapor` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: CashRegisterNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;KasaHareketReportRowDto&gt;<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/rapor/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: CashRegisterNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/rapor/ozet` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: CashRegisterNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketReportSummaryDto<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/nakit-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketNakitReportDto<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/nakit-raporu/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/rapor` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: CashRegisterNo / integer (int32)<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;KasaHareketReportRowDto&gt;<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/rapor/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: CashRegisterNo / integer (int32)<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/rapor/ozet` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: CashRegisterNo / integer (int32)<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketReportSummaryDto<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/satis-karsilastirma` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketSalesComparisonDto<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/satis-mutabakat-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketSatisMutabakatReportDto<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/satis-mutabakat-raporu/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
 | DELETE | `/api/kasa-islemleri/kasa-hareket-aktarimi/staging` | JWT + kasa-islemleri.kasa-hareket-aktarimi.update | body: request / KasaHareketDeleteStagingHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketProcedureResultDto<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/subeler` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list |  | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;KasaHareketBranchDto&gt; |
 | GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/subeler/{branchNo}/kasalar` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | path: branchNo / integer (int32) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;KasaHareketCashRegisterDto&gt;<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/trendyol-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketTrendyolReportDto<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/trendyol-raporu/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/trendyol-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | query: Date / string (date-time)<br>query: StartDate / string (date-time)<br>query: EndDate / string (date-time)<br>query: BranchNo / integer (int32)<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketTrendyolReportDto<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/trendyol-raporu/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time)<br>query: StartDate / string (date-time)<br>query: EndDate / string (date-time)<br>query: BranchNo / integer (int32)<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
 | POST | `/api/kasa-islemleri/kasa-hareket-aktarimi/zamanli-aktarim/calistir` | JWT + kasa-islemleri.kasa-hareket-aktarimi.create | body: request / KasaHareketScheduledImportHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketImportResultDto<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/kasa-sayimlari` | JWT + kasa-islemleri.kasa-sayimlari.list | query: DateToGet / string (date-time) (zorunlu)<br>query: WarehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;CashSummaryListItemDto&gt;<br>400: ProblemDetails |
 | POST | `/api/kasa-islemleri/kasa-sayimlari` | JWT + kasa-islemleri.icmal-kaydi-girisi.create | body: request / CreateCashSummaryHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>201: CreateCashSummaryResponse<br>400: ProblemDetails |
@@ -26507,6 +26508,7 @@ Bu bolum test hostundaki ApiExplorer ve Swagger metadata'sindan otomatik uretili
 | GET | `/api/operasyon-islemleri/axata-depo-operasyonlari/picking-performance` | JWT + operasyon-islemleri.axata-depo-kokpiti.list | query: startDate / string (date)<br>query: endDate / string (date)<br>query: warehouseNo / integer (int32)<br>query: take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: AxataPickingPerformanceDto |
 | GET | `/api/operasyon-islemleri/axata-depo-operasyonlari/trace` | JWT + operasyon-islemleri.axata-depo-kokpiti.detail | query: searchTerm / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: AxataDocumentTraceDto<br>400: ProblemDetails |
 | GET | `/api/operasyon-islemleri/belge-akis-takibi` | JWT + operasyon-islemleri.belge-akis-takibi.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time)<br>query: EndDate / string (date-time)<br>query: DocumentType / FurpaMerkezApi.Domain.Entities.DocumentFlowType<br>query: Status / FurpaMerkezApi.Domain.Entities.DocumentFlowStatus<br>query: CurrentStep / FurpaMerkezApi.Domain.Entities.DocumentFlowStep<br>query: Direction / string<br>query: Category / string<br>query: Preset / string<br>query: Search / string<br>query: Skip / integer (int32)<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: DocumentFlowListResponse<br>400: ProblemDetails |
+| GET | `/api/operasyon-islemleri/belge-akis-takibi/warehouses` | JWT + operasyon-islemleri.belge-akis-takibi.list |  | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;DocumentFlowWarehouseOptionDto&gt; |
 | GET | `/api/operasyon-islemleri/belge-akis-takibi/{id}` | JWT + operasyon-islemleri.belge-akis-takibi.detail | path: id / string (uuid) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: DocumentFlowDetailDto<br>404: ProblemDetails |
 | GET | `/api/operasyon-islemleri/depo-operasyon-paneli` | JWT + operasyon-islemleri.depo-operasyon-paneli.list | query: date / string (date)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: WarehouseOperationsDashboardDto |
 | GET | `/api/operasyon-islemleri/firma-evrak-takibi` | JWT + operasyon-islemleri.firma-evrak-takibi.list | query: Date / string (date) (zorunlu)<br>query: WarehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: CompanyDocumentTrackingDto<br>400: ProblemDetails |
@@ -31445,6 +31447,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 |---|---|---|---|
 | `endDate` | string (date-time) | Hayir |  |
 | `items` | FurpaMerkezApi.Application.Modules.GreenGrocer.Operations.GreenGrocerOperationsProductItemDto[] | Hayir | nullable |
+| `negativeStockProductCount` | integer (int32) | Hayir |  |
 | `productCount` | integer (int32) | Hayir |  |
 | `startDate` | string (date-time) | Hayir |  |
 | `statusSummaries` | FurpaMerkezApi.Application.Modules.GreenGrocer.Operations.GreenGrocerOperationsStatusSummaryDto[] | Hayir | nullable |
@@ -31452,6 +31455,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `totalAdjustmentNetQuantity` | number (double) | Hayir |  |
 | `totalAdjustmentOutQuantity` | number (double) | Hayir |  |
 | `totalCurrentStockQuantity` | number (double) | Hayir |  |
+| `totalIncomingTransferQuantity` | number (double) | Hayir |  |
 | `totalLatestCountQuantity` | number (double) | Hayir |  |
 | `totalOrderEstimatedQuantity` | number (double) | Hayir |  |
 | `totalOrderInputQuantity` | number (double) | Hayir |  |
@@ -31472,6 +31476,8 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `countDifferenceAtCountDate` | number (double) | Hayir | nullable |
 | `currentStockQuantity` | number (double) | Hayir |  |
 | `flags` | string[] | Hayir | nullable |
+| `incomingTransferDocumentCount` | integer (int32) | Hayir |  |
+| `incomingTransferQuantity` | number (double) | Hayir |  |
 | `lastAdjustmentDate` | string (date-time) | Hayir | nullable |
 | `lastAdjustmentDocument` | string | Hayir | nullable |
 | `lastAdjustmentReason` | string | Hayir | nullable |
@@ -31479,6 +31485,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `lastCountDate` | string (date-time) | Hayir | nullable |
 | `lastCountDocumentNo` | integer (int32) | Hayir | nullable |
 | `lastCountQuantity` | number (double) | Hayir | nullable |
+| `lastIncomingTransferDate` | string (date-time) | Hayir | nullable |
 | `lastPurchaseDate` | string (date-time) | Hayir | nullable |
 | `lastPurchaseDocument` | string | Hayir | nullable |
 | `lastShipmentDate` | string (date-time) | Hayir | nullable |
@@ -32331,7 +32338,13 @@ Enum degerleri JSON sozlesmesinde bulunur.
 |---|---|---|---|
 | `branchNo` | integer (int32) | Hayir | nullable |
 | `date` | string (date-time) | Hayir |  |
+| `legacyCount` | integer (int32) | Hayir |  |
+| `legacyTotalAmount` | number (double) | Hayir |  |
 | `rows` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketBirlikKartRowDto[] | Hayir | nullable |
+| `shopigoCount` | integer (int32) | Hayir |  |
+| `shopigoIncluded` | boolean | Hayir |  |
+| `shopigoTotalAmount` | number (double) | Hayir |  |
+| `shopigoWarning` | string | Hayir | nullable |
 | `totalAmount` | number (double) | Hayir |  |
 | `totalCount` | integer (int32) | Hayir |  |
 
@@ -32344,6 +32357,9 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `cashRegisterNo` | integer (int32) | Hayir |  |
 | `cekNumarasi` | string | Hayir | nullable |
 | `kasaMaliBellekKodu` | string | Hayir | nullable |
+| `posSource` | string | Hayir | nullable |
+| `posSourceName` | string | Hayir | nullable |
+| `receiptNo` | string | Hayir | nullable |
 | `tutar` | number (double) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketBranchDto
@@ -32460,10 +32476,17 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `branchNo` | integer (int32) | Hayir |  |
 | `date` | string (date-time) | Hayir |  |
 | `grossSales` | number (double) | Hayir |  |
+| `legacyGrossSales` | number (double) | Hayir |  |
+| `legacyRefund` | number (double) | Hayir |  |
 | `netSales` | number (double) | Hayir |  |
+| `posSource` | string | Hayir | nullable |
+| `posSourceName` | string | Hayir | nullable |
 | `receiptCount` | integer (int32) | Hayir |  |
 | `refundCount` | integer (int32) | Hayir |  |
+| `shopigoGrossSales` | number (double) | Hayir |  |
+| `shopigoRefund` | number (double) | Hayir |  |
 | `totalRefund` | number (double) | Hayir |  |
+| `trendyolSales` | number (double) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketDetailDto
 
@@ -32555,9 +32578,12 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `branchName` | string | Hayir | nullable |
 | `branchNo` | integer (int32) | Hayir |  |
 | `cashierName` | string | Hayir | nullable |
+| `documentId` | string | Hayir | nullable |
 | `faturaGuid` | string (uuid) | Hayir |  |
 | `kasaNo` | integer (int32) | Hayir |  |
 | `lines` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketFisIptalLineDto[] | Hayir | nullable |
+| `posSource` | string | Hayir | nullable |
+| `posSourceName` | string | Hayir | nullable |
 | `saat` | string | Hayir | nullable |
 | `tarih` | string (date-time) | Hayir |  |
 | `toplamTutar` | number (double) | Hayir |  |
@@ -32578,7 +32604,13 @@ Enum degerleri JSON sozlesmesinde bulunur.
 |---|---|---|---|
 | `branchNo` | integer (int32) | Hayir | nullable |
 | `endDate` | string (date-time) | Hayir |  |
+| `legacyCount` | integer (int32) | Hayir |  |
+| `legacyTotalAmount` | number (double) | Hayir |  |
 | `rows` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketFisIptalRowDto[] | Hayir | nullable |
+| `shopigoCount` | integer (int32) | Hayir |  |
+| `shopigoIncluded` | boolean | Hayir |  |
+| `shopigoTotalAmount` | number (double) | Hayir |  |
+| `shopigoWarning` | string | Hayir | nullable |
 | `startDate` | string (date-time) | Hayir |  |
 | `totalAmount` | number (double) | Hayir |  |
 | `totalCount` | integer (int32) | Hayir |  |
@@ -32591,9 +32623,12 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `branchNo` | integer (int32) | Hayir |  |
 | `cashierCode` | integer (int32) | Hayir |  |
 | `cashierName` | string | Hayir | nullable |
+| `documentId` | string | Hayir | nullable |
 | `faturaGuid` | string (uuid) | Hayir |  |
 | `fisNo` | integer (int32) | Hayir |  |
 | `kasaNo` | integer (int32) | Hayir |  |
+| `posSource` | string | Hayir | nullable |
+| `posSourceName` | string | Hayir | nullable |
 | `regionCode` | string | Hayir | nullable |
 | `saat` | string | Hayir | nullable |
 | `tarih` | string (date-time) | Hayir |  |
@@ -32607,9 +32642,13 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `branchName` | string | Hayir | nullable |
 | `branchNo` | integer (int32) | Hayir |  |
 | `cashierName` | string | Hayir | nullable |
+| `documentId` | string | Hayir | nullable |
 | `faturaGuid` | string (uuid) | Hayir |  |
 | `kasaNo` | integer (int32) | Hayir |  |
 | `lines` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketGiderPusulasiLineDto[] | Hayir | nullable |
+| `posSource` | string | Hayir | nullable |
+| `posSourceName` | string | Hayir | nullable |
+| `receiptNumber` | string | Hayir | nullable |
 | `saat` | string | Hayir | nullable |
 | `tarih` | string (date-time) | Hayir |  |
 | `toplamTutar` | number (double) | Hayir |  |
@@ -32631,7 +32670,13 @@ Enum degerleri JSON sozlesmesinde bulunur.
 |---|---|---|---|
 | `branchNo` | integer (int32) | Hayir | nullable |
 | `endDate` | string (date-time) | Hayir |  |
+| `legacyCount` | integer (int32) | Hayir |  |
+| `legacyTotalAmount` | number (double) | Hayir |  |
 | `rows` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketGiderPusulasiRowDto[] | Hayir | nullable |
+| `shopigoCount` | integer (int32) | Hayir |  |
+| `shopigoIncluded` | boolean | Hayir |  |
+| `shopigoTotalAmount` | number (double) | Hayir |  |
+| `shopigoWarning` | string | Hayir | nullable |
 | `startDate` | string (date-time) | Hayir |  |
 | `totalAmount` | number (double) | Hayir |  |
 | `totalCount` | integer (int32) | Hayir |  |
@@ -32644,9 +32689,13 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `branchNo` | integer (int32) | Hayir |  |
 | `cashierCode` | integer (int32) | Hayir |  |
 | `cashierName` | string | Hayir | nullable |
+| `documentId` | string | Hayir | nullable |
 | `faturaGuid` | string (uuid) | Hayir |  |
 | `fisNo` | integer (int32) | Hayir |  |
 | `kasaNo` | integer (int32) | Hayir |  |
+| `posSource` | string | Hayir | nullable |
+| `posSourceName` | string | Hayir | nullable |
+| `receiptNumber` | string | Hayir | nullable |
 | `saat` | string | Hayir | nullable |
 | `tarih` | string (date-time) | Hayir |  |
 | `tutar` | number (double) | Hayir |  |
@@ -32683,30 +32732,47 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
 | `branchName` | string | Hayir | nullable |
-| `branchNo` | integer (int32) | Hayir |  |
+| `branchNo` | integer (int32) | Hayir | nullable |
 | `date` | string (date-time) | Hayir |  |
+| `legacyTotalAmount` | number (double) | Hayir |  |
 | `rows` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketKasaZDetayRowDto[] | Hayir | nullable |
+| `shopigoIncluded` | boolean | Hayir |  |
+| `shopigoTotalAmount` | number (double) | Hayir |  |
+| `shopigoWarning` | string | Hayir | nullable |
 | `totalAmount` | number (double) | Hayir |  |
+| `trendyolTotalAmount` | number (double) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketKasaZDetayRowDto
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
+| `branchName` | string | Hayir | nullable |
 | `branchNo` | integer (int32) | Hayir |  |
 | `description` | string | Hayir | nullable |
 | `documentSequence` | integer (int32) | Hayir |  |
 | `documentSeries` | string | Hayir | nullable |
 | `kasaNo` | string | Hayir | nullable |
+| `posSource` | string | Hayir | nullable |
+| `posSourceName` | string | Hayir | nullable |
+| `shopigoDeviceZAmount` | number (double) | Hayir | nullable |
+| `trendyolAmount` | number (double) | Hayir |  |
 | `zTutari` | number (double) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketNakitReportDto
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
+| `branchNo` | integer (int32) | Hayir | nullable |
 | `date` | string (date-time) | Hayir |  |
 | `rows` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketNakitRowDto[] | Hayir | nullable |
+| `shopigoIncluded` | boolean | Hayir |  |
+| `shopigoWarning` | string | Hayir | nullable |
 | `totalAmount` | number (double) | Hayir |  |
 | `totalCount` | integer (int32) | Hayir |  |
+| `totalDifference` | number (double) | Hayir |  |
+| `totalLegacyCash` | number (double) | Hayir |  |
+| `totalPosCash` | number (double) | Hayir |  |
+| `totalShopigoCash` | number (double) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketNakitRowDto
 
@@ -32715,7 +32781,13 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `branchName` | string | Hayir | nullable |
 | `branchNo` | integer (int32) | Hayir |  |
 | `description` | string | Hayir | nullable |
+| `differenceAmount` | number (double) | Hayir |  |
+| `legacyCashAmount` | number (double) | Hayir |  |
 | `nakitTutar` | number (double) | Hayir |  |
+| `posSource` | string | Hayir | nullable |
+| `posSourceName` | string | Hayir | nullable |
+| `shopigoCashAmount` | number (double) | Hayir |  |
+| `totalPosCashAmount` | number (double) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketPaymentSummaryDto
 
@@ -32780,6 +32852,9 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `difference` | number (double) | Hayir |  |
 | `expense` | number (double) | Hayir |  |
 | `netAmount` | number (double) | Hayir |  |
+| `posSource` | string | Hayir | nullable |
+| `posSourceName` | string | Hayir | nullable |
+| `trendyolAmount` | number (double) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketReportSummaryDto
 
@@ -32788,11 +32863,14 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `branchNo` | integer (int32) | Hayir | nullable |
 | `cashRegisterNo` | integer (int32) | Hayir | nullable |
 | `date` | string (date-time) | Hayir |  |
+| `legacyTotalNetAmount` | number (double) | Hayir |  |
 | `rowCount` | integer (int32) | Hayir |  |
+| `shopigoTotalNetAmount` | number (double) | Hayir |  |
 | `totalCheckAmount` | number (double) | Hayir |  |
 | `totalDifference` | number (double) | Hayir |  |
 | `totalExpense` | number (double) | Hayir |  |
 | `totalNetAmount` | number (double) | Hayir |  |
+| `totalTrendyolAmount` | number (double) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketSalesComparisonDto
 
@@ -32953,7 +33031,16 @@ Enum degerleri JSON sozlesmesinde bulunur.
 |---|---|---|---|
 | `branchNo` | integer (int32) | Hayir | nullable |
 | `date` | string (date-time) | Hayir |  |
+| `endDate` | string (date-time) | Hayir | nullable |
+| `legacyCount` | integer (int32) | Hayir |  |
+| `legacyTotalAmount` | number (double) | Hayir |  |
+| `mikroOnlCount` | integer (int32) | Hayir |  |
+| `mikroOnlTotalAmount` | number (double) | Hayir |  |
 | `rows` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketTrendyolRowDto[] | Hayir | nullable |
+| `shopigoCount` | integer (int32) | Hayir |  |
+| `shopigoIncluded` | boolean | Hayir |  |
+| `shopigoTotalAmount` | number (double) | Hayir |  |
+| `shopigoWarning` | string | Hayir | nullable |
 | `totalAmount` | number (double) | Hayir |  |
 | `totalCount` | integer (int32) | Hayir |  |
 
@@ -32964,9 +33051,16 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `branchName` | string | Hayir | nullable |
 | `branchNo` | integer (int32) | Hayir |  |
 | `cashierName` | string | Hayir | nullable |
+| `customerCode` | string | Hayir | nullable |
+| `documentId` | string | Hayir | nullable |
 | `fisNo` | integer (int32) | Hayir |  |
 | `kasaNo` | integer (int32) | Hayir |  |
+| `orderNo` | string | Hayir | nullable |
+| `posSource` | string | Hayir | nullable |
+| `posSourceName` | string | Hayir | nullable |
+| `saat` | string | Hayir | nullable |
 | `tarih` | string (date-time) | Hayir |  |
+| `transferredToMikro` | boolean | Hayir | nullable |
 | `tutar` | number (double) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketVatMismatchReportDto
@@ -32991,9 +33085,12 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `currentVatAmount` | number (double) | Hayir |  |
 | `customerCurrentCode` | string | Hayir | nullable |
 | `date` | string (date-time) | Hayir |  |
+| `documentId` | string | Hayir | nullable |
 | `expectedVatAmount` | number (double) | Hayir |  |
 | `grossAmount` | number (double) | Hayir |  |
 | `invoiceId` | string (uuid) | Hayir |  |
+| `posSource` | string | Hayir | nullable |
+| `posSourceName` | string | Hayir | nullable |
 | `receiptNo` | integer (int32) | Hayir |  |
 | `transferredToMikro` | boolean | Hayir |  |
 | `vat18LineCount` | integer (int64) | Hayir |  |
@@ -35146,6 +35243,13 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `succeededCount` | integer (int32) | Hayir |  |
 | `totalCount` | integer (int32) | Hayir |  |
 | `unacceptedOutgoingCount` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.OperasyonIslemleri.BelgeAkisTakibi.DocumentFlowWarehouseOptionDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `warehouseName` | string | Hayir | nullable |
+| `warehouseNo` | integer (int32) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.OperasyonIslemleri.DepoOperasyonPaneli.WarehouseOperationsDashboardDto
 

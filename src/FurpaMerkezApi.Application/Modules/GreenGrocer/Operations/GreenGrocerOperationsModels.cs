@@ -28,7 +28,9 @@ public sealed record GreenGrocerOperationsOverviewDto(
     double TotalShipmentQuantity,
     double TotalLatestCountQuantity,
     IReadOnlyCollection<GreenGrocerOperationsStatusSummaryDto> StatusSummaries,
-    IReadOnlyCollection<GreenGrocerOperationsProductItemDto> Items);
+    IReadOnlyCollection<GreenGrocerOperationsProductItemDto> Items,
+    double TotalIncomingTransferQuantity = 0,
+    int NegativeStockProductCount = 0);
 
 public sealed record GreenGrocerOperationsStatusSummaryDto(
     string StatusCode,
@@ -80,7 +82,10 @@ public sealed record GreenGrocerOperationsProductItemDto(
     double? CountDifferenceAtCountDate,
     string PrimaryStatusCode,
     string PrimaryStatusName,
-    IReadOnlyCollection<string> Flags);
+    IReadOnlyCollection<string> Flags,
+    double IncomingTransferQuantity = 0,
+    int IncomingTransferDocumentCount = 0,
+    DateTime? LastIncomingTransferDate = null);
 
 public sealed record GreenGrocerOperationsAdjustmentPreviewRequest(
     int WarehouseNo,

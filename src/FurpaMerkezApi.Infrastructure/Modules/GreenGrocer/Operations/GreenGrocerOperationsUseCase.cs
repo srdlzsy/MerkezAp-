@@ -73,7 +73,8 @@ public sealed class GreenGrocerOperationsUseCase(
                 item.PrimaryStatusCode,
                 item.PrimaryStatusName
             })
-            .OrderBy(group => group.Key.PrimaryStatusName, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(group => GetStatusSortOrder(group.Key.PrimaryStatusCode))
+            .ThenBy(group => group.Key.PrimaryStatusName, StringComparer.OrdinalIgnoreCase)
             .Select(group => new GreenGrocerOperationsStatusSummaryDto(
                 group.Key.PrimaryStatusCode,
                 group.Key.PrimaryStatusName,
@@ -102,7 +103,9 @@ public sealed class GreenGrocerOperationsUseCase(
             Round(items.Sum(item => item.ShipmentQuantity)),
             Round(items.Sum(item => item.LastCountQuantity ?? 0d)),
             statusSummaries,
-            items);
+            items,
+            Round(items.Sum(item => item.IncomingTransferQuantity)),
+            items.Count(item => item.CurrentStockQuantity < -0.01d));
     }
 
     public GreenGrocerOperationsAdjustmentPreviewDto PreviewAdjustment(
@@ -386,127 +389,154 @@ public sealed class GreenGrocerOperationsUseCase(
                         OR stock.sto_kisa_ismi LIKE @searchLike
                   )
             ),
-            PurchaseAgg AS (
+            OzetStock AS (
                 SELECT
+                    ozet.sho_StokKodu AS StockCode,
+                    SUM(
+                        (COALESCE(ozet.sho_GirisNormal, 0) + COALESCE(ozet.sho_GirisIade, 0))
+                        - (COALESCE(ozet.sho_CikisNormal, 0) + COALESCE(ozet.sho_CikisIade, 0))
+                    ) AS OzetQty
+                FROM dbo.STOK_HAREKETLERI_OZET AS ozet WITH (NOLOCK)
+                INNER JOIN ProductSeed AS product ON product.StockCode = ozet.sho_StokKodu
+                WHERE ozet.sho_Depo = @warehouseNo
+                  AND ozet.sho_HareketCins NOT IN (9, 15)
+                GROUP BY ozet.sho_StokKodu
+            ),
+            PeriodMovements AS (
+                SELECT
+                    movement.sth_Guid,
                     movement.sth_stok_kod AS StockCode,
-                    SUM(COALESCE(movement.sth_miktar, 0)) AS PurchaseQuantity,
-                    SUM(COALESCE(movement.sth_tutar, 0)) AS PurchaseAmount,
-                    COUNT(DISTINCT CONCAT(
-                        COALESCE(movement.sth_evrakno_seri, ''),
-                        '|',
-                        COALESCE(CONVERT(varchar(20), movement.sth_evrakno_sira), ''),
-                        '|',
-                        COALESCE(movement.sth_belge_no, '')
-                    )) AS PurchaseDocumentCount,
-                    MAX(movement.sth_tarih) AS LastPurchaseDate
+                    movement.sth_tarih,
+                    movement.sth_create_date,
+                    movement.sth_tip,
+                    movement.sth_cins,
+                    movement.sth_normal_iade,
+                    movement.sth_evraktip,
+                    COALESCE(movement.sth_evrakno_seri, '') AS EvrakSeri,
+                    movement.sth_evrakno_sira AS EvrakSira,
+                    COALESCE(movement.sth_belge_no, '') AS BelgeNo,
+                    COALESCE(movement.sth_cari_kodu, '') AS CariKodu,
+                    COALESCE(movement.sth_aciklama, '') AS Aciklama,
+                    COALESCE(movement.sth_miktar, 0) AS Miktar,
+                    COALESCE(movement.sth_tutar, 0) AS Tutar,
+                    movement.sth_giris_depo_no,
+                    movement.sth_cikis_depo_no,
+                    movement.sth_fat_uid
                 FROM dbo.STOK_HAREKETLERI AS movement WITH (NOLOCK)
+                INNER JOIN ProductSeed AS product ON product.StockCode = movement.sth_stok_kod
                 WHERE COALESCE(movement.sth_iptal, 0) = 0
-                  AND movement.sth_giris_depo_no = @warehouseNo
-                  AND movement.sth_tip = 0
-                  AND movement.sth_normal_iade = 0
-                  AND movement.sth_evraktip = 3
-                  AND movement.sth_cins = 16
                   AND movement.sth_tarih >= @startDate
                   AND movement.sth_tarih < @endDateExclusive
-                GROUP BY movement.sth_stok_kod
+                  AND (
+                        movement.sth_giris_depo_no = @warehouseNo
+                        OR movement.sth_cikis_depo_no = @warehouseNo
+                  )
+            ),
+            PurchaseRows AS (
+                SELECT
+                    pm.*,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY pm.StockCode
+                        ORDER BY pm.sth_tarih DESC, pm.sth_create_date DESC, pm.sth_Guid DESC
+                    ) AS RowNo
+                FROM PeriodMovements AS pm
+                WHERE pm.sth_giris_depo_no = @warehouseNo
+                  AND pm.sth_tip = 0
+                  AND pm.sth_normal_iade = 0
+                  AND pm.sth_cins IN (0, 16)
+                  AND (
+                        pm.sth_evraktip = 3
+                        OR (
+                            pm.sth_evraktip = 13
+                            AND (
+                                pm.sth_fat_uid IS NULL
+                                OR pm.sth_fat_uid = '00000000-0000-0000-0000-000000000000'
+                            )
+                        )
+                  )
+            ),
+            PurchaseAgg AS (
+                SELECT
+                    StockCode,
+                    SUM(Miktar) AS PurchaseQuantity,
+                    SUM(Tutar) AS PurchaseAmount,
+                    COUNT(DISTINCT CONCAT(
+                        EvrakSeri,
+                        '|',
+                        COALESCE(CONVERT(varchar(20), EvrakSira), ''),
+                        '|',
+                        BelgeNo
+                    )) AS PurchaseDocumentCount,
+                    MAX(sth_tarih) AS LastPurchaseDate
+                FROM PurchaseRows
+                GROUP BY StockCode
             ),
             LastPurchase AS (
-                SELECT *
-                FROM (
-                    SELECT
-                        movement.sth_stok_kod AS StockCode,
-                        COALESCE(NULLIF(movement.sth_belge_no, ''), CONCAT(
-                            COALESCE(movement.sth_evrakno_seri, ''),
-                            '/',
-                            COALESCE(CONVERT(varchar(20), movement.sth_evrakno_sira), '')
-                        )) AS LastPurchaseDocument,
-                        COALESCE(movement.sth_cari_kodu, '') AS LastSupplierCode,
-                        COALESCE(NULLIF(customer.cari_unvan1, ''), customer.cari_unvan2, '') AS LastSupplierName,
-                        ROW_NUMBER() OVER (
-                            PARTITION BY movement.sth_stok_kod
-                            ORDER BY movement.sth_tarih DESC, movement.sth_create_date DESC, movement.sth_Guid DESC
-                        ) AS RowNo
-                    FROM dbo.STOK_HAREKETLERI AS movement WITH (NOLOCK)
-                    LEFT JOIN dbo.CARI_HESAPLAR AS customer WITH (NOLOCK)
-                        ON customer.cari_kod = movement.sth_cari_kodu
-                    WHERE COALESCE(movement.sth_iptal, 0) = 0
-                      AND movement.sth_giris_depo_no = @warehouseNo
-                      AND movement.sth_tip = 0
-                      AND movement.sth_normal_iade = 0
-                      AND movement.sth_evraktip = 3
-                      AND movement.sth_cins = 16
-                      AND movement.sth_tarih >= @startDate
-                      AND movement.sth_tarih < @endDateExclusive
-                ) AS rows
-                WHERE rows.RowNo = 1
+                SELECT
+                    pr.StockCode,
+                    COALESCE(NULLIF(pr.BelgeNo, ''), CONCAT(
+                        pr.EvrakSeri,
+                        '/',
+                        COALESCE(CONVERT(varchar(20), pr.EvrakSira), '')
+                    )) AS LastPurchaseDocument,
+                    pr.CariKodu AS LastSupplierCode,
+                    COALESCE(NULLIF(customer.cari_unvan1, ''), customer.cari_unvan2, '') AS LastSupplierName
+                FROM PurchaseRows AS pr
+                LEFT JOIN dbo.CARI_HESAPLAR AS customer WITH (NOLOCK)
+                    ON customer.cari_kod = pr.CariKodu
+                WHERE pr.RowNo = 1
+            ),
+            AdjustmentRows AS (
+                SELECT
+                    pm.*,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY pm.StockCode
+                        ORDER BY pm.sth_tarih DESC, pm.sth_create_date DESC, pm.sth_Guid DESC
+                    ) AS RowNo
+                FROM PeriodMovements AS pm
+                WHERE pm.sth_normal_iade = 0
+                  AND pm.sth_cins = 10
+                  AND (
+                        pm.EvrakSeri LIKE 'MNV%'
+                        OR pm.EvrakSeri = 'MERC'
+                  )
+                  AND (
+                        (pm.sth_tip = 0 AND pm.sth_giris_depo_no = @warehouseNo)
+                        OR (pm.sth_tip = 1 AND pm.sth_cikis_depo_no = @warehouseNo)
+                  )
             ),
             AdjustmentAgg AS (
                 SELECT
-                    movement.sth_stok_kod AS StockCode,
+                    StockCode,
                     SUM(CASE
-                        WHEN movement.sth_tip = 0 AND movement.sth_giris_depo_no = @warehouseNo
-                        THEN COALESCE(movement.sth_miktar, 0)
+                        WHEN sth_tip = 0 AND sth_giris_depo_no = @warehouseNo THEN Miktar
                         ELSE 0
                     END) AS AdjustmentInQuantity,
                     SUM(CASE
-                        WHEN movement.sth_tip = 1 AND movement.sth_cikis_depo_no = @warehouseNo
-                        THEN COALESCE(movement.sth_miktar, 0)
+                        WHEN sth_tip = 1 AND sth_cikis_depo_no = @warehouseNo THEN Miktar
                         ELSE 0
                     END) AS AdjustmentOutQuantity,
                     COUNT(DISTINCT CONCAT(
-                        COALESCE(movement.sth_evrakno_seri, ''),
+                        EvrakSeri,
                         '|',
-                        COALESCE(CONVERT(varchar(20), movement.sth_evrakno_sira), '')
+                        COALESCE(CONVERT(varchar(20), EvrakSira), '')
                     )) AS AdjustmentDocumentCount,
-                    MAX(movement.sth_tarih) AS LastAdjustmentDate
-                FROM dbo.STOK_HAREKETLERI AS movement WITH (NOLOCK)
-                WHERE COALESCE(movement.sth_iptal, 0) = 0
-                  AND movement.sth_normal_iade = 0
-                  AND movement.sth_cins = 10
-                  AND (
-                        COALESCE(movement.sth_evrakno_seri, '') LIKE 'MNV%'
-                        OR COALESCE(movement.sth_evrakno_seri, '') = 'MERC'
-                  )
-                  AND (
-                        (movement.sth_tip = 0 AND movement.sth_giris_depo_no = @warehouseNo)
-                        OR (movement.sth_tip = 1 AND movement.sth_cikis_depo_no = @warehouseNo)
-                  )
-                  AND movement.sth_tarih >= @startDate
-                  AND movement.sth_tarih < @endDateExclusive
-                GROUP BY movement.sth_stok_kod
+                    MAX(sth_tarih) AS LastAdjustmentDate
+                FROM AdjustmentRows
+                GROUP BY StockCode
             ),
             LastAdjustment AS (
-                SELECT *
-                FROM (
-                    SELECT
-                        movement.sth_stok_kod AS StockCode,
-                        CONCAT(
-                            COALESCE(movement.sth_evrakno_seri, ''),
-                            '/',
-                            COALESCE(CONVERT(varchar(20), movement.sth_evrakno_sira), '')
-                        ) AS LastAdjustmentDocument,
-                        COALESCE(movement.sth_evrakno_seri, '') AS LastAdjustmentSeries,
-                        COALESCE(movement.sth_aciklama, '') AS LastAdjustmentReason,
-                        ROW_NUMBER() OVER (
-                            PARTITION BY movement.sth_stok_kod
-                            ORDER BY movement.sth_tarih DESC, movement.sth_create_date DESC, movement.sth_Guid DESC
-                        ) AS RowNo
-                    FROM dbo.STOK_HAREKETLERI AS movement WITH (NOLOCK)
-                    WHERE COALESCE(movement.sth_iptal, 0) = 0
-                      AND movement.sth_normal_iade = 0
-                      AND movement.sth_cins = 10
-                      AND (
-                            COALESCE(movement.sth_evrakno_seri, '') LIKE 'MNV%'
-                            OR COALESCE(movement.sth_evrakno_seri, '') = 'MERC'
-                      )
-                      AND (
-                            (movement.sth_tip = 0 AND movement.sth_giris_depo_no = @warehouseNo)
-                            OR (movement.sth_tip = 1 AND movement.sth_cikis_depo_no = @warehouseNo)
-                      )
-                      AND movement.sth_tarih >= @startDate
-                      AND movement.sth_tarih < @endDateExclusive
-                ) AS rows
-                WHERE rows.RowNo = 1
+                SELECT
+                    StockCode,
+                    CONCAT(
+                        EvrakSeri,
+                        '/',
+                        COALESCE(CONVERT(varchar(20), EvrakSira), '')
+                    ) AS LastAdjustmentDocument,
+                    EvrakSeri AS LastAdjustmentSeries,
+                    Aciklama AS LastAdjustmentReason
+                FROM AdjustmentRows
+                WHERE RowNo = 1
             ),
             OrderAgg AS (
                 SELECT
@@ -516,59 +546,71 @@ public sealed class GreenGrocerOperationsUseCase(
                     COUNT(DISTINCT warehouseOrder.ssip_girdepo) AS OrderBranchCount,
                     MAX(warehouseOrder.ssip_tarih) AS LastOrderDate
                 FROM dbo.DEPOLAR_ARASI_SIPARISLER AS warehouseOrder WITH (NOLOCK)
+                INNER JOIN ProductSeed AS product ON product.StockCode = warehouseOrder.ssip_stok_kod
                 WHERE COALESCE(warehouseOrder.ssip_iptal, 0) = 0
                   AND warehouseOrder.ssip_cikdepo = @warehouseNo
                   AND warehouseOrder.ssip_tarih >= @startDate
                   AND warehouseOrder.ssip_tarih < @endDateExclusive
                 GROUP BY warehouseOrder.ssip_stok_kod
             ),
+            ShipmentRows AS (
+                SELECT
+                    pm.*,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY pm.StockCode
+                        ORDER BY pm.sth_tarih DESC, pm.sth_create_date DESC, pm.sth_Guid DESC
+                    ) AS RowNo
+                FROM PeriodMovements AS pm
+                WHERE pm.sth_cikis_depo_no = @warehouseNo
+                  AND pm.sth_giris_depo_no <> @warehouseNo
+                  AND pm.sth_tip = 2
+                  AND pm.sth_normal_iade = 0
+                  AND pm.sth_evraktip = 17
+                  AND pm.sth_cins = 6
+            ),
             ShipmentAgg AS (
                 SELECT
-                    movement.sth_stok_kod AS StockCode,
-                    SUM(COALESCE(movement.sth_miktar, 0)) AS ShipmentQuantity,
+                    StockCode,
+                    SUM(Miktar) AS ShipmentQuantity,
                     COUNT(DISTINCT CONCAT(
-                        COALESCE(movement.sth_evrakno_seri, ''),
+                        EvrakSeri,
                         '|',
-                        COALESCE(CONVERT(varchar(20), movement.sth_evrakno_sira), '')
+                        COALESCE(CONVERT(varchar(20), EvrakSira), '')
                     )) AS ShipmentDocumentCount,
-                    COUNT(DISTINCT movement.sth_giris_depo_no) AS ShipmentBranchCount,
-                    MAX(movement.sth_tarih) AS LastShipmentDate
-                FROM dbo.STOK_HAREKETLERI AS movement WITH (NOLOCK)
-                WHERE COALESCE(movement.sth_iptal, 0) = 0
-                  AND movement.sth_cikis_depo_no = @warehouseNo
-                  AND movement.sth_tip = 2
-                  AND movement.sth_normal_iade = 0
-                  AND movement.sth_evraktip = 17
-                  AND movement.sth_cins = 6
-                  AND movement.sth_tarih >= @startDate
-                  AND movement.sth_tarih < @endDateExclusive
-                GROUP BY movement.sth_stok_kod
+                    COUNT(DISTINCT sth_giris_depo_no) AS ShipmentBranchCount,
+                    MAX(sth_tarih) AS LastShipmentDate
+                FROM ShipmentRows
+                GROUP BY StockCode
             ),
             LastShipment AS (
-                SELECT *
-                FROM (
-                    SELECT
-                        movement.sth_stok_kod AS StockCode,
-                        CONCAT(
-                            COALESCE(movement.sth_evrakno_seri, ''),
-                            '/',
-                            COALESCE(CONVERT(varchar(20), movement.sth_evrakno_sira), '')
-                        ) AS LastShipmentDocument,
-                        ROW_NUMBER() OVER (
-                            PARTITION BY movement.sth_stok_kod
-                            ORDER BY movement.sth_tarih DESC, movement.sth_create_date DESC, movement.sth_Guid DESC
-                        ) AS RowNo
-                    FROM dbo.STOK_HAREKETLERI AS movement WITH (NOLOCK)
-                    WHERE COALESCE(movement.sth_iptal, 0) = 0
-                      AND movement.sth_cikis_depo_no = @warehouseNo
-                      AND movement.sth_tip = 2
-                      AND movement.sth_normal_iade = 0
-                      AND movement.sth_evraktip = 17
-                      AND movement.sth_cins = 6
-                      AND movement.sth_tarih >= @startDate
-                      AND movement.sth_tarih < @endDateExclusive
-                ) AS rows
-                WHERE rows.RowNo = 1
+                SELECT
+                    StockCode,
+                    CONCAT(
+                        EvrakSeri,
+                        '/',
+                        COALESCE(CONVERT(varchar(20), EvrakSira), '')
+                    ) AS LastShipmentDocument
+                FROM ShipmentRows
+                WHERE RowNo = 1
+            ),
+            IncomingTransferAgg AS (
+                SELECT
+                    StockCode,
+                    SUM(Miktar) AS IncomingTransferQuantity,
+                    COUNT(DISTINCT CONCAT(
+                        EvrakSeri,
+                        '|',
+                        COALESCE(CONVERT(varchar(20), EvrakSira), '')
+                    )) AS IncomingTransferDocumentCount,
+                    MAX(sth_tarih) AS LastIncomingTransferDate
+                FROM PeriodMovements
+                WHERE sth_giris_depo_no = @warehouseNo
+                  AND sth_cikis_depo_no <> @warehouseNo
+                  AND sth_tip = 2
+                  AND sth_normal_iade = 0
+                  AND sth_evraktip = 17
+                  AND sth_cins = 6
+                GROUP BY StockCode
             ),
             CountGrouped AS (
                 SELECT
@@ -578,6 +620,7 @@ public sealed class GreenGrocerOperationsUseCase(
                     MAX(counts.sym_create_date) AS LastCountCreateDate,
                     SUM(COALESCE(counts.sym_miktar1, 0)) AS LastCountQuantity
                 FROM dbo.SAYIM_SONUCLARI AS counts WITH (NOLOCK)
+                INNER JOIN ProductSeed AS product ON product.StockCode = counts.sym_Stokkodu
                 WHERE COALESCE(counts.sym_iptal, 0) = 0
                   AND counts.sym_depono = @warehouseNo
                   AND counts.sym_tarihi < @endDateExclusive
@@ -598,13 +641,57 @@ public sealed class GreenGrocerOperationsUseCase(
                 ) AS rows
                 WHERE rows.RowNo = 1
             ),
+            AfterReportDelta AS (
+                SELECT
+                    m.sth_stok_kod AS StockCode,
+                    SUM(CASE
+                        WHEN (m.sth_tip = 0 AND m.sth_giris_depo_no = @warehouseNo)
+                          OR (m.sth_tip = 2 AND m.sth_giris_depo_no = @warehouseNo AND m.sth_cikis_depo_no <> @warehouseNo)
+                            THEN COALESCE(m.sth_miktar, 0)
+                        WHEN (m.sth_tip = 1 AND m.sth_cikis_depo_no = @warehouseNo)
+                          OR (m.sth_tip = 2 AND m.sth_cikis_depo_no = @warehouseNo AND m.sth_giris_depo_no <> @warehouseNo)
+                            THEN -COALESCE(m.sth_miktar, 0)
+                        ELSE 0
+                    END) AS DeltaAfterReport
+                FROM dbo.STOK_HAREKETLERI AS m WITH (NOLOCK)
+                INNER JOIN ProductSeed AS product ON product.StockCode = m.sth_stok_kod
+                WHERE COALESCE(m.sth_iptal, 0) = 0
+                  AND m.sth_cins NOT IN (9, 15)
+                  AND m.sth_tarih > @reportDate
+                  AND (m.sth_giris_depo_no = @warehouseNo OR m.sth_cikis_depo_no = @warehouseNo)
+                GROUP BY m.sth_stok_kod
+            ),
+            AfterCountDelta AS (
+                SELECT
+                    lc.StockCode,
+                    SUM(CASE
+                        WHEN (m.sth_tip = 0 AND m.sth_giris_depo_no = @warehouseNo)
+                          OR (m.sth_tip = 2 AND m.sth_giris_depo_no = @warehouseNo AND m.sth_cikis_depo_no <> @warehouseNo)
+                            THEN COALESCE(m.sth_miktar, 0)
+                        WHEN (m.sth_tip = 1 AND m.sth_cikis_depo_no = @warehouseNo)
+                          OR (m.sth_tip = 2 AND m.sth_cikis_depo_no = @warehouseNo AND m.sth_giris_depo_no <> @warehouseNo)
+                            THEN -COALESCE(m.sth_miktar, 0)
+                        ELSE 0
+                    END) AS DeltaAfterCount
+                FROM LatestCount AS lc
+                INNER JOIN dbo.STOK_HAREKETLERI AS m WITH (NOLOCK)
+                    ON m.sth_stok_kod = lc.StockCode
+                   AND m.sth_tarih > CAST(lc.LastCountDate AS datetime)
+                WHERE COALESCE(m.sth_iptal, 0) = 0
+                  AND m.sth_cins NOT IN (9, 15)
+                  AND (m.sth_giris_depo_no = @warehouseNo OR m.sth_cikis_depo_no = @warehouseNo)
+                GROUP BY lc.StockCode
+            ),
             JoinedRows AS (
                 SELECT
                     product.StockCode,
                     product.StockName,
                     product.ModelCode,
                     product.UnitName,
-                    currentStock.CurrentStockQuantity,
+                    CASE
+                        WHEN ABS(COALESCE(ozet.OzetQty, 0) - COALESCE(afterReport.DeltaAfterReport, 0)) <= 1E-8 THEN 0
+                        ELSE ROUND(COALESCE(ozet.OzetQty, 0) - COALESCE(afterReport.DeltaAfterReport, 0), 8)
+                    END AS CurrentStockQuantity,
                     COALESCE(purchase.PurchaseQuantity, 0) AS PurchaseQuantity,
                     COALESCE(purchase.PurchaseAmount, 0) AS PurchaseAmount,
                     CASE
@@ -632,12 +719,16 @@ public sealed class GreenGrocerOperationsUseCase(
                     COALESCE(shipment.ShipmentBranchCount, 0) AS ShipmentBranchCount,
                     shipment.LastShipmentDate,
                     COALESCE(lastShipment.LastShipmentDocument, '') AS LastShipmentDocument,
+                    COALESCE(incoming.IncomingTransferQuantity, 0) AS IncomingTransferQuantity,
+                    COALESCE(incoming.IncomingTransferDocumentCount, 0) AS IncomingTransferDocumentCount,
+                    incoming.LastIncomingTransferDate,
                     latestCount.LastCountDate,
                     latestCount.LastCountDocumentNo,
                     latestCount.LastCountQuantity,
                     CASE
                         WHEN latestCount.LastCountDate IS NULL THEN NULL
-                        ELSE COALESCE(dbo.fn_DepodakiMiktar(product.StockCode, @warehouseNo, latestCount.LastCountDate), 0)
+                        WHEN ABS(COALESCE(ozet.OzetQty, 0) - COALESCE(afterCount.DeltaAfterCount, 0)) <= 1E-8 THEN 0
+                        ELSE ROUND(COALESCE(ozet.OzetQty, 0) - COALESCE(afterCount.DeltaAfterCount, 0), 8)
                     END AS SystemQuantityAtCountDate,
                     (
                         SELECT MAX(activityDate)
@@ -646,13 +737,13 @@ public sealed class GreenGrocerOperationsUseCase(
                             (adjustment.LastAdjustmentDate),
                             (orders.LastOrderDate),
                             (shipment.LastShipmentDate),
+                            (incoming.LastIncomingTransferDate),
                             (CAST(latestCount.LastCountDate AS datetime))
                         ) AS activity(activityDate)
                     ) AS LatestActivityDate
                 FROM ProductSeed AS product
-                OUTER APPLY (
-                    SELECT COALESCE(dbo.fn_DepodakiMiktar(product.StockCode, @warehouseNo, @reportDate), 0) AS CurrentStockQuantity
-                ) AS currentStock
+                LEFT JOIN OzetStock AS ozet ON ozet.StockCode = product.StockCode
+                LEFT JOIN AfterReportDelta AS afterReport ON afterReport.StockCode = product.StockCode
                 LEFT JOIN PurchaseAgg AS purchase ON purchase.StockCode = product.StockCode
                 LEFT JOIN LastPurchase AS lastPurchase ON lastPurchase.StockCode = product.StockCode
                 LEFT JOIN AdjustmentAgg AS adjustment ON adjustment.StockCode = product.StockCode
@@ -660,7 +751,9 @@ public sealed class GreenGrocerOperationsUseCase(
                 LEFT JOIN OrderAgg AS orders ON orders.StockCode = product.StockCode
                 LEFT JOIN ShipmentAgg AS shipment ON shipment.StockCode = product.StockCode
                 LEFT JOIN LastShipment AS lastShipment ON lastShipment.StockCode = product.StockCode
+                LEFT JOIN IncomingTransferAgg AS incoming ON incoming.StockCode = product.StockCode
                 LEFT JOIN LatestCount AS latestCount ON latestCount.StockCode = product.StockCode
+                LEFT JOIN AfterCountDelta AS afterCount ON afterCount.StockCode = product.StockCode
             )
             SELECT TOP (@take)
                 StockCode,
@@ -692,6 +785,9 @@ public sealed class GreenGrocerOperationsUseCase(
                 ShipmentBranchCount,
                 LastShipmentDate,
                 LastShipmentDocument,
+                IncomingTransferQuantity,
+                IncomingTransferDocumentCount,
+                LastIncomingTransferDate,
                 LastCountDate,
                 LastCountDocumentNo,
                 LastCountQuantity,
@@ -709,6 +805,7 @@ public sealed class GreenGrocerOperationsUseCase(
                OR ABS(AdjustmentOutQuantity) > 0.0001
                OR ABS(OrderMicroQuantity) > 0.0001
                OR ABS(ShipmentQuantity) > 0.0001
+               OR ABS(IncomingTransferQuantity) > 0.0001
                OR LastCountDate IS NOT NULL
             ORDER BY
                 CASE WHEN LatestActivityDate IS NULL THEN 1 ELSE 0 END,
@@ -1036,7 +1133,10 @@ public sealed class GreenGrocerOperationsUseCase(
             countDifference,
             status.Code,
             status.Name,
-            flags);
+            flags,
+            Round(row.IncomingTransferQuantity),
+            row.IncomingTransferDocumentCount,
+            row.LastIncomingTransferDate);
     }
 
     private static IReadOnlyCollection<string> BuildFlags(
@@ -1046,12 +1146,18 @@ public sealed class GreenGrocerOperationsUseCase(
     {
         var flags = new List<string>();
 
+        if (row.CurrentStockQuantity < -0.01d)
+        {
+            flags.Add("negative-stock");
+        }
+
         AddFlag(flags, row.CurrentStockQuantity, "current-stock");
         AddFlag(flags, row.PurchaseQuantity, "purchase");
         AddFlag(flags, row.AdjustmentInQuantity, "adjustment-in");
         AddFlag(flags, row.AdjustmentOutQuantity, "adjustment-out");
         AddFlag(flags, row.OrderMicroQuantity, "order");
         AddFlag(flags, row.ShipmentQuantity, "shipment");
+        AddFlag(flags, row.IncomingTransferQuantity, "incoming-transfer");
 
         if (row.OrderMicroQuantity > 0 && caseInfo is null)
         {
@@ -1089,24 +1195,29 @@ public sealed class GreenGrocerOperationsUseCase(
         double orderEstimatedQuantity,
         double? countDifference)
     {
+        if (row.CurrentStockQuantity < -0.01d)
+        {
+            return new OperationStatus("negative-stock", "Eksi Stok");
+        }
+
         if (Math.Abs(countDifference ?? 0d) > 0.01d)
         {
-            return new OperationStatus("count-difference", "Sayim Farki Var");
-        }
-
-        if (row.PurchaseQuantity > 0 && Math.Abs(row.AdjustmentNetQuantity) > 0.0001d)
-        {
-            return new OperationStatus("purchase-adjusted", "Alis ve Tartim Farki Islenmis");
-        }
-
-        if (row.PurchaseQuantity > 0)
-        {
-            return new OperationStatus("purchase-without-adjustment", "Alis Var");
+            return new OperationStatus("count-difference", "Sayım Farkı Var");
         }
 
         if (orderEstimatedQuantity > 0 && row.ShipmentQuantity <= 0)
         {
-            return new OperationStatus("order-waiting-shipment", "Siparis Sevk Bekliyor");
+            return new OperationStatus("order-waiting-shipment", "Sipariş Sevk Bekliyor");
+        }
+
+        if (row.PurchaseQuantity > 0 && Math.Abs(row.AdjustmentNetQuantity) > 0.0001d)
+        {
+            return new OperationStatus("purchase-adjusted", "Alış ve Tartım Farkı İşlenmiş");
+        }
+
+        if (row.PurchaseQuantity > 0)
+        {
+            return new OperationStatus("purchase-without-adjustment", "Alış Var");
         }
 
         if (row.ShipmentQuantity > 0)
@@ -1119,8 +1230,21 @@ public sealed class GreenGrocerOperationsUseCase(
             return new OperationStatus("stock-only", "Stok Var");
         }
 
-        return new OperationStatus("watch", "Izle");
+        return new OperationStatus("watch", "İzle");
     }
+
+    private static int GetStatusSortOrder(string statusCode) =>
+        statusCode switch
+        {
+            "negative-stock" => 0,
+            "count-difference" => 1,
+            "order-waiting-shipment" => 2,
+            "purchase-without-adjustment" => 3,
+            "purchase-adjusted" => 4,
+            "shipment-done" => 5,
+            "stock-only" => 6,
+            _ => 7
+        };
 
     private static STOK_HAREKETLERI CreateAdjustmentMovement(
         NormalizedAdjustmentRequest request,
@@ -1442,7 +1566,7 @@ public sealed class GreenGrocerOperationsUseCase(
         }
 
         var isAllowed = direction.Direction == "increase"
-            ? documentSerie is IncreaseSerie or "MNVG" or "MNVI"
+            ? documentSerie is IncreaseSerie or "MNVG" or "MNVI" or "MNVİ"
             : documentSerie is DecreaseSerie;
 
         if (!isAllowed)
@@ -1461,10 +1585,10 @@ public sealed class GreenGrocerOperationsUseCase(
 
         return normalized switch
         {
-            null or "all" or "tum" or "tumu" => null,
+            null or "all" or "tum" or "tumu" or "tümü" => null,
             "10" or "meyve" => "10",
             "11" or "sebze" => "11",
-            "12" or "green" or "greens" or "yesillik" => "12",
+            "12" or "green" or "greens" or "yesillik" or "yeşillik" => "12",
             "23" or "sarf" or "ambalaj" or "manav-sarf" or "manav sarf" => "23",
             _ => throw new ArgumentException("Unsupported green grocer type code.")
         };
@@ -1478,7 +1602,7 @@ public sealed class GreenGrocerOperationsUseCase(
         {
             "10" => "Meyve",
             "11" => "Sebze",
-            "12" => "Yesillik",
+            "12" => "Yeşillik",
             "23" => "Manav Sarf",
             _ => string.Empty
         };
@@ -1496,9 +1620,11 @@ public sealed class GreenGrocerOperationsUseCase(
     private static string ResolveReasonName(string? value) =>
         NormalizeReasonCode(value) switch
         {
-            "weighing-difference" => "Hal faturasi / ic tartim farki",
-            "manual-correction" => "Manuel stok duzeltme",
-            "count-review" => "Sayim kontrol duzeltmesi",
+            "weighing-difference" => "Hal faturası / iç tartım farkı",
+            "spoilage" => "Fire / çürük çıkışı",
+            "tare-difference" => "Kasa / dara farkı",
+            "manual-correction" => "Manuel stok düzeltme",
+            "count-review" => "Sayım kontrol düzeltmesi",
             var reasonCode => reasonCode
         };
 
@@ -1615,6 +1741,9 @@ public sealed class GreenGrocerOperationsUseCase(
             ReadInt(reader, "ShipmentBranchCount"),
             ReadNullableDateTime(reader, "LastShipmentDate"),
             ReadString(reader, "LastShipmentDocument"),
+            ReadDouble(reader, "IncomingTransferQuantity"),
+            ReadInt(reader, "IncomingTransferDocumentCount"),
+            ReadNullableDateTime(reader, "LastIncomingTransferDate"),
             ReadNullableDateTime(reader, "LastCountDate"),
             ReadNullableInt(reader, "LastCountDocumentNo"),
             ReadNullableDouble(reader, "LastCountQuantity"),
@@ -1747,6 +1876,9 @@ public sealed class GreenGrocerOperationsUseCase(
         int ShipmentBranchCount,
         DateTime? LastShipmentDate,
         string LastShipmentDocument,
+        double IncomingTransferQuantity,
+        int IncomingTransferDocumentCount,
+        DateTime? LastIncomingTransferDate,
         DateTime? LastCountDate,
         int? LastCountDocumentNo,
         double? LastCountQuantity,
