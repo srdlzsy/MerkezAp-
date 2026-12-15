@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
+using FurpaMerkezApi.Application.Common.Errors;
 using FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo;
 using FurpaMerkezApi.Domain.Entities;
 using FurpaMerkezApi.Infrastructure.Persistence;
@@ -113,13 +114,32 @@ internal sealed class TrendyolGoCatalogWorkbench(
                     categoryId = item.TrendyolCategoryId!.Value
                 }).ToArray()
             });
-            responses.Add(await trendyol.CreateProductsAsync(payload, cancellationToken));
+            try
+            {
+                responses.Add(await trendyol.CreateProductsAsync(payload, cancellationToken));
+            }
+            catch (HttpRequestException exception) when (IsDuplicateCatalogCreateRejection(exception))
+            {
+                throw new OperationConflictException(
+                    OperationConflictErrorCodes.TrendyolGoCatalogCreatePending,
+                    "Bu urunler icin Trendyol Go katalog olusturma istegi zaten alinmis. Katalog onizlemesini yenileyip urunlerin sonucunu kontrol edin; ayni istegi yeniden gondermeyin.",
+                    retryable: false,
+                    innerException: exception);
+            }
         }
 
         return new TrendyolGoCatalogDispatch(
             storeId, snapshot.WarehouseNo, selected.Length, responses.Count,
             "Batch sonuclarini kontrol edin. Urunler kabul edilip TGO katalogunda gorundukten sonra price-stock all-existing gonderimi yapin.",
             responses);
+    }
+
+    internal static bool IsDuplicateCatalogCreateRejection(Exception exception)
+    {
+        var message = exception.Message;
+        return message.Contains("tekrarlı ürün oluşturma", StringComparison.OrdinalIgnoreCase) ||
+               message.Contains("tekrarli urun olusturma", StringComparison.OrdinalIgnoreCase) ||
+               message.Contains("duplicate product create", StringComparison.OrdinalIgnoreCase);
     }
 
     public async Task<TrendyolGoCatalogAutoCreateResult> AutoCreateProductsAsync(

@@ -425,10 +425,27 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
             snapshotRefreshed = true;
         }
 
-        var autoResult = await catalogWorkbench.AutoCreateProductsAsync(
-            task.StoreId,
-            remainingItems.Select(item => item.Barcode).ToArray(),
-            cancellationToken);
+        TrendyolGoCatalogAutoCreateResult autoResult;
+        try
+        {
+            autoResult = await catalogWorkbench.AutoCreateProductsAsync(
+                task.StoreId,
+                remainingItems.Select(item => item.Barcode).ToArray(),
+                cancellationToken);
+        }
+        catch (HttpRequestException exception)
+            when (TrendyolGoCatalogWorkbench.IsDuplicateCatalogCreateRejection(exception))
+        {
+            logger.LogInformation(
+                "Trendyol Go catalog auto-create was already accepted for another batch. The current batch will not submit the same products again. StoreId={StoreId}, WarehouseNo={WarehouseNo}, ProductCount={ProductCount}",
+                task.StoreId,
+                task.WarehouseNo,
+                remainingItems.Length);
+            return new MissingProductRecoveryOutcome(
+                alternateRecoveredCount,
+                0,
+                "Bu urunler icin katalog olusturma istegi daha once alinmis; tekrarli istek gonderilmedi. Sonuc sonraki stok senkronunda kontrol edilecek.");
+        }
         if (autoResult.CreatedCount <= 0)
         {
             return new MissingProductRecoveryOutcome(alternateRecoveredCount, 0, autoResult.ErrorMessage);

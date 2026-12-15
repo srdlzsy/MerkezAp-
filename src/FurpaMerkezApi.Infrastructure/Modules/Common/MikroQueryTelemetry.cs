@@ -25,6 +25,10 @@ internal static class MikroQueryTelemetry
             LogCompleted(logger, queryName, stopwatch.Elapsed.TotalMilliseconds, rows.Count);
             return rows;
         }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
         catch (Exception exception)
         {
             logger.LogError(
@@ -52,6 +56,10 @@ internal static class MikroQueryTelemetry
 
             LogCompleted(logger, queryName, stopwatch.Elapsed.TotalMilliseconds, count);
             return count;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception exception)
         {

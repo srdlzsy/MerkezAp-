@@ -38,4 +38,5 @@ public static class OperationConflictErrorCodes
     public const string SafeWriteRetryAllowed = "SAFE_WRITE_RETRY_ALLOWED";
     public const string SafeWriteCancelled = "SAFE_WRITE_CANCELLED";
     public const string SafeWriteReviewChecking = "SAFE_WRITE_REVIEW_CHECKING";
+    public const string TrendyolGoCatalogCreatePending = "TRENDYOL_GO_CATALOG_CREATE_PENDING";
 }

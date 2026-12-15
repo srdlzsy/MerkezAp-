@@ -5,6 +5,18 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.EntegrasyonIslemleri.Trend
 
 public sealed class TrendyolGoCatalogWorkbenchTests
 {
+    [Theory]
+    [InlineData("Trendyol Go Product create failed: tekrarlı ürün oluşturma isteği atılamaz.")]
+    [InlineData("Trendyol Go Product create failed: tekrarli urun olusturma istegi atilamaz.")]
+    [InlineData("Duplicate product create request")]
+    public void DuplicateCatalogCreateRejection_IsRecognized(string message)
+    {
+        Assert.True(TrendyolGoCatalogWorkbench.IsDuplicateCatalogCreateRejection(
+            new HttpRequestException(message)));
+        Assert.False(TrendyolGoCatalogWorkbench.IsDuplicateCatalogCreateRejection(
+            new HttpRequestException("Trendyol Go request timed out.")));
+    }
+
     [Fact]
     public void BuildRow_DoesNotRecreateProductWhenStockCodeAlreadyExistsWithDifferentBarcode()
     {
