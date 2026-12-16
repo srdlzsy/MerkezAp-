@@ -41,6 +41,9 @@ public sealed class SearchProductsUseCase(
         var stockCode = NormalizeOrNull(request.StockCode);
         var stockName = NormalizeOrNull(request.StockName);
         var supplierCode = NormalizeOrNull(request.SupplierCode);
+        var includePurchaseHistory = CompanyProductCompatibilitySql.ShouldIncludePurchaseHistory(
+            request.OperationType,
+            supplierCode);
         var isWarehouseOrderSearch = WarehouseOrderEligibilityRules.IsWarehouseOrderContext(
             request.OperationType);
 
@@ -96,6 +99,7 @@ public sealed class SearchProductsUseCase(
                     stockCode,
                     stockName,
                     supplierCode,
+                    includePurchaseHistory,
                     lookupTake,
                     querySourceWarehouseStockCodes,
                     allowPartialSuffix: true,
@@ -108,6 +112,7 @@ public sealed class SearchProductsUseCase(
                     request.WarehouseNo,
                     stockName!,
                     supplierCode,
+                    includePurchaseHistory,
                     lookupTake,
                     querySourceWarehouseStockCodes,
                     cancellationToken);
@@ -121,6 +126,7 @@ public sealed class SearchProductsUseCase(
                     stockCode,
                     stockName,
                     supplierCode,
+                    includePurchaseHistory,
                     lookupTake,
                     null,
                     querySourceWarehouseStockCodes,
@@ -139,6 +145,7 @@ public sealed class SearchProductsUseCase(
                     null,
                     null,
                     supplierCode,
+                    includePurchaseHistory,
                     lookupTake,
                     querySourceWarehouseStockCodes,
                     allowPartialSuffix: true,
@@ -216,6 +223,7 @@ public sealed class SearchProductsUseCase(
         int warehouseNo,
         string input,
         string? supplierCode,
+        bool includePurchaseHistory,
         int take,
         IReadOnlySet<string>? sourceWarehouseStockCodes,
         CancellationToken cancellationToken)
@@ -227,6 +235,7 @@ public sealed class SearchProductsUseCase(
             input,
             null,
             supplierCode,
+            includePurchaseHistory,
             take,
             null,
             sourceWarehouseStockCodes,
@@ -247,6 +256,7 @@ public sealed class SearchProductsUseCase(
             null,
             null,
             supplierCode,
+            includePurchaseHistory,
             take,
             sourceWarehouseStockCodes,
             allowPartialSuffix: false,
@@ -263,6 +273,7 @@ public sealed class SearchProductsUseCase(
             null,
             null,
             supplierCode,
+            includePurchaseHistory,
             take,
             sourceWarehouseStockCodes,
             cancellationToken);
@@ -275,6 +286,7 @@ public sealed class SearchProductsUseCase(
         string? stockCode,
         string? stockName,
         string? supplierCode,
+        bool includePurchaseHistory,
         int take,
         IReadOnlySet<string>? sourceWarehouseStockCodes,
         bool allowPartialSuffix,
@@ -289,6 +301,7 @@ public sealed class SearchProductsUseCase(
                 stockCode,
                 stockName,
                 supplierCode,
+                includePurchaseHistory,
                 take,
                 barcodeLookup,
                 sourceWarehouseStockCodes,
@@ -315,6 +328,7 @@ public sealed class SearchProductsUseCase(
                 exactStockReference,
                 stockName,
                 supplierCode,
+                includePurchaseHistory,
                 take,
                 barcodeLookup,
                 sourceWarehouseStockCodes,
@@ -338,6 +352,7 @@ public sealed class SearchProductsUseCase(
             stockCode,
             stockName,
             supplierCode,
+            includePurchaseHistory,
             take,
             sourceWarehouseStockCodes,
             cancellationToken);
@@ -398,6 +413,7 @@ public sealed class SearchProductsUseCase(
         string? stockCode,
         string? stockName,
         string? supplierCode,
+        bool includePurchaseHistory,
         int take,
         IReadOnlySet<string>? sourceWarehouseStockCodes,
         CancellationToken cancellationToken)
@@ -427,6 +443,7 @@ public sealed class SearchProductsUseCase(
                 stockCode,
                 stockName,
                 supplierCode,
+                includePurchaseHistory,
                 take,
                 barcodeLookup,
                 sourceWarehouseStockCodes,
@@ -459,6 +476,7 @@ public sealed class SearchProductsUseCase(
         string? stockCode,
         string? stockName,
         string? supplierCode,
+        bool includePurchaseHistory,
         int take,
         BarcodeLookupInfo? barcodeLookup,
         IReadOnlySet<string>? sourceWarehouseStockCodes,
@@ -467,7 +485,12 @@ public sealed class SearchProductsUseCase(
         var products = new List<ProductLookupItemDto>(take);
 
         using var command = connection.CreateCommand();
-        command.CommandText = BuildProductSearchSql(barcode, stockCode, stockName, supplierCode);
+        command.CommandText = BuildProductSearchSql(
+            barcode,
+            stockCode,
+            stockName,
+            supplierCode,
+            includePurchaseHistory);
         command.CommandType = CommandType.Text;
         command.CommandTimeout = 300;
 
@@ -549,7 +572,8 @@ public sealed class SearchProductsUseCase(
         string? barcode,
         string? stockCode,
         string? stockName,
-        string? supplierCode)
+        string? supplierCode,
+        bool includePurchaseHistory = false)
     {
         var sql = new System.Text.StringBuilder(
             """
@@ -603,16 +627,12 @@ public sealed class SearchProductsUseCase(
 
         if (!string.IsNullOrWhiteSpace(supplierCode))
         {
-            sql.AppendLine(
-                """
-                  AND EXISTS
-                      (
-                          SELECT 1
-                          FROM dbo.SATINALMA_SARTLARI AS terms WITH (NOLOCK)
-                          WHERE terms.sas_stok_kod = stock.sto_kod
-                            AND terms.sas_cari_kod = @supplierCode
-                      )
-                """);
+            sql.AppendLine("  AND " + CompanyProductCompatibilitySql.BuildMatchPredicate(
+                "stock",
+                "@supplierCode",
+                "@warehouseNo",
+                includePurchaseHistory,
+                useNoLock: true));
         }
 
         sql.AppendLine("ORDER BY price.sfiyat_stokkod, barcode.bar_kodu;");

@@ -411,6 +411,9 @@ public sealed class ResolveBarcodeUseCase(
         var shouldEnforcePurchaseRequirement = BarcodeResolutionOperationRules.ShouldEnforcePurchaseRequirement(
             operationType,
             supplierCode);
+        var includePurchaseHistory = CompanyProductCompatibilitySql.ShouldIncludePurchaseHistory(
+            operationType,
+            supplierCode);
         var hasPurchaseRequirement = await timing.MeasureAsync(
             "purchase-requirement",
             () => EvaluatePurchaseRequirementAsync(
@@ -418,13 +421,14 @@ public sealed class ResolveBarcodeUseCase(
                 request.WarehouseNo,
                 supplierCode,
                 shouldCheckPurchaseRequirement,
+                includePurchaseHistory,
                 cancellationToken));
 
         var purchaseRequirementReason = hasPurchaseRequirement switch
         {
-            true when supplierCode is not null => "Secili tedarikci icin satinalma sarti bulundu.",
+            true when supplierCode is not null => "Secili tedarikci ile urun arasinda gecerli eslesme bulundu.",
             true => "Urun icin satinalma sarti bulundu.",
-            false when supplierCode is not null => "Secili tedarikci icin satinalma sarti bulunamadi.",
+            false when supplierCode is not null => "Secili tedarikci ile urun arasinda gecerli eslesme bulunamadi.",
             false => "Urun icin satinalma sarti bulunamadi.",
             _ => null
         };
@@ -690,6 +694,7 @@ public sealed class ResolveBarcodeUseCase(
         int warehouseNo,
         string? supplierCode,
         bool forceAnySupplierCheck,
+        bool includePurchaseHistory,
         CancellationToken cancellationToken)
     {
         if (supplierCode is null && !forceAnySupplierCheck)
@@ -708,42 +713,19 @@ public sealed class ResolveBarcodeUseCase(
         try
         {
             using var command = connection.CreateCommand();
-            command.CommandText = """
+            var compatibilityPredicate = CompanyProductCompatibilitySql.BuildMatchPredicate(
+                "stock",
+                "@supplierCode",
+                "@warehouseNo",
+                includePurchaseHistory,
+                useNoLock: true);
+            command.CommandText = $"""
                 SELECT CASE WHEN EXISTS
                 (
                     SELECT 1
                     FROM dbo.STOKLAR AS stock WITH (NOLOCK)
-                    LEFT JOIN dbo.STOK_DEPO_DETAYLARI AS warehouseDetail WITH (NOLOCK)
-                        ON warehouseDetail.sdp_depo_kod = stock.sto_kod
-                       AND warehouseDetail.sdp_depo_no = @warehouseNo
                     WHERE stock.sto_kod = @stockCode
-                      AND
-                      (
-                          (
-                              @supplierCode IS NOT NULL
-                              AND
-                              (
-                                  LTRIM(RTRIM(ISNULL(stock.sto_sat_cari_kod, N''))) = @supplierCode
-                                  OR LTRIM(RTRIM(ISNULL(warehouseDetail.sdp_sat_cari_kod, N''))) = @supplierCode
-                              )
-                          )
-                          OR EXISTS
-                          (
-                              SELECT 1
-                              FROM dbo.SATINALMA_SARTLARI AS purchaseTerm WITH (NOLOCK)
-                              WHERE purchaseTerm.sas_stok_kod = stock.sto_kod
-                                AND ISNULL(purchaseTerm.sas_iptal, 0) = 0
-                                AND (@supplierCode IS NULL OR purchaseTerm.sas_cari_kod = @supplierCode)
-                                AND (purchaseTerm.sas_depo_no IS NULL OR purchaseTerm.sas_depo_no IN (0, @warehouseNo))
-                                AND (purchaseTerm.sas_basla_tarih IS NULL OR purchaseTerm.sas_basla_tarih <= GETDATE())
-                                AND
-                                (
-                                    purchaseTerm.sas_bitis_tarih IS NULL
-                                    OR purchaseTerm.sas_bitis_tarih <= CONVERT(date, '19000101', 112)
-                                    OR purchaseTerm.sas_bitis_tarih >= CONVERT(date, GETDATE())
-                                )
-                          )
-                      )
+                      AND {compatibilityPredicate}
                 )
                 THEN 1 ELSE 0 END;
                 """;

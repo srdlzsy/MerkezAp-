@@ -58,7 +58,8 @@ public sealed class CompanyMovementWriteService(
                 request.CustomerCode,
                 request.Lines.Select(line => line.StockCode),
                 "Firma iadesi",
-                innerCancellationToken)
+                innerCancellationToken,
+                includePurchaseHistory: true)
             : null;
 
         return await OfflineCreateGuard.ExecuteAsync(

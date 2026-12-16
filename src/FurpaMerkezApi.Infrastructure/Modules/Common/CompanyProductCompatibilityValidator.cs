@@ -13,7 +13,8 @@ internal static class CompanyProductCompatibilityValidator
         IEnumerable<string> stockCodes,
         string operationName,
         CancellationToken cancellationToken,
-        bool rejectUnavailableProducts = false)
+        bool rejectUnavailableProducts = false,
+        bool includePurchaseHistory = false)
     {
         var normalizedCustomerCode = customerCode.Trim();
         var normalizedStockCodes = stockCodes
@@ -37,10 +38,25 @@ internal static class CompanyProductCompatibilityValidator
 
         try
         {
+            if (includePurchaseHistory)
+            {
+                await EnsureCustomerIsActiveAsync(
+                    connection,
+                    normalizedCustomerCode,
+                    operationName,
+                    cancellationToken);
+            }
+
             using var command = connection.CreateCommand();
             var stockParameters = normalizedStockCodes
                 .Select((_, index) => $"@stockCode{index}")
                 .ToArray();
+            var compatibilityPredicate = CompanyProductCompatibilitySql.BuildMatchPredicate(
+                "stock",
+                "@customerCode",
+                "@warehouseNo",
+                includePurchaseHistory,
+                useNoLock: false);
             command.CommandText = $"""
                 WITH RequestedStock AS
                 (
@@ -59,7 +75,7 @@ internal static class CompanyProductCompatibilityValidator
                              (
                                  (
                                      SELECT TOP (1) warehouseAvailability.sdp_Pasif_fl
-                                     FROM dbo.STOK_DEPO_DETAYLARI AS warehouseAvailability WITH (NOLOCK)
+                                     FROM dbo.STOK_DEPO_DETAYLARI AS warehouseAvailability
                                      WHERE warehouseAvailability.sdp_depo_kod = stock.sto_kod
                                        AND warehouseAvailability.sdp_depo_no = @warehouseNo
                                  ),
@@ -72,7 +88,7 @@ internal static class CompanyProductCompatibilityValidator
                         ELSE 0
                     END) AS IsUnavailable
                 FROM RequestedStock AS requested
-                LEFT JOIN dbo.STOKLAR AS stock WITH (NOLOCK)
+                LEFT JOIN dbo.STOKLAR AS stock
                     ON stock.sto_kod = requested.StockCode
                 WHERE stock.sto_kod IS NULL
                    OR
@@ -84,7 +100,7 @@ internal static class CompanyProductCompatibilityValidator
                           (
                               (
                                   SELECT TOP (1) warehouseAvailability.sdp_Pasif_fl
-                                  FROM dbo.STOK_DEPO_DETAYLARI AS warehouseAvailability WITH (NOLOCK)
+                                  FROM dbo.STOK_DEPO_DETAYLARI AS warehouseAvailability
                                   WHERE warehouseAvailability.sdp_depo_kod = stock.sto_kod
                                     AND warehouseAvailability.sdp_depo_no = @warehouseNo
                               ),
@@ -94,34 +110,7 @@ internal static class CompanyProductCompatibilityValidator
                           OR LTRIM(ISNULL(stock.sto_isim, N'')) LIKE N'DLS%'
                       )
                   )
-                   OR NOT
-                  (
-                      LTRIM(RTRIM(ISNULL(stock.sto_sat_cari_kod, N''))) = @customerCode
-                      OR EXISTS
-                      (
-                          SELECT 1
-                          FROM dbo.STOK_DEPO_DETAYLARI AS warehouseDetail WITH (NOLOCK)
-                          WHERE warehouseDetail.sdp_depo_kod = stock.sto_kod
-                            AND warehouseDetail.sdp_depo_no = @warehouseNo
-                            AND LTRIM(RTRIM(ISNULL(warehouseDetail.sdp_sat_cari_kod, N''))) = @customerCode
-                      )
-                      OR EXISTS
-                      (
-                          SELECT 1
-                          FROM dbo.SATINALMA_SARTLARI AS purchaseTerm WITH (NOLOCK)
-                          WHERE purchaseTerm.sas_stok_kod = stock.sto_kod
-                            AND purchaseTerm.sas_cari_kod = @customerCode
-                            AND ISNULL(purchaseTerm.sas_iptal, 0) = 0
-                            AND (purchaseTerm.sas_depo_no IS NULL OR purchaseTerm.sas_depo_no IN (0, @warehouseNo))
-                            AND (purchaseTerm.sas_basla_tarih IS NULL OR purchaseTerm.sas_basla_tarih <= GETDATE())
-                            AND
-                            (
-                                purchaseTerm.sas_bitis_tarih IS NULL
-                                OR purchaseTerm.sas_bitis_tarih <= CONVERT(date, '19000101', 112)
-                                OR purchaseTerm.sas_bitis_tarih >= CONVERT(date, GETDATE())
-                            )
-                      )
-                  );
+                   OR NOT {compatibilityPredicate};
                 """;
             command.CommandType = CommandType.Text;
             command.CommandTimeout = 300;
@@ -177,6 +166,39 @@ internal static class CompanyProductCompatibilityValidator
             {
                 await connection.CloseAsync();
             }
+        }
+    }
+
+    private static async Task EnsureCustomerIsActiveAsync(
+        System.Data.Common.DbConnection connection,
+        string customerCode,
+        string operationName,
+        CancellationToken cancellationToken)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT TOP (1)
+                ISNULL(customer.cari_iptal, 0) AS IsCancelled,
+                ISNULL(customer.cari_cari_kilitli_flg, 0) AS IsLocked,
+                ISNULL(customer.cari_firma_acik_kapal, 0) AS IsClosed
+            FROM dbo.CARI_HESAPLAR AS customer
+            WHERE customer.cari_kod = @customerCode;
+            """;
+        command.CommandType = CommandType.Text;
+        command.CommandTimeout = 300;
+        AddParameter(command, "@customerCode", customerCode, DbType.String);
+
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken))
+        {
+            throw new ArgumentException(
+                $"{operationName.Trim()} durduruldu. Cari {customerCode} Mikro'da bulunamadi.");
+        }
+
+        if (reader.GetBoolean(0) || reader.GetBoolean(1) || reader.GetBoolean(2))
+        {
+            throw new ArgumentException(
+                $"{operationName.Trim()} durduruldu. Cari {customerCode} iptal, kilitli veya kapali durumda.");
         }
     }
 
