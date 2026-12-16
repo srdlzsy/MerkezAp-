@@ -22,7 +22,7 @@ yapan parcali index dosyalari kaldirilmistir.
 | `UYGULAMA_INDEXLERI.sql` | Kullanilan tum ozel SQL Server indexlerinin tek idempotent kurulum dosyasi |
 | `MIKRO_SORGU_VE_INDEX_ENVANTERI.md` | Sorgu erisim yollari, NOLOCK karari, aktif indexler ve kullanim aciklamasi |
 | `SQL_PERFORMANS_TESPIT_SORGULARI.md` | Salt okunur performans tespit sorgulari |
-| `MIKRO_STOK_HAREKETLERI_KILIT_ANALIZI.md` | STOK_HAREKETLERI kilit ve yazma maliyeti analizi |
+| `MIKRO_STOK_HAREKETLERI_KILIT_ANALIZI.md` | STOK_HAREKETLERI kilit analizi, ortak SQL yazim kuyrugu ve acil geri donus adimlari |
 
 `UYGULAMA_INDEXLERI.sql` disinda yeni kalici index SQL dosyasi acilmaz. Yeni bir
 index gerekiyorsa once execution plan ve logical-read kaniti bu envantere
@@ -53,7 +53,7 @@ eklenir, sonra ana kataloga idempotent bolum olarak yazilir.
 - Barkod ve arama: `BARKOD_COZUMLEME_VE_ARAMA_REHBERI.md`
 - Yetki: `YENI_MENU_YETKI_MIGRATION_REHBERI.md`
 - Guvenli create: `TERMINAL_GUVENLI_CREATE_AKISI.md`
-- Harici kaynak: `DIGER_PROJE_ISLEM_REFERANSI.md`
+- Runtime ayarlar: `API_RUNTIME_AYAR_YONETIMI.md`
 
 ## Operasyon Ve Tarihsel SQL
 

@@ -8,6 +8,7 @@ using FurpaMerkezApi.Infrastructure.Persistence;
 using FurpaMerkezApi.Infrastructure.Persistence.Furpa;
 using FurpaMerkezApi.Infrastructure.Persistence.SeedData;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -27,9 +28,11 @@ public sealed class AuthService(
     IClock clock,
     IOptions<JwtOptions> jwtOptions,
     IConfiguration configuration,
-    ILogger<AuthService> logger) : IAuthService
+    ILogger<AuthService> logger,
+    IMemoryCache? memoryCache = null) : IAuthService
 {
     private static readonly Guid TerminalRoleId = Guid.Parse("3c1daafe-5922-466e-9f79-6d2ca34ce84d");
+    private static readonly TimeSpan WarehouseContextCacheDuration = TimeSpan.FromSeconds(5);
     private readonly JwtOptions _jwtOptions = jwtOptions.Value;
 
     public async Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
@@ -221,6 +224,28 @@ public sealed class AuthService(
     }
 
     public async Task<WarehouseContextResponse> GetWarehouseContextAsync(
+        Guid userId,
+        string? ipAddress,
+        string? clientType,
+        CancellationToken cancellationToken)
+    {
+        var cacheKey = $"auth:warehouse-context:{userId:N}:{clientType?.Trim().ToLowerInvariant()}:{ipAddress?.Trim()}";
+        if (memoryCache?.TryGetValue(cacheKey, out WarehouseContextResponse? cached) == true &&
+            cached is not null)
+        {
+            return cached with { ServerTimeUtc = clock.UtcNow };
+        }
+
+        var response = await GetWarehouseContextCoreAsync(
+            userId,
+            ipAddress,
+            clientType,
+            cancellationToken);
+        memoryCache?.Set(cacheKey, response, WarehouseContextCacheDuration);
+        return response;
+    }
+
+    private async Task<WarehouseContextResponse> GetWarehouseContextCoreAsync(
         Guid userId,
         string? ipAddress,
         string? clientType,

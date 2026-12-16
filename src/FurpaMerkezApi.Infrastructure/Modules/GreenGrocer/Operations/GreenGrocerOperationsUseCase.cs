@@ -27,7 +27,8 @@ public sealed class GreenGrocerOperationsUseCase(
     MikroApiClient mikroApiClient,
     MobileOfflineSyncService mobileOfflineSyncService,
     ILogger<GreenGrocerOperationsUseCase> logger,
-    IOptionsMonitor<GreenGrocerProductCaseOptions>? greenGrocerOptions = null)
+    IOptionsMonitor<GreenGrocerProductCaseOptions>? greenGrocerOptions = null,
+    IOptionsMonitor<MikroWriteBatchingOptions>? mikroWriteBatchingOptions = null)
     : IGreenGrocerOperationsUseCase
 {
     private const int DefaultWarehouseNo = 56;
@@ -305,6 +306,10 @@ public sealed class GreenGrocerOperationsUseCase(
             mikroWriteDbContext.ChangeTracker.Clear();
             await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
                 IsolationLevel.Serializable,
+                cancellationToken);
+            await MikroStockMovementWriteCoordinator.AcquireAsync(
+                mikroWriteDbContext,
+                mikroWriteBatchingOptions?.CurrentValue ?? new MikroWriteBatchingOptions(),
                 cancellationToken);
 
             try

@@ -133,7 +133,7 @@ internal sealed class AxataSynchronizationScheduler(
                 continue;
             }
 
-            logger.LogInformation(
+            logger.LogDebug(
                 "Scheduled AXATA synchronization job queued for task {TaskCode} and warehouse {WarehouseNo}.",
                 definition.Code,
                 warehouseNo);

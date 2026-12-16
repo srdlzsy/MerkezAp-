@@ -1,8 +1,8 @@
 # Mikro Stok Hareketleri Kilit Analizi
 
 Bu belge, 2026-10-19 tarihinde canli `MikroDesktop_FURPA_2024` veritabaninda
-gorulen create gecikmelerinin salt-okuma incelemesini ve uygulanacak duzeltmeleri
-ozetler.
+gorulen create gecikmelerinin salt-okuma incelemesini ve 2026-12-16 itibariyla
+uygulanan yazim koordinasyonunu ozetler.
 
 ## Canli Bulgular
 
@@ -35,6 +35,49 @@ ozetler.
    `stock-summary-trigger-contention` recommendation koduyla ayri gosterilir.
 5. Guvenli yazma stale esigi, gercek create timeout/lease profiliyle uyumlu
    olarak 12 dakikadir.
+6. `MikroWriteBatching:StockMovementWriteCoordinationEnabled=true` iken
+   kapsamdaki tum API instance ve worker'lari ayni SQL application lock
+   kaynagini kullanir: `Furpa:Mikro:STOK_HAREKETLERI:Write`.
+7. Kilit Mikro transaction'i baslatildiktan hemen sonra, ilk hareket yazimindan
+   once alinir. Bu nedenle sira bekleyen islem tabloya yarim satir yazmaz.
+8. Kilit `LockOwner=Transaction` ile alinir. Commit/rollback/baglanti kopmasi
+   kilidi otomatik serbest birakir; uygulama tarafinda unutulmus kalici kilit
+   olusmaz.
+
+## Ortak Yazim Kuyrugu Kapsami
+
+Ortak koordinasyon su dogrudan Mikro hareket yollarinda uygulanir:
+
+- firma mal kabul, firma sevki ve firma iadesi,
+- depolar arasi sevk ve depo iadesi,
+- zayiat, masraf fisi ve virman,
+- manav mal kabul ve manav operasyon duzeltmeleri,
+- depo mal kabul/sevk belge guncellemeleri,
+- AXATA G01, outbound delivery ve dinamik sayim importlari,
+- Mikro stok hareketi belge duzeltme/silme islemleri.
+
+Bu kilit `clientRequestId` idempotency korumasinin yerine gecmez. Auth DB
+rezervasyonu ayni mantiksal istegin tekrarini engeller; SQL application lock ise
+farkli ve gecerli evraklarin Mikro trigger'i icinde birbirini kilitlemesini
+azaltmak icin fiziksel yazimlari siraya alir.
+
+Kuyruk timeout'u `StockMovementWriteCoordinationTimeoutSeconds` ile 5-300 saniye
+arasinda ayarlanir. Timeout halinde `MIKRO_WRITE_QUEUE_BUSY` doner. Islem ilk
+hareket yazimindan once durdugu icin sonuc belirsiz degildir ve ayni istek
+kimligiyle tekrar denenebilir.
+
+## Acma, Izleme ve Geri Donus
+
+- Repodaki guvenli varsayilan `StockMovementWriteCoordinationEnabled=false`tir.
+- Canlida ayar `appsettings.Production.json`, ortam degiskeni veya API Runtime
+  Ayarlari ekranindaki `MikroWriteBatching` override'i ile acilabilir.
+- Runtime ekranindan acma/kapatma IIS restart gerektirmez; diger instance'lar
+  en gec 10 saniyede yenilenir.
+- Acil geri donus icin yalniz bu bayrak `false` yapilir. Migration, index veya
+  Mikro trigger rollback'i yoktur.
+- Bayrak kapatildiginda aktif transaction kendi kilidini commit/rollback ile
+  bitirir; yeni transaction'lar application lock almadan eski davranisla devam
+  eder.
 
 ## Gerekli Indexler
 
@@ -59,14 +102,17 @@ lock ve kurulum boyunca ciddi IO/CPU kullanimi olabilir.
 ## Yayin Sirasi
 
 1. Yeni API surumunu yayinla. Bu adim liste read lock ve bulk-trigger batch
-   sorununu kod tarafinda azaltir.
+   sorununu kod tarafinda azaltir; ortak kuyruk varsayilan olarak kapali kalir.
 2. `/health/ready` ve `Veritabani Izleme > Canli SQL` ile worker/DB durumunu
    kontrol et.
 3. Dusuk trafikte acil iki index scriptini Mikro DB'de calistir.
 4. Ayni depo/gun zayiat ve masraf listelerini ac; sureyi once/sonra olc.
-5. Es zamanli firma mal kabul ve sevk create testinde `LCK_M_U`, `LCK_M_IX`,
-   blocked request ve acik transaction sayilarini izle.
-6. `Guvenli Yazmalar` kayitlarini otomatik silme. Ilgili
+5. Runtime ayarindan ortak hareket yazim kuyrugunu ac. Es zamanli firma mal
+   kabul ve sevk create testinde application lock beklemesini, `LCK_M_U`,
+   `LCK_M_IX`, blocked request ve acik transaction sayilarini izle.
+6. Bekleme suresi kabul edilemezse bayragi kapat; uygulama veya DB rollback'i
+   yapmadan eski paralel davranisa don.
+7. `Guvenli Yazmalar` kayitlarini otomatik silme. Ilgili
    `offline-sync/{clientRequestId}` veya inceleme akisi ile uzlastir.
 
 ## Basari Kriteri

@@ -86,6 +86,35 @@ public sealed class MikroStockMovementBulkWriterTests
         Assert.False(options.HasFlag(SqlBulkCopyOptions.UseInternalTransaction));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void WriteCoordinator_AcceptsSuccessfulApplicationLockResults(int result) =>
+        MikroStockMovementWriteCoordinator.ThrowIfAcquireFailed(result, 120);
+
+    [Fact]
+    public void WriteCoordinator_MapsApplicationLockTimeoutToRetryableQueueConflict()
+    {
+        var exception = Assert.Throws<FurpaMerkezApi.Application.Common.Errors.OperationConflictException>(() =>
+            MikroStockMovementWriteCoordinator.ThrowIfAcquireFailed(-1, 120));
+
+        Assert.Equal(
+            FurpaMerkezApi.Application.Common.Errors.OperationConflictErrorCodes.MikroWriteQueueBusy,
+            exception.ErrorCode);
+        Assert.True(exception.Retryable);
+        Assert.Contains("120", exception.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(-999)]
+    public void WriteCoordinator_RejectsOtherApplicationLockFailures(int result)
+    {
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            MikroStockMovementWriteCoordinator.ThrowIfAcquireFailed(result, 120));
+
+        Assert.Contains(result.ToString(), exception.Message, StringComparison.Ordinal);
+    }
+
     [MikroBulkSqlServerTheory]
     [InlineData(1)]
     [InlineData(10)]

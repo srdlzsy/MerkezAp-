@@ -22,7 +22,8 @@ public sealed class AcceptWarehouseReceivingUseCase(
     IOptions<MikroWriteOptions> mikroWriteOptions,
     IOptionsMonitor<MikroWriteRoutingOptions> mikroWriteRoutingOptions,
     MikroApiClient mikroApiClient,
-    ILogger<AcceptWarehouseReceivingUseCase> logger)
+    ILogger<AcceptWarehouseReceivingUseCase> logger,
+    IOptionsMonitor<MikroWriteBatchingOptions>? mikroWriteBatchingOptions = null)
     : IAcceptWarehouseReceivingUseCase
 {
     private const byte InterWarehouseShipmentDocumentType = 17;
@@ -73,6 +74,10 @@ public sealed class AcceptWarehouseReceivingUseCase(
             mikroWriteDbContext.ChangeTracker.Clear();
             await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
                 IsolationLevel.Serializable,
+                cancellationToken);
+            await MikroStockMovementWriteCoordinator.AcquireAsync(
+                mikroWriteDbContext,
+                mikroWriteBatchingOptions?.CurrentValue ?? new MikroWriteBatchingOptions(),
                 cancellationToken);
 
             try

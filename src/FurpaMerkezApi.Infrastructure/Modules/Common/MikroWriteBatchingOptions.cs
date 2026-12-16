@@ -20,6 +20,10 @@ public sealed class MikroWriteBatchingOptions
 
     public bool GreenGrocerReceivingEnabled { get; init; }
 
+    public bool StockMovementWriteCoordinationEnabled { get; init; }
+
+    public int StockMovementWriteCoordinationTimeoutSeconds { get; init; } = 120;
+
     public int BulkCopyTimeoutSeconds { get; init; } = 300;
 
     public int LockWaitTimeoutSeconds { get; init; } = 30;

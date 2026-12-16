@@ -6,6 +6,7 @@ using FurpaMerkezApi.Infrastructure.Persistence;
 using FurpaMerkezApi.Infrastructure.Services;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro.Models;
+using FurpaMerkezApi.Infrastructure.Modules.Common;
 using FurpaMerkezApi.Infrastructure.Services.MikroApi;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -17,7 +18,8 @@ public sealed partial class UpdateWarehouseShippingDocumentUseCase(
     MikroWriteDbContext mikroWriteDbContext,
     IOptions<MikroWriteOptions> mikroWriteOptions,
     IOptionsMonitor<MikroWriteRoutingOptions> mikroWriteRoutingOptions,
-    MikroApiClient mikroApiClient)
+    MikroApiClient mikroApiClient,
+    IOptionsMonitor<MikroWriteBatchingOptions>? mikroWriteBatchingOptions = null)
     : IUpdateWarehouseShippingDocumentUseCase
 {
     private const byte MovementType = 2;
@@ -155,6 +157,10 @@ public sealed partial class UpdateWarehouseShippingDocumentUseCase(
             mikroWriteDbContext.ChangeTracker.Clear();
             await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
                 IsolationLevel.ReadCommitted,
+                cancellationToken);
+            await MikroStockMovementWriteCoordinator.AcquireAsync(
+                mikroWriteDbContext,
+                mikroWriteBatchingOptions?.CurrentValue ?? new MikroWriteBatchingOptions(),
                 cancellationToken);
 
             try

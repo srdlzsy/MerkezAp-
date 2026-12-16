@@ -102,7 +102,8 @@ Ham `errorCode`, `retryable`, `clientRequestId` ve `correlationId` ana kullanici
 - Ayni form acik ve duzenlenebilir kalir.
 - Alan hatasi ilgili input yaninda gosterilir.
 - `400 Bad Request` kesin form/istek hatasidir; terminal status endpointi, `yeniden-dogrula` veya guvenli tekrar akisini cagiramaz.
-- Bu kayit pending/guvenli-yazma listesinde tutulmaz. Yalniz kullanicinin duzenleyebilecegi cihaz taslagi korunur; taslak `hasBeenSubmitted=false` kabul edilir.
+- API, `clientRequestId` bulunan create akisinda rezervasyon oncesi is kurali veya katalog dogrulamasi hatasini `Failed` olarak kisa sureli kalici kaydeder. Boylece foreground POST cevabi kaybolsa bile status GET `404` yerine kesin hata, `retryable=false` ve `recommendedAction=EditAndRetry` dondurur.
+- Terminal bu sonucu teknik pending olarak tutmaz: guvenli snapshot'i kapatir, kullanicinin duzenleyebilecegi normal cihaz taslagini ayni satirlarla korur ve taslagi `hasBeenSubmitted=false` durumuna getirir.
 - API hata basliklarini Turkce dondurur. Mevcut Turkce is kurali mesaji korunur; SQL execution strategy, stack trace veya Ingilizce framework mesaji kullaniciya aciklanmaz.
 - Terminal eski bir API/proxy cevabinda Ingilizce veya teknik mesaj alsa bile HTTP durumuna gore Turkce yonlendirme gosterir. `400` alanlari duzeltmeyi, `401` yeniden girisi, `403` yetkiyi, `404` listeyi yenilemeyi, `409` cakisan islemi kontrol etmeyi, `5xx` ise kisa sure sonra yeniden denemeyi anlatir.
 - Beklenmeyen terminal calisma zamani hatalarinda `Null check operator`, stack trace veya HTML proxy govdesi ekrana basilmaz. Kullaniciya form bilgisinin korundugu soylenir; teknik inceleme icin varsa destek kodu gosterilmeye devam eder.
@@ -128,7 +129,8 @@ Ham `errorCode`, `retryable`, `clientRequestId` ve `correlationId` ana kullanici
 
 ### 404 Status
 
-- Belirsiz foreground POST sonrasi status `404` donerse Auth DB rezervasyonu olusmamistir; rezervasyon Mikro yazimindan once yapildigi icin ayni body ve `clientRequestId` ile bir guvenli otomatik POST yapilir.
+- Yeni API surumunde rezervasyon oncesi dogrulama hatalari da `Failed` olarak saklandigi icin bu senaryoda status `404` beklenmez. `404`, API'nin ilgili kullanici/operasyon/istek kimligi icin hic kayit gormedigi eski surum veya gercekten baslamamis istek durumudur.
+- Belirsiz foreground POST sonrasi status `404` donerse Mikro yazimi baslamamistir; ayni body ve `clientRequestId` ile en fazla bir guvenli otomatik POST yapilir.
 - Uygulama acilisi/odaga donus gibi pasif status kontrolundeki `404` create POST baslatmaz; taslak gonderilmemis ve duzenlenebilir duruma cevrilir. Yeni POST yalniz kullanici `Kaydet` dediginde baslar.
 - Bir guvenli otomatik tekrar zaten kullanilmisken status `404` donerse yeni otomatik POST yapilmaz; taslak ayni body ve kimlikle korunur, kullanici ayni ekrandan yeniden `Kaydet` diyebilir.
 - Yeni GUID uretilmez.
@@ -200,6 +202,10 @@ Guvenlik ve davranis:
 
 ## Backend Yuk Kontrolu
 
+- Create basinda payload normalize edilir, fingerprint uretilir ve ayni mantiksal payload icin SQL application lock alinir. Bu adim farkli `clientRequestId` ile ayni evragin eszamanli baslatilmasini engeller.
+- Mevcut ayni `clientRequestId` kaydi varsa payload fingerprint'i karsilastirilir. `Completed` sonuc oynatilir; taze `Processing` kaydina ikinci yazar verilmez; `retryable=false` hata yeniden yurutulmez.
+- Yeni istekte Mikro yazimindan once calisan is kurali dogrulamasi hata verirse hata `Failed` olarak Auth DB'ye kaydedilir ve asil 400/409 cevap korunur. Bu kayit Mikro yaziminin basladigi anlamina gelmez.
+- Dogrulama basariliysa Auth DB'de `Processing` rezervasyonu commit edilir. Ancak bundan sonra Mikro DB veya Mikro API yazma adimina gecilir.
 - Ayni `clientRequestId` ile ayni POST, ilk islem halen taze `Processing` durumundaysa ikinci Mikro yazisi veya rakip readback baslatmaz.
 - Tekrar POST mevcut sonuca en fazla 15 saniye baglanir. Ilk islem bu arada tamamlanirsa ayni kesin business response'u doner; tamamlanmazsa `WaitAndCheck` verir.
 - Create sahibinin server-side calisma siniri 4 dakikadir. `Processing` kaydi 4 dakika 30 saniyeden once sahipsiz kabul edilmez; bu sure icinde status endpointi rakip recovery sorgusu acmaz.
@@ -263,7 +269,7 @@ green-grocer.operations.adjustment.apply
 - Iptal sonucu basarili evrak gibi gosterilmez.
 - Teknik kararlar mesaj metniyle degil `recommendedAction` ile verilir.
 - Yazimin baslamadigi kesin seri/sira ve resmi belge cakismalari Offline/Bulut sayacini artirmaz.
-- Firma mal kabul, verilen firma siparisi ve firma iadesi create islemlerinde stok-cari uyumu rezervasyondan once backend tarafinda yeniden dogrulanir. Uyumsuz stok `400` ile ayni formda duzeltilir; Mikro yazimi ve guvenli yazma rezervasyonu baslamaz.
+- Firma mal kabul, verilen firma siparisi ve firma iadesi create islemlerinde stok-cari uyumu Mikro yazimindan once backend tarafinda yeniden dogrulanir. Uyumsuz stok `400` ile ayni formda duzeltilir; Mikro yazimi baslamaz. Kesin hata `Failed` olarak saklanir, terminal `EditAndRetry` ile teknik snapshot'i kapatip normal duzenlenebilir taslagi korur.
 - Cari baglamli firma urun seciminde API erisilemiyorsa genel yerel urun katalogu uyumluymus gibi kullanilmaz. Cari-stok iliskisi online dogrulanmadan yeni satir eklenmez.
 - Offline Firma Mal Kabul ve Offline Sayim ekraninda gonderilmemis taslak yalniz `Kaydet` ile POST edilir. Daha once gonderilmis belirsiz kayit icin uygulama/sayfa acilisinda en fazla bir otomatik status GET yapilir; kullaniciya manuel `Durumu Kontrol Et` dongusu acilmaz.
 - Daha once sunucuya ulasmis belirsiz kayitlar arka planda yalniz status/readback ile uzlastirilir. `Completed` veya `Cancelled` kesin sonucunda yerel kayit tamamlanma isaretiyle kapatilir; gec kalan autosave ayni kaydi tekrar taslak olarak diriltemez.

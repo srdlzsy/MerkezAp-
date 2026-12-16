@@ -2995,6 +2995,10 @@ internal sealed class AxataOutboundDeliveryImportService(
                 await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
                     IsolationLevel.Serializable,
                     cancellationToken);
+                await MikroStockMovementWriteCoordinator.AcquireAsync(
+                    mikroWriteDbContext,
+                    mikroWriteBatchingOptions.CurrentValue,
+                    cancellationToken);
 
                 try
                 {
@@ -3838,6 +3842,10 @@ internal sealed class AxataOutboundDeliveryImportService(
                 mikroWriteDbContext.ChangeTracker.Clear();
                 await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
                     IsolationLevel.Serializable,
+                    cancellationToken);
+                await MikroStockMovementWriteCoordinator.AcquireAsync(
+                    mikroWriteDbContext,
+                    mikroWriteBatchingOptions.CurrentValue,
                     cancellationToken);
 
                 try

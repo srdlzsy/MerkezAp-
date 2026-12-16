@@ -277,6 +277,10 @@ public sealed class CreateInterWarehouseShipmentUseCase(
             await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
                 IsolationLevel.ReadCommitted,
                 cancellationToken);
+            await MikroStockMovementWriteCoordinator.AcquireAsync(
+                mikroWriteDbContext,
+                mikroWriteBatchingOptions.CurrentValue,
+                cancellationToken);
             LogCreatePhase("begin-transaction", lines.Length);
             int? documentOrderNo = null;
 

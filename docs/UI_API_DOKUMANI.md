@@ -115,7 +115,7 @@ Controller'da acik olan pratik alias/canonical route'lar:
 
 Eski arayuz kendi login sistemini kullandigi ve FurpaMerkezApi JWT token'i uretemedigi icin, e-irsaliye gonderimi icin dar kapsamli legacy kopru endpoint'i vardir. Normal JWT'li endpointler degismez; yeni ekranlar yine `/api/sevk-islemleri/.../e-irsaliye` ve `/api/iade-islemleri/.../e-irsaliye` route'larini kullanmalidir.
 
-Eski arayuz ekibi icin bagimsiz entegrasyon dokumani: `docs/LEGACY_E_IRSALIYE_API_DOKUMANI.md`
+E-irsaliye entegrasyonunun guncel ortak rehberi: `docs/E_FATURA_E_IRSALIYE_SERVIS_DOKUMANI.md`
 
 Config:
 
@@ -1280,7 +1280,7 @@ Backend sorumlulugu:
 - `Processing` kaydi 4 dakika 30 saniyeden once sahipsiz kabul edilmez. Bu esik 4 dakikalik server calisma penceresine 30 saniyelik hand-off payi ekler; calisan islem erken ikinci yazima acilmaz.
 - Taze `Processing` kaydinin status GET'i Mikro recovery sorgusu baslatmaz; yalniz Auth DB durumunu dondurur. Readback create sahibinin kendi akisinda, `Failed + retryable=true` kaydinda veya 4 dakika 30 saniyelik lease asildiktan sonra calisir.
 - Arka plan guvenli yazma uzlastiricisi 30 saniyede bir en fazla 10 uygun kaydi salt-okuma readback ile kontrol eder. Tam belgeyi `Completed`, Mikro'da bulunmadigi kesinlesen kaydi `SAFE_WRITE_RETRY_ALLOWED` yapar; kendisi yeni create POST'u uretmez.
-- Belge seri/sira cakismasi, daha once alinmis resmi belge, kapanmis depo siparis satiri, bulunamayan referans ve Mikro U17 gibi yazma-oncesi is kurali hatalari rezervasyondan once siniflandirilir. Bunlar normalde Guvenli Yazmalar ekraninda bekleyen/mudahale isteyen kayit biriktirmez.
+- Belge seri/sira cakismasi, daha once alinmis resmi belge, kapanmis depo siparis satiri, bulunamayan referans ve Mikro U17 gibi yazma-oncesi is kurali hatalari Mikro yazimindan once siniflandirilir. Kayit `Failed + retryable=false` olur; `Processing` sayacini sisirmez ve normal terminal akisinda `EditAndRetry` veya `RefreshList` karariyla teknik pending listesinden kapatilir.
 - Her kesin basari request snapshot'i ile Mikro readback sonucu birebir eslestirilmeden `Completed` olmaz.
 - Status GET ve `yeniden-dogrula` create/update/delete yapmaz; yalniz mevcut Mikro kaydini okur ve sonucu uzlastirir.
 - Tek bir sorunlu evrak modulu, `Yeni Ekle` butonunu veya diger kullanicilarin islemlerini global kilitlemez.
@@ -1354,7 +1354,7 @@ Guvenli create `409 Conflict` response sozlesmesi:
 - Siniflandirilmis create cakismalarinda standart ProblemDetails alanlarina ek olarak `errorCode` ve `retryable` doner.
 - Siniflandirilmis guvenli yazma/readback mesajlari API tarafinda kullaniciya acik Turkce metne cevrilir. Ayni ceviri `409 detail`, `offline-sync errorMessage` ve guvenli yazma izleme response'unda kullanilir; UI yine metin eslestirmemeli, kararini `errorCode` ve `retryable` alanlariyla vermelidir.
 - `MIKRO_WRITE_IN_PROGRESS`, `retryable=true`: ayni `clientRequestId` halen isleniyor veya onceki belirsiz yazmanin readback sonucu bekleniyor. UI payload snapshot'ini korur, yeni id uretmez ve kullaniciya manuel `Tekrar Dene` butonu acmaz; `retryAfterSeconds` sonrasinda status GET yapar.
-- `MIKRO_WRITE_QUEUE_BUSY`, `retryable=true`: depolar arasi sevkte ayni belge serisinin onceki islemi devam ettigi icin 180 saniyelik kuyruk bekleme siniri dolmustur. Bu istegin Mikro yazimi baslamamistir; UI ayni payload ve ayni `clientRequestId` ile kisa bir sure sonra yeniden deneyebilir. Yeni id uretilmemelidir.
+- `MIKRO_WRITE_QUEUE_BUSY`, `retryable=true`: belge-seri kilidi veya etkin ortak `STOK_HAREKETLERI` yazim kuyrugu bekleme siniri dolmustur. Ortak kuyruk varsayilan 120 saniye, gecerli aralik 5-300 saniyedir. Bu istegin Mikro hareket yazimi baslamamistir; UI ayni payload ve ayni `clientRequestId` ile kisa bir sure sonra yeniden deneyebilir. Yeni id uretilmemelidir.
 - `MIKRO_WRITE_OUTCOME_UNCONFIRMED`, `retryable=true`: Mikro yazma sonucu kanitlanamadi. `recommendedAction=WaitAndCheck`; UI create POST yapmaz, status/readback ile sonucu uzlastirir.
 - `MIKRO_DOCUMENT_INCOMPLETE`, `retryable=true`: Ayni trace'e ait bazi satirlar goruluyor ancak tam satir seti henuz olusmadi. `recommendedAction=WaitAndCheck`; eksik set basari sayilmaz ve ikinci create yazisi baslatilmaz.
 - `MIKRO_DOCUMENT_IDENTITY_CONFLICT`, `retryable=false`: Girilen belge seri/sira anahtari Mikro'da baska bir firma mal kabul evraki tarafindan kullanilmistir. Bu denemede yazim baslamamistir; `recoveryState=NotStarted`, `recommendedAction=EditAndRetry` doner. Terminal offline snapshot'ini siler, normal form taslagini satirlariyla yeniden acar ve kullanicidan seri/sirayi duzeltmesini ister.
@@ -1956,6 +1956,7 @@ Token ve yetki notu:
 - Mevcut backend access tokeni her istekte refresh-token/session kaydiyla tekrar dogrulamaz. Logout, kullaniciyi pasife alma, sifre veya rol/yetki degisikligi refresh tokenlarini etkileyebilir; ancak daha once verilmis access token kendi suresi dolana kadar calisabilir. UI logout sirasinda local access tokenini mutlaka silmeli ve yetki degisikligi sonrasinda yeniden login istemelidir.
 - UI, JWT decode ederek menu/buton yetkisi uretmemelidir. Full yetki listesi icin `login.user.permissions` veya `GET /api/auth/me` cevabindaki `permissions` kullanilir.
 - Periyodik depo/session kontrolu icin `GET /api/auth/me` yerine `GET /api/auth/warehouse-context` kullanilmalidir. Bu endpoint permission/menu agaci dondurmez ve hafif calisir.
+- `warehouse-context` sonucu kullanici, istemci tipi ve IP anahtariyla API instance'i icinde 5 saniye onbellekte tutulur. `serverTimeUtc` her cevapta guncel uretilir. Bu onbellek yetki listesini kapsamaz; IP/depo degisikligi en gec 5 saniye icinde gorulur.
 - `400 Bad Request - Request Too Long` gorulurse ilk kontrol `Authorization` header'idir; `Bearer eyJ...` disinda JSON/obje veya asiri uzun header gonderiliyor olabilir.
 - Refresh token rotate edilir: `/refresh` basarili olunca eski refresh token iptal olur, response'taki yeni `refreshToken` saklanir.
 - Ayni istemci oturumunda refresh istegi tekillestirilmelidir. Access token yenilenirken ikinci paralel `/api/auth/refresh` istegi atilmaz; devam eden ilk istek beklenir ve onun dondugu yeni token seti kullanilir.
@@ -3012,7 +3013,7 @@ GET  /api/ayar-islemleri/veritabani-izleme/guvenli-yazmalar/{id}/inceleme-gecmis
 
 Bu GET yalniz manuel `safe_write_review_audits` satirlarini donmez. Kayit varsa her zaman en az sistem tarafindan uretilen `Created` olayini; kayit sonuclandiysa `CurrentState` olayini ve varsa yetkili inceleme olaylarini tek zaman cizelgesinde dondurur. `source=System` kaydin yasam dongusunu, `source=Review` yetkili kullanici kararini belirtir. Bu nedenle hic manuel inceleme yapilmamis bir kaydin zaman cizelgesi bos gelmez.
 
-`ClassifySafeWriteValidationFailures` migration'i, daha once verilen depo siparisi kaynak katalog dogrulamasinda kalip hata kodu bos birakilan eski kayitlari `SAFE_WRITE_VALIDATION_REJECTED + retryable=false` olarak siniflandirir. Yeni isteklerde ayni katalog ve koli dogrulamalari guvenli yazma rezervasyonundan once calisir; gecersiz istek `mobile_offline_sync_requests` tablosunda sahte bekleyen kayit biriktirmez.
+`ClassifySafeWriteValidationFailures` migration'i, daha once verilen depo siparisi kaynak katalog dogrulamasinda kalip hata kodu bos birakilan eski kayitlari `SAFE_WRITE_VALIDATION_REJECTED + retryable=false` olarak siniflandirir. Yeni isteklerde ayni katalog ve koli dogrulamalari Mikro yazimindan once calisir. Dogrulama hatasi `mobile_offline_sync_requests` tablosuna `Failed` olarak kaydedilir; boylece POST cevabi kaybolsa bile status endpointi `404` yerine kesin hata ve `recommendedAction=EditAndRetry` dondurur. Bu kayit `Processing` degildir, Mikro yazimi baslatmaz ve terminal tarafinda normal duzenlenebilir taslaga cevrilerek kapatilir.
 
 Ortak POST body:
 
@@ -5782,7 +5783,7 @@ UI kullanim notu:
 - Kamera ile tek barkod okutulan ekranlarda once bu endpoint cagrilmalidir.
 - UI barkodun urun/stok/ad/tipi tahminini frontend'de yapmamalidir; okutulan degeri aynen bu endpoint'e gondermelidir.
 - Satira ekleme karari icin ana alan `isUsableInOperation` olmalidir. `false` ise `operationDecision` ve `errors` kullaniciya gosterilmelidir. Sevkte `isSalesBlocked` tek basina engel gibi yorumlanmamalidir.
-- Firma mal kabul, verilen firma siparisi ve firma iadesi create endpointleri body'deki tum stoklari rezervasyon acmadan once ayni cari-stok kuraliyla tekrar dogrular. Terminal kontrolu atlanmis olsa bile uyumsuz urun `400 Bad Request` doner ve Mikro yazimi baslamaz.
+- Firma mal kabul, verilen firma siparisi ve firma iadesi create endpointleri body'deki tum stoklari Mikro yazimindan once ayni cari-stok kuraliyla tekrar dogrular. Terminal kontrolu atlanmis olsa bile uyumsuz urun `400 Bad Request` doner ve Mikro yazimi baslamaz. `clientRequestId` varsa kesin hata `Failed + SAFE_WRITE_VALIDATION_REJECTED` olarak saklanir; status kontrolu `EditAndRetry` dondurur.
 - Firma mal kabulde cari seciliyken urun arama API'si kullanilamiyorsa terminal genel offline urun katalogundan satir eklememelidir; yerel katalog cari-stok iliskisini tasimadigi icin online dogrulama gerekir.
 - `salesPrice` satis fiyatidir; firma mal kabul body fiyatina basilmaz. `purchasePrice` sadece `supplierCode/companyCode` verilirse dolabilir. Mal kabulde e-belge `netUnitPrice` yoksa ve barkod cozumleme `purchasePrice` donduruyorsa UI `unitPrice` icin sadece `purchasePrice` kullanmalidir. `purchasePrice` yoksa kullaniciya fiyat alani actirmadan `unitPrice=0` gonderilmelidir.
 - Terazi barkodunda satir miktari icin `embeddedQuantity` kullanilabilir; bos ise varsayilan miktar UI tarafinda `1` kabul edilebilir.
@@ -7211,10 +7212,11 @@ Onemli not:
 - Yazma yolu `MikroWriteRouting:InterWarehouseShipment` ile secilir; mevcut config'te deger `Database`tir.
 - `Database` modunda EF Core uzerinden ayri `MikroWriteDbContext` ile yazma yapar. Write hedefi canli `MikroConnection` degil; `MikroWriteConnection` yoksa `testMikroConnection` kullanilir.
 - `MikroWriteBatching:InterWarehouseShipmentEnabled`, `WarehouseReturnEnabled`, `CompanyReceivingEnabled`, `CompanyReturnEnabled`, `StockReceiptEnabled`, `VirmanEnabled`, `AxataEnabled` ve `GreenGrocerReceivingEnabled` ayarlari ilgili `Database` yazma yollarini birbirinden bagimsiz acip kapatir. Ayar acikken bir evrakin `STOK_HAREKETLERI` satirlari ayni SQL transaction'i icinde `SqlBulkCopy` ile yazilir; atomiklik korunur. Mikro'nun `mye_STOK_HAREKETLERI_Trigger` trigger'i cok satirli batch'te buyuk `STOK_HAREKETLERI_OZET` tablosunda sayfa taramasi ve `LCK_M_U` zinciri olusturdugu icin bulk kopya `BatchSize=1` kullanir. Boylece trigger her satirda kendi hizli tek-satir kolunu calistirir; belge ancak tum satirlar ve bagli guncellemeler basariliysa commit edilir.
+- `MikroWriteBatching:StockMovementWriteCoordinationEnabled=true` iken kapsamdaki tum API instance ve worker'larinin dogrudan Mikro hareket yazimlari ayni SQL application lock (`Furpa:Mikro:STOK_HAREKETLERI:Write`) ile siraya girer. Kilit ilk hareket yazimindan once ve transaction sahibi olarak alinir; commit, rollback veya baglanti kopmasinda otomatik serbest kalir. Bekleme siniri `StockMovementWriteCoordinationTimeoutSeconds` (5-300, varsayilan 120 saniye) ile belirlenir. Sure asilirsa `MIKRO_WRITE_QUEUE_BUSY` doner ve ayni body/clientRequestId ile kontrollu tekrar yapilabilir.
 - Firma mal kabulde normal kabul hareketleri tek batch, otomatik olusan firma iade evraki varsa onun satirlari ayri bir batch olarak yazilir. Boylece her belge kendi trigger calismasini bir kez yapar ve iki belge ayni transaction icinde birlikte commit/rollback olur.
 - Bulk yazma yalniz satirlarin SQL'e gonderilme seklini degistirir. `clientRequestId`, trace, duplicate kontrolu, belge numarasi, transaction, rollback, readback ve recovery davranisi aynen korunur.
 - Bulk yolunun timeout degeri `MikroWriteBatching:BulkCopyTimeoutSeconds` ile belirlenir; varsayilan `300` saniyedir. Ozellik kapatilirsa ayni endpoint ve response korunarak eski EF insert yoluna donulur.
-- Mevcut Production ayarinda bu akislar aktiftir. Sorun halinde yalniz ilgili ayar ortam degiskeniyle veya appsettings alaninda `false` yapilarak eski EF insert yoluna dondurulebilir; ayar degisikliginden sonra API yeniden baslatilmalidir.
+- Ilgili bulk bayraklari kapatilirsa eski EF insert yoluna donulur. Ortak yazim koordinasyonu ayri bir bayraktir; runtime API Ayarlari ekranindan kapatildiginda endpoint sozlesmesi degismeden eski paralel yazim davranisina doner ve IIS restart gerekmez.
 
 - Depo iadesinin Mikro API rotasinda otomatik depo siparisi, depo iadesinin `clientRequestId` izini `ssip_special2/3` alanlarinda saklar. `ssip_special1` AXATA gonderim bayragi icin `0` kalir. Otomatik siparis olusup iade yazimi yarida kalirsa ayni istek yeniden calistiginda yeni siparis acilmaz; mevcut siparis satirlari icerik kontrolunden sonra tekrar kullanilir.
 - Stok anomali merkezindeki interaktif tarama en fazla 31 gunluk tarih araligini kabul eder. Daha uzun tarihli incelemeler canli Mikro sorgularini uzun sure mesgul etmemek icin parcalara bolunmelidir.
@@ -21667,7 +21669,7 @@ Liste ve detay response'lari:
 
 ## Uyumsoft Entegrasyonu
 
-Detayli ve Uyumsoft odakli ayri dokuman icin bkz. [UYUMSOFT_ENTEGRASYON_DOKUMANI.md](UYUMSOFT_ENTEGRASYON_DOKUMANI.md).
+Detayli Uyumsoft ve e-belge akisi icin bkz. [E_FATURA_E_IRSALIYE_SERVIS_DOKUMANI.md](E_FATURA_E_IRSALIYE_SERVIS_DOKUMANI.md).
 
 Bu bolum, Uyumsoft WCF client tabanli query modullerini anlatir. Bu moduller operasyonel sevk/iade ekranlarindaki mevcut `e-irsaliye gonder` ve `PDF getir` endpoint'lerinin yerine gecmez; onlar mevcut business akislari icin kullanilmaya devam eder. Yeni moduller, daha cok entegrasyon/operasyon destek ekibi icin "Uyumsoft'ta ne var, hangi GET operasyonlari acik, ilgili dokuman/paged query sonucu ne donuyor" ihtiyacini karsilar.
 

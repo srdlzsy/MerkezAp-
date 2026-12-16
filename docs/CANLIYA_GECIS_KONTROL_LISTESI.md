@@ -1,6 +1,6 @@
 # Canliya Gecis Kontrol Listesi
 
-Son kontrol: 2026-10-16.
+Son dokuman kontrolu: 2026-12-16.
 
 ## Karar
 
@@ -24,6 +24,13 @@ Genel proje icin kosulsuz "canliya hazir" onayi verilmedi. Guvenli create/readba
 - Bizim API'de trace ile olusturulan firma e-irsaliyesi, Completed create ve orijinal satir eslesmesi olmadan gonderilmez. Tracesiz eski evraklar local create kaydi aranmadan mevcut legacy kontrollerinden gecer.
 - Manuel inceleme karari error_code/retryable ile kalici tutulur. Ayni id ile yeniden create/otomatik recovery engellenir. Farkli payload ile yapilan yanlis retry, dogru orijinal istegi manuel inceleme durumuna cevirmez.
 - Failed kaydi yeniden sahiplenme revision tabanli optimistic concurrency ile tek kazananli hale getirildi. Eski bir istek yeni sahipligi veya Completed kaydi hata ile ezemez.
+- Rezervasyon oncesi dogrulama hatalari `Failed` olarak kalici tutulur. POST
+  cevabi kaybolursa status endpointi `404` yerine kesin hata ve
+  `EditAndRetry` karari dondurur; Mikro yazimi baslatilmaz.
+- Dogrudan `STOK_HAREKETLERI` yazan ana akislar, runtime bayragi acikken SQL
+  application lock ile instance'lar arasi tek yazim sirasinda koordine edilir.
+  Bayrak kapatilarak migration veya binary rollback olmadan eski davranisa
+  donulebilir.
 
 ## Zorunlu migration
 
@@ -78,7 +85,9 @@ Yerel production dosyasinin gercek sunucu ayarlariyla ayni oldugu varsayilmamali
 
 ## UI API dokumani
 
-[UI_API_DOKUMANI.md](UI_API_DOKUMANI.md) ve [LEGACY_E_IRSALIYE_API_DOKUMANI.md](LEGACY_E_IRSALIYE_API_DOKUMANI.md) bu degisiklikler icin guncellendi.
+[UI_API_DOKUMANI.md](UI_API_DOKUMANI.md) ve
+[E_FATURA_E_IRSALIYE_SERVIS_DOKUMANI.md](E_FATURA_E_IRSALIYE_SERVIS_DOKUMANI.md)
+bu degisiklikler icin guncellendi.
 
 - Yeni zorunlu JWT request alani yok; terminal kodu degistirilmedi.
 - Guvenli retry icin `clientRequestId` ve payload snapshot'i ayni kalir.
@@ -102,7 +111,7 @@ dotnet test FurpaMerkezApi.sln --no-restore --verbosity quiet
 
 LocalDB testi yalniz Windows'ta bu bayrakla calisir; uygulama connection string'lerini kullanmaz. Kendine ozel gecici DB olusturur, yeni migration'i uygular, iki baglantida paralel retry'i dogrular ve kendi DB'sini temizler.
 
-2026-10-16 sonucu: 687 basarili (516 Infrastructure + 171 WebApi), 0 basarisiz, 2 atlanan. Atlanan testler gercek SQL Server/LocalDB entegrasyonu isteyen senaryolardir. Otomatik paket gercek Mikro/Uyumsoft servisine yazma yapmaz.
+2026-12-16 sonucu: 1.442 basarili (1.138 Infrastructure + 304 WebApi), 0 basarisiz, 2 atlanan. Atlanan testler gercek SQL Server/LocalDB entegrasyonu isteyen senaryolardir. Otomatik paket gercek Mikro/Uyumsoft servisine yazma yapmaz.
 
 Ek dogrulamalar: WebApi `dotnet publish --configuration Release --no-restore` basarili. EF `has-pending-model-changes` kontrolunde migration disinda bekleyen model degisikligi yok. Bu kontroller uygulamayi canli sunucuda baslatmaz.
 

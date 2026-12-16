@@ -138,6 +138,10 @@ public sealed class CreateWarehouseReturnUseCase(
             await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
                 IsolationLevel.Serializable,
                 cancellationToken);
+            await MikroStockMovementWriteCoordinator.AcquireAsync(
+                mikroWriteDbContext,
+                mikroWriteBatchingOptions.CurrentValue,
+                cancellationToken);
             LogCreatePhase("begin-transaction", lines.Length);
 
             try

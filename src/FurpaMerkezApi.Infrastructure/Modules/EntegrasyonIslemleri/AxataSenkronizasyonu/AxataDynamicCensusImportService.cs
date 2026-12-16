@@ -252,6 +252,10 @@ internal sealed class AxataDynamicCensusImportService(
         try
         {
             var batchingOptions = mikroWriteBatchingOptions.CurrentValue;
+            await MikroStockMovementWriteCoordinator.AcquireAsync(
+                mikroWriteDbContext,
+                batchingOptions,
+                cancellationToken);
             if (batchingOptions.AxataEnabled)
             {
                 await MikroStockMovementBulkWriter.WriteAsync(

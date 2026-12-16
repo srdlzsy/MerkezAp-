@@ -4,6 +4,7 @@ using FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme;
 using FurpaMerkezApi.Application.Modules.KasaIslemleri.BanknotTakipleri;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro.Models;
+using FurpaMerkezApi.Infrastructure.Modules.Common;
 using FurpaMerkezApi.Infrastructure.Services.MikroApi;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -14,7 +15,8 @@ public sealed partial class MikroDocumentEditingService(
     MikroDbContext mikroDbContext,
     MikroWriteDbContext mikroWriteDbContext,
     IOptionsMonitor<MikroWriteRoutingOptions> mikroWriteRoutingOptions,
-    MikroApiClient mikroApiClient)
+    MikroApiClient mikroApiClient,
+    IOptionsMonitor<MikroWriteBatchingOptions>? mikroWriteBatchingOptions = null)
     : IMikroDocumentEditingService
 {
     private const short FallbackMikroUserNo = 39;
@@ -1249,6 +1251,10 @@ public sealed partial class MikroDocumentEditingService(
             await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
                 IsolationLevel.ReadCommitted,
                 cancellationToken);
+            await MikroStockMovementWriteCoordinator.AcquireAsync(
+                mikroWriteDbContext,
+                mikroWriteBatchingOptions?.CurrentValue ?? new MikroWriteBatchingOptions(),
+                cancellationToken);
 
             try
             {
@@ -1342,6 +1348,10 @@ public sealed partial class MikroDocumentEditingService(
             mikroWriteDbContext.ChangeTracker.Clear();
             await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
                 IsolationLevel.ReadCommitted,
+                cancellationToken);
+            await MikroStockMovementWriteCoordinator.AcquireAsync(
+                mikroWriteDbContext,
+                mikroWriteBatchingOptions?.CurrentValue ?? new MikroWriteBatchingOptions(),
                 cancellationToken);
 
             try

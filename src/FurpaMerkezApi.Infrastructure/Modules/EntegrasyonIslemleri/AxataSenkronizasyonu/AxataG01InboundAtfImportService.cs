@@ -21,7 +21,8 @@ internal sealed class AxataG01InboundAtfImportService(
     ICreateCompanyReceivingUseCase createCompanyReceivingUseCase,
     IOptionsMonitor<MikroWriteRoutingOptions> mikroWriteRoutingOptions,
     AxataImportDocumentFlowRecorder importDocumentFlowRecorder,
-    ILogger<AxataG01InboundAtfImportService> logger)
+    ILogger<AxataG01InboundAtfImportService> logger,
+    IOptionsMonitor<MikroWriteBatchingOptions>? mikroWriteBatchingOptions = null)
     : IAxataG01InboundAtfImportService
 {
     private const string MovementType = "G01";
@@ -249,6 +250,10 @@ internal sealed class AxataG01InboundAtfImportService(
             {
                 mikroWriteDbContext.ChangeTracker.Clear();
                 await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(cancellationToken);
+                await MikroStockMovementWriteCoordinator.AcquireAsync(
+                    mikroWriteDbContext,
+                    mikroWriteBatchingOptions?.CurrentValue ?? new MikroWriteBatchingOptions(),
+                    cancellationToken);
 
                 try
                 {

@@ -133,7 +133,24 @@ public sealed class MobileOfflineSyncService(
 
             if (validateBeforeReservation is not null)
             {
-                await validateBeforeReservation(cancellationToken);
+                try
+                {
+                    await validateBeforeReservation(cancellationToken);
+                }
+                catch (Exception exception) when (
+                    exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+                {
+                    await PersistPreReservationFailureAsync(
+                        operationCode,
+                        requestedByUserId,
+                        warehouseNo,
+                        normalizedClientRequestId,
+                        requestFingerprint,
+                        requestJson,
+                        exception,
+                        cancellationToken);
+                    throw;
+                }
             }
 
             var record = new MobileOfflineSyncRequest(
@@ -160,6 +177,52 @@ public sealed class MobileOfflineSyncService(
         }
 
         throw new InvalidOperationException("Offline sync request could not be reserved.");
+    }
+
+    private async Task PersistPreReservationFailureAsync(
+        string operationCode,
+        Guid requestedByUserId,
+        int warehouseNo,
+        string normalizedClientRequestId,
+        string requestFingerprint,
+        string requestJson,
+        Exception exception,
+        CancellationToken cancellationToken)
+    {
+        var failure = OfflineWriteFailureClassifier.Classify(exception);
+        var record = new MobileOfflineSyncRequest(
+            Guid.NewGuid(),
+            operationCode,
+            requestedByUserId,
+            warehouseNo,
+            normalizedClientRequestId,
+            requestFingerprint,
+            requestJson,
+            clock.UtcNow);
+        record.MarkFailed(
+            Truncate(failure.Message, 1000),
+            clock.UtcNow,
+            failure.ErrorCode,
+            failure.Retryable);
+
+        await authDbContext.MobileOfflineSyncRequests.AddAsync(record, cancellationToken);
+        try
+        {
+            await authDbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            authDbContext.ChangeTracker.Clear();
+            var existing = await GetTrackedAsync(
+                operationCode,
+                requestedByUserId,
+                normalizedClientRequestId,
+                cancellationToken);
+            if (existing is null)
+            {
+                throw;
+            }
+        }
     }
 
     internal async Task CompleteAsync<TResponse>(

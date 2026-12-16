@@ -1328,12 +1328,23 @@ Guvenli create:
 UI snapshot + clientRequestId
   -> Controller / permission / depo kontrolu
   -> OfflineCreateGuard
-  -> Auth DB Processing rezervasyonu
-  -> Mikro DB veya Mikro API yazimi
+  -> payload fingerprint + mantiksal istek kilidi
+  -> mevcut id/duplicate sonucunun kontrolu
+  -> Mikro oncesi is kurali dogrulamasi
+       -> hata: Auth DB Failed + EditAndRetry, Mikro yazimi yok
+       -> basari: Auth DB Processing rezervasyonu
+  -> Mikro DB veya Mikro API yazim rotasi
+       -> Database: transaction + ortak STOK_HAREKETLERI application lock
+       -> MikroApi: trace anahtariyla servis cagrisi
   -> trace + readback dogrulamasi
   -> Auth DB Completed/Failed
   -> HTTP response veya offline-sync uzlastirmasi
 ```
+
+`Processing` rezervasyonu Mikro yazimindan once commit edilir. Database
+rotasindaki ortak hareket kilidi ayri bir korumadir: idempotency ayni istegin
+tekrarini, application lock ise farkli gecerli evraklarin Mikro trigger'inda
+birbirini kilitlemesini azaltir. Ikisi birbirinin yerine kullanilmaz.
 
 Veri sahipligi:
 

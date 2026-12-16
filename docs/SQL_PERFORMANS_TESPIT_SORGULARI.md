@@ -199,7 +199,43 @@ Not:
 - `@blockingSessionId` degerini onceki sorguda gorunen `blocking_session_id` ile degistir.
 - Cikti bos veya SQL null gelirse session istek tamamlamis olabilir; yavaslik aninda tekrar calistirilmalidir.
 
-## 5. Kullanim Sekli
+## 5. Ortak Mikro Yazim Kuyrugunu Gorme
+
+`MikroWriteBatching:StockMovementWriteCoordinationEnabled=true` iken kapsamdaki
+Mikro hareket transaction'lari `Furpa:Mikro:STOK_HAREKETLERI:Write` application
+lock kaynagini kullanir. Asagidaki sorgu kilidi tutan ve bekleyen session'lari
+salt okunur olarak gosterir:
+
+```sql
+SELECT
+    DB_NAME(resource_database_id) AS database_name,
+    request_session_id AS session_id,
+    resource_type,
+    resource_description,
+    request_mode,
+    request_status,
+    request_owner_type
+FROM sys.dm_tran_locks
+WHERE resource_type = N'APPLICATION'
+  AND resource_description LIKE N'%Furpa:Mikro:STOK_HAREKETLERI:Write%'
+ORDER BY
+    CASE request_status WHEN N'GRANT' THEN 0 ELSE 1 END,
+    request_session_id;
+```
+
+Yorum:
+
+- Bir `GRANT` ve birden fazla `WAIT` gorulmesi kuyrugun calistigini gosterir;
+  tek basina deadlock kaniti degildir.
+- `WAIT` suresi `StockMovementWriteCoordinationTimeoutSeconds` degerine
+  yaklasiyorsa kilidi tutan session'in transaction yasi ve calisan SQL'i 3 ve
+  4 numarali sorgularla incelenir.
+- Application lock session'i topluca `KILL` edilmez. Once asil transaction'in
+  neden uzadigi bulunur.
+- Acil geri donus gerekirse runtime ayar ekranindan ortak kuyruk kapatilir;
+  devam eden transaction commit/rollback ile kendi kilidini birakir.
+
+## 6. Kullanim Sekli
 
 Normal kontrol:
 

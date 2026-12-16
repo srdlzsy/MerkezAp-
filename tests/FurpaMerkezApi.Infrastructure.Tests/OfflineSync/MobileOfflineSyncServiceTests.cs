@@ -13,7 +13,7 @@ public sealed class MobileOfflineSyncServiceTests
     private static readonly DateTime Now = new(2026, 9, 30, 9, 0, 0, DateTimeKind.Utc);
 
     [Fact]
-    public async Task Acquire_ValidatesNewRequestBeforeCreatingSafeWriteReservation()
+    public async Task Acquire_PersistsNonRetryableValidationFailureForStatusRecovery()
     {
         await using var db = CreateDbContext();
         var service = new MobileOfflineSyncService(db, new MutableClock(Now));
@@ -35,7 +35,19 @@ public sealed class MobileOfflineSyncServiceTests
                     retryable: false)));
 
         Assert.Equal(OperationConflictErrorCodes.MikroDocumentIdentityConflict, exception.ErrorCode);
-        Assert.Empty(await db.MobileOfflineSyncRequests.ToArrayAsync());
+        var record = Assert.Single(await db.MobileOfflineSyncRequests.ToArrayAsync());
+        Assert.Equal(MobileOfflineSyncRequestStatus.Failed, record.Status);
+        Assert.Equal(OperationConflictErrorCodes.MikroDocumentIdentityConflict, record.ErrorCode);
+        Assert.False(record.Retryable);
+
+        var status = await service.GetStatusAsync<string>(
+            "receiving.create",
+            userId,
+            clientRequestId,
+            (_, _) => Task.FromResult<string?>(null),
+            CancellationToken.None);
+        Assert.Equal("Failed", status.Status);
+        Assert.Equal("EditAndRetry", status.RecommendedAction);
     }
 
     [Fact]

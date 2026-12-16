@@ -39,6 +39,35 @@ Asagidaki ayarlar DB ekranina alinmaz:
 
 Bu degerler bootstrap veya gizli bilgi niteligindedir; API arayuzunden okunamaz ve degistirilemez.
 
+## Mikro Ortak Yazim Kuyrugu
+
+`MikroWriteBatching` bolumundeki iki alan, Mikro
+`STOK_HAREKETLERI` yazimlarinin farkli IIS instance ve worker'lar arasinda
+birbirini kilitlemesini azaltmak icin kullanilir:
+
+| Alan | Varsayilan | Davranis |
+|---|---:|---|
+| `stockMovementWriteCoordinationEnabled` | `false` | Acikken kapsamdaki Mikro hareket yazimlari SQL Server `sp_getapplock` ile veritabani genelinde tek siraya girer. |
+| `stockMovementWriteCoordinationTimeoutSeconds` | `120` | Siradaki yazimin tamamlanmasi icin beklenecek azami sure. Gecerli aralik 5-300 saniyedir. |
+
+Kilit transaction sahibidir. Commit, rollback, baglanti kopmasi veya process
+sonlanmasinda SQL Server tarafindan otomatik serbest birakilir. Ayar kapaliyken
+kod eski paralel yazim davranisina doner; endpoint ve request/response
+sozlesmesi degismez.
+
+Canli acma ve geri donus:
+
+1. `Ayar Islemleri > API Ayarlari > Mikro Yazim Paketleme` bolumunu ac.
+2. `Ortak hareket yazim kuyrugu` ayarini etkinlestir ve gerekce girerek kaydet.
+3. Degisiklik mevcut instance'ta hemen, diger instance'larda en gec 10 saniye
+   icinde uygulanir; IIS restart gerekmez.
+4. Bekleme veya beklenmeyen yan etki gorulurse ayni ayari kapat. DB migration,
+   trigger degisikligi veya uygulama rollback'i gerekmez.
+
+Kuyruk bekleme suresi asilirsa islem `MIKRO_WRITE_QUEUE_BUSY` ile guvenli
+sekilde sonlanir. Transaction henuz hareket yazmadigi icin istemci ayni
+`clientRequestId` ve ayni body ile kontrollu tekrar yapabilir.
+
 ## Veritabani
 
 `api_runtime_settings` yalniz etkin override degerini tutar. Birincil anahtar `section_name`, optimistic concurrency alani `version`'dir.

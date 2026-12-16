@@ -2,6 +2,13 @@
 
 Bu dokuman, sistem yavasladiginda veya kullanicilar "ekran acilmiyor / islem yapamiyoruz" dediginde hizli teshis ve gecici rahatlatma icin kullanilir.
 
+Mikro create istekleri sirada bekliyor veya `MIKRO_WRITE_QUEUE_BUSY` aliyorsa
+once [MIKRO_STOK_HAREKETLERI_KILIT_ANALIZI.md](MIKRO_STOK_HAREKETLERI_KILIT_ANALIZI.md)
+ve [SQL_PERFORMANS_TESPIT_SORGULARI.md](SQL_PERFORMANS_TESPIT_SORGULARI.md)
+rehberlerindeki application lock kontrolleri uygulanir. Runtime ayarindan
+`StockMovementWriteCoordinationEnabled=false` yapmak kontrollu geri donustur;
+tum SQL session'larini topluca sonlandirmak degildir.
+
 ## Sistem Adresleri
 
 - Frontend: `http://10.0.0.100:5002`

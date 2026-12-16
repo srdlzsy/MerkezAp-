@@ -92,6 +92,8 @@ public sealed class ApiRuntimeSettingsCatalog
                     Bool("virmanEnabled", "Virman", description: "Virman satirlarini guvenli writer ile yazar."),
                     Bool("axataEnabled", "AXATA aktarimlari", description: "AXATA kaynakli Mikro hareketlerini guvenli writer ile yazar."),
                     Bool("greenGrocerReceivingEnabled", "Manav mal kabul", description: "Manav mal kabul satirlarini guvenli writer ile yazar."),
+                    Bool("stockMovementWriteCoordinationEnabled", "Ortak hareket yazim kuyrugu", true, "Ayni Mikro veritabanina yazan tum API instance'larini SQL uzerinde tek guvenli kuyrukta koordine eder. Acil durumda kapatilarak eski davranisa donulebilir."),
+                    Number("stockMovementWriteCoordinationTimeoutSeconds", "Ortak kuyruk bekleme siniri (sn)", 5, 300, "STOK_HAREKETLERI yazim sirasi icin beklenecek azami suredir."),
                     Number("bulkCopyTimeoutSeconds", "Yazim zaman asimi (sn)", 30, 1800, "Paketli Mikro yaziminin tamamlanmasi icin beklenecek azami suredir."),
                     Number("lockWaitTimeoutSeconds", "Kilit bekleme siniri (sn)", 5, 300, "Bir Mikro kilidinin serbest kalmasi icin beklenecek azami suredir. Asil yazim zaman asimindan bagimsizdir.")
                 ]),
@@ -334,6 +336,7 @@ public sealed class ApiRuntimeSettingsCatalog
     {
         Require(value.BulkCopyTimeoutSeconds is >= 30 and <= 1800, "Yazim zaman asimi 30-1800 saniye arasinda olmalidir.");
         Require(value.LockWaitTimeoutSeconds is >= 5 and <= 300, "Kilit bekleme siniri 5-300 saniye arasinda olmalidir.");
+        Require(value.StockMovementWriteCoordinationTimeoutSeconds is >= 5 and <= 300, "Ortak yazim kuyrugu bekleme siniri 5-300 saniye arasinda olmalidir.");
     }
 
     private static void ValidateEDespatchRuntime(EDespatchRuntimeOptions value)

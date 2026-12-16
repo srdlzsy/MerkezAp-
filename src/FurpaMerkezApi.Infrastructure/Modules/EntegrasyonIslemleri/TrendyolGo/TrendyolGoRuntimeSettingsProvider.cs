@@ -8,6 +8,17 @@ internal sealed class TrendyolGoRuntimeSettingsProvider(
     AuthDbContext authDbContext,
     IOptionsMonitor<TrendyolGoOptions> options)
 {
+    public async Task<bool> GetBranchPosPriceSyncEnabledAsync(CancellationToken cancellationToken)
+    {
+        var configured = options.CurrentValue.BranchPosPriceSync.Enabled;
+        var databaseValue = await authDbContext.TrendyolGoRuntimeSettings
+            .AsNoTracking()
+            .Where(item => item.Id == Domain.Entities.TrendyolGoRuntimeSetting.SingletonId)
+            .Select(item => (bool?)item.BranchPosPriceSyncEnabled)
+            .SingleOrDefaultAsync(cancellationToken);
+        return databaseValue ?? configured;
+    }
+
     public async Task<TrendyolGoRuntimeSettingsSnapshot> GetAsync(CancellationToken cancellationToken)
     {
         var configured = options.CurrentValue;

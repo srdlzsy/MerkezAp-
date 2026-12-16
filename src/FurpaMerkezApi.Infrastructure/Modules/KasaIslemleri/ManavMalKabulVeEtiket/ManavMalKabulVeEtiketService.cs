@@ -1138,6 +1138,10 @@ public sealed partial class ManavMalKabulVeEtiketService(
             await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
                 IsolationLevel.Serializable,
                 cancellationToken);
+            await MikroStockMovementWriteCoordinator.AcquireAsync(
+                mikroWriteDbContext,
+                mikroWriteBatchingOptions.CurrentValue,
+                cancellationToken);
 
             try
             {
