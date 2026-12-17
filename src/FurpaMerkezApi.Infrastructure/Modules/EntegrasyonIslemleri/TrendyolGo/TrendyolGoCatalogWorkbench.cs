@@ -58,19 +58,28 @@ internal sealed class TrendyolGoCatalogWorkbench(
                 0,
                 [],
                 snapshotState.RefreshState == SnapshotRefreshState.Failed ? "Failed" : "Preparing",
-                snapshotState.RefreshError);
+                snapshotState.RefreshError,
+                SnapshotGeneratedAtUtc: snapshotState.Snapshot?.GeneratedAtUtc);
         }
 
         var snapshot = await BuildSnapshotAsync(storeId, cancellationToken);
         var filteredRows = FilterRows(snapshot.Rows, normalizedView, search);
         var visible = take > 0 ? filteredRows.Take(take).ToArray() : filteredRows.ToArray();
+        var snapshotStatus = snapshotState.RefreshState switch
+        {
+            SnapshotRefreshState.Refreshing => "Refreshing",
+            SnapshotRefreshState.Failed => "Failed",
+            _ => "Ready"
+        };
         return new TrendyolGoCatalogPreview(
             snapshot.StoreId, snapshot.WarehouseNo, snapshot.StoreName, snapshot.PreviewHash,
             snapshot.Rows.Count, snapshot.Rows.Count(item => item.Status == "Existing"),
             snapshot.Rows.Count(item => item.Status == "Ready"),
             snapshot.Rows.Count(item => item.Status == "MappingRequired"),
             snapshot.Rows.Count(item => item.Status == "Skipped"),
-            normalizedView, visible.Length, visible, "Ready", null);
+            normalizedView, visible.Length, visible, snapshotStatus, snapshotState.RefreshError,
+            snapshot.Rows.Count(item => item.Status == "ExistingStockCode"),
+            snapshotState.Snapshot.GeneratedAtUtc);
     }
 
     public async Task<TrendyolGoCatalogDispatch> DispatchAsync(
@@ -213,47 +222,21 @@ internal sealed class TrendyolGoCatalogWorkbench(
         {
             storeProducts = storeSnapshot?.Products ?? [];
         }
-        else if (storeSnapshot is not null &&
-                 DateTime.UtcNow - storeSnapshot.GeneratedAtUtc <= freshSnapshotWindow)
+        else if (ShouldVerifyCatalogCandidatesLive(candidateStockCodes.Length))
         {
-            var cachedCodes = storeSnapshot.Products
-                .Select(item => item.StockCode?.Trim())
-                .Where(item => !string.IsNullOrWhiteSpace(item))
-                .Select(item => item!)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var missingCodes = candidateStockCodes
-                .Except(cachedCodes, StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-            if (missingCodes.Length is > 0 and <= TargetedAutoCreateLookupLimit)
-            {
-                var targeted = await LookupStoreProductsByStockCodesAsync(
-                    storeId, missingCodes, cancellationToken);
-                storeProducts = storeSnapshot.Products
-                    .Concat(targeted)
-                    .DistinctBy(item => $"{item.StockCode}\0{item.Barcode}", StringComparer.OrdinalIgnoreCase)
-                    .ToArray();
-            }
-            else
-            {
-                storeProducts = storeSnapshot.Products;
-            }
-            usedStoreSnapshot = true;
+            // These barcodes reached this method after Trendyol reported them missing.
+            // Verify their stock codes live so a still-fresh but contradicted snapshot
+            // cannot incorrectly classify a deleted product as Existing.
+            storeProducts = await LookupStoreProductsByStockCodesAsync(
+                storeId,
+                candidateStockCodes,
+                cancellationToken);
         }
         else
         {
-            if (candidateStockCodes.Length <= TargetedAutoCreateLookupLimit)
-            {
-                storeProducts = await LookupStoreProductsByStockCodesAsync(
-                    storeId,
-                    candidateStockCodes,
-                    cancellationToken);
-            }
-            else
-            {
-                var requiredSnapshot = RequireCatalogSnapshot(storeId);
-                storeProducts = requiredSnapshot.Products;
-                usedStoreSnapshot = true;
-            }
+            var requiredSnapshot = RequireCatalogSnapshot(storeId);
+            storeProducts = requiredSnapshot.Products;
+            usedStoreSnapshot = true;
         }
 
         var existingBarcodes = storeProducts
@@ -594,6 +577,9 @@ internal sealed class TrendyolGoCatalogWorkbench(
                 group => group.Key,
                 group => group.First().Barcode,
                 StringComparer.OrdinalIgnoreCase);
+
+    internal static bool ShouldVerifyCatalogCandidatesLive(int candidateCount) =>
+        candidateCount is > 0 and <= TargetedAutoCreateLookupLimit;
 
     internal static TrendyolGoCatalogRow[] SelectRows(
         IReadOnlyCollection<TrendyolGoCatalogRow> rows,

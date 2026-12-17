@@ -218,6 +218,14 @@ public sealed class TrendyolGoController(
         return Ok(new TrendyolGoWorkflowStatusDto(workflows, branchTasks, branchPosPriceSyncEnabled));
     }
 
+    [HttpPost("branch-pos-sync-tasks/{taskId:guid}/retry")]
+    [Authorize(Policy = UpdatePolicy)]
+    [ProducesResponseType(typeof(TrendyolGoBranchPosSyncTaskDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<TrendyolGoBranchPosSyncTaskDto>> RetryBranchPosSyncTask(
+        Guid taskId,
+        CancellationToken cancellationToken) =>
+        Ok(await administrationService.RetryBranchPosSyncTaskAsync(taskId, cancellationToken));
+
     [HttpGet("connection-test")]
     [Authorize(Policy = DetailPolicy)]
     [ProducesResponseType(typeof(TrendyolGoConnectionStatusDto), StatusCodes.Status200OK)]

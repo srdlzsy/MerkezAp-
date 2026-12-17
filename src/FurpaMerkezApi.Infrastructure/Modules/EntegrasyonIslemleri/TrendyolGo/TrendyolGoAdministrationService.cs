@@ -58,6 +58,48 @@ internal sealed class TrendyolGoAdministrationService(
         }).ToArray();
     }
 
+    public async Task<TrendyolGoBranchPosSyncTaskDto> RetryBranchPosSyncTaskAsync(
+        Guid taskId,
+        CancellationToken cancellationToken)
+    {
+        if (taskId == Guid.Empty)
+        {
+            throw new ArgumentException("Kasa aktarim gorev kimligi gecersiz.", nameof(taskId));
+        }
+
+        var task = await authDbContext.TrendyolGoBranchPosPriceSyncTasks
+            .SingleOrDefaultAsync(item => item.Id == taskId, cancellationToken)
+            ?? throw new KeyNotFoundException("Kasa aktarim gorevi bulunamadi.");
+
+        var runtime = await runtimeSettingsProvider.GetAsync(cancellationToken);
+        if (!runtime.BranchPosPriceSyncEnabled)
+        {
+            throw new InvalidOperationException(
+                "Sube kasa aktarimi kapali. Gorevi yeniden denemeden once kasa aktarimini etkinlestirin.");
+        }
+
+        task.Retry(clock.UtcNow);
+        await authDbContext.SaveChangesAsync(cancellationToken);
+
+        var storeName = runtime.Stores
+            .FirstOrDefault(item => item.StoreId == task.StoreId)?.StoreName
+            ?? $"Magaza {task.StoreId}";
+        var payloadSummary = ReadBranchPosPayloadSummary(task.PayloadJson);
+        return new TrendyolGoBranchPosSyncTaskDto(
+            task.Id,
+            task.StoreId,
+            task.WarehouseNo,
+            storeName,
+            task.Status.ToString(),
+            task.AttemptCount,
+            task.NextAttemptAtUtc,
+            payloadSummary.ItemCount,
+            payloadSummary.BlockedItemCount,
+            task.LastError,
+            task.CreatedAtUtc,
+            task.CompletedAtUtc);
+    }
+
     public async Task<TrendyolGoAdministrationOverview> GetOverviewAsync(
         string? search,
         CancellationToken cancellationToken)

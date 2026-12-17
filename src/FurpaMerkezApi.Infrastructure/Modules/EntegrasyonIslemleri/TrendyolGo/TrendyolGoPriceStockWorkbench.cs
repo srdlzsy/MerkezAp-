@@ -309,10 +309,11 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                     catch (Exception ex) when (ShouldAutoCreateMissingCatalog(request.AutoCreateMissingCatalog, ex))
                     {
                         var chunkBarcodes = chunk.Select(item => item.Barcode).ToArray();
-                        var existingSnapshot = snapshotCoordinator.GetState(store.StoreId).Snapshot;
-                        if (chunkBarcodes.Length > TrendyolGoCatalogWorkbench.TargetedAutoCreateLookupLimit &&
-                            (existingSnapshot is null || IsStale(existingSnapshot)))
+                        if (chunkBarcodes.Length > TrendyolGoCatalogWorkbench.TargetedAutoCreateLookupLimit)
                         {
+                            // Trendyol has just contradicted the cached catalog by reporting
+                            // these products missing. A large recovery set is cheaper and safer
+                            // to verify with one full refresh than hundreds of targeted calls.
                             await RefreshSnapshotAsync(store.StoreId, cancellationToken);
                         }
                         var autoResult = await catalogWorkbench.AutoCreateProductsAsync(store.StoreId, chunkBarcodes, cancellationToken);

@@ -594,6 +594,35 @@ public sealed class TrendyolGoPriceStockWorkbenchTests
     }
 
     [Fact]
+    public void BranchPosTask_Retry_ResetsFailedTaskForANewRetryCycle()
+    {
+        var now = new DateTime(2026, 12, 17, 12, 0, 0, DateTimeKind.Utc);
+        var task = new TrendyolGoBranchPosPriceSyncTask(Guid.NewGuid(), 426716, 116, "[]", now);
+        task.MarkFailed("connection refused", now.AddMinutes(5));
+
+        task.Retry(now.AddMinutes(10));
+
+        Assert.Equal(TrendyolGoBranchPosPriceSyncStatus.Pending, task.Status);
+        Assert.Equal(0, task.AttemptCount);
+        Assert.Equal(now.AddMinutes(10), task.NextAttemptAtUtc);
+        Assert.Null(task.LastError);
+        Assert.Null(task.CompletedAtUtc);
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(250, true)]
+    [InlineData(251, false)]
+    public void CatalogAutoCreate_UsesLiveVerificationForBoundedRecoverySets(
+        int candidateCount,
+        bool expected)
+    {
+        Assert.Equal(
+            expected,
+            TrendyolGoCatalogWorkbench.ShouldVerifyCatalogCandidatesLive(candidateCount));
+    }
+
+    [Fact]
     public void BatchFollowUp_HasDedicatedSaleStatusKind()
     {
         Assert.Equal(3, (int)TrendyolGoBatchFollowUpKind.SaleStatus);

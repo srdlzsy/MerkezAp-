@@ -66,6 +66,20 @@ public sealed class TrendyolGoBranchPosPriceSyncTask
         NextAttemptAtUtc = CompletedAtUtc.Value;
     }
 
+    public void Retry(DateTime retryAtUtc)
+    {
+        if (Status != TrendyolGoBranchPosPriceSyncStatus.Failed)
+        {
+            throw new InvalidOperationException("Yalnizca durdurulmus kasa aktarim gorevleri yeniden denenebilir.");
+        }
+
+        Status = TrendyolGoBranchPosPriceSyncStatus.Pending;
+        AttemptCount = 0;
+        NextAttemptAtUtc = NormalizeUtc(retryAtUtc);
+        LastError = null;
+        CompletedAtUtc = null;
+    }
+
     private static DateTime NormalizeUtc(DateTime value) => value.Kind == DateTimeKind.Utc ? value : value.ToUniversalTime();
 }
 

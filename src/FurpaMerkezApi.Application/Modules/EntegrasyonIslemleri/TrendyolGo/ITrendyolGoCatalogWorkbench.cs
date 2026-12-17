@@ -68,7 +68,9 @@ public sealed record TrendyolGoCatalogPreview(
     int SkippedCount, string View, int VisibleCount,
     IReadOnlyCollection<TrendyolGoCatalogRow> Items,
     string SnapshotStatus = "Ready",
-    string? RefreshError = null);
+    string? RefreshError = null,
+    int ExistingStockCodeCount = 0,
+    DateTime? SnapshotGeneratedAtUtc = null);
 
 public sealed record TrendyolGoCatalogRow(
     string StockCode, string ProductName, string? Barcode,

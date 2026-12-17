@@ -6,6 +6,8 @@ public interface ITrendyolGoAdministrationService
     Task<bool> IsBranchPosPriceSyncEnabledAsync(CancellationToken cancellationToken);
     Task<IReadOnlyCollection<TrendyolGoBranchPosSyncTaskDto>> ListBranchPosSyncTasksAsync(
         int take, CancellationToken cancellationToken);
+    Task<TrendyolGoBranchPosSyncTaskDto> RetryBranchPosSyncTaskAsync(
+        Guid taskId, CancellationToken cancellationToken);
     Task<TrendyolGoRuntimeSettingsDto> UpdateRuntimeSettingsAsync(
         TrendyolGoRuntimeSettingsUpdate request, string actor, CancellationToken cancellationToken);
     Task<TrendyolGoStoreSettingDto> UpsertStoreAsync(
