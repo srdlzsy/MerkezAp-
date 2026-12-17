@@ -2978,4 +2978,258 @@ public sealed partial class KasaHareketAktarimiService
 
         return result.OrderBy(r => r.Time).ThenBy(r => r.ReceiptNo).ToArray();
     }
+
+    // =========================================================================
+    // 8. EK RAPOR: MAGAZA GIDERLERI (Icmal 110-199 / PaymentGenus = 4)
+    // =========================================================================
+    public async Task<KasaHareketMagazaGiderleriReportDto> GetMagazaGiderleriReportAsync(
+        KasaHareketMagazaGiderleriRequest request,
+        CancellationToken cancellationToken)
+    {
+        var (startDate, endDate) = NormalizeDateRange(request.StartDate, request.EndDate);
+        if ((endDate - startDate).TotalDays > 366)
+        {
+            throw new ArgumentException("Magaza giderleri raporu en fazla 366 gunluk tarih araliginda alinabilir.");
+        }
+
+        if (request.BranchNo is <= 0)
+        {
+            throw new ArgumentException("Sube numarasi sifirdan buyuk olmalidir.", nameof(request.BranchNo));
+        }
+
+        if (request.MinAmount is < 0)
+        {
+            throw new ArgumentException("Minimum tutar negatif olamaz.", nameof(request.MinAmount));
+        }
+
+        var normalizedSearch = string.IsNullOrWhiteSpace(request.SearchText)
+            ? null
+            : request.SearchText.Trim();
+
+        var typeRows = await furpaDbContext.PaymentTypes
+            .AsNoTracking()
+            .Where(item => item.PaymentGenus == 4 || (item.PaymentTypeNo >= 110 && item.PaymentTypeNo <= 199))
+            .OrderBy(item => item.PaymentTypeNo)
+            .Select(item => new
+            {
+                item.PaymentTypeNo,
+                PaymentName = item.PaymentName ?? string.Empty
+            })
+            .ToArrayAsync(cancellationToken);
+
+        var typeNameById = new Dictionary<int, string>();
+        foreach (var item in typeRows)
+        {
+            var label = string.IsNullOrWhiteSpace(item.PaymentName)
+                ? $"Gider #{item.PaymentTypeNo}"
+                : item.PaymentName.Trim();
+            typeNameById[item.PaymentTypeNo] = label;
+        }
+
+        if (typeNameById.Count == 0)
+        {
+            typeNameById[110] = "Kasadan Nakit Çıkış";
+            typeNameById[111] = "Mağaza İçi Gider";
+            typeNameById[112] = "Dışarıdan Alınan";
+            typeNameById[113] = "Diğer Giderler";
+        }
+
+        var availableTypes = typeNameById
+            .OrderBy(kv => kv.Key)
+            .Select(kv => new KasaHareketMagazaGideriTypeOptionDto(kv.Key, kv.Value))
+            .ToArray();
+
+        var storeExpenseTypeIds = typeNameById.Keys.ToArray();
+        var endExclusive = endDate.AddDays(1);
+
+        var summaryQuery = mikroDbContext.Summaries
+            .AsNoTracking()
+            .Where(item =>
+                item.SummaryDate >= startDate &&
+                item.SummaryDate < endExclusive &&
+                (storeExpenseTypeIds.Contains(item.PaymentTypeId) ||
+                 (item.PaymentTypeId >= 110 && item.PaymentTypeId <= 199)));
+
+        if (request.BranchNo.HasValue)
+        {
+            summaryQuery = summaryQuery.Where(item => item.WarehouseNo == request.BranchNo.Value);
+        }
+
+        if (request.PaymentTypeId.HasValue)
+        {
+            summaryQuery = summaryQuery.Where(item => item.PaymentTypeId == request.PaymentTypeId.Value);
+        }
+
+        if (request.MinAmount.HasValue)
+        {
+            var minAmountDouble = (double)request.MinAmount.Value;
+            summaryQuery = summaryQuery.Where(item => item.Amount >= minAmountDouble);
+        }
+
+        var rawRows = await summaryQuery
+            .Select(item => new
+            {
+                item.SummaryDate,
+                item.WarehouseNo,
+                item.CashNo,
+                DocumentSerie = item.DocumentSerie ?? string.Empty,
+                item.DocumentOrderNo,
+                item.ZReportNo,
+                item.CashierNo,
+                item.ManagerNo,
+                item.PaymentTypeId,
+                Description = item.Description ?? string.Empty,
+                item.Amount
+            })
+            .ToArrayAsync(cancellationToken);
+
+        var branchNames = await GetBranchNamesAsync(
+            rawRows.Select(r => r.WarehouseNo).Distinct(),
+            cancellationToken);
+
+        var cashierCodeStrings = rawRows
+            .SelectMany(r => new[] { r.CashierNo, r.ManagerNo })
+            .Where(code => code > 0)
+            .Distinct()
+            .Select(code => code.ToString(CultureInfo.InvariantCulture))
+            .ToArray();
+        var cashierNames = await GetCashierNamesAsync(cashierCodeStrings, cancellationToken);
+
+        var trCulture = CultureInfo.GetCultureInfo("tr-TR");
+        var mappedRows = new List<KasaHareketMagazaGideriRowDto>(rawRows.Length);
+
+        foreach (var r in rawRows)
+        {
+            var branchName = branchNames.GetValueOrDefault(r.WarehouseNo, string.Empty);
+            var cashierKey = r.CashierNo.ToString(CultureInfo.InvariantCulture);
+            var managerKey = r.ManagerNo.ToString(CultureInfo.InvariantCulture);
+            var cashierName = r.CashierNo > 0
+                ? cashierNames.GetValueOrDefault(cashierKey, string.Empty)
+                : string.Empty;
+            var managerName = r.ManagerNo > 0
+                ? cashierNames.GetValueOrDefault(managerKey, string.Empty)
+                : string.Empty;
+            var typeName = typeNameById.GetValueOrDefault(r.PaymentTypeId, $"Gider #{r.PaymentTypeId}");
+            var description = r.Description.Trim();
+            var documentSerie = r.DocumentSerie.Trim();
+            var amount = Round((decimal)r.Amount);
+
+            if (normalizedSearch is not null)
+            {
+                var docLabel = $"{documentSerie}/{r.DocumentOrderNo}";
+                var matched =
+                    ContainsIgnoreCase(description, normalizedSearch, trCulture) ||
+                    ContainsIgnoreCase(branchName, normalizedSearch, trCulture) ||
+                    ContainsIgnoreCase(typeName, normalizedSearch, trCulture) ||
+                    ContainsIgnoreCase(cashierName, normalizedSearch, trCulture) ||
+                    ContainsIgnoreCase(managerName, normalizedSearch, trCulture) ||
+                    ContainsIgnoreCase(docLabel, normalizedSearch, trCulture) ||
+                    ContainsIgnoreCase(r.WarehouseNo.ToString(CultureInfo.InvariantCulture), normalizedSearch, trCulture) ||
+                    ContainsIgnoreCase(r.ZReportNo.ToString(CultureInfo.InvariantCulture), normalizedSearch, trCulture);
+
+                if (!matched)
+                {
+                    continue;
+                }
+            }
+
+            mappedRows.Add(new KasaHareketMagazaGideriRowDto(
+                r.SummaryDate.Date,
+                r.WarehouseNo,
+                branchName,
+                r.CashNo,
+                documentSerie,
+                r.DocumentOrderNo,
+                r.ZReportNo,
+                r.CashierNo,
+                cashierName,
+                r.ManagerNo,
+                managerName,
+                r.PaymentTypeId,
+                typeName,
+                description,
+                amount));
+        }
+
+        var orderedRows = mappedRows
+            .OrderByDescending(r => r.SummaryDate)
+            .ThenByDescending(r => r.Amount)
+            .ThenBy(r => r.BranchNo)
+            .ThenBy(r => r.CashNo)
+            .ToArray();
+
+        var totalAmount = Round(orderedRows.Sum(r => r.Amount));
+        var totalCount = orderedRows.Length;
+        var maxAmount = totalCount > 0 ? orderedRows.Max(r => r.Amount) : 0m;
+
+        var typeGroupLookup = orderedRows
+            .GroupBy(r => r.PaymentTypeId)
+            .ToDictionary(g => g.Key, g => g.ToArray());
+
+        var allTypeIdsForSummary = availableTypes
+            .Select(t => t.PaymentTypeId)
+            .Concat(typeGroupLookup.Keys)
+            .Distinct()
+            .OrderBy(id => id)
+            .ToArray();
+
+        var typeSummaries = allTypeIdsForSummary
+            .Select(typeId =>
+            {
+                var items = typeGroupLookup.GetValueOrDefault(typeId, []);
+                var sum = Round(items.Sum(x => x.Amount));
+                var share = totalAmount > 0m ? Math.Round(sum * 100m / totalAmount, 1) : 0m;
+                var name = typeNameById.GetValueOrDefault(typeId, $"Gider #{typeId}");
+                return new KasaHareketMagazaGideriTypeSummaryDto(
+                    typeId,
+                    name,
+                    items.Length,
+                    sum,
+                    share);
+            })
+            .ToArray();
+
+        var branchSummaries = orderedRows
+            .GroupBy(r => new { r.BranchNo, r.BranchName })
+            .Select(g =>
+            {
+                var sum = Round(g.Sum(x => x.Amount));
+                var share = totalAmount > 0m ? Math.Round(sum * 100m / totalAmount, 1) : 0m;
+                var topType = g
+                    .GroupBy(x => x.TypeName)
+                    .OrderByDescending(tg => tg.Sum(x => x.Amount))
+                    .Select(tg => tg.Key)
+                    .FirstOrDefault() ?? string.Empty;
+                return new KasaHareketMagazaGideriBranchSummaryDto(
+                    g.Key.BranchNo,
+                    g.Key.BranchName,
+                    g.Count(),
+                    sum,
+                    share,
+                    topType);
+            })
+            .OrderByDescending(b => b.TotalAmount)
+            .ThenBy(b => b.BranchNo)
+            .ToArray();
+
+        return new KasaHareketMagazaGiderleriReportDto(
+            startDate,
+            endDate,
+            request.BranchNo,
+            request.PaymentTypeId,
+            normalizedSearch,
+            request.MinAmount,
+            totalAmount,
+            totalCount,
+            branchSummaries.Length,
+            maxAmount,
+            availableTypes,
+            typeSummaries,
+            branchSummaries,
+            orderedRows);
+    }
+
+    private static bool ContainsIgnoreCase(string source, string value, CultureInfo culture) =>
+        !string.IsNullOrEmpty(source) &&
+        culture.CompareInfo.IndexOf(source, value, CompareOptions.IgnoreCase) >= 0;
 }

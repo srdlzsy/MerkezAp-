@@ -2133,6 +2133,54 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         },
                         new
                         {
+                            Id = new Guid("e84823e5-5ef8-b154-32f4-fcc8761fcd63"),
+                            Code = "stok-islemleri.skt-raf-kontrolu.page",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "StokIslemleri > SktRafKontrolu > Sayfa yetkisi.",
+                            Name = "SktRafKontrolu Sayfa"
+                        },
+                        new
+                        {
+                            Id = new Guid("d3a67b66-aac4-cb7f-d3ae-f3630ef4b16a"),
+                            Code = "stok-islemleri.skt-raf-kontrolu.list",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "StokIslemleri > SktRafKontrolu > Listele yetkisi.",
+                            Name = "SktRafKontrolu Listele"
+                        },
+                        new
+                        {
+                            Id = new Guid("a61f28c1-06aa-0758-0422-9c08ef5358f5"),
+                            Code = "stok-islemleri.skt-raf-kontrolu.detail",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "StokIslemleri > SktRafKontrolu > Detay yetkisi.",
+                            Name = "SktRafKontrolu Detay"
+                        },
+                        new
+                        {
+                            Id = new Guid("b2bfb7fb-c291-a53f-1b98-03b168849211"),
+                            Code = "stok-islemleri.skt-raf-kontrolu.create",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "StokIslemleri > SktRafKontrolu > Ekle yetkisi.",
+                            Name = "SktRafKontrolu Ekle"
+                        },
+                        new
+                        {
+                            Id = new Guid("b7fe44e7-6817-4314-8649-b5454a10a050"),
+                            Code = "stok-islemleri.skt-raf-kontrolu.update",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "StokIslemleri > SktRafKontrolu > Guncelle yetkisi.",
+                            Name = "SktRafKontrolu Guncelle"
+                        },
+                        new
+                        {
+                            Id = new Guid("850ba1db-4b05-9c57-a708-2c029b764267"),
+                            Code = "stok-islemleri.skt-raf-kontrolu.all-warehouses",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "StokIslemleri > SktRafKontrolu > Tum Depolar yetkisi.",
+                            Name = "SktRafKontrolu Tum Depolar"
+                        },
+                        new
+                        {
                             Id = new Guid("700f4861-1efd-1882-2904-bf9c876565a6"),
                             Code = "rapor-islemleri.satis-analizleri.page",
                             CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
@@ -4925,6 +4973,42 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         new
                         {
                             RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("e84823e5-5ef8-b154-32f4-fcc8761fcd63"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("d3a67b66-aac4-cb7f-d3ae-f3630ef4b16a"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("a61f28c1-06aa-0758-0422-9c08ef5358f5"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("b2bfb7fb-c291-a53f-1b98-03b168849211"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("b7fe44e7-6817-4314-8649-b5454a10a050"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("850ba1db-4b05-9c57-a708-2c029b764267"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
                             PermissionId = new Guid("700f4861-1efd-1882-2904-bf9c876565a6"),
                             AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
@@ -6582,6 +6666,172 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                     b.HasIndex("Status", "NextAttemptAtUtc");
 
                     b.ToTable("edespatch_submissions", (string)null);
+                });
+
+            modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.ExpiryShelfAction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ExpiryShelfBatchId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("expiry_shelf_batch_id");
+
+                    b.Property<Guid>("ExpiryShelfCheckId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("expiry_shelf_check_id");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("note");
+
+                    b.Property<DateTime>("PerformedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("performed_at_utc");
+
+                    b.Property<string>("PerformedByName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("performed_by_name");
+
+                    b.Property<Guid>("PerformedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("performed_by_user_id");
+
+                    b.Property<decimal?>("Quantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)")
+                        .HasColumnName("type");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiryShelfBatchId");
+
+                    b.HasIndex("ExpiryShelfCheckId", "PerformedAtUtc")
+                        .HasDatabaseName("ix_expiry_shelf_actions_check_performed");
+
+                    b.ToTable("expiry_shelf_actions", (string)null);
+                });
+
+            modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.ExpiryShelfBatch", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<DateOnly>("ExpiryDate")
+                        .HasColumnType("date")
+                        .HasColumnName("expiry_date");
+
+                    b.Property<Guid>("ExpiryShelfCheckId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("expiry_shelf_check_id");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("quantity");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiryDate")
+                        .HasDatabaseName("ix_expiry_shelf_batches_expiry_date");
+
+                    b.HasIndex("ExpiryShelfCheckId", "ExpiryDate")
+                        .IsUnique()
+                        .HasDatabaseName("ux_expiry_shelf_batches_check_date");
+
+                    b.ToTable("expiry_shelf_batches", (string)null);
+                });
+
+            modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.ExpiryShelfCheck", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Barcode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("barcode");
+
+                    b.Property<DateTime>("CheckedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("checked_at_utc");
+
+                    b.Property<string>("CheckedByName")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)")
+                        .HasColumnName("checked_by_name");
+
+                    b.Property<Guid>("CheckedByUserId")
+                        .HasColumnType("uniqueidentifier")
+                        .HasColumnName("checked_by_user_id");
+
+                    b.Property<string>("ClientRequestId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .HasColumnName("client_request_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)")
+                        .HasColumnName("note");
+
+                    b.Property<bool>("RequiresIntegerQuantity")
+                        .HasColumnType("bit")
+                        .HasColumnName("requires_integer_quantity");
+
+                    b.Property<string>("StockCode")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("stock_code");
+
+                    b.Property<string>("StockName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("stock_name");
+
+                    b.Property<string>("UnitName")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasColumnName("unit_name");
+
+                    b.Property<int>("WarehouseNo")
+                        .HasColumnType("int")
+                        .HasColumnName("warehouse_no");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClientRequestId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_expiry_shelf_checks_client_request_id");
+
+                    b.HasIndex("WarehouseNo", "StockCode", "CheckedAtUtc")
+                        .HasDatabaseName("ix_expiry_shelf_checks_warehouse_stock_checked");
+
+                    b.ToTable("expiry_shelf_checks", (string)null);
                 });
 
             modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.FeedbackItem", b =>
@@ -8516,6 +8766,29 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.ExpiryShelfAction", b =>
+                {
+                    b.HasOne("FurpaMerkezApi.Domain.Entities.ExpiryShelfBatch", null)
+                        .WithMany()
+                        .HasForeignKey("ExpiryShelfBatchId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("FurpaMerkezApi.Domain.Entities.ExpiryShelfCheck", null)
+                        .WithMany("Actions")
+                        .HasForeignKey("ExpiryShelfCheckId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.ExpiryShelfBatch", b =>
+                {
+                    b.HasOne("FurpaMerkezApi.Domain.Entities.ExpiryShelfCheck", null)
+                        .WithMany("Batches")
+                        .HasForeignKey("ExpiryShelfCheckId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.FeedbackItem", b =>
                 {
                     b.HasOne("FurpaMerkezApi.Domain.Entities.AppUser", null)
@@ -8644,6 +8917,13 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
             modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.DocumentFlow", b =>
                 {
                     b.Navigation("Events");
+                });
+
+            modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.ExpiryShelfCheck", b =>
+                {
+                    b.Navigation("Actions");
+
+                    b.Navigation("Batches");
                 });
 
             modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.StockAnomaly", b =>

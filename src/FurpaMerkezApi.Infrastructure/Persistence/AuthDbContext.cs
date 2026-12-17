@@ -89,6 +89,12 @@ public sealed class AuthDbContext(DbContextOptions<AuthDbContext> options) : DbC
 
     public DbSet<ApiRuntimeSettingAudit> ApiRuntimeSettingAudits => Set<ApiRuntimeSettingAudit>();
 
+    public DbSet<ExpiryShelfCheck> ExpiryShelfChecks => Set<ExpiryShelfCheck>();
+
+    public DbSet<ExpiryShelfBatch> ExpiryShelfBatches => Set<ExpiryShelfBatch>();
+
+    public DbSet<ExpiryShelfAction> ExpiryShelfActions => Set<ExpiryShelfAction>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(

@@ -771,3 +771,64 @@ public sealed record KasaHareketNakitRowDto(
     decimal DifferenceAmount = 0m,
     string PosSource = "none",
     string PosSourceName = "-");
+
+// --- Mağaza Giderleri Raporu (İcmal 110-113 / PaymentGenus=4) ---
+public sealed record KasaHareketMagazaGiderleriRequest(
+    DateTime StartDate,
+    DateTime EndDate,
+    int? BranchNo = null,
+    int? PaymentTypeId = null,
+    string? SearchText = null,
+    decimal? MinAmount = null);
+
+public sealed record KasaHareketMagazaGiderleriReportDto(
+    DateTime StartDate,
+    DateTime EndDate,
+    int? BranchNo,
+    int? PaymentTypeId,
+    string? SearchText,
+    decimal? MinAmount,
+    decimal TotalAmount,
+    int TotalCount,
+    int BranchCount,
+    decimal MaxAmount,
+    IReadOnlyCollection<KasaHareketMagazaGideriTypeOptionDto> AvailableTypes,
+    IReadOnlyCollection<KasaHareketMagazaGideriTypeSummaryDto> TypeSummaries,
+    IReadOnlyCollection<KasaHareketMagazaGideriBranchSummaryDto> BranchSummaries,
+    IReadOnlyCollection<KasaHareketMagazaGideriRowDto> Rows);
+
+public sealed record KasaHareketMagazaGideriTypeOptionDto(
+    int PaymentTypeId,
+    string TypeName);
+
+public sealed record KasaHareketMagazaGideriTypeSummaryDto(
+    int PaymentTypeId,
+    string TypeName,
+    int Count,
+    decimal TotalAmount,
+    decimal SharePercent);
+
+public sealed record KasaHareketMagazaGideriBranchSummaryDto(
+    int BranchNo,
+    string BranchName,
+    int Count,
+    decimal TotalAmount,
+    decimal SharePercent,
+    string TopTypeName);
+
+public sealed record KasaHareketMagazaGideriRowDto(
+    DateTime SummaryDate,
+    int BranchNo,
+    string BranchName,
+    int CashNo,
+    string DocumentSerie,
+    int DocumentOrderNo,
+    int ZReportNo,
+    int CashierNo,
+    string CashierName,
+    int ManagerNo,
+    string ManagerName,
+    int PaymentTypeId,
+    string TypeName,
+    string Description,
+    decimal Amount);

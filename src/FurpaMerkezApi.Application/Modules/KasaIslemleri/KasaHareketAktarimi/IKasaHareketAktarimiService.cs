@@ -125,4 +125,8 @@ public interface IKasaHareketAktarimiService
     Task<KasaHareketNakitReportDto> GetNakitReportAsync(
         KasaHareketNakitRequest request,
         CancellationToken cancellationToken);
+
+    Task<KasaHareketMagazaGiderleriReportDto> GetMagazaGiderleriReportAsync(
+        KasaHareketMagazaGiderleriRequest request,
+        CancellationToken cancellationToken);
 }

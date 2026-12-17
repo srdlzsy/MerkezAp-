@@ -7,7 +7,7 @@ Kapsam: kayitli HTTP method/route ve alias'lar, binding kaynagi, request alanlar
 
 `bildirilmemis` response tipi, runtime cevabinin bos oldugu anlamina gelmez. Anonim endpointler konfigurasyon/ag/servis kontrollerine tabi olabilir. JWT fallback policy, acik Authorize olmasa da uygulanir.
 
-Endpoint sayisi (method + route): 902. Model sayisi: 926.
+Endpoint sayisi (method + route): 911. Model sayisi: 943.
 
 Bunlara ek olarak EndpointDataSource uzerinden dogrulanan iki health route'u vardir: `/health/live`, `/health/ready`. Bu middleware route'larinda method kisiti yoktur; istemci GET kullanmalidir. Anonimdir, JSON dondurur; Healthy/Degraded=200, Unhealthy=503. `live` yalniz prosesi, `ready` core_dependencies, operations_export_path ve background_workers kontrollerini olcer. Alanlar: status (string), durationMilliseconds (number), checks (ad -> status/durationMilliseconds/description/data). Tum runtime route'lari envanterde yer alir; yeni ve ApiExplorer disinda kalan route eklenirse test basarisiz olur.
 
@@ -543,6 +543,8 @@ Ozel response'lar: `/` Hosting:ExposeDiagnosticsOnRoot=false iken yalniz service
 | GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/kasa-z-detay/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: Date / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/kdv-uyumsuzluk-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: TransferredToMikro / boolean<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketVatMismatchReportDto<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/kdv-uyumsuzluk-raporu/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: TransferredToMikro / boolean<br>query: Source / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/magaza-giderleri-raporu` | JWT + kasa-islemleri.kasa-hareket-aktarimi.list | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: PaymentTypeId / integer (int32)<br>query: SearchText / string<br>query: MinAmount / number (double) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketMagazaGiderleriReportDto<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/kasa-hareket-aktarimi/magaza-giderleri-raporu/excel` | JWT + kasa-islemleri.kasa-hareket-aktarimi.detail | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: BranchNo / integer (int32)<br>query: PaymentTypeId / integer (int32)<br>query: SearchText / string<br>query: MinAmount / number (double) | 401: ProblemDetails<br>403: ProblemDetails<br>200: FileContentResult<br>400: ProblemDetails |
 | DELETE | `/api/kasa-islemleri/kasa-hareket-aktarimi/mikro` | JWT + kasa-islemleri.kasa-hareket-aktarimi.update | body: request / KasaHareketMikroTransferHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketProcedureResultDto<br>400: ProblemDetails |
 | POST | `/api/kasa-islemleri/kasa-hareket-aktarimi/mikro/aktar` | JWT + kasa-islemleri.kasa-hareket-aktarimi.create | body: request / KasaHareketMikroTransferHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketProcedureResultDto<br>400: ProblemDetails |
 | POST | `/api/kasa-islemleri/kasa-hareket-aktarimi/mikro/aralik-aktar` | JWT + kasa-islemleri.kasa-hareket-aktarimi.create | body: request / KasaHareketMikroTransferRangeHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: KasaHareketProcedureResultDto<br>400: ProblemDetails |
@@ -882,6 +884,13 @@ Ozel response'lar: `/` Hosting:ExposeDiagnosticsOnRoot=false iken yalniz service
 | GET | `/api/stok-islemleri/sayim-sonuclari/offline-sync/{clientRequestId}` | JWT + stok-islemleri.sayim-sonuclari.create | path: clientRequestId / string (uuid) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: OfflineSyncStatusDto&lt;CreateInventoryCountResponse&gt;<br>404: ProblemDetails<br>409: ProblemDetails |
 | GET | `/api/stok-islemleri/sayim-sonuclari/{documentNo}` | JWT + stok-islemleri.sayim-sonuclari.detail | path: documentNo / integer (int32) (zorunlu)<br>query: documentDate / string (date-time) (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: InventoryCountDetailDto<br>400: ProblemDetails<br>404: ProblemDetails |
 | PUT | `/api/stok-islemleri/sayim-sonuclari/{id}` | JWT + stok-islemleri.sayim-sonuclari.update | path: id / string (zorunlu)<br>body: request / ModuleActionRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>501: ModuleActionScaffoldResponse |
+| GET | `/api/stok-islemleri/skt-raf-kontrolu` | JWT + stok-islemleri.skt-raf-kontrolu.list | query: WarehouseNo / integer (int32)<br>query: Status / string<br>query: Search / string<br>query: ExpiryFrom / string (date)<br>query: ExpiryTo / string (date)<br>query: Take / integer (int32) | 200: ExpiryShelfListResponse |
+| POST | `/api/stok-islemleri/skt-raf-kontrolu` | JWT + stok-islemleri.skt-raf-kontrolu.create | body: request / ExpiryShelfCreateHttpRequest (zorunlu) | 200: ExpiryShelfCheckDto |
+| GET | `/api/stok-islemleri/skt-raf-kontrolu/capabilities` | JWT + stok-islemleri.skt-raf-kontrolu.list |  | 200: ExpiryShelfCapabilitiesDto |
+| GET | `/api/stok-islemleri/skt-raf-kontrolu/gecmis` | JWT + stok-islemleri.skt-raf-kontrolu.detail | query: WarehouseNo / integer (int32)<br>query: StockCode / string (zorunlu)<br>query: Take / integer (int32) | 200: IReadOnlyCollection&lt;ExpiryShelfCheckDto&gt; |
+| GET | `/api/stok-islemleri/skt-raf-kontrolu/oneriler` | JWT + stok-islemleri.skt-raf-kontrolu.list | query: WarehouseNo / integer (int32)<br>query: Search / string<br>query: OnlyExpiryFlagged / boolean<br>query: Take / integer (int32) | 200: IReadOnlyCollection&lt;ExpiryShelfSuggestionDto&gt; |
+| GET | `/api/stok-islemleri/skt-raf-kontrolu/{id}` | JWT + stok-islemleri.skt-raf-kontrolu.detail | path: id / string (uuid) (zorunlu) | 200: ExpiryShelfCheckDto |
+| POST | `/api/stok-islemleri/skt-raf-kontrolu/{id}/aksiyonlar` | JWT + stok-islemleri.skt-raf-kontrolu.update | path: id / string (uuid) (zorunlu)<br>body: request / ExpiryShelfActionHttpRequest (zorunlu) | 200: ExpiryShelfCheckDto |
 | GET | `/api/stok-islemleri/stok-anomali-merkezi` | JWT + stok-islemleri.stok-anomali-merkezi.list | query: WarehouseNo / integer (int32)<br>query: Type / FurpaMerkezApi.Domain.Entities.StockAnomalyType<br>query: Status / FurpaMerkezApi.Domain.Entities.StockAnomalyStatus<br>query: Severity / FurpaMerkezApi.Domain.Entities.StockAnomalySeverity<br>query: ProductManagerCode / string<br>query: HasProductManager / boolean<br>query: StartDate / string (date-time)<br>query: EndDate / string (date-time)<br>query: Search / string<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: StockAnomalyListResponse<br>400: ProblemDetails |
 | GET | `/api/stok-islemleri/stok-anomali-merkezi/satin-almacilar` | JWT + stok-islemleri.stok-anomali-merkezi.list | query: WarehouseNo / integer (int32)<br>query: Status / FurpaMerkezApi.Domain.Entities.StockAnomalyStatus | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;StockAnomalyProductManagerDto&gt; |
 | POST | `/api/stok-islemleri/stok-anomali-merkezi/tara` | JWT + stok-islemleri.stok-anomali-merkezi.scan | body: request / StockAnomalyScanHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: StockAnomalyScanResponse<br>400: ProblemDetails |
@@ -6935,6 +6944,73 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `trendyolAmount` | number (double) | Hayir |  |
 | `zTutari` | number (double) | Hayir |  |
 
+### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketMagazaGideriBranchSummaryDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `branchName` | string | Hayir | nullable |
+| `branchNo` | integer (int32) | Hayir |  |
+| `count` | integer (int32) | Hayir |  |
+| `sharePercent` | number (double) | Hayir |  |
+| `topTypeName` | string | Hayir | nullable |
+| `totalAmount` | number (double) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketMagazaGideriRowDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `amount` | number (double) | Hayir |  |
+| `branchName` | string | Hayir | nullable |
+| `branchNo` | integer (int32) | Hayir |  |
+| `cashNo` | integer (int32) | Hayir |  |
+| `cashierName` | string | Hayir | nullable |
+| `cashierNo` | integer (int32) | Hayir |  |
+| `description` | string | Hayir | nullable |
+| `documentOrderNo` | integer (int32) | Hayir |  |
+| `documentSerie` | string | Hayir | nullable |
+| `managerName` | string | Hayir | nullable |
+| `managerNo` | integer (int32) | Hayir |  |
+| `paymentTypeId` | integer (int32) | Hayir |  |
+| `summaryDate` | string (date-time) | Hayir |  |
+| `typeName` | string | Hayir | nullable |
+| `zReportNo` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketMagazaGideriTypeOptionDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `paymentTypeId` | integer (int32) | Hayir |  |
+| `typeName` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketMagazaGideriTypeSummaryDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `count` | integer (int32) | Hayir |  |
+| `paymentTypeId` | integer (int32) | Hayir |  |
+| `sharePercent` | number (double) | Hayir |  |
+| `totalAmount` | number (double) | Hayir |  |
+| `typeName` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketMagazaGiderleriReportDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `availableTypes` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketMagazaGideriTypeOptionDto[] | Hayir | nullable |
+| `branchCount` | integer (int32) | Hayir |  |
+| `branchNo` | integer (int32) | Hayir | nullable |
+| `branchSummaries` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketMagazaGideriBranchSummaryDto[] | Hayir | nullable |
+| `endDate` | string (date-time) | Hayir |  |
+| `maxAmount` | number (double) | Hayir |  |
+| `minAmount` | number (double) | Hayir | nullable |
+| `paymentTypeId` | integer (int32) | Hayir | nullable |
+| `rows` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketMagazaGideriRowDto[] | Hayir | nullable |
+| `searchText` | string | Hayir | nullable |
+| `startDate` | string (date-time) | Hayir |  |
+| `totalAmount` | number (double) | Hayir |  |
+| `totalCount` | integer (int32) | Hayir |  |
+| `typeSummaries` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketMagazaGideriTypeSummaryDto[] | Hayir | nullable |
+
 ### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaHareketAktarimi.KasaHareketNakitReportDto
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
@@ -11622,6 +11698,111 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `warehouseName` | string | Hayir | nullable |
 | `warehouseNo` | integer (int32) | Hayir |  |
 
+### FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfActionDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `batchId` | string (uuid) | Hayir | nullable |
+| `id` | string (uuid) | Hayir |  |
+| `note` | string | Hayir | nullable |
+| `performedAtUtc` | string (date-time) | Hayir |  |
+| `performedByName` | string | Hayir | nullable |
+| `quantity` | number (double) | Hayir | nullable |
+| `type` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfBatchDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `daysRemaining` | integer (int32) | Hayir |  |
+| `expiryDate` | string (date) | Hayir |  |
+| `id` | string (uuid) | Hayir |  |
+| `quantity` | number (double) | Hayir |  |
+| `status` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfCapabilitiesDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `actionTypes` | string[] | Hayir | nullable |
+| `approachingDays` | integer (int32) | Hayir |  |
+| `criticalDays` | integer (int32) | Hayir |  |
+| `enabled` | boolean | Hayir |  |
+| `recheckAfterDays` | integer (int32) | Hayir |  |
+| `trackedDays` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfCheckDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `actions` | FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfActionDto[] | Hayir | nullable |
+| `barcode` | string | Hayir | nullable |
+| `batches` | FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfBatchDto[] | Hayir | nullable |
+| `checkedAtUtc` | string (date-time) | Hayir |  |
+| `checkedByName` | string | Hayir | nullable |
+| `checkedByUserId` | string (uuid) | Hayir |  |
+| `clientRequestId` | string | Hayir | nullable |
+| `id` | string (uuid) | Hayir |  |
+| `note` | string | Hayir | nullable |
+| `requiresIntegerQuantity` | boolean | Hayir |  |
+| `stockCode` | string | Hayir | nullable |
+| `stockName` | string | Hayir | nullable |
+| `unitName` | string | Hayir | nullable |
+| `warehouseNo` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfListItemDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `barcode` | string | Hayir | nullable |
+| `batchId` | string (uuid) | Hayir |  |
+| `checkId` | string (uuid) | Hayir |  |
+| `checkedAtUtc` | string (date-time) | Hayir |  |
+| `checkedByName` | string | Hayir | nullable |
+| `daysRemaining` | integer (int32) | Hayir |  |
+| `expiryDate` | string (date) | Hayir |  |
+| `latestAction` | string | Hayir | nullable |
+| `latestActionAtUtc` | string (date-time) | Hayir | nullable |
+| `note` | string | Hayir | nullable |
+| `quantity` | number (double) | Hayir |  |
+| `status` | string | Hayir | nullable |
+| `stockCode` | string | Hayir | nullable |
+| `stockName` | string | Hayir | nullable |
+| `unitName` | string | Hayir | nullable |
+| `warehouseNo` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfListResponse
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `items` | FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfListItemDto[] | Hayir | nullable |
+| `summary` | FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfSummaryDto | Hayir |  |
+| `totalCount` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfSuggestionDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `barcode` | string | Hayir | nullable |
+| `isExpiryFlagged` | boolean | Hayir |  |
+| `lastCheckedAtUtc` | string (date-time) | Hayir | nullable |
+| `requiresIntegerQuantity` | boolean | Hayir |  |
+| `shelfLifeDays` | integer (int32) | Hayir | nullable |
+| `stockCode` | string | Hayir | nullable |
+| `stockName` | string | Hayir | nullable |
+| `unitName` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfSummaryDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `approaching` | integer (int32) | Hayir |  |
+| `critical` | integer (int32) | Hayir |  |
+| `expired` | integer (int32) | Hayir |  |
+| `recheckDue` | integer (int32) | Hayir |  |
+| `safe` | integer (int32) | Hayir |  |
+| `tracked` | integer (int32) | Hayir |  |
+
 ### FurpaMerkezApi.Application.Modules.StokIslemleri.StokAnomaliMerkezi.StockAnomalyDetailDto
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
@@ -11877,6 +12058,13 @@ Enum degerleri JSON sozlesmesinde bulunur.
 Enum degerleri JSON sozlesmesinde bulunur.
 
 ### FurpaMerkezApi.Domain.Entities.DocumentFlowType
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+
+Enum degerleri JSON sozlesmesinde bulunur.
+
+### FurpaMerkezApi.Domain.Entities.ExpiryShelfActionType
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
@@ -14167,6 +14355,33 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `stockCode` | string | Evet | minLength=0; maxLength=25 |
 | `unitPointer` | integer (int32) | Hayir | min=1; max=255 |
 | `unitPrice` | number (double) | Hayir | min=0 |
+
+### FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfActionHttpRequest
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `batchId` | string (uuid) | Hayir | nullable |
+| `note` | string | Hayir | minLength=0; maxLength=500; nullable |
+| `quantity` | number (double) | Hayir | min=1; max=999999999999999999; nullable |
+| `type` | FurpaMerkezApi.Domain.Entities.ExpiryShelfActionType | Hayir |  |
+
+### FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfBatchHttpRequest
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `expiryDate` | string (date) | Hayir |  |
+| `quantity` | number (double) | Hayir | min=1; max=999999999999999999 |
+
+### FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfCreateHttpRequest
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `barcode` | string | Hayir | minLength=0; maxLength=50; nullable |
+| `batches` | FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfBatchHttpRequest[] | Evet |  |
+| `clientRequestId` | string | Evet | minLength=0; maxLength=100 |
+| `note` | string | Hayir | minLength=0; maxLength=500; nullable |
+| `stockCode` | string | Evet | minLength=0; maxLength=50 |
+| `warehouseNo` | integer (int32) | Hayir | min=1; max=2147483647; nullable |
 
 ### FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.StokAnomaliMerkezi.ChangeStockAnomalyStatusHttpRequest
 

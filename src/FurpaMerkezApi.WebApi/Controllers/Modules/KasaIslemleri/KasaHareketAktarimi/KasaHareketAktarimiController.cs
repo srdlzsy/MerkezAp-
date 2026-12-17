@@ -717,6 +717,51 @@ public sealed class KasaHareketAktarimiController(IKasaHareketAktarimiService se
             $"nakit-raporu-{request.Date!.Value:yyyyMMdd}.csv");
     }
 
+    [HttpGet("magaza-giderleri-raporu")]
+    [Authorize(Policy = ListPolicy)]
+    [ProducesResponseType(typeof(KasaHareketMagazaGiderleriReportDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<KasaHareketMagazaGiderleriReportDto>> MagazaGiderleriReport(
+        [FromQuery] KasaHareketMagazaGiderleriHttpRequest request,
+        CancellationToken cancellationToken)
+    {
+        var branchNo = User.ResolveWarehouseScopeForPolicy(request.BranchNo, ListPolicy);
+        return Ok(await service.GetMagazaGiderleriReportAsync(
+            new KasaHareketMagazaGiderleriRequest(
+                request.StartDate!.Value,
+                request.EndDate!.Value,
+                branchNo,
+                request.PaymentTypeId,
+                request.SearchText,
+                request.MinAmount),
+            cancellationToken));
+    }
+
+    [HttpGet("magaza-giderleri-raporu/excel")]
+    [Authorize(Policy = DetailPolicy)]
+    [Produces("text/csv")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> MagazaGiderleriReportExcel(
+        [FromQuery] KasaHareketMagazaGiderleriHttpRequest request,
+        CancellationToken cancellationToken)
+    {
+        var branchNo = User.ResolveWarehouseScopeForPolicy(request.BranchNo, DetailPolicy);
+        var report = await service.GetMagazaGiderleriReportAsync(
+            new KasaHareketMagazaGiderleriRequest(
+                request.StartDate!.Value,
+                request.EndDate!.Value,
+                branchNo,
+                request.PaymentTypeId,
+                request.SearchText,
+                request.MinAmount),
+            cancellationToken);
+
+        return CsvFile(
+            BuildMagazaGiderleriCsv(report.Rows),
+            $"magaza-giderleri-{report.StartDate:yyyyMMdd}-{report.EndDate:yyyyMMdd}.csv");
+    }
+
     private static FileContentResult CsvFile(string csv, string fileName)
     {
         var preamble = Encoding.UTF8.GetPreamble();
@@ -969,6 +1014,33 @@ public sealed class KasaHareketAktarimiController(IKasaHareketAktarimiService se
                 .Append(FormatDecimal(r.NakitTutar)).Append(';')
                 .Append(FormatDecimal(r.DifferenceAmount)).Append(';')
                 .Append(Csv(r.Description))
+                .AppendLine();
+        }
+        return builder.ToString();
+    }
+
+    private static string BuildMagazaGiderleriCsv(IReadOnlyCollection<KasaHareketMagazaGideriRowDto> rows)
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine("Tarih;SubeNo;SubeAdi;KasaNo;BelgeSeri;BelgeSira;ZNo;KasiyerKodu;KasiyerAdi;DuzenleyenKodu;DuzenleyenAdi;GiderTuruKodu;GiderTuru;Aciklama;Tutar");
+        foreach (var r in rows)
+        {
+            builder
+                .Append(Csv(r.SummaryDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))).Append(';')
+                .Append(r.BranchNo.ToString(CultureInfo.InvariantCulture)).Append(';')
+                .Append(Csv(r.BranchName)).Append(';')
+                .Append(r.CashNo.ToString(CultureInfo.InvariantCulture)).Append(';')
+                .Append(Csv(r.DocumentSerie)).Append(';')
+                .Append(r.DocumentOrderNo.ToString(CultureInfo.InvariantCulture)).Append(';')
+                .Append(r.ZReportNo.ToString(CultureInfo.InvariantCulture)).Append(';')
+                .Append(r.CashierNo.ToString(CultureInfo.InvariantCulture)).Append(';')
+                .Append(Csv(r.CashierName)).Append(';')
+                .Append(r.ManagerNo.ToString(CultureInfo.InvariantCulture)).Append(';')
+                .Append(Csv(r.ManagerName)).Append(';')
+                .Append(r.PaymentTypeId.ToString(CultureInfo.InvariantCulture)).Append(';')
+                .Append(Csv(r.TypeName)).Append(';')
+                .Append(Csv(r.Description)).Append(';')
+                .Append(FormatDecimal(r.Amount))
                 .AppendLine();
         }
         return builder.ToString();
@@ -1294,4 +1366,25 @@ public sealed class KasaHareketNakitHttpRequest
 
     [StringLength(20)]
     public string? Source { get; init; }
+}
+
+public sealed class KasaHareketMagazaGiderleriHttpRequest
+{
+    [Required]
+    public DateTime? StartDate { get; init; }
+
+    [Required]
+    public DateTime? EndDate { get; init; }
+
+    [Range(1, int.MaxValue)]
+    public int? BranchNo { get; init; }
+
+    [Range(1, 9999)]
+    public int? PaymentTypeId { get; init; }
+
+    [StringLength(120)]
+    public string? SearchText { get; init; }
+
+    [Range(typeof(decimal), "0", "999999999")]
+    public decimal? MinAmount { get; init; }
 }
