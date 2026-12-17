@@ -26,6 +26,7 @@ public sealed class CreateCompanyReceivingUseCase(
     MobileOfflineSyncService mobileOfflineSyncService,
     IOptionsMonitor<MikroWriteRoutingOptions> mikroWriteRoutingOptions,
     IOptionsMonitor<MikroWriteBatchingOptions> mikroWriteBatchingOptions,
+    IOptionsMonitor<CompanyReceivingRulesOptions> companyReceivingRulesOptions,
     MikroApiClient mikroApiClient,
     PurchaseFinancialSnapshotResolver purchaseFinancialSnapshotResolver,
     ILogger<CreateCompanyReceivingUseCase> logger)
@@ -101,6 +102,14 @@ public sealed class CreateCompanyReceivingUseCase(
                         "Firma mal kabul",
                         innerCancellationToken,
                         rejectUnavailableProducts: true);
+                    await CompanyReceivingWarehouseRouteRules.ValidateAsync(
+                        mikroDbContext,
+                        request.WarehouseNo,
+                        request.Lines.Select(line => line.StockCode).ToArray(),
+                        companyReceivingRulesOptions.CurrentValue.ModelWarehouseValidationMode,
+                        companyReceivingRulesOptions.CurrentValue.BranchAllowedModelCodes,
+                        logger,
+                        innerCancellationToken);
                     await ValidateDocumentAvailabilityBeforeReservationAsync(request, innerCancellationToken);
                 });
 

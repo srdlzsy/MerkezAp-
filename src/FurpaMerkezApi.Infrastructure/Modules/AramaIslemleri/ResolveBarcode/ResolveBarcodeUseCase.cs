@@ -10,11 +10,13 @@ using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.AramaIslemleri.ResolveBarcode;
 
 public sealed class ResolveBarcodeUseCase(
     MikroDbContext mikroDbContext,
+    IOptionsMonitor<CompanyReceivingRulesOptions> companyReceivingRulesOptions,
     ILogger<ResolveBarcodeUseCase>? logger = null) : IResolveBarcodeUseCase
 {
     internal static readonly TimeSpan ResolutionTimeout = TimeSpan.FromSeconds(15);
@@ -383,6 +385,27 @@ public sealed class ResolveBarcodeUseCase(
             procurementSource.SourceWarehouses.Count > 0,
             procurementSource.HasPurchaseRequirement);
 
+        CompanyReceivingWarehouseRouteDecision? companyReceivingRouteDecision = null;
+        var companyReceivingValidationMode = companyReceivingRulesOptions.CurrentValue.ModelWarehouseValidationMode;
+        if (CompanyReceivingWarehouseRouteRules.IsCompanyReceivingContext(request.OperationType, screenCode) &&
+            !CompanyReceivingModelWarehouseValidationModes.IsDisabled(companyReceivingValidationMode))
+        {
+            var companyReceivingRoutes = await timing.MeasureAsync(
+                "company-receiving-route",
+                () => CompanyReceivingWarehouseRouteRules.ReadAsync(
+                    mikroDbContext.Database.GetDbConnection(),
+                    [stock.StockCode],
+                    request.WarehouseNo,
+                    cancellationToken));
+            if (companyReceivingRoutes.TryGetValue(stock.StockCode, out var companyReceivingRoute))
+            {
+                companyReceivingRouteDecision = CompanyReceivingWarehouseRouteRules.Evaluate(
+                    request.WarehouseNo,
+                    companyReceivingRoute,
+                    companyReceivingRulesOptions.CurrentValue.BranchAllowedModelCodes);
+            }
+        }
+
         var targetWarehouse = await timing.MeasureAsync(
             "target-warehouse",
             () => EvaluateTargetWarehouseAsync(
@@ -510,6 +533,20 @@ public sealed class ResolveBarcodeUseCase(
                 hasPurchaseRequirement,
                 shouldEnforcePurchaseRequirement,
                 isDlsExcludedForOperation);
+        }
+
+        if (companyReceivingRouteDecision is { IsAllowed: false })
+        {
+            if (CompanyReceivingModelWarehouseValidationModes.IsEnforced(companyReceivingValidationMode))
+            {
+                operationDecision = new OperationEvaluation(
+                    false,
+                    companyReceivingRouteDecision.Reason!);
+            }
+            else
+            {
+                warnings.Add($"Uyari: {companyReceivingRouteDecision.Reason}");
+            }
         }
 
         if (!operationDecision.IsUsable)

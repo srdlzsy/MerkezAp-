@@ -6,12 +6,14 @@ using FurpaMerkezApi.Infrastructure.Modules.Common;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.AramaIslemleri.SearchProducts;
 
 public sealed class SearchProductsUseCase(
     MikroDbContext mikroDbContext,
-    IMemoryCache cache) : ISearchProductsUseCase
+    IMemoryCache cache,
+    IOptionsMonitor<CompanyReceivingRulesOptions> companyReceivingRulesOptions) : ISearchProductsUseCase
 {
     private const int DefaultTake = 150;
     private const int MaxTake = 150;
@@ -45,6 +47,8 @@ public sealed class SearchProductsUseCase(
             request.OperationType,
             supplierCode);
         var isWarehouseOrderSearch = WarehouseOrderEligibilityRules.IsWarehouseOrderContext(
+            request.OperationType);
+        var isCompanyReceivingSearch = CompanyReceivingWarehouseRouteRules.IsCompanyReceivingContext(
             request.OperationType);
 
         if (barcodeLookup is null && stockCode is null && stockName is null && supplierCode is null)
@@ -173,6 +177,20 @@ public sealed class SearchProductsUseCase(
                 request.WarehouseNo,
                 cancellationToken);
 
+            if (isCompanyReceivingSearch &&
+                !CompanyReceivingModelWarehouseValidationModes.IsDisabled(
+                    companyReceivingRulesOptions.CurrentValue.ModelWarehouseValidationMode))
+            {
+                products = await ApplyCompanyReceivingRouteEligibilityAsync(
+                    connection,
+                    products,
+                    request.WarehouseNo,
+                    CompanyReceivingModelWarehouseValidationModes.IsEnforced(
+                        companyReceivingRulesOptions.CurrentValue.ModelWarehouseValidationMode),
+                    companyReceivingRulesOptions.CurrentValue.BranchAllowedModelCodes,
+                    cancellationToken);
+            }
+
             return isWarehouseOrderSearch
                 ? ApplyWarehouseOrderEligibility(
                     products,
@@ -188,6 +206,49 @@ public sealed class SearchProductsUseCase(
                 await connection.CloseAsync();
             }
         }
+    }
+
+    private static async Task<IReadOnlyCollection<ProductLookupItemDto>> ApplyCompanyReceivingRouteEligibilityAsync(
+        DbConnection connection,
+        IReadOnlyCollection<ProductLookupItemDto> products,
+        int receivingWarehouseNo,
+        bool enforce,
+        IReadOnlyCollection<string> branchAllowedModelCodes,
+        CancellationToken cancellationToken)
+    {
+        var routes = await CompanyReceivingWarehouseRouteRules.ReadAsync(
+            connection,
+            products.Select(item => item.StockCode).ToArray(),
+            receivingWarehouseNo,
+            cancellationToken);
+
+        return products
+            .Select(product =>
+            {
+                if (!routes.TryGetValue(product.StockCode.Trim(), out var route))
+                {
+                    return product;
+                }
+
+                var decision = CompanyReceivingWarehouseRouteRules.Evaluate(
+                    receivingWarehouseNo,
+                    route,
+                    branchAllowedModelCodes);
+                if (decision.IsAllowed)
+                {
+                    return product;
+                }
+
+                return product with
+                {
+                    IsUsableInOperation = !enforce,
+                    OperationDecisionCode = decision.Code,
+                    OperationDecision = enforce
+                        ? decision.Reason
+                        : $"Uyari: {decision.Reason}"
+                };
+            })
+            .ToArray();
     }
 
     private static IReadOnlyCollection<ProductLookupItemDto> ApplyWarehouseOrderEligibility(

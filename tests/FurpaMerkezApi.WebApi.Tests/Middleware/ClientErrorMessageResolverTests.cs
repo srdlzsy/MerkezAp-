@@ -1,4 +1,5 @@
 using FurpaMerkezApi.WebApi.Errors;
+using FurpaMerkezApi.Application.Common.Errors;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Xunit;
@@ -7,6 +8,21 @@ namespace FurpaMerkezApi.WebApi.Tests.Middleware;
 
 public sealed class ClientErrorMessageResolverTests
 {
+    [Fact]
+    public void ResolveException_ReturnsCompanyReceivingRouteDetailWithoutMasking()
+    {
+        var exception = new CompanyReceivingWarehouseRouteException(
+            116,
+            [new CompanyReceivingWarehouseRouteViolation("000219", "PALET", "01", "Depo 50 MERKEZ DEPO")]);
+
+        var resolved = ClientErrorMessageResolver.ResolveException(exception);
+
+        Assert.Equal(StatusCodes.Status400BadRequest, resolved.StatusCode);
+        Assert.Equal(ClientErrorCodes.CompanyReceivingWarehouseRouteError, resolved.ErrorCode);
+        Assert.Contains("000219", resolved.Detail);
+        Assert.Contains("Depo 50 MERKEZ DEPO", resolved.Detail);
+    }
+
     [Theory]
     [InlineData("Lines[1].Quantity", "Satır 2 - Miktar")]
     [InlineData("$.lines[0].stockCode", "Satır 1 - Stok Kodu")]

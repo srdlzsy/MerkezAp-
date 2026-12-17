@@ -134796,6 +134796,10 @@
             "type": "string",
             "nullable": true
           },
+          "modelCode": {
+            "type": "string",
+            "nullable": true
+          },
           "updatedAt": {
             "type": "string",
             "format": "date-time"

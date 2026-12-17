@@ -29,6 +29,7 @@ public sealed class GetMobileProductPriceCatalogUseCaseTests
         table.Columns.Add("IsPassive", typeof(bool));
         table.Columns.Add("IsDeleted", typeof(bool));
         table.Columns.Add("ProductManagerCode", typeof(string));
+        table.Columns.Add("ModelCode", typeof(string));
         table.Columns.Add("UpdatedAt", typeof(DateTime));
         table.Rows.Add(
             110,
@@ -50,6 +51,7 @@ public sealed class GetMobileProductPriceCatalogUseCaseTests
             false,
             false,
             string.Empty,
+            "98",
             new DateTime(2026, 10, 9));
 
         using var reader = table.CreateDataReader();
@@ -60,5 +62,6 @@ public sealed class GetMobileProductPriceCatalogUseCaseTests
         Assert.Equal(4d, item.UnitMultiplier);
         Assert.Equal(1d, item.MatchedUnitMultiplier);
         Assert.Equal(4d, item.SecondaryUnitMultiplier);
+        Assert.Equal("98", item.ModelCode);
     }
 }

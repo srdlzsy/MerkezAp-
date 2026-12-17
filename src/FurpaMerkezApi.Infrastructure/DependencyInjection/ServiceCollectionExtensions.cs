@@ -357,6 +357,10 @@ public static class ServiceCollectionExtensions
         ConfigureRuntimeSection<MikroApiWriteAuditOptions>(services, configuration, MikroApiWriteAuditOptions.SectionName);
         ConfigureRuntimeSection<MikroWriteRoutingOptions>(services, configuration, MikroWriteRoutingOptions.SectionName);
         ConfigureRuntimeSection<MikroWriteBatchingOptions>(services, configuration, MikroWriteBatchingOptions.SectionName);
+        ConfigureRuntimeSection<CompanyReceivingRulesOptions>(
+            services,
+            configuration,
+            CompanyReceivingRulesOptions.SectionName);
         ConfigureRuntimeSection<DocumentFlowTrackingOptions>(services, configuration, DocumentFlowTrackingOptions.SectionName);
         ConfigureRuntimeSection<SuggestedWarehouseOrderOptions>(
             services,

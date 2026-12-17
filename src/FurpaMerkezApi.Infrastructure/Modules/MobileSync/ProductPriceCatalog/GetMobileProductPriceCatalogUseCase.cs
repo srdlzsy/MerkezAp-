@@ -64,6 +64,7 @@ public sealed class GetMobileProductPriceCatalogUseCase(MikroDbContext mikroDbCo
                         s.sto_malkabul_dursun AS StockGoodsAcceptanceBlockCode,
                         COALESCE(s.sto_pasif_fl, 0) AS StockIsPassive,
                         COALESCE(s.sto_urun_sorkod, '') AS StockProductManagerCode,
+                        COALESCE(s.sto_model_kodu, '') AS ModelCode,
                         COALESCE(s.sto_lastup_date, s.sto_create_date) AS StockUpdatedAt
                     FROM dbo.STOKLAR s WITH (NOLOCK)
                     WHERE s.sto_kod IS NOT NULL
@@ -153,6 +154,7 @@ public sealed class GetMobileProductPriceCatalogUseCase(MikroDbContext mikroDbCo
                         COALESCE(warehouseDetail.sdp_Pasif_fl, lr.StockIsPassive) AS IsPassive,
                         lr.IsBarcodeDeleted AS IsDeleted,
                         COALESCE(warehouseDetail.sdp_UrunSorumlusuKodu, lr.StockProductManagerCode, '') AS ProductManagerCode,
+                        lr.ModelCode,
                         updateInfo.UpdatedAt
                     FROM LookupRows lr
                     LEFT JOIN dbo.STOK_DEPO_DETAYLARI warehouseDetail WITH (NOLOCK)
@@ -216,6 +218,7 @@ public sealed class GetMobileProductPriceCatalogUseCase(MikroDbContext mikroDbCo
                     IsPassive,
                     IsDeleted,
                     ProductManagerCode,
+                    ModelCode,
                     UpdatedAt
                 FROM CatalogRows
                 WHERE
@@ -337,6 +340,7 @@ public sealed class GetMobileProductPriceCatalogUseCase(MikroDbContext mikroDbCo
             ReadBool(reader, "IsPassive"),
             isDeleted,
             ReadString(reader, "ProductManagerCode"),
+            ReadString(reader, "ModelCode"),
             ReadDateTime(reader, "UpdatedAt"));
     }
 

@@ -34101,6 +34101,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `isSalesBlocked` | boolean | Hayir |  |
 | `lookupSource` | string | Hayir | nullable |
 | `matchedUnitMultiplier` | number (double) | Hayir |  |
+| `modelCode` | string | Hayir | nullable |
 | `orderBlockCode` | integer (int32) | Hayir | nullable |
 | `price` | number (double) | Hayir |  |
 | `priceTypeCode` | integer (int32) | Hayir |  |

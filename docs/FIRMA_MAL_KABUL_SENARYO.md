@@ -20,6 +20,36 @@ olup olmamasina gore belirlenir.
 - Varsayilan hedef davranis: fark icin otomatik firma iade evragi olusturulur,
   ama e-irsaliye otomatik gonderilmez.
 
+## Model ve Kabul Deposu Kurali
+
+Firma mal kabulde urun modeli ile kabul deposu birlikte kontrol edilir:
+
+- Sube depolarinda yalniz `Model 99` urunler dogrudan firma mal kabul edilebilir.
+- `Model 98` dahil `99` disindaki modeller subede firma mal kabul edilemez.
+- Kaynak depolarda Mikro `DEPOLAR.dep_barkod_yazici_yolu` model haritasi
+  gecerlidir. Bir model hangi kaynak depoya tanimliysa kabul o depoda yapilir.
+- Urun once dogru kaynak depoya kabul edilir, sonra subeye depolar arasi sevk
+  ile gonderilir.
+
+Kontrol urun arama ve barkod cozumlemede kullaniciya erken bilgi verir. Kesin
+kontrol create kaydinda, evrak numarasi ayrilmadan ve Mikro'ya hareket
+yazilmadan once tekrar yapilir. Bu nedenle eski Angular veya Terminal istemcisi
+kullanilsa bile hatali depo kaydi API tarafinda engellenir.
+
+Runtime ayari:
+
+```json
+"CompanyReceivingRules": {
+  "ModelWarehouseValidationMode": "Enforce",
+  "BranchAllowedModelCodes": ["99"]
+}
+```
+
+`Enforce` kaydi engeller, `Warn` loglayip gecici olarak izin verir, `Disabled`
+kontrolu kapatir. Canli varsayilan `Enforce` ve sube izin listesi yalniz `99`dur.
+Bu ayar `Ayar Islemleri > API Ayarlari > Firma Mal Kabul Kurallari` ekranindan
+restart gerektirmeden yonetilebilir.
+
 Mikro uyumlu net stok kurali:
 
 ```text

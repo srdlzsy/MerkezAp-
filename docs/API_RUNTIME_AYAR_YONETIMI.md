@@ -16,6 +16,7 @@ Calisma sirasi:
 
 - `GreenGrocerProductCases`
 - `MikroWriteBatching`
+- `CompanyReceivingRules`
 - `MikroWriteRouting`
 - `DatabaseMonitoring`
 - `DocumentFlowTracking`
@@ -25,6 +26,19 @@ Calisma sirasi:
 - `MikroApiWriteAudit`
 
 Bu liste kod tarafinda beyaz listedir. UI'dan key eklenemez. Her bolum guclu tipe cevrilir ve alan/aralik/iliski dogrulamasindan gecmeden kaydedilemez.
+
+### Firma Mal Kabul Kurallari
+
+`CompanyReceivingRules` bolumu firma mal kabulde model-depo kontrolunu
+yonetir. Canli varsayilanlar:
+
+| Alan | Varsayilan | Davranis |
+|---|---|---|
+| `modelWarehouseValidationMode` | `Enforce` | `Disabled` kontrolu kapatir, `Warn` yalniz uyarir, `Enforce` Mikro yazimindan once engeller. |
+| `branchAllowedModelCodes` | `["99"]` | Subede dogrudan firma mal kabul edilebilecek modellerdir. Model `98` izinli degildir. |
+
+Kaynak depolar Mikro `DEPOLAR.dep_barkod_yazici_yolu` model haritasindan
+dinamik bulunur. Degisiklik API restart'i gerektirmez ve migration kullanmaz.
 
 ## Sunucuda Kalan Ayarlar
 

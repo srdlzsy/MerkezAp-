@@ -97,6 +97,26 @@ public sealed class ApiRuntimeSettingsCatalog
                     Number("bulkCopyTimeoutSeconds", "Yazim zaman asimi (sn)", 30, 1800, "Paketli Mikro yaziminin tamamlanmasi icin beklenecek azami suredir."),
                     Number("lockWaitTimeoutSeconds", "Kilit bekleme siniri (sn)", 5, 300, "Bir Mikro kilidinin serbest kalmasi icin beklenecek azami suredir. Asil yazim zaman asimindan bagimsizdir.")
                 ]),
+            Define<CompanyReceivingRulesOptions>(
+                CompanyReceivingRulesOptions.SectionName,
+                "Firma Mal Kabul Kurallari",
+                "Urun modelinin Mikro kaynak depo haritasina gore hangi depoda firma mal kabul edilebilecegini yonetir.",
+                "Mal Kabul",
+                "Yuksek",
+                true,
+                baselineConfiguration,
+                ValidateCompanyReceivingRules,
+                [
+                    Select("modelWarehouseValidationMode", "Model ve kaynak depo kontrolu", [
+                        Option(CompanyReceivingModelWarehouseValidationModes.Disabled, "Kapali"),
+                        Option(CompanyReceivingModelWarehouseValidationModes.Warn, "Yalniz uyar ve izin ver"),
+                        Option(CompanyReceivingModelWarehouseValidationModes.Enforce, "Engelle")
+                    ], true,
+                    "Engelle modunda kaynak depoya atanmis model urunleri subede firma mal kabul edilemez. " +
+                    "Urun kaynak depoya kabul edilip subeye depolar arasi sevk ile gonderilmelidir. " +
+                    "Kaynak depo eslemesi olmayan modeller de subede yalniz izinli model listesindeyse kabul edilir."),
+                    StringList("branchAllowedModelCodes", "Subede izinli modeller", "Subede dogrudan firma mal kabul edilebilecek model kodlari. Canli kural geregi yalniz 99 tanimlidir.")
+                ]),
             Define<MikroWriteRoutingOptions>(
                 MikroWriteRoutingOptions.SectionName,
                 "Mikro Yazim Yontemi",
@@ -337,6 +357,20 @@ public sealed class ApiRuntimeSettingsCatalog
         Require(value.BulkCopyTimeoutSeconds is >= 30 and <= 1800, "Yazim zaman asimi 30-1800 saniye arasinda olmalidir.");
         Require(value.LockWaitTimeoutSeconds is >= 5 and <= 300, "Kilit bekleme siniri 5-300 saniye arasinda olmalidir.");
         Require(value.StockMovementWriteCoordinationTimeoutSeconds is >= 5 and <= 300, "Ortak yazim kuyrugu bekleme siniri 5-300 saniye arasinda olmalidir.");
+    }
+
+    private static void ValidateCompanyReceivingRules(CompanyReceivingRulesOptions value)
+    {
+        Require(
+            CompanyReceivingModelWarehouseValidationModes.IsValid(value.ModelWarehouseValidationMode),
+            "Firma mal kabul model-depo kontrol modu Disabled, Warn veya Enforce olmalidir.");
+        Require(
+            (value.BranchAllowedModelCodes ?? [])
+                .Select(item => item?.Trim())
+                .Where(item => !string.IsNullOrWhiteSpace(item))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Any(),
+            "Subede izinli en az bir firma mal kabul model kodu tanimlanmalidir.");
     }
 
     private static void ValidateEDespatchRuntime(EDespatchRuntimeOptions value)

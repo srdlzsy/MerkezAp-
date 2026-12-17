@@ -23,4 +23,5 @@ public sealed record MobileProductPriceCatalogItemDto(
     bool IsPassive,
     bool IsDeleted,
     string ProductManagerCode,
+    string ModelCode,
     DateTime UpdatedAt);

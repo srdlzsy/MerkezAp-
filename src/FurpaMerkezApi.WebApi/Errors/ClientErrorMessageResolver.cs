@@ -27,6 +27,7 @@ public static class ClientErrorCodes
     public const string OrderQuantityExceeded = "ORDER_QUANTITY_EXCEEDED";
     public const string CompanyProductCompatibilityError = "COMPANY_PRODUCT_COMPATIBILITY_ERROR";
     public const string CompanyProductAvailabilityError = "COMPANY_PRODUCT_AVAILABILITY_ERROR";
+    public const string CompanyReceivingWarehouseRouteError = "COMPANY_RECEIVING_WAREHOUSE_ROUTE_ERROR";
     public const string Unauthorized = "UNAUTHORIZED";
     public const string Forbidden = "FORBIDDEN";
     public const string ResourceNotFound = "RESOURCE_NOT_FOUND";
@@ -484,6 +485,12 @@ public static partial class ClientErrorMessageResolver
                 GetTitle(StatusCodes.Status400BadRequest),
                 EnsureSafeMessage(StatusCodes.Status400BadRequest, availability.Message),
                 ClientErrorCodes.CompanyProductAvailabilityError),
+
+            CompanyReceivingWarehouseRouteException route => new ResolvedClientError(
+                StatusCodes.Status400BadRequest,
+                GetTitle(StatusCodes.Status400BadRequest),
+                EnsureSafeMessage(StatusCodes.Status400BadRequest, route.Message),
+                ClientErrorCodes.CompanyReceivingWarehouseRouteError),
 
             OperationConflictException conflict => ResolveOperationConflict(conflict),
 
