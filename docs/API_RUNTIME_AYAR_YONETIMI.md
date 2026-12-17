@@ -37,9 +37,13 @@ yonetir. Canli varsayilanlar:
 | `modelWarehouseValidationMode` | `Enforce` | `Disabled` kontrolu kapatir, `Warn` yalniz uyarir, `Enforce` Mikro yazimindan once engeller. |
 | `branchAllowedModelCodes` | `["99"]` | Subede dogrudan firma mal kabul edilebilecek modellerdir. Model `98` izinli degildir. |
 | `allowRoutedProductsWithZeroAcceptance` | `true` | Kaynak depoya yonlendirilmis urunun subede yalniz irsaliye miktari dolu, fiili kabul `0` ve otomatik tam firma iadesiyle kaydedilmesine izin verir. `false` eski kati engelleme davranisina doner. |
+| `legacyTerminalDecisionCompatibilityEnabled` | `true` | Terminal 116 ve daha eski surumlerin yerel model kontrolunun API kararini ezmesini engeller. Yalniz firma mal kabul arama/barkod yanitini uyarlar; Mikro modeli ve kaydetme kontrolu degismez. |
 
 Kaynak depolar Mikro `DEPOLAR.dep_barkod_yazici_yolu` model haritasindan
 dinamik bulunur. Degisiklik API restart'i gerektirmez ve migration kullanmaz.
+Terminal 117 ve sonrasi `X-Furpa-Client-Version` basligi gonderir ve firma mal
+kabul kararini yalniz API'nin `isUsableInOperation`, `operationDecisionCode` ve
+`operationDecision` alanlarindan alir.
 
 ## Sunucuda Kalan Ayarlar
 

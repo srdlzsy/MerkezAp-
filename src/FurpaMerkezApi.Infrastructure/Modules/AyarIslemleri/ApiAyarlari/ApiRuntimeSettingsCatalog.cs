@@ -120,7 +120,12 @@ public sealed class ApiRuntimeSettingsCatalog
                         "allowRoutedProductsWithZeroAcceptance",
                         "Depo urununu sifir kabul ve otomatik iadeyle kaydet",
                         true,
-                        "Depo urununu normal kabule acmaz. Irsaliye miktarini mal kabule, ayni miktari otomatik firma iadesine yazar; sube net stogu sifir kalir.")
+                        "Depo urununu normal kabule acmaz. Irsaliye miktarini mal kabule, ayni miktari otomatik firma iadesine yazar; sube net stogu sifir kalir."),
+                    Bool(
+                        "legacyTerminalDecisionCompatibilityEnabled",
+                        "Terminal 116 uyumlulugu",
+                        true,
+                        "Terminal 116 ve daha eski surumlerin API kararini yerel model kuraliyla ezmesini engeller. Terminal 117 tum kararlari dogrudan API'den aldigi icin bu ayar daha sonra kapatilabilir.")
                 ]),
             Define<MikroWriteRoutingOptions>(
                 MikroWriteRoutingOptions.SectionName,

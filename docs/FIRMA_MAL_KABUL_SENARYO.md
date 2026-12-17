@@ -46,7 +46,8 @@ Runtime ayari:
 "CompanyReceivingRules": {
   "ModelWarehouseValidationMode": "Enforce",
   "BranchAllowedModelCodes": ["99"],
-  "AllowRoutedProductsWithZeroAcceptance": true
+  "AllowRoutedProductsWithZeroAcceptance": true,
+  "LegacyTerminalDecisionCompatibilityEnabled": true
 }
 ```
 
@@ -54,6 +55,12 @@ Runtime ayari:
 kontrolu kapatir. Canli varsayilan `Enforce` ve sube izin listesi yalniz `99`dur.
 Bu ayar `Ayar Islemleri > API Ayarlari > Firma Mal Kabul Kurallari` ekranindan
 restart gerektirmeden yonetilebilir.
+
+Terminal 116 ve daha eski surumlerde yerel model kontrolunun runtime kararini
+ezmemesi icin uyumluluk ayari varsayilan olarak aciktir. Bu istemcilere firma
+mal kabul baglaminda `Depo Urunu` veya `Firma Urunu` seklinde tek operasyonel
+kaynak gonderilir. Terminal 117'den itibaren istemci surum basligi yollar ve
+karari dogrudan API alanlarindan alir.
 
 `AllowRoutedProductsWithZeroAcceptance=false` yapilirsa kaynak depo urunleri
 eski davranistaki gibi arama ve create asamasinda tamamen engellenir. Ayar acik

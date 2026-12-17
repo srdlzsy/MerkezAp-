@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 using FurpaMerkezApi.Application.Modules.AramaIslemleri.ProductAvailability;
 using FurpaMerkezApi.Application.Modules.AramaIslemleri.ProductCustomerSuggestions;
 using FurpaMerkezApi.Application.Modules.AramaIslemleri.ProductLatestTag;
@@ -6,9 +7,12 @@ using FurpaMerkezApi.Application.Modules.AramaIslemleri.ResolveBarcode;
 using FurpaMerkezApi.Application.Modules.AramaIslemleri.SearchCustomers;
 using FurpaMerkezApi.Application.Modules.AramaIslemleri.SearchProducts;
 using FurpaMerkezApi.Application.Modules.AramaIslemleri.SearchWarehouses;
+using FurpaMerkezApi.Infrastructure.Modules.Common;
+using FurpaMerkezApi.WebApi.Compatibility;
 using FurpaMerkezApi.WebApi.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace FurpaMerkezApi.WebApi.Controllers.Modules.AramaIslemleri;
 
@@ -24,7 +28,8 @@ public sealed class AramaIslemleriController(
     ISearchSourceWarehousesUseCase searchSourceWarehousesUseCase,
     IResolveBarcodeUseCase resolveBarcodeUseCase,
     IGetProductCustomerSuggestionsUseCase getProductCustomerSuggestionsUseCase,
-    IGetProductLatestTagUseCase getProductLatestTagUseCase) : ControllerBase
+    IGetProductLatestTagUseCase getProductLatestTagUseCase,
+    IOptionsMonitor<CompanyReceivingRulesOptions> companyReceivingRulesOptions) : ControllerBase
 {
     private const string PriceLookupPolicy = "arama-islemleri.fiyat-gor.list";
     private const string BarcodeCustomerLookupPolicy = "arama-islemleri.cari-bul.list";
@@ -39,7 +44,7 @@ public sealed class AramaIslemleriController(
     {
         var warehouseNo = User.ResolveWarehouseNo(request.WarehouseNo);
 
-        return Ok(await searchProductsUseCase.ExecuteAsync(
+        var products = await searchProductsUseCase.ExecuteAsync(
             new ProductSearchRequest(
                 warehouseNo,
                 request.Barcode,
@@ -50,7 +55,11 @@ public sealed class AramaIslemleriController(
                 request.IncludeDelisted,
                 request.SourceWarehouseNo,
                 request.OperationType),
-            cancellationToken));
+            cancellationToken);
+
+        return Ok(ShouldAdaptLegacyTerminal(request.OperationType)
+            ? CompanyReceivingLegacyTerminalCompatibility.Adapt(products)
+            : products);
     }
 
     [HttpGet("fiyat-gor")]
@@ -193,7 +202,7 @@ public sealed class AramaIslemleriController(
     {
         var warehouseNo = User.ResolveWarehouseNo(request.WarehouseNo);
 
-        return Ok(await resolveBarcodeUseCase.ExecuteAsync(
+        var resolution = await resolveBarcodeUseCase.ExecuteAsync(
             new BarcodeResolutionRequest(
                 warehouseNo,
                 barcode,
@@ -203,7 +212,11 @@ public sealed class AramaIslemleriController(
                 request.SourceWarehouseNo,
                 request.CompanyCode ?? request.SupplierCode,
                 request.IsRefund),
-            cancellationToken));
+            cancellationToken);
+
+        return Ok(ShouldAdaptLegacyTerminal(request.OperationType, request.ScreenCode)
+            ? CompanyReceivingLegacyTerminalCompatibility.Adapt(resolution)
+            : resolution);
     }
 
     [HttpGet("cari-bul")]
@@ -338,6 +351,14 @@ public sealed class AramaIslemleriController(
         var normalized = value?.Trim();
         return string.IsNullOrWhiteSpace(normalized) ? null : normalized;
     }
+
+    private bool ShouldAdaptLegacyTerminal(string? operationType, string? screenCode = null) =>
+        CompanyReceivingLegacyTerminalCompatibility.ShouldAdapt(
+            companyReceivingRulesOptions.CurrentValue.LegacyTerminalDecisionCompatibilityEnabled,
+            User.FindFirstValue("client_type"),
+            Request.Headers[CompanyReceivingLegacyTerminalCompatibility.ClientVersionHeader].FirstOrDefault(),
+            operationType,
+            screenCode);
 }
 
 public sealed class ProductSearchHttpRequest
