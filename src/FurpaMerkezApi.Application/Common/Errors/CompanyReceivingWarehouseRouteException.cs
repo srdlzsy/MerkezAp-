@@ -28,9 +28,10 @@ public sealed class CompanyReceivingWarehouseRouteException : ArgumentException
         var remaining = normalized.Count - products.Length;
         var suffix = remaining > 0 ? $" (+{remaining} urun)" : string.Empty;
 
-        return $"Firma mal kabul durduruldu. Depo {receivingWarehouseNo} yerine kaynak depoya kabul edilmesi gereken " +
+        return $"Firma mal kabul durduruldu. Depo {receivingWarehouseNo} yerine kaynak depoya yonlendirilmesi gereken " +
                $"urunler var: {string.Join(", ", products)}{suffix}. Mikro'ya evrak yazilmadi. " +
-               "Bu urunleri kaynak depoya kabul edip subeye depolar arasi sevk ile gonderin.";
+               "Bu urunleri normal kabul etmeyin. Irsaliye miktarini girip fiili kabulu 0 yapin ve otomatik iadeyi acik tutun; " +
+               "veya urunleri kaynak depoya kabul edip subeye depolar arasi sevk ile gonderin.";
     }
 
     private static IReadOnlyList<CompanyReceivingWarehouseRouteViolation> Normalize(

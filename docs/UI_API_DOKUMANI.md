@@ -8481,6 +8481,7 @@ Onemli not:
 - `autoCreateReturnForPartialAcceptance = true` varsayilandir. `acceptedQuantity < dispatchQuantity` ise backend fark kadar firma iade evragi olusturur. `Database` modunda ana mal kabul ve otomatik iade ayni DB transaction icindedir; `MikroApi` modunda ana mal kabul ve otomatik iade Mikro API create cagrilariyla sirali olusturulur.
 - Otomatik firma iade hareketi `sth_evraktip = 1`, `sth_tip = 1`, `sth_normal_iade = 1` olarak olusturulur; seri `F{warehouseNo}` seklinde uretilir ve sira Mikro'daki sonraki uygun sira olur.
 - Mikro net stok etkisi: `dispatchQuantity` kadar firma mal kabul girisi, fark kadar firma iade cikisi. Ornek: 10 geldi, 8 kabul edildi ise +10 mal kabul ve -2 firma iade yazilir; net stok 8 olur.
+- `CompanyReceivingRules:AllowRoutedProductsWithZeroAcceptance=true` iken kaynak depoya yonlendirilmis bir urun subede yalniz tam iade akisi icin eklenebilir. Urun/barkod arama response'u `operationDecisionCode=COMPANY_RECEIVING_ZERO_ACCEPTANCE_REQUIRED` dondurur. UI irsaliye miktarini girilebilir tutar, `acceptedQuantity=0` alanini kilitler ve `autoCreateReturnForPartialAcceptance=true` gonderir. Ornek 10 geldi / 0 kabul: +10 firma mal kabul, -10 firma iade, net stok 0. Bu kosullardan biri saglanmazsa API Mikro yazimi baslamadan reddeder.
 - Otomatik firma iade icin e-irsaliye gonderimi yapilmaz. Response'ta iade evrak link/status bilgisi doner; kullanici sonradan `POST /api/iade-islemleri/firma-iadeleri/{seri}/{sira}/e-irsaliye` ile gondermelidir.
 - `autoCreateReturnForPartialAcceptance = false` gonderilirse fark icin iade evragi olusmaz; satir `returnStatus = IadeBekliyor` olarak doner ve UI bunu manuel cozum bekleyen fark gibi gostermelidir.
 - Satirda `orderGuid` doluysa `sth_sip_uid = orderGuid` kullanilir. `Database` modunda `SIPARISLER.sip_teslim_miktar` mal kabul hareket miktari, yani `dispatchQuantity`, kadar artirilir; `MikroApi` modunda teslim etkisi Mikro API'ye birakilir ve backend siparis tablosuna ek DB update yapmaz.
@@ -8499,7 +8500,7 @@ Onemli not:
 - Ayni cari ve `officialDocumentNo` ile mevcut firma mal kabul varsa API `409`, `errorCode=MIKRO_OFFICIAL_DOCUMENT_ALREADY_RECEIVED`, `retryable=false`, `recommendedAction=RefreshList` doner. Ikinci evrak yazilmaz.
 - Mobil retry icin backend `clientRequestId` izini `FR` prefixli trace olarak `sth_eticaret_kanal_kodu` alanina tasir; `MikroApi` modunda bu payload ile Mikro'ya gider, tekrar istekte sonuc bu iz uzerinden toparlanabilir.
 - Ayni `clientRequestId` ile ayni payload tekrar gonderilirse backend ayni business response'u dondurmeye calisir.
-- Ayni `clientRequestId` ile farkli payload gonderilirse `409 Conflict` doner.
+- Ayni `clientRequestId` ile farkli payload gonderilirse normalde `409 Conflict` doner. Istisna olarak onceki deneme API tarafinda acikca Mikro rezervasyonu/yazimi baslamadan on dogrulamada reddedildiyse, v1.1.115 gibi eski terminallerin duzeltilmis formu ayni kimlikle gonderebilmesi icin on dogrulama yeni payload ile yeniden calisir. Hata suruyorsa gercek validasyon mesaji tekrar doner; hata kalkmissa ayni kayit `Processing` durumuna alinip ilk ve tek Mikro yazimi baslatilir. `Completed`, taze `Processing`, belirsiz yazim, resmi belge tekrar kaydi, icerik uyusmazligi ve manuel inceleme kayitlari bu istisnaya girmez.
 - Ayni `clientRequestId` halen taze `Processing` durumundaysa ikinci yazma/readback baslatilmaz. Backend mevcut islemin sonucuna en fazla 15 saniye baglanir; tamamlanirsa ayni business response'u, tamamlanmazsa `409 Conflict` ve `WaitAndCheck` karari doner.
 - `clientRequestId` kaydi Auth DB'de rezerve edildikten sonra terminalin HTTP baglantisinin kopmasi veya request'i iptal etmesi baslamis Mikro transaction'ini iptal etmez. Yazma kendi SQL/Mikro command timeout sinirlari icinde tamamlanir ve sonucu offline kaydina yazilir.
 - Eski kayitlarda ham `A task was canceled.` gibi siniflandirilmamis bir hata varsa durum veya ayni kimlikle retry akisi once trace readback yapar. Belge bulunamazsa kayit `MIKRO_WRITE_OUTCOME_UNCONFIRMED`, `retryable=true` olarak makine-okunur bicimde guncellenir.
@@ -27035,6 +27036,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `matchedUnitPointer` | integer (int32) | Hayir | nullable |
 | `matchedUnitsPerCase` | number (double) | Hayir | nullable |
 | `operationDecision` | string | Hayir | nullable |
+| `operationDecisionCode` | string | Hayir | nullable |
 | `operationType` | string | Hayir | nullable |
 | `priceTypeCode` | integer (int32) | Hayir | nullable |
 | `primaryBarcode` | string | Hayir | nullable |

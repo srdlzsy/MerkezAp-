@@ -387,6 +387,8 @@ public sealed class ResolveBarcodeUseCase(
 
         CompanyReceivingWarehouseRouteDecision? companyReceivingRouteDecision = null;
         var companyReceivingValidationMode = companyReceivingRulesOptions.CurrentValue.ModelWarehouseValidationMode;
+        var allowRoutedProductsWithZeroAcceptance =
+            companyReceivingRulesOptions.CurrentValue.AllowRoutedProductsWithZeroAcceptance;
         if (CompanyReceivingWarehouseRouteRules.IsCompanyReceivingContext(request.OperationType, screenCode) &&
             !CompanyReceivingModelWarehouseValidationModes.IsDisabled(companyReceivingValidationMode))
         {
@@ -535,13 +537,18 @@ public sealed class ResolveBarcodeUseCase(
                 isDlsExcludedForOperation);
         }
 
+        var requiresZeroAcceptance = false;
         if (companyReceivingRouteDecision is { IsAllowed: false })
         {
             if (CompanyReceivingModelWarehouseValidationModes.IsEnforced(companyReceivingValidationMode))
             {
-                operationDecision = new OperationEvaluation(
-                    false,
-                    companyReceivingRouteDecision.Reason!);
+                requiresZeroAcceptance =
+                    allowRoutedProductsWithZeroAcceptance && operationDecision.IsUsable;
+                operationDecision = requiresZeroAcceptance
+                    ? new OperationEvaluation(
+                        true,
+                        CompanyReceivingWarehouseRouteRules.BuildZeroAcceptanceReason(companyReceivingRouteDecision))
+                    : new OperationEvaluation(false, companyReceivingRouteDecision.Reason!);
             }
             else
             {
@@ -605,7 +612,10 @@ public sealed class ResolveBarcodeUseCase(
             operationDecision.Reason,
             warnings,
             errors,
-            NormalizeOrNull(stock.Unit1Name));
+            NormalizeOrNull(stock.Unit1Name),
+            requiresZeroAcceptance
+                ? CompanyReceivingWarehouseRouteRules.ZeroAcceptanceDecisionCode
+                : companyReceivingRouteDecision?.Code);
     }
 
     private async Task<BarcodeRow?> FindBarcodeRowAsync(
@@ -1005,7 +1015,8 @@ public sealed class ResolveBarcodeUseCase(
         string? operationDecision,
         IReadOnlyCollection<string> warnings,
         IReadOnlyCollection<string> errors,
-        string? primaryUnitName = null) =>
+        string? primaryUnitName = null,
+        string? operationDecisionCode = null) =>
         new(
             isFound,
             lookup.OriginalBarcode,
@@ -1062,7 +1073,8 @@ public sealed class ResolveBarcodeUseCase(
             purchaseSupplierCode,
             procurementType,
             sourceWarehouses,
-            primaryUnitName);
+            primaryUnitName,
+            operationDecisionCode);
 
     private static OperationEvaluation EvaluateScreenUsability(
         string? screenCode,

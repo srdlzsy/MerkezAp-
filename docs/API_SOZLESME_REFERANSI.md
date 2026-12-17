@@ -1210,6 +1210,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `matchedUnitPointer` | integer (int32) | Hayir | nullable |
 | `matchedUnitsPerCase` | number (double) | Hayir | nullable |
 | `operationDecision` | string | Hayir | nullable |
+| `operationDecisionCode` | string | Hayir | nullable |
 | `operationType` | string | Hayir | nullable |
 | `priceTypeCode` | integer (int32) | Hayir | nullable |
 | `primaryBarcode` | string | Hayir | nullable |

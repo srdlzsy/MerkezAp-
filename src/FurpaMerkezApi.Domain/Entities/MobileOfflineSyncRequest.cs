@@ -109,6 +109,54 @@ public sealed class MobileOfflineSyncRequest
         Revision = Guid.NewGuid();
     }
 
+    public void RestartAfterPreReservationFailure(
+        string requestFingerprint,
+        string? requestPayload,
+        DateTime updatedAtUtc)
+    {
+        if (Status != MobileOfflineSyncRequestStatus.Failed)
+        {
+            throw new InvalidOperationException("Only a failed pre-reservation request can be restarted.");
+        }
+
+        RequestFingerprint = NormalizeRequired(requestFingerprint, nameof(requestFingerprint), 64);
+        RequestPayload = NormalizeOptional(requestPayload);
+        Status = MobileOfflineSyncRequestStatus.Processing;
+        ResponsePayload = null;
+        ErrorMessage = null;
+        ErrorCode = null;
+        Retryable = null;
+        CompletedAtUtc = null;
+        UpdatedAtUtc = NormalizeUtc(updatedAtUtc);
+        Revision = Guid.NewGuid();
+    }
+
+    public void ReplacePreReservationFailure(
+        string requestFingerprint,
+        string? requestPayload,
+        string errorMessage,
+        string? errorCode,
+        bool? retryable,
+        string phaseMarker,
+        DateTime failedAtUtc)
+    {
+        if (Status == MobileOfflineSyncRequestStatus.Completed)
+        {
+            throw new InvalidOperationException("A completed request cannot be replaced with a validation failure.");
+        }
+
+        RequestFingerprint = NormalizeRequired(requestFingerprint, nameof(requestFingerprint), 64);
+        RequestPayload = NormalizeOptional(requestPayload);
+        ErrorMessage = NormalizeRequired(errorMessage, nameof(errorMessage), 1000);
+        ErrorCode = NormalizeOptional(errorCode);
+        Retryable = retryable;
+        ResponsePayload = NormalizeRequired(phaseMarker, nameof(phaseMarker), 100);
+        Status = MobileOfflineSyncRequestStatus.Failed;
+        CompletedAtUtc = NormalizeUtc(failedAtUtc);
+        UpdatedAtUtc = CompletedAtUtc;
+        Revision = Guid.NewGuid();
+    }
+
     public void MarkCompleted(string responsePayload, DateTime completedAtUtc)
     {
         if (Retryable == false)

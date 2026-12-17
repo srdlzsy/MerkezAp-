@@ -51,6 +51,85 @@ public sealed class MobileOfflineSyncServiceTests
     }
 
     [Fact]
+    public async Task Acquire_CorrectedPreReservationPayload_ProceedsWithSameClientRequestId()
+    {
+        await using var db = CreateDbContext();
+        var service = new MobileOfflineSyncService(db, new MutableClock(Now));
+        var userId = Guid.NewGuid();
+        var clientRequestId = Guid.NewGuid();
+        var original = new RequestWithIdentity(56, 25, clientRequestId, userId);
+
+        await Assert.ThrowsAsync<OperationConflictException>(() =>
+            service.AcquireAsync<RequestWithIdentity, string>(
+                "receiving.create",
+                userId,
+                56,
+                clientRequestId,
+                original,
+                (_, _) => Task.FromResult<string?>(null),
+                CancellationToken.None,
+                validateBeforeReservation: _ => throw new OperationConflictException(
+                    OperationConflictErrorCodes.MikroDocumentIdentityConflict,
+                    OperationConflictMessages.MikroDocumentIdentityConflict,
+                    retryable: false)));
+
+        var corrected = original with { LineCount = 24 };
+        var result = await service.AcquireAsync<RequestWithIdentity, string>(
+            "receiving.create",
+            userId,
+            56,
+            clientRequestId,
+            corrected,
+            (_, _) => Task.FromResult<string?>(null),
+            CancellationToken.None,
+            validateBeforeReservation: _ => Task.CompletedTask);
+
+        Assert.Equal(MobileOfflineSyncAcquireState.Proceed, result.State);
+        var record = Assert.Single(await db.MobileOfflineSyncRequests.ToArrayAsync());
+        Assert.Equal(MobileOfflineSyncRequestStatus.Processing, record.Status);
+        Assert.Null(record.ErrorCode);
+        Assert.Contains("\"lineCount\":24", record.RequestPayload);
+    }
+
+    [Fact]
+    public async Task Acquire_StillInvalidCorrectedPayload_ReturnsOriginalValidationErrorInsteadOfMismatch()
+    {
+        await using var db = CreateDbContext();
+        var service = new MobileOfflineSyncService(db, new MutableClock(Now));
+        var userId = Guid.NewGuid();
+        var clientRequestId = Guid.NewGuid();
+        var original = new RequestWithIdentity(56, 25, clientRequestId, userId);
+
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            service.AcquireAsync<RequestWithIdentity, string>(
+                "receiving.create",
+                userId,
+                56,
+                clientRequestId,
+                original,
+                (_, _) => Task.FromResult<string?>(null),
+                CancellationToken.None,
+                validateBeforeReservation: _ => throw new ArgumentException("Ilk satir gecersiz.")));
+
+        var corrected = original with { LineCount = 24 };
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() =>
+            service.AcquireAsync<RequestWithIdentity, string>(
+                "receiving.create",
+                userId,
+                56,
+                clientRequestId,
+                corrected,
+                (_, _) => Task.FromResult<string?>(null),
+                CancellationToken.None,
+                validateBeforeReservation: _ => throw new ArgumentException("Ikinci satir gecersiz.")));
+
+        Assert.Equal("Ikinci satir gecersiz.", exception.Message);
+        var record = Assert.Single(await db.MobileOfflineSyncRequests.ToArrayAsync());
+        Assert.Equal(OperationConflictErrorCodes.SafeWriteValidationRejected, record.ErrorCode);
+        Assert.Contains("\"lineCount\":24", record.RequestPayload);
+    }
+
+    [Fact]
     public async Task Acquire_DoesNotRunNewRequestValidationWhenExistingResultCanBeReplayed()
     {
         await using var db = CreateDbContext();

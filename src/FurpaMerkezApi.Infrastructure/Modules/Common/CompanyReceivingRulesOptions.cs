@@ -7,6 +7,8 @@ public sealed class CompanyReceivingRulesOptions
     public string ModelWarehouseValidationMode { get; init; } = CompanyReceivingModelWarehouseValidationModes.Enforce;
 
     public string[] BranchAllowedModelCodes { get; init; } = ["99"];
+
+    public bool AllowRoutedProductsWithZeroAcceptance { get; init; } = true;
 }
 
 public static class CompanyReceivingModelWarehouseValidationModes

@@ -188,6 +188,7 @@ public sealed class SearchProductsUseCase(
                     CompanyReceivingModelWarehouseValidationModes.IsEnforced(
                         companyReceivingRulesOptions.CurrentValue.ModelWarehouseValidationMode),
                     companyReceivingRulesOptions.CurrentValue.BranchAllowedModelCodes,
+                    companyReceivingRulesOptions.CurrentValue.AllowRoutedProductsWithZeroAcceptance,
                     cancellationToken);
             }
 
@@ -214,6 +215,7 @@ public sealed class SearchProductsUseCase(
         int receivingWarehouseNo,
         bool enforce,
         IReadOnlyCollection<string> branchAllowedModelCodes,
+        bool allowRoutedProductsWithZeroAcceptance,
         CancellationToken cancellationToken)
     {
         var routes = await CompanyReceivingWarehouseRouteRules.ReadAsync(
@@ -239,12 +241,23 @@ public sealed class SearchProductsUseCase(
                     return product;
                 }
 
+                var useZeroAcceptanceFlow =
+                    enforce && allowRoutedProductsWithZeroAcceptance && product.IsUsableInOperation;
+                if (!product.IsUsableInOperation)
+                {
+                    return product;
+                }
+
                 return product with
                 {
-                    IsUsableInOperation = !enforce,
-                    OperationDecisionCode = decision.Code,
+                    IsUsableInOperation = !enforce || useZeroAcceptanceFlow,
+                    OperationDecisionCode = useZeroAcceptanceFlow
+                        ? CompanyReceivingWarehouseRouteRules.ZeroAcceptanceDecisionCode
+                        : decision.Code,
                     OperationDecision = enforce
-                        ? decision.Reason
+                        ? useZeroAcceptanceFlow
+                            ? CompanyReceivingWarehouseRouteRules.BuildZeroAcceptanceReason(decision)
+                            : decision.Reason
                         : $"Uyari: {decision.Reason}"
                 };
             })

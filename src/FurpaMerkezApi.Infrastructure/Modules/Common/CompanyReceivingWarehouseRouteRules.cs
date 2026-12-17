@@ -10,6 +10,7 @@ namespace FurpaMerkezApi.Infrastructure.Modules.Common;
 internal static class CompanyReceivingWarehouseRouteRules
 {
     internal const string RejectedDecisionCode = "COMPANY_RECEIVING_SOURCE_WAREHOUSE_REQUIRED";
+    internal const string ZeroAcceptanceDecisionCode = "COMPANY_RECEIVING_ZERO_ACCEPTANCE_REQUIRED";
 
     internal static bool IsCompanyReceivingContext(string? operationType, string? screenCode = null) =>
         IsCompanyReceivingCode(operationType) || IsCompanyReceivingCode(screenCode);
@@ -179,9 +180,11 @@ internal static class CompanyReceivingWarehouseRouteRules
     internal static async Task ValidateAsync(
         DbContext dbContext,
         int receivingWarehouseNo,
-        IReadOnlyCollection<string> stockCodes,
+        IReadOnlyCollection<CompanyReceivingWarehouseRouteLine> lines,
         string? validationMode,
         IReadOnlyCollection<string> branchAllowedModelCodes,
+        bool allowRoutedProductsWithZeroAcceptance,
+        bool autoCreateReturnForPartialAcceptance,
         ILogger logger,
         CancellationToken cancellationToken)
     {
@@ -192,14 +195,27 @@ internal static class CompanyReceivingWarehouseRouteRules
 
         var routes = await ReadAsync(
             dbContext.Database.GetDbConnection(),
-            stockCodes,
+            lines.Select(line => line.StockCode).ToArray(),
             receivingWarehouseNo,
             cancellationToken);
+        var acceptedQuantityByStockCode = lines
+            .GroupBy(line => line.StockCode.Trim(), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(
+                group => group.Key,
+                group => group.Sum(line => line.AcceptedQuantity),
+                StringComparer.OrdinalIgnoreCase);
         var violations = routes.Values
-            .Select(route => (
-                Route: route,
-                Decision: Evaluate(receivingWarehouseNo, route, branchAllowedModelCodes)))
-            .Where(item => !item.Decision.IsAllowed)
+            .Select(route =>
+            {
+                var decision = Evaluate(receivingWarehouseNo, route, branchAllowedModelCodes);
+                var acceptedQuantity = acceptedQuantityByStockCode.GetValueOrDefault(route.StockCode);
+                var zeroAcceptanceReturnAllowed = CanUseZeroAcceptanceReturn(
+                    acceptedQuantity,
+                    allowRoutedProductsWithZeroAcceptance,
+                    autoCreateReturnForPartialAcceptance);
+                return (Route: route, Decision: decision, ZeroAcceptanceReturnAllowed: zeroAcceptanceReturnAllowed);
+            })
+            .Where(item => !item.Decision.IsAllowed && !item.ZeroAcceptanceReturnAllowed)
             .Select(item => new CompanyReceivingWarehouseRouteViolation(
                 item.Route.StockCode,
                 item.Route.StockName,
@@ -225,6 +241,19 @@ internal static class CompanyReceivingWarehouseRouteRules
 
         throw new CompanyReceivingWarehouseRouteException(receivingWarehouseNo, violations);
     }
+
+    internal static bool CanUseZeroAcceptanceReturn(
+        double acceptedQuantity,
+        bool allowRoutedProductsWithZeroAcceptance,
+        bool autoCreateReturnForPartialAcceptance) =>
+        allowRoutedProductsWithZeroAcceptance &&
+        autoCreateReturnForPartialAcceptance &&
+        Math.Abs(acceptedQuantity) <= CompanyReceivingWarehouseRouteLine.QuantityTolerance;
+
+    internal static string BuildZeroAcceptanceReason(CompanyReceivingWarehouseRouteDecision decision) =>
+        $"Depo urunu yalniz tam iade kaydi icin eklenebilir. {decision.Reason} " +
+        "Irsaliyede gelen miktari girin; fiili kabulu 0 birakin. " +
+        "Sistem tam miktar icin firma iadesi olusturur ve iade e-irsaliyesi manuel gonderilir.";
 
     private static bool IsCompanyReceivingCode(string? value) =>
         NormalizeOrNull(value)?.ToLowerInvariant() is
@@ -284,3 +313,8 @@ internal sealed record CompanyReceivingWarehouseRouteDecision(
     bool IsAllowed,
     string? Code,
     string? Reason);
+
+internal sealed record CompanyReceivingWarehouseRouteLine(string StockCode, double AcceptedQuantity)
+{
+    internal const double QuantityTolerance = 0.000001d;
+}

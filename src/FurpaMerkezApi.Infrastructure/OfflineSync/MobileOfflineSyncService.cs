@@ -16,6 +16,7 @@ public sealed class MobileOfflineSyncService(
     ILogger<MobileOfflineSyncService>? logger = null)
 {
     private const int StatusRetryAfterSeconds = 5;
+    private const string PreReservationFailureMarker = "pre-reservation-validation";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly TimeSpan InFlightJoinTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan InFlightJoinPollInterval = TimeSpan.FromMilliseconds(500);
@@ -67,7 +68,8 @@ public sealed class MobileOfflineSyncService(
                     recoverAsync,
                     cancellationToken,
                     preventReexecutionAfterUncertainOutcome,
-                    verifyCompletedWithRecovery);
+                    verifyCompletedWithRecovery,
+                    validateBeforeReservation);
             }
 
             if (!forceCreateNew && recentCompletedDuplicateWindow > TimeSpan.Zero)
@@ -199,11 +201,14 @@ public sealed class MobileOfflineSyncService(
             requestFingerprint,
             requestJson,
             clock.UtcNow);
-        record.MarkFailed(
+        record.ReplacePreReservationFailure(
+            requestFingerprint,
+            requestJson,
             Truncate(failure.Message, 1000),
-            clock.UtcNow,
             failure.ErrorCode,
-            failure.Retryable);
+            failure.Retryable,
+            PreReservationFailureMarker,
+            clock.UtcNow);
 
         await authDbContext.MobileOfflineSyncRequests.AddAsync(record, cancellationToken);
         try
@@ -409,8 +414,19 @@ public sealed class MobileOfflineSyncService(
         Func<string?, CancellationToken, Task<TResponse?>> recoverAsync,
         CancellationToken cancellationToken,
         bool preventReexecutionAfterUncertainOutcome,
-        bool verifyCompletedWithRecovery)
+        bool verifyCompletedWithRecovery,
+        Func<CancellationToken, Task>? validateBeforeReservation)
     {
+        if (validateBeforeReservation is not null && IsEditablePreReservationFailure(existing))
+        {
+            return await RetryAfterPreReservationFailureAsync<TResponse>(
+                existing,
+                requestFingerprint,
+                requestJson,
+                validateBeforeReservation,
+                cancellationToken);
+        }
+
         try
         {
             if (!MatchesLogicalRequest(existing, requestFingerprint))
@@ -507,6 +523,83 @@ public sealed class MobileOfflineSyncService(
         }
 
         return MobileOfflineSyncAcquireResult<TResponse>.Processing();
+    }
+
+    private async Task<MobileOfflineSyncAcquireResult<TResponse>> RetryAfterPreReservationFailureAsync<TResponse>(
+        MobileOfflineSyncRequest existing,
+        string requestFingerprint,
+        string requestJson,
+        Func<CancellationToken, Task> validateBeforeReservation,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await validateBeforeReservation(cancellationToken);
+        }
+        catch (Exception exception) when (
+            exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            var failure = OfflineWriteFailureClassifier.Classify(exception);
+            existing.ReplacePreReservationFailure(
+                requestFingerprint,
+                requestJson,
+                Truncate(failure.Message, 1000),
+                failure.ErrorCode,
+                failure.Retryable,
+                PreReservationFailureMarker,
+                clock.UtcNow);
+            await SavePreReservationRetryAsync(existing, cancellationToken);
+            throw;
+        }
+
+        existing.RestartAfterPreReservationFailure(requestFingerprint, requestJson, clock.UtcNow);
+        await SavePreReservationRetryAsync(existing, cancellationToken);
+        return MobileOfflineSyncAcquireResult<TResponse>.Proceed();
+    }
+
+    private async Task SavePreReservationRetryAsync(
+        MobileOfflineSyncRequest existing,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await authDbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException exception)
+        {
+            await authDbContext.Entry(existing).ReloadAsync(cancellationToken);
+            throw new OperationConflictException(
+                OperationConflictErrorCodes.MikroWriteInProgress,
+                "Kayit ayni anda baska bir istek tarafindan degistirildi. Ayni istek kimligiyle durumu yeniden kontrol edin.",
+                retryable: true,
+                innerException: exception);
+        }
+    }
+
+    private static bool IsEditablePreReservationFailure(MobileOfflineSyncRequest record)
+    {
+        if (record.Status != MobileOfflineSyncRequestStatus.Failed || record.Retryable != false)
+        {
+            return false;
+        }
+
+        if (string.Equals(
+                record.ResponsePayload,
+                PreReservationFailureMarker,
+                StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        if (record.ErrorCode == OperationConflictErrorCodes.MikroDocumentIdentityConflict)
+        {
+            return true;
+        }
+
+        return record.ErrorCode == OperationConflictErrorCodes.SafeWriteValidationRejected &&
+               record.ErrorMessage?.Contains(
+                   "Mikro'ya evrak yazilmadi",
+                   StringComparison.OrdinalIgnoreCase) == true;
     }
 
     private async Task WaitForInFlightResolutionAsync(

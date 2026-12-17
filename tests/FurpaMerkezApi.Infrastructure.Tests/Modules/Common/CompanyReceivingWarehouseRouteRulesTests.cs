@@ -57,6 +57,41 @@ public sealed class CompanyReceivingWarehouseRouteRulesTests
     }
 
     [Theory]
+    [InlineData(0, true, true, true)]
+    [InlineData(0.0000001, true, true, true)]
+    [InlineData(1, true, true, false)]
+    [InlineData(0, false, true, false)]
+    [InlineData(0, true, false, false)]
+    public void CanUseZeroAcceptanceReturn_RequiresZeroQuantityAndBothSwitches(
+        double acceptedQuantity,
+        bool featureEnabled,
+        bool autoReturnEnabled,
+        bool expected)
+    {
+        var result = CompanyReceivingWarehouseRouteRules.CanUseZeroAcceptanceReturn(
+            acceptedQuantity,
+            featureEnabled,
+            autoReturnEnabled);
+
+        Assert.Equal(expected, result);
+    }
+
+    [Fact]
+    public void BuildZeroAcceptanceReason_ExplainsFullReturnFlow()
+    {
+        var decision = CompanyReceivingWarehouseRouteRules.Evaluate(
+            116,
+            Route("15", false, (53, "ET-SARKUTERI DEPO")),
+            ["99"]);
+
+        var reason = CompanyReceivingWarehouseRouteRules.BuildZeroAcceptanceReason(decision);
+
+        Assert.Contains("fiili kabulu 0", reason);
+        Assert.Contains("firma iadesi", reason);
+        Assert.Contains("manuel gonderilir", reason);
+    }
+
+    [Theory]
     [InlineData("firma-mal-kabul")]
     [InlineData("firma-mal-kabulleri")]
     [InlineData("company-receiving")]

@@ -25,7 +25,11 @@ olup olmamasina gore belirlenir.
 Firma mal kabulde urun modeli ile kabul deposu birlikte kontrol edilir:
 
 - Sube depolarinda yalniz `Model 99` urunler dogrudan firma mal kabul edilebilir.
-- `Model 98` dahil `99` disindaki modeller subede firma mal kabul edilemez.
+- `Model 98` dahil `99` disindaki modeller subede normal firma mal kabul edilemez.
+- Canli varsayilanda bu urunler fatura/irsaliye satir sayisini korumak icin
+  belgeye eklenebilir; `dispatchQuantity` gelen miktar, `acceptedQuantity=0`
+  olur ve miktarin tamami otomatik firma iadesine doner. Subede net stok etkisi
+  sifirdir.
 - Kaynak depolarda Mikro `DEPOLAR.dep_barkod_yazici_yolu` model haritasi
   gecerlidir. Bir model hangi kaynak depoya tanimliysa kabul o depoda yapilir.
 - Urun once dogru kaynak depoya kabul edilir, sonra subeye depolar arasi sevk
@@ -41,7 +45,8 @@ Runtime ayari:
 ```json
 "CompanyReceivingRules": {
   "ModelWarehouseValidationMode": "Enforce",
-  "BranchAllowedModelCodes": ["99"]
+  "BranchAllowedModelCodes": ["99"],
+  "AllowRoutedProductsWithZeroAcceptance": true
 }
 ```
 
@@ -49,6 +54,12 @@ Runtime ayari:
 kontrolu kapatir. Canli varsayilan `Enforce` ve sube izin listesi yalniz `99`dur.
 Bu ayar `Ayar Islemleri > API Ayarlari > Firma Mal Kabul Kurallari` ekranindan
 restart gerektirmeden yonetilebilir.
+
+`AllowRoutedProductsWithZeroAcceptance=false` yapilirsa kaynak depo urunleri
+eski davranistaki gibi arama ve create asamasinda tamamen engellenir. Ayar acik
+olsa bile `acceptedQuantity > 0` veya `autoCreateReturnForPartialAcceptance=false`
+olan istek Mikro yazimi baslamadan reddedilir. Eski istemciler bu nedenle yanlis
+bir net kabul hareketi olusturamaz.
 
 Mikro uyumlu net stok kurali:
 
@@ -71,6 +82,20 @@ Mikro yazimi:
   -2 firma iade
 
 Net stok = 8
+```
+
+Kaynak depo urununun subede fatura eslestirme/tam iade ornegi:
+
+```text
+dispatchQuantity = 10
+acceptedQuantity = 0
+returnQuantity   = 10
+
+Mikro yazimi:
+  +10 firma mal kabul
+  -10 firma iade
+
+Net stok = 0
 ```
 
 ## Ana Endpointler

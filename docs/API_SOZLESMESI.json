@@ -112934,6 +112934,10 @@
           "primaryUnitName": {
             "type": "string",
             "nullable": true
+          },
+          "operationDecisionCode": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

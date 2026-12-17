@@ -105,9 +105,15 @@ public sealed class CreateCompanyReceivingUseCase(
                     await CompanyReceivingWarehouseRouteRules.ValidateAsync(
                         mikroDbContext,
                         request.WarehouseNo,
-                        request.Lines.Select(line => line.StockCode).ToArray(),
+                        request.Lines
+                            .Select(line => new CompanyReceivingWarehouseRouteLine(
+                                line.StockCode,
+                                ResolvePhysicalAcceptedQuantity(line)))
+                            .ToArray(),
                         companyReceivingRulesOptions.CurrentValue.ModelWarehouseValidationMode,
                         companyReceivingRulesOptions.CurrentValue.BranchAllowedModelCodes,
+                        companyReceivingRulesOptions.CurrentValue.AllowRoutedProductsWithZeroAcceptance,
+                        request.AutoCreateReturnForPartialAcceptance,
                         logger,
                         innerCancellationToken);
                     await ValidateDocumentAvailabilityBeforeReservationAsync(request, innerCancellationToken);

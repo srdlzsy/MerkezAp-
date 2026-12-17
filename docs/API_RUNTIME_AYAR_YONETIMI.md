@@ -36,6 +36,7 @@ yonetir. Canli varsayilanlar:
 |---|---|---|
 | `modelWarehouseValidationMode` | `Enforce` | `Disabled` kontrolu kapatir, `Warn` yalniz uyarir, `Enforce` Mikro yazimindan once engeller. |
 | `branchAllowedModelCodes` | `["99"]` | Subede dogrudan firma mal kabul edilebilecek modellerdir. Model `98` izinli degildir. |
+| `allowRoutedProductsWithZeroAcceptance` | `true` | Kaynak depoya yonlendirilmis urunun subede yalniz irsaliye miktari dolu, fiili kabul `0` ve otomatik tam firma iadesiyle kaydedilmesine izin verir. `false` eski kati engelleme davranisina doner. |
 
 Kaynak depolar Mikro `DEPOLAR.dep_barkod_yazici_yolu` model haritasindan
 dinamik bulunur. Degisiklik API restart'i gerektirmez ve migration kullanmaz.

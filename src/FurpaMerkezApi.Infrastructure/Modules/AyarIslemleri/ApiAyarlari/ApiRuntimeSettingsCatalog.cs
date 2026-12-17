@@ -115,7 +115,12 @@ public sealed class ApiRuntimeSettingsCatalog
                     "Engelle modunda kaynak depoya atanmis model urunleri subede firma mal kabul edilemez. " +
                     "Urun kaynak depoya kabul edilip subeye depolar arasi sevk ile gonderilmelidir. " +
                     "Kaynak depo eslemesi olmayan modeller de subede yalniz izinli model listesindeyse kabul edilir."),
-                    StringList("branchAllowedModelCodes", "Subede izinli modeller", "Subede dogrudan firma mal kabul edilebilecek model kodlari. Canli kural geregi yalniz 99 tanimlidir.")
+                    StringList("branchAllowedModelCodes", "Subede izinli modeller", "Subede dogrudan firma mal kabul edilebilecek model kodlari. Canli kural geregi yalniz 99 tanimlidir."),
+                    Bool(
+                        "allowRoutedProductsWithZeroAcceptance",
+                        "Depo urununu sifir kabul ve otomatik iadeyle kaydet",
+                        true,
+                        "Depo urununu normal kabule acmaz. Irsaliye miktarini mal kabule, ayni miktari otomatik firma iadesine yazar; sube net stogu sifir kalir.")
                 ]),
             Define<MikroWriteRoutingOptions>(
                 MikroWriteRoutingOptions.SectionName,
