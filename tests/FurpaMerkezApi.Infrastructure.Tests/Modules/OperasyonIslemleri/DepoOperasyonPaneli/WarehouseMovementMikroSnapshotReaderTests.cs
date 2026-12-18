@@ -74,6 +74,71 @@ public sealed class WarehouseMovementMikroSnapshotReaderTests
         Assert.Equal(20, companyMovement.DocumentOrderNo);
         Assert.False(companyMovement.IsReturn);
         Assert.True(companyMovement.IsEDespatchSent);
+        Assert.True(companyMovement.IsEDespatchRequired);
+    }
+
+    [Fact]
+    public async Task ReadAsync_ExcludesPosSalesAndSeparatesInvoiceAndSentStates()
+    {
+        var options = new DbContextOptionsBuilder<MikroDbContext>()
+            .UseInMemoryDatabase($"warehouse-company-movement-snapshot-{Guid.NewGuid():N}")
+            .Options;
+        await using var dbContext = new MikroDbContext(options);
+        var sentUuid = Guid.NewGuid().ToString();
+
+        var posSale = CreateCompanyMovement("PS116", 30, 116, false, string.Empty);
+        posSale.sth_cins = 1;
+        posSale.sth_belge_no = string.Empty;
+
+        var invoiced = CreateCompanyMovement("A", 31, 50, false, string.Empty);
+        invoiced.sth_kilitli = false;
+        invoiced.sth_belge_no = string.Empty;
+        invoiced.sth_fat_uid = Guid.NewGuid();
+
+        var unlockedSent = CreateCompanyMovement("A", 32, 50, false, sentUuid);
+        unlockedSent.sth_kilitli = false;
+
+        var apiShipment = CreateCompanyMovement("F116", 33, 116, false, string.Empty);
+        apiShipment.sth_cins = 1;
+        apiShipment.sth_kilitli = false;
+        apiShipment.sth_belge_no = string.Empty;
+
+        var partiallyInvoicedFirstLine = CreateCompanyMovement("A", 34, 50, false, string.Empty);
+        partiallyInvoicedFirstLine.sth_satirno = 0;
+        partiallyInvoicedFirstLine.sth_kilitli = false;
+        partiallyInvoicedFirstLine.sth_belge_no = string.Empty;
+        partiallyInvoicedFirstLine.sth_fat_uid = Guid.NewGuid();
+        var partiallyInvoicedSecondLine = CreateCompanyMovement("A", 34, 50, false, string.Empty);
+        partiallyInvoicedSecondLine.sth_satirno = 1;
+        partiallyInvoicedSecondLine.sth_kilitli = false;
+        partiallyInvoicedSecondLine.sth_belge_no = string.Empty;
+
+        dbContext.STOK_HAREKETLERIs.AddRange(
+            posSale,
+            invoiced,
+            unlockedSent,
+            apiShipment,
+            partiallyInvoicedFirstLine,
+            partiallyInvoicedSecondLine);
+        await dbContext.SaveChangesAsync();
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var reader = new WarehouseMovementMikroSnapshotReader(
+            dbContext,
+            cache,
+            NullLogger<WarehouseMovementMikroSnapshotReader>.Instance);
+
+        var result = await reader.ReadAsync(
+            new DateOnly(2026, 11, 1),
+            new DateOnly(2026, 11, 13),
+            CancellationToken.None);
+
+        Assert.DoesNotContain(result.CompanyRows!, row => row.DocumentSerie == "PS116");
+        Assert.False(Assert.Single(result.CompanyRows!, row => row.DocumentOrderNo == 31).IsEDespatchRequired);
+        Assert.True(Assert.Single(result.CompanyRows!, row => row.DocumentOrderNo == 32).IsEDespatchSent);
+        var retainedApiShipment = Assert.Single(result.CompanyRows!, row => row.DocumentOrderNo == 33);
+        Assert.True(retainedApiShipment.IsEDespatchRequired);
+        Assert.False(retainedApiShipment.IsEDespatchSent);
+        Assert.True(Assert.Single(result.CompanyRows!, row => row.DocumentOrderNo == 34).IsEDespatchRequired);
     }
 
     private static STOK_HAREKETLERI CreateMovement(

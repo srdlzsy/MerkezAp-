@@ -325,7 +325,10 @@ public sealed class WarehouseOperationsDashboardService(
                     row.DocumentSerie,
                     row.DocumentOrderNo))
                 .Concat(companyMovementRows
-                    .Where(row => row.SourceWarehouseNo == warehouseNo && !row.IsEDespatchSent)
+                    .Where(row =>
+                        row.SourceWarehouseNo == warehouseNo &&
+                        row.IsEDespatchRequired &&
+                        !row.IsEDespatchSent)
                     .Select(row => DocumentFlowKeys.Create(
                         row.IsReturn ? DocumentFlowType.CompanyReturn : DocumentFlowType.CompanyShipment,
                         row.SourceWarehouseNo,

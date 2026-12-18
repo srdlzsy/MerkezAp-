@@ -9,6 +9,16 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Services;
 public sealed class EDespatchServiceTests
 {
     [Theory]
+    [InlineData("PS116", true)]
+    [InlineData(" ps101 ", true)]
+    [InlineData("F116", false)]
+    [InlineData("A", false)]
+    public void IsRetailPosDocumentSerie_RecognizesOnlyPosSeries(string serie, bool expected)
+    {
+        Assert.Equal(expected, EDespatchService.IsRetailPosDocumentSerie(serie));
+    }
+
+    [Theory]
     [InlineData(EDespatchSubmissionModes.Durable, false)]
     [InlineData("durable", false)]
     [InlineData(EDespatchSubmissionModes.Direct, true)]

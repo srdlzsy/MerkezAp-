@@ -345,6 +345,7 @@ public sealed class HomeWarehousePrioritiesService(
                 .Where(row =>
                     (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
                     !row.IsReturn &&
+                    row.IsEDespatchRequired &&
                     !row.IsEDespatchSent)
                 .Select(row => DocumentFlowKeys.Create(
                     DocumentFlowType.CompanyShipment,
@@ -356,6 +357,7 @@ public sealed class HomeWarehousePrioritiesService(
                 .Where(row =>
                     (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
                     row.IsReturn &&
+                    row.IsEDespatchRequired &&
                     !row.IsEDespatchSent)
                 .Select(row => DocumentFlowKeys.Create(
                     DocumentFlowType.CompanyReturn,

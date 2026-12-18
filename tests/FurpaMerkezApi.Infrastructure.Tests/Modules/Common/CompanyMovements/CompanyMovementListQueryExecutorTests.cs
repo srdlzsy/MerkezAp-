@@ -10,6 +10,27 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.Common.CompanyMovements;
 public sealed class CompanyMovementListQueryExecutorTests
 {
     [Fact]
+    public async Task ExecuteAsync_ExcludesPosSalesButKeepsApiCompanyShipments()
+    {
+        await using var mikroDbContext = CreateMikroDbContext();
+        var documentDate = new DateTime(2026, 12, 18);
+        mikroDbContext.STOK_HAREKETLERIs.AddRange(
+            CreateOutgoingMovement("PS116", 1, 116, documentDate),
+            CreateOutgoingMovement("F116", 2, 116, documentDate));
+        await mikroDbContext.SaveChangesAsync();
+
+        var executor = new CompanyMovementListQueryExecutor(mikroDbContext);
+        var result = await executor.ExecuteAsync(
+            new CompanyMovementListRequest(116, documentDate, documentDate),
+            CompanyMovementKind.OutgoingShipment,
+            CancellationToken.None);
+
+        var shipment = Assert.Single(result);
+        Assert.Equal("F116", shipment.DocumentSerie);
+        Assert.Equal(2, shipment.DocumentOrderNo);
+    }
+
+    [Fact]
     public async Task ExecuteAsync_FiltersIncomingShipmentByMovementDate()
     {
         await using var mikroDbContext = CreateMikroDbContext();
@@ -198,6 +219,31 @@ public sealed class CompanyMovementListQueryExecutorTests
             sth_aciklama = description
         };
     }
+
+    private static STOK_HAREKETLERI CreateOutgoingMovement(
+        string serie,
+        int orderNo,
+        int warehouseNo,
+        DateTime documentDate) =>
+        new()
+        {
+            sth_Guid = Guid.NewGuid(),
+            sth_create_date = documentDate,
+            sth_tarih = documentDate,
+            sth_belge_tarih = documentDate,
+            sth_evraktip = 1,
+            sth_tip = 1,
+            sth_cins = 1,
+            sth_normal_iade = 0,
+            sth_evrakno_seri = serie,
+            sth_evrakno_sira = orderNo,
+            sth_satirno = 0,
+            sth_stok_kod = "TEST",
+            sth_miktar = 1d,
+            sth_tutar = 10d,
+            sth_cari_kodu = "TEST-CARI",
+            sth_cikis_depo_no = warehouseNo
+        };
 
     private static STOK_HAREKETLERI CreateIncomingMovement(
         int lineNo,

@@ -81,6 +81,13 @@ public sealed class EDespatchService(
         CancellationToken cancellationToken = default)
     {
         Validate(request);
+        if (request.DocumentType == EDespatchDocumentType.OutgoingCompanyShipment &&
+            IsRetailPosDocumentSerie(request.DocumentSerie))
+        {
+            throw new InvalidOperationException(
+                "PS serili perakende kasa satislari e-irsaliye olarak gonderilemez.");
+        }
+
         var directMode = IsDirectSubmissionMode(runtimeOptions.CurrentValue);
         request = await ResolveDriverAsync(request, directMode, cancellationToken);
         Validate(request);
@@ -988,6 +995,10 @@ public sealed class EDespatchService(
                 movement.sth_aciklama))
             .ToArrayAsync(cancellationToken);
     }
+
+    internal static bool IsRetailPosDocumentSerie(string? documentSerie) =>
+        !string.IsNullOrWhiteSpace(documentSerie) &&
+        documentSerie.Trim().StartsWith("PS", StringComparison.OrdinalIgnoreCase);
 
     internal static IReadOnlySet<Guid> ExtractTrackedMovementIds(string? payloadJson)
     {

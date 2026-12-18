@@ -118,7 +118,10 @@ public sealed class WarehouseMovementMikroSnapshotReader(
                     movement.sth_belge_tarih.Value < endExclusive &&
                     movement.sth_evraktip == 1 &&
                     movement.sth_tip == 1 &&
-                    (movement.sth_normal_iade == 0 || movement.sth_normal_iade == 1))
+                    (movement.sth_normal_iade == 0 || movement.sth_normal_iade == 1) &&
+                    (movement.sth_normal_iade == 1 ||
+                     movement.sth_evrakno_seri == null ||
+                     !movement.sth_evrakno_seri.StartsWith("PS")))
                 .GroupBy(movement => new
                 {
                     movement.sth_evrakno_seri,
@@ -133,11 +136,13 @@ public sealed class WarehouseMovementMikroSnapshotReader(
                     group.Key.sth_cikis_depo_no ?? 0,
                     group.Count(),
                     group.Count(movement =>
-                        movement.sth_kilitli == true &&
                         movement.sth_belge_no != null &&
                         movement.sth_belge_no.StartsWith("FRM") &&
                         movement.sth_aciklama != null &&
                         movement.sth_aciklama.Length == 36),
+                    group.Count(movement =>
+                        movement.sth_fat_uid.HasValue &&
+                        movement.sth_fat_uid.Value != Guid.Empty),
                     group.Min(movement => movement.sth_belge_tarih),
                     group.Min(movement => movement.sth_create_date),
                     group.Max(movement => movement.sth_lastup_date)))
@@ -192,6 +197,7 @@ public sealed class WarehouseMovementMikroSnapshotReader(
                 DateOnly.FromDateTime(row.DocumentDate!.Value),
                 row.CreatedAt,
                 row.UpdatedAt,
+                row.IsReturn || row.InvoicedLineCount != row.LineCount,
                 row.LineCount > 0 && row.SentEDespatchLineCount == row.LineCount))
             .ToArray();
 
@@ -223,6 +229,7 @@ public sealed class WarehouseMovementMikroSnapshotReader(
         int SourceWarehouseNo,
         int LineCount,
         int SentEDespatchLineCount,
+        int InvoicedLineCount,
         DateTime? DocumentDate,
         DateTime CreatedAt,
         DateTime? UpdatedAt);
@@ -260,4 +267,5 @@ public sealed record CompanyMovementMikroRow(
     DateOnly DocumentDate,
     DateTime CreatedAt,
     DateTime? UpdatedAt,
+    bool IsEDespatchRequired,
     bool IsEDespatchSent);

@@ -272,6 +272,7 @@ public sealed class CompanyMovementListQueryExecutor(MikroDbContext mikroDbConte
                 movement.sth_evraktip == CompanyDispatchDocumentType &&
                 movement.sth_tip == OutgoingMovementType &&
                 movement.sth_normal_iade == NormalMovement &&
+                (movement.sth_evrakno_seri == null || !movement.sth_evrakno_seri.StartsWith("PS")) &&
                 (!warehouseNo.HasValue || movement.sth_cikis_depo_no == warehouseNo.Value)),
 
             CompanyMovementKind.IncomingShipment => movements.Where(movement =>
