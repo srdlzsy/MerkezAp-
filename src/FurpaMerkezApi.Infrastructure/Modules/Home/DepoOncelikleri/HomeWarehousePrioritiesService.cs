@@ -165,6 +165,18 @@ public sealed class HomeWarehousePrioritiesService(
             flow.CreatedAtUtc >= startUtc &&
             flow.CreatedAtUtc < endUtc &&
             !IsFailedCreation(flow));
+        var todayInterWarehouseShipmentCount = rows.Count(flow =>
+            (!hasWarehouseNo || flow.SourceWarehouseNo == scopedWarehouseNo) &&
+            flow.DocumentType == DocumentFlowType.InterWarehouseShipment &&
+            flow.CreatedAtUtc >= startUtc &&
+            flow.CreatedAtUtc < endUtc &&
+            !IsFailedCreation(flow));
+        var todayCompanyShipmentCount = rows.Count(flow =>
+            (!hasWarehouseNo || flow.SourceWarehouseNo == scopedWarehouseNo) &&
+            flow.DocumentType == DocumentFlowType.CompanyShipment &&
+            flow.CreatedAtUtc >= startUtc &&
+            flow.CreatedAtUtc < endUtc &&
+            !IsFailedCreation(flow));
 
         var todayReceivingCount = rows.Count(flow =>
             (!hasWarehouseNo || flow.TargetWarehouseNo == scopedWarehouseNo) &&
@@ -184,11 +196,39 @@ public sealed class HomeWarehousePrioritiesService(
         var unacceptedOutgoingCount = operationalRows.Count(flow =>
             (!hasWarehouseNo || flow.SourceWarehouseNo == scopedWarehouseNo) &&
             IsPendingReceiving(flow));
+        var unacceptedInterWarehouseShipmentCount = operationalRows.Count(flow =>
+            (!hasWarehouseNo || flow.SourceWarehouseNo == scopedWarehouseNo) &&
+            flow.DocumentType == DocumentFlowType.InterWarehouseShipment &&
+            IsPendingReceiving(flow));
+        var unacceptedWarehouseReturnCount = operationalRows.Count(flow =>
+            (!hasWarehouseNo || flow.SourceWarehouseNo == scopedWarehouseNo) &&
+            flow.DocumentType == DocumentFlowType.WarehouseReturn &&
+            IsPendingReceiving(flow));
 
         var failedEDespatchCount = operationalRows.Count(flow =>
             (!hasWarehouseNo || flow.SourceWarehouseNo == scopedWarehouseNo) &&
             flow.CurrentStep == DocumentFlowStep.EDespatchSubmission &&
             flow.Status == DocumentFlowStatus.Failed);
+        var failedInterWarehouseShipmentEDespatchCount = CountFailedEDespatch(
+            operationalRows,
+            hasWarehouseNo,
+            scopedWarehouseNo,
+            DocumentFlowType.InterWarehouseShipment);
+        var failedWarehouseReturnEDespatchCount = CountFailedEDespatch(
+            operationalRows,
+            hasWarehouseNo,
+            scopedWarehouseNo,
+            DocumentFlowType.WarehouseReturn);
+        var failedCompanyShipmentEDespatchCount = CountFailedEDespatch(
+            operationalRows,
+            hasWarehouseNo,
+            scopedWarehouseNo,
+            DocumentFlowType.CompanyShipment);
+        var failedCompanyReturnEDespatchCount = CountFailedEDespatch(
+            operationalRows,
+            hasWarehouseNo,
+            scopedWarehouseNo,
+            DocumentFlowType.CompanyReturn);
 
         var unsubmittedEDespatchCount = operationalRows.Count(flow =>
             (!hasWarehouseNo || flow.SourceWarehouseNo == scopedWarehouseNo) &&
@@ -200,6 +240,26 @@ public sealed class HomeWarehousePrioritiesService(
             (flow.CurrentStep == DocumentFlowStep.DocumentCreated ||
              flow.CurrentStep == DocumentFlowStep.AxataDocumentImported ||
              flow.CurrentStep == DocumentFlowStep.DocumentUpdated));
+        var unsubmittedInterWarehouseShipmentEDespatchCount = CountUnsubmittedEDespatch(
+            operationalRows,
+            hasWarehouseNo,
+            scopedWarehouseNo,
+            DocumentFlowType.InterWarehouseShipment);
+        var unsubmittedWarehouseReturnEDespatchCount = CountUnsubmittedEDespatch(
+            operationalRows,
+            hasWarehouseNo,
+            scopedWarehouseNo,
+            DocumentFlowType.WarehouseReturn);
+        var unsubmittedCompanyShipmentEDespatchCount = CountUnsubmittedEDespatch(
+            operationalRows,
+            hasWarehouseNo,
+            scopedWarehouseNo,
+            DocumentFlowType.CompanyShipment);
+        var unsubmittedCompanyReturnEDespatchCount = CountUnsubmittedEDespatch(
+            operationalRows,
+            hasWarehouseNo,
+            scopedWarehouseNo,
+            DocumentFlowType.CompanyReturn);
 
         if (movementSnapshot.IsAvailable)
         {
@@ -213,6 +273,14 @@ public sealed class HomeWarehousePrioritiesService(
                                      (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
                                      row.DocumentDate == selectedDate &&
                                      !row.IsReturn);
+            todayInterWarehouseShipmentCount = movements.Count(row =>
+                (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
+                row.DocumentDate == selectedDate &&
+                !row.IsReturn);
+            todayCompanyShipmentCount = companyMovements.Count(row =>
+                (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
+                row.DocumentDate == selectedDate &&
+                !row.IsReturn);
             todayReceivingCount = movements.Count(row =>
                 (!hasWarehouseNo || row.TargetWarehouseNo == scopedWarehouseNo) &&
                 row.IsAccepted &&
@@ -231,6 +299,16 @@ public sealed class HomeWarehousePrioritiesService(
                 (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
                 !row.IsAccepted &&
                 row.IsEDespatchSent);
+            unacceptedInterWarehouseShipmentCount = movements.Count(row =>
+                (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
+                !row.IsReturn &&
+                !row.IsAccepted &&
+                row.IsEDespatchSent);
+            unacceptedWarehouseReturnCount = movements.Count(row =>
+                (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
+                row.IsReturn &&
+                !row.IsAccepted &&
+                row.IsEDespatchSent);
 
             var failedEDespatchKeys = operationalRows
                 .Where(flow =>
@@ -239,28 +317,79 @@ public sealed class HomeWarehousePrioritiesService(
                     flow.Status == DocumentFlowStatus.Failed)
                 .Select(flow => flow.FlowKey)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var pendingEDespatchKeys = movements
+            var pendingInterWarehouseShipmentEDespatchKeys = movements
                 .Where(row =>
                     (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
+                    !row.IsReturn &&
                     !row.IsAccepted &&
                     !row.IsEDespatchSent)
                 .Select(row => DocumentFlowKeys.Create(
-                    row.IsReturn ? DocumentFlowType.WarehouseReturn : DocumentFlowType.InterWarehouseShipment,
+                    DocumentFlowType.InterWarehouseShipment,
                     row.SourceWarehouseNo,
                     row.DocumentSerie,
                     row.DocumentOrderNo))
-                .Concat(companyMovements
-                    .Where(row =>
-                        (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
-                        !row.IsEDespatchSent)
-                    .Select(row => DocumentFlowKeys.Create(
-                        row.IsReturn ? DocumentFlowType.CompanyReturn : DocumentFlowType.CompanyShipment,
-                        row.SourceWarehouseNo,
-                        row.DocumentSerie,
-                        row.DocumentOrderNo)))
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            failedEDespatchCount = pendingEDespatchKeys.Count(failedEDespatchKeys.Contains);
-            unsubmittedEDespatchCount = pendingEDespatchKeys.Count(key => !failedEDespatchKeys.Contains(key));
+            var pendingWarehouseReturnEDespatchKeys = movements
+                .Where(row =>
+                    (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
+                    row.IsReturn &&
+                    !row.IsAccepted &&
+                    !row.IsEDespatchSent)
+                .Select(row => DocumentFlowKeys.Create(
+                    DocumentFlowType.WarehouseReturn,
+                    row.SourceWarehouseNo,
+                    row.DocumentSerie,
+                    row.DocumentOrderNo))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var pendingCompanyShipmentEDespatchKeys = companyMovements
+                .Where(row =>
+                    (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
+                    !row.IsReturn &&
+                    !row.IsEDespatchSent)
+                .Select(row => DocumentFlowKeys.Create(
+                    DocumentFlowType.CompanyShipment,
+                    row.SourceWarehouseNo,
+                    row.DocumentSerie,
+                    row.DocumentOrderNo))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var pendingCompanyReturnEDespatchKeys = companyMovements
+                .Where(row =>
+                    (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
+                    row.IsReturn &&
+                    !row.IsEDespatchSent)
+                .Select(row => DocumentFlowKeys.Create(
+                    DocumentFlowType.CompanyReturn,
+                    row.SourceWarehouseNo,
+                    row.DocumentSerie,
+                    row.DocumentOrderNo))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            failedInterWarehouseShipmentEDespatchCount =
+                pendingInterWarehouseShipmentEDespatchKeys.Count(failedEDespatchKeys.Contains);
+            failedWarehouseReturnEDespatchCount =
+                pendingWarehouseReturnEDespatchKeys.Count(failedEDespatchKeys.Contains);
+            failedCompanyShipmentEDespatchCount =
+                pendingCompanyShipmentEDespatchKeys.Count(failedEDespatchKeys.Contains);
+            failedCompanyReturnEDespatchCount =
+                pendingCompanyReturnEDespatchKeys.Count(failedEDespatchKeys.Contains);
+            unsubmittedInterWarehouseShipmentEDespatchCount =
+                pendingInterWarehouseShipmentEDespatchKeys.Count(key => !failedEDespatchKeys.Contains(key));
+            unsubmittedWarehouseReturnEDespatchCount =
+                pendingWarehouseReturnEDespatchKeys.Count(key => !failedEDespatchKeys.Contains(key));
+            unsubmittedCompanyShipmentEDespatchCount =
+                pendingCompanyShipmentEDespatchKeys.Count(key => !failedEDespatchKeys.Contains(key));
+            unsubmittedCompanyReturnEDespatchCount =
+                pendingCompanyReturnEDespatchKeys.Count(key => !failedEDespatchKeys.Contains(key));
+            failedEDespatchCount =
+                failedInterWarehouseShipmentEDespatchCount +
+                failedWarehouseReturnEDespatchCount +
+                failedCompanyShipmentEDespatchCount +
+                failedCompanyReturnEDespatchCount;
+            unsubmittedEDespatchCount =
+                unsubmittedInterWarehouseShipmentEDespatchCount +
+                unsubmittedWarehouseReturnEDespatchCount +
+                unsubmittedCompanyShipmentEDespatchCount +
+                unsubmittedCompanyReturnEDespatchCount;
         }
 
         var otherFailedOperationCount = operationalRows.Count(flow =>
@@ -270,8 +399,9 @@ public sealed class HomeWarehousePrioritiesService(
             flow.CurrentStep != DocumentFlowStep.EDespatchSubmission &&
             flow.Status == DocumentFlowStatus.Failed);
 
-        var openOrderCount = axataOrderSnapshot.IsAvailable
+        var openWarehouseOrderCount = axataOrderSnapshot.IsAvailable
             ? axataOrderSnapshot.Rows.Count(row =>
+                row.DocumentType == DocumentFlowType.IssuedWarehouseOrder &&
                 !row.IsSent &&
                 (!hasWarehouseNo ||
                  row.SourceWarehouseNo == scopedWarehouseNo ||
@@ -280,18 +410,47 @@ public sealed class HomeWarehousePrioritiesService(
                 (!hasWarehouseNo ||
                  flow.SourceWarehouseNo == scopedWarehouseNo ||
                  flow.TargetWarehouseNo == scopedWarehouseNo) &&
+                flow.DocumentType == DocumentFlowType.IssuedWarehouseOrder &&
                 IsOpenOrder(flow));
+        var openCompanyOrderCount = axataOrderSnapshot.IsAvailable
+            ? axataOrderSnapshot.Rows.Count(row =>
+                row.DocumentType == DocumentFlowType.IssuedCompanyOrder &&
+                !row.IsSent &&
+                (!hasWarehouseNo ||
+                 row.SourceWarehouseNo == scopedWarehouseNo ||
+                 row.TargetWarehouseNo == scopedWarehouseNo))
+            : operationalRows.Count(flow =>
+                (!hasWarehouseNo ||
+                 flow.SourceWarehouseNo == scopedWarehouseNo ||
+                 flow.TargetWarehouseNo == scopedWarehouseNo) &&
+                flow.DocumentType == DocumentFlowType.IssuedCompanyOrder &&
+                IsOpenOrder(flow));
+        var openOrderCount = openWarehouseOrderCount + openCompanyOrderCount;
 
         return new FlowSummary(
             todayShipmentCount,
+            todayInterWarehouseShipmentCount,
+            todayCompanyShipmentCount,
             todayReceivingCount,
             pendingReceivingCount,
             overduePendingReceivingCount,
             unacceptedOutgoingCount,
+            unacceptedInterWarehouseShipmentCount,
+            unacceptedWarehouseReturnCount,
             failedEDespatchCount,
             unsubmittedEDespatchCount,
+            failedInterWarehouseShipmentEDespatchCount,
+            unsubmittedInterWarehouseShipmentEDespatchCount,
+            failedWarehouseReturnEDespatchCount,
+            unsubmittedWarehouseReturnEDespatchCount,
+            failedCompanyShipmentEDespatchCount,
+            unsubmittedCompanyShipmentEDespatchCount,
+            failedCompanyReturnEDespatchCount,
+            unsubmittedCompanyReturnEDespatchCount,
             otherFailedOperationCount,
-            openOrderCount);
+            openOrderCount,
+            openWarehouseOrderCount,
+            openCompanyOrderCount);
     }
 
     private async Task<StockAnomalySummary> LoadStockAnomalySummaryAsync(
@@ -404,45 +563,58 @@ public sealed class HomeWarehousePrioritiesService(
                     : pendingEDespatchTotal > 0
                         ? Warning
                         : Healthy,
-                BuildFlowRoute(
+                BuildAggregateOperationRoute(
                     warehouseNo,
-                    preset: "pending-edespatch",
-                    direction: "Outgoing",
-                    startDate: lookbackStartDate,
-                    endDate: selectedDate)),
+                    lookbackStartDate,
+                    selectedDate,
+                    (flowSummary.FailedInterWarehouseShipmentEDespatchCount +
+                     flowSummary.UnsubmittedInterWarehouseShipmentEDespatchCount,
+                     "/sevk-islemleri/giden-depolar-arasi-sevkler"),
+                    (flowSummary.FailedWarehouseReturnEDespatchCount +
+                     flowSummary.UnsubmittedWarehouseReturnEDespatchCount,
+                     "/iade-islemleri/giden-depo-iadeleri"),
+                    (flowSummary.FailedCompanyShipmentEDespatchCount +
+                     flowSummary.UnsubmittedCompanyShipmentEDespatchCount,
+                     "/sevk-islemleri/giden-firma-sevkleri"),
+                    (flowSummary.FailedCompanyReturnEDespatchCount +
+                     flowSummary.UnsubmittedCompanyReturnEDespatchCount,
+                     "/iade-islemleri/firma-iadeleri"))),
             new(
                 "pendingReceiving",
                 "Bekleyen Kabul",
                 flowSummary.PendingReceivingCount,
                 flowSummary.PendingReceivingCount > 0 ? Warning : Healthy,
-                BuildFlowRoute(
+                BuildOperationRoute(
+                    "/mal-kabul-islemleri/depo-mal-kabulleri",
                     warehouseNo,
-                    preset: "pending-receiving",
-                    direction: "Incoming",
-                    startDate: lookbackStartDate,
-                    endDate: selectedDate)),
+                    lookbackStartDate,
+                    selectedDate)),
             new(
                 "unacceptedOutgoing",
                 "Kabul Bekleyen Cikis",
                 flowSummary.UnacceptedOutgoingCount,
                 flowSummary.UnacceptedOutgoingCount > 0 ? Info : Healthy,
-                BuildFlowRoute(
+                BuildAggregateOperationRoute(
                     warehouseNo,
-                    preset: "unaccepted-outgoing",
-                    direction: "Outgoing",
-                    startDate: lookbackStartDate,
-                    endDate: selectedDate)),
+                    lookbackStartDate,
+                    selectedDate,
+                    (flowSummary.UnacceptedInterWarehouseShipmentCount,
+                     "/sevk-islemleri/giden-depolar-arasi-sevkler"),
+                    (flowSummary.UnacceptedWarehouseReturnCount,
+                     "/iade-islemleri/giden-depo-iadeleri"))),
             new(
                 "openOrder",
                 "AXATA Bekleyen Siparis",
                 flowSummary.OpenOrderCount,
                 flowSummary.OpenOrderCount > 0 ? Warning : Healthy,
-                BuildFlowRoute(
+                BuildAggregateOperationRoute(
                     warehouseNo,
-                    preset: "open-orders",
-                    direction: null,
-                    startDate: lookbackStartDate,
-                    endDate: selectedDate)),
+                    lookbackStartDate,
+                    selectedDate,
+                    (flowSummary.OpenWarehouseOrderCount,
+                     "/siparis-islemleri/verilen-depo-siparisleri"),
+                    (flowSummary.OpenCompanyOrderCount,
+                     "/siparis-islemleri/verilen-firma-siparisleri"))),
             new(
                 "openStockAnomaly",
                 "Acik Stok Anomalisi",
@@ -460,23 +632,24 @@ public sealed class HomeWarehousePrioritiesService(
                 "Bugunku Sevk",
                 flowSummary.TodayShipmentCount,
                 Info,
-                BuildFlowRoute(
+                BuildAggregateOperationRoute(
                     warehouseNo,
-                    preset: "today-shipments",
-                    direction: "Outgoing",
-                    startDate: selectedDate,
-                    endDate: selectedDate)),
+                    selectedDate,
+                    selectedDate,
+                    (flowSummary.TodayInterWarehouseShipmentCount,
+                     "/sevk-islemleri/giden-depolar-arasi-sevkler"),
+                    (flowSummary.TodayCompanyShipmentCount,
+                     "/sevk-islemleri/giden-firma-sevkleri"))),
             new(
                 "todayReceiving",
                 "Bugunku Kabul",
                 flowSummary.TodayReceivingCount,
                 Info,
-                BuildFlowRoute(
+                BuildOperationRoute(
+                    "/mal-kabul-islemleri/depo-mal-kabulleri",
                     warehouseNo,
-                    preset: "today-receivings",
-                    direction: "Incoming",
-                    startDate: selectedDate,
-                    endDate: selectedDate))
+                    selectedDate,
+                    selectedDate))
         ];
     }
 
@@ -491,21 +664,46 @@ public sealed class HomeWarehousePrioritiesService(
     {
         var items = new List<HomePriorityItemDto>();
 
-        if (flowSummary.FailedEDespatchCount > 0)
-        {
-            items.Add(new HomePriorityItemDto(
-                "failedEDespatch",
-                Critical,
-                "E-irsaliye gonderimi basarisiz",
-                $"{flowSummary.FailedEDespatchCount} belge tekrar kontrol bekliyor.",
-                flowSummary.FailedEDespatchCount,
-                BuildFlowRoute(
-                    warehouseNo,
-                    preset: "failed-edespatch",
-                    direction: "Outgoing",
-                    startDate: lookbackStartDate,
-                    endDate: selectedDate)));
-        }
+        AddEDespatchPriority(
+            items,
+            "interWarehouseShipmentEDespatch",
+            "Depolar arasi sevk e-irsaliyesi bekliyor",
+            "/sevk-islemleri/giden-depolar-arasi-sevkler",
+            warehouseNo,
+            lookbackStartDate,
+            selectedDate,
+            flowSummary.FailedInterWarehouseShipmentEDespatchCount,
+            flowSummary.UnsubmittedInterWarehouseShipmentEDespatchCount);
+        AddEDespatchPriority(
+            items,
+            "warehouseReturnEDespatch",
+            "Depo iadesi e-irsaliyesi bekliyor",
+            "/iade-islemleri/giden-depo-iadeleri",
+            warehouseNo,
+            lookbackStartDate,
+            selectedDate,
+            flowSummary.FailedWarehouseReturnEDespatchCount,
+            flowSummary.UnsubmittedWarehouseReturnEDespatchCount);
+        AddEDespatchPriority(
+            items,
+            "companyShipmentEDespatch",
+            "Firma sevki e-irsaliyesi bekliyor",
+            "/sevk-islemleri/giden-firma-sevkleri",
+            warehouseNo,
+            lookbackStartDate,
+            selectedDate,
+            flowSummary.FailedCompanyShipmentEDespatchCount,
+            flowSummary.UnsubmittedCompanyShipmentEDespatchCount);
+        AddEDespatchPriority(
+            items,
+            "companyReturnEDespatch",
+            "Firma iadesi e-irsaliyesi bekliyor",
+            "/iade-islemleri/firma-iadeleri",
+            warehouseNo,
+            lookbackStartDate,
+            selectedDate,
+            flowSummary.FailedCompanyReturnEDespatchCount,
+            flowSummary.UnsubmittedCompanyReturnEDespatchCount);
 
         if (flowSummary.OtherFailedOperationCount > 0)
         {
@@ -513,8 +711,8 @@ public sealed class HomeWarehousePrioritiesService(
                 "otherFailedFlows",
                 Critical,
                 "Hatali belge akisi var",
-                $"Toplam {flowSummary.FailedEDespatchCount + flowSummary.OtherFailedOperationCount} belge akisi hata almis durumda.",
-                flowSummary.FailedEDespatchCount + flowSummary.OtherFailedOperationCount,
+                $"Toplam {flowSummary.OtherFailedOperationCount} belge akisi hata almis durumda.",
+                flowSummary.OtherFailedOperationCount,
                 BuildFlowRoute(
                     warehouseNo,
                     preset: "failed-only",
@@ -534,22 +732,6 @@ public sealed class HomeWarehousePrioritiesService(
                 AppendWarehouseQuery("/stok-islemleri/stok-anomali-merkezi?status=Open&severity=Critical", warehouseNo)));
         }
 
-        if (flowSummary.UnsubmittedEDespatchCount > 0)
-        {
-            items.Add(new HomePriorityItemDto(
-                "unsubmittedEDespatch",
-                Warning,
-                "E-irsaliyesi gonderilmemis sevk/iade var",
-                $"{flowSummary.UnsubmittedEDespatchCount} evrak olusturulmus ancak e-irsaliyesi henuz gonderilmemis.",
-                flowSummary.UnsubmittedEDespatchCount,
-                BuildFlowRoute(
-                    warehouseNo,
-                    preset: "pending-edespatch",
-                    direction: "Outgoing",
-                    startDate: lookbackStartDate,
-                    endDate: selectedDate)));
-        }
-
         if (flowSummary.PendingReceivingCount > 0)
         {
             var description = flowSummary.OverduePendingReceivingCount > 0
@@ -562,44 +744,71 @@ public sealed class HomeWarehousePrioritiesService(
                 "Depo kabul bekliyor",
                 description,
                 flowSummary.PendingReceivingCount,
-                BuildFlowRoute(
+                BuildOperationRoute(
+                    "/mal-kabul-islemleri/depo-mal-kabulleri",
                     warehouseNo,
-                    preset: "pending-receiving",
-                    direction: "Incoming",
-                    startDate: lookbackStartDate,
-                    endDate: selectedDate)));
+                    lookbackStartDate,
+                    selectedDate)));
         }
 
-        if (flowSummary.UnacceptedOutgoingCount > 0)
+        if (flowSummary.UnacceptedInterWarehouseShipmentCount > 0)
         {
             items.Add(new HomePriorityItemDto(
-                "unacceptedOutgoing",
+                "unacceptedInterWarehouseShipment",
                 Info,
-                "Karsi depoda kabul bekleyen cikis var",
-                $"{flowSummary.UnacceptedOutgoingCount} gonderilen sevk/iade karsi depo tarafindan henuz kabul edilmemis.",
-                flowSummary.UnacceptedOutgoingCount,
-                BuildFlowRoute(
+                "Depolar arasi sevk karsi depoda kabul bekliyor",
+                $"{flowSummary.UnacceptedInterWarehouseShipmentCount} sevk karsi depo tarafindan henuz kabul edilmemis.",
+                flowSummary.UnacceptedInterWarehouseShipmentCount,
+                BuildOperationRoute(
+                    "/sevk-islemleri/giden-depolar-arasi-sevkler",
                     warehouseNo,
-                    preset: "unaccepted-outgoing",
-                    direction: "Outgoing",
-                    startDate: lookbackStartDate,
-                    endDate: selectedDate)));
+                    lookbackStartDate,
+                    selectedDate)));
         }
 
-        if (flowSummary.OpenOrderCount > 0)
+        if (flowSummary.UnacceptedWarehouseReturnCount > 0)
         {
             items.Add(new HomePriorityItemDto(
-                "openOrder",
-                Warning,
-                "AXATA gonderimi bekleyen siparis var",
-                $"{flowSummary.OpenOrderCount} siparis olusturulmus ancak AXATA gonderim adimi tamamlanmamis.",
-                flowSummary.OpenOrderCount,
-                BuildFlowRoute(
+                "unacceptedWarehouseReturn",
+                Info,
+                "Depo iadesi karsi depoda kabul bekliyor",
+                $"{flowSummary.UnacceptedWarehouseReturnCount} iade karsi depo tarafindan henuz kabul edilmemis.",
+                flowSummary.UnacceptedWarehouseReturnCount,
+                BuildOperationRoute(
+                    "/iade-islemleri/giden-depo-iadeleri",
                     warehouseNo,
-                    preset: "open-orders",
-                    direction: null,
-                    startDate: lookbackStartDate,
-                    endDate: selectedDate)));
+                    lookbackStartDate,
+                    selectedDate)));
+        }
+
+        if (flowSummary.OpenWarehouseOrderCount > 0)
+        {
+            items.Add(new HomePriorityItemDto(
+                "openWarehouseOrder",
+                Warning,
+                "AXATA gonderimi bekleyen depo siparisi var",
+                $"{flowSummary.OpenWarehouseOrderCount} depo siparisinin AXATA gonderim adimi tamamlanmamis.",
+                flowSummary.OpenWarehouseOrderCount,
+                BuildOperationRoute(
+                    "/siparis-islemleri/verilen-depo-siparisleri",
+                    warehouseNo,
+                    lookbackStartDate,
+                    selectedDate)));
+        }
+
+        if (flowSummary.OpenCompanyOrderCount > 0)
+        {
+            items.Add(new HomePriorityItemDto(
+                "openCompanyOrder",
+                Warning,
+                "AXATA gonderimi bekleyen firma siparisi var",
+                $"{flowSummary.OpenCompanyOrderCount} firma siparisinin AXATA gonderim adimi tamamlanmamis.",
+                flowSummary.OpenCompanyOrderCount,
+                BuildOperationRoute(
+                    "/siparis-islemleri/verilen-firma-siparisleri",
+                    warehouseNo,
+                    lookbackStartDate,
+                    selectedDate)));
         }
 
         if (highStockAnomalyCount > 0)
@@ -625,6 +834,38 @@ public sealed class HomeWarehousePrioritiesService(
         }
 
         return items;
+    }
+
+    private static void AddEDespatchPriority(
+        ICollection<HomePriorityItemDto> items,
+        string code,
+        string title,
+        string route,
+        int? warehouseNo,
+        DateOnly startDate,
+        DateOnly endDate,
+        int failedCount,
+        int unsubmittedCount)
+    {
+        var totalCount = failedCount + unsubmittedCount;
+        if (totalCount == 0)
+        {
+            return;
+        }
+
+        var description = failedCount > 0 && unsubmittedCount > 0
+            ? $"{failedCount} evrak hata aldi, {unsubmittedCount} evrak henuz gonderilmedi."
+            : failedCount > 0
+                ? $"{failedCount} evrak e-irsaliye gonderiminde hata aldi."
+                : $"{unsubmittedCount} evrak olusturuldu ancak e-irsaliyesi henuz gonderilmedi.";
+
+        items.Add(new HomePriorityItemDto(
+            code,
+            failedCount > 0 ? Critical : Warning,
+            title,
+            description,
+            totalCount,
+            BuildOperationRoute(route, warehouseNo, startDate, endDate)));
     }
 
     private static IReadOnlyCollection<HomeQuickActionDto> BuildQuickActions(
@@ -689,8 +930,8 @@ public sealed class HomeWarehousePrioritiesService(
 
     private static string CreateHeadline(int priorityCount) =>
         priorityCount == 0
-            ? "Bugun acil oncelik yok"
-            : $"Bugun {priorityCount} oncelikli konu var";
+            ? "Acil oncelik yok"
+            : $"{priorityCount} oncelikli konu var";
 
     private static DateOnly ResolveLookbackStartDate(DateOnly date)
     {
@@ -730,6 +971,33 @@ public sealed class HomeWarehousePrioritiesService(
         flow.CurrentStep == DocumentFlowStep.EDespatchSubmission &&
         flow.Status == DocumentFlowStatus.Succeeded;
 
+    private static int CountFailedEDespatch(
+        IEnumerable<FlowRow> flows,
+        bool hasWarehouseNo,
+        int warehouseNo,
+        DocumentFlowType documentType) =>
+        flows.Count(flow =>
+            (!hasWarehouseNo || flow.SourceWarehouseNo == warehouseNo) &&
+            flow.DocumentType == documentType &&
+            flow.CurrentStep == DocumentFlowStep.EDespatchSubmission &&
+            flow.Status == DocumentFlowStatus.Failed);
+
+    private static int CountUnsubmittedEDespatch(
+        IEnumerable<FlowRow> flows,
+        bool hasWarehouseNo,
+        int warehouseNo,
+        DocumentFlowType documentType) =>
+        flows.Count(flow =>
+            (!hasWarehouseNo || flow.SourceWarehouseNo == warehouseNo) &&
+            flow.DocumentType == documentType &&
+            flow.CurrentStep != DocumentFlowStep.DocumentDeleted &&
+            flow.CurrentStep != DocumentFlowStep.WarehouseReceivingAccepted &&
+            flow.Status == DocumentFlowStatus.Succeeded &&
+            flow.ExternalUuid == null &&
+            (flow.CurrentStep == DocumentFlowStep.DocumentCreated ||
+             flow.CurrentStep == DocumentFlowStep.AxataDocumentImported ||
+             flow.CurrentStep == DocumentFlowStep.DocumentUpdated));
+
     private static string BuildFlowRoute(
         int? warehouseNo,
         string? preset,
@@ -757,6 +1025,39 @@ public sealed class HomeWarehousePrioritiesService(
         parameters.Add($"endDate={endDate:yyyy-MM-dd}");
 
         return $"/operasyon-islemleri/belge-akis-takibi?{string.Join("&", parameters)}";
+    }
+
+    private static string BuildOperationRoute(
+        string route,
+        int? warehouseNo,
+        DateOnly startDate,
+        DateOnly endDate)
+    {
+        var parameters = new List<string>();
+        if (warehouseNo.HasValue)
+        {
+            parameters.Add($"warehouseNo={warehouseNo.Value}");
+        }
+
+        parameters.Add($"startDate={startDate:yyyy-MM-dd}");
+        parameters.Add($"endDate={endDate:yyyy-MM-dd}");
+        return $"{route}?{string.Join("&", parameters)}";
+    }
+
+    private static string BuildAggregateOperationRoute(
+        int? warehouseNo,
+        DateOnly startDate,
+        DateOnly endDate,
+        params (int Count, string Route)[] operations)
+    {
+        var activeOperations = operations
+            .Where(operation => operation.Count > 0)
+            .ToArray();
+        var route = activeOperations.Length == 1
+            ? activeOperations[0].Route
+            : "/operasyon-islemleri/depo-operasyon-paneli";
+
+        return BuildOperationRoute(route, warehouseNo, startDate, endDate);
     }
 
     private static string AppendWarehouseQuery(string route, int? warehouseNo)
@@ -794,14 +1095,28 @@ public sealed class HomeWarehousePrioritiesService(
 
     private sealed record FlowSummary(
         int TodayShipmentCount,
+        int TodayInterWarehouseShipmentCount,
+        int TodayCompanyShipmentCount,
         int TodayReceivingCount,
         int PendingReceivingCount,
         int OverduePendingReceivingCount,
         int UnacceptedOutgoingCount,
+        int UnacceptedInterWarehouseShipmentCount,
+        int UnacceptedWarehouseReturnCount,
         int FailedEDespatchCount,
         int UnsubmittedEDespatchCount,
+        int FailedInterWarehouseShipmentEDespatchCount,
+        int UnsubmittedInterWarehouseShipmentEDespatchCount,
+        int FailedWarehouseReturnEDespatchCount,
+        int UnsubmittedWarehouseReturnEDespatchCount,
+        int FailedCompanyShipmentEDespatchCount,
+        int UnsubmittedCompanyShipmentEDespatchCount,
+        int FailedCompanyReturnEDespatchCount,
+        int UnsubmittedCompanyReturnEDespatchCount,
         int OtherFailedOperationCount,
-        int OpenOrderCount);
+        int OpenOrderCount,
+        int OpenWarehouseOrderCount,
+        int OpenCompanyOrderCount);
 
     private sealed record StockAnomalySummary(
         int OpenCount,

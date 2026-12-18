@@ -77,6 +77,34 @@ public sealed class HomeWarehousePrioritiesServiceTests
         Assert.Equal(1, result.Metrics.Single(metric => metric.Code == "unacceptedOutgoing").Value);
         Assert.Equal(1, result.Metrics.Single(metric => metric.Code == "failedEDespatch").Value);
         Assert.Equal(1, result.Metrics.Single(metric => metric.Code == "openOrder").Value);
+        Assert.StartsWith(
+            "/sevk-islemleri/giden-depolar-arasi-sevkler?",
+            result.Metrics.Single(metric => metric.Code == "failedEDespatch").Route,
+            StringComparison.Ordinal);
+        Assert.StartsWith(
+            "/sevk-islemleri/giden-depolar-arasi-sevkler?",
+            result.Metrics.Single(metric => metric.Code == "unacceptedOutgoing").Route,
+            StringComparison.Ordinal);
+        Assert.StartsWith(
+            "/siparis-islemleri/verilen-depo-siparisleri?",
+            result.Metrics.Single(metric => metric.Code == "openOrder").Route,
+            StringComparison.Ordinal);
+
+        var eDespatchPriority = result.Priorities.Single(
+            priority => priority.Code == "interWarehouseShipmentEDespatch");
+        Assert.StartsWith(
+            "/sevk-islemleri/giden-depolar-arasi-sevkler?",
+            eDespatchPriority.Route,
+            StringComparison.Ordinal);
+        Assert.Contains("startDate=2026-11-01", eDespatchPriority.Route, StringComparison.Ordinal);
+        Assert.Contains("endDate=2026-11-10", eDespatchPriority.Route, StringComparison.Ordinal);
+
+        var unacceptedPriority = result.Priorities.Single(
+            priority => priority.Code == "unacceptedInterWarehouseShipment");
+        Assert.StartsWith(
+            "/sevk-islemleri/giden-depolar-arasi-sevkler?",
+            unacceptedPriority.Route,
+            StringComparison.Ordinal);
     }
 
     [Fact]
@@ -233,14 +261,19 @@ public sealed class HomeWarehousePrioritiesServiceTests
 
         var pendingReceivingPriority = result.Priorities.Single(priority => priority.Code == "pendingReceiving");
         Assert.Equal(1, pendingReceivingPriority.Count);
-        Assert.Contains("preset=pending-receiving", pendingReceivingPriority.Route, StringComparison.Ordinal);
-        Assert.Contains("direction=Incoming", pendingReceivingPriority.Route, StringComparison.Ordinal);
+        Assert.StartsWith(
+            "/mal-kabul-islemleri/depo-mal-kabulleri?",
+            pendingReceivingPriority.Route,
+            StringComparison.Ordinal);
         Assert.Contains("startDate=2026-11-01", pendingReceivingPriority.Route, StringComparison.Ordinal);
         Assert.Contains("endDate=2026-11-10", pendingReceivingPriority.Route, StringComparison.Ordinal);
 
-        var openOrderPriority = result.Priorities.Single(priority => priority.Code == "openOrder");
+        var openOrderPriority = result.Priorities.Single(priority => priority.Code == "openWarehouseOrder");
         Assert.Equal(1, openOrderPriority.Count);
-        Assert.Contains("preset=open-orders", openOrderPriority.Route, StringComparison.Ordinal);
+        Assert.StartsWith(
+            "/siparis-islemleri/verilen-depo-siparisleri?",
+            openOrderPriority.Route,
+            StringComparison.Ordinal);
     }
 
     private static AuthDbContext CreateAuthDbContext()
