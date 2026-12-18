@@ -126,13 +126,25 @@ public sealed class ExpiryShelfCreateHttpRequest
 public sealed class ExpiryShelfBatchHttpRequest
 {
     public DateOnly ExpiryDate { get; init; }
-    [Range(typeof(decimal), "0.001", "999999999999999.999")] public decimal Quantity { get; init; }
+    [Range(
+        typeof(decimal),
+        "0.001",
+        "999999999999999.999",
+        ParseLimitsInInvariantCulture = true,
+        ConvertValueInInvariantCulture = true)]
+    public decimal Quantity { get; init; }
 }
 
 public sealed class ExpiryShelfActionHttpRequest
 {
     public Guid? BatchId { get; init; }
     public ExpiryShelfActionType Type { get; init; }
-    [Range(typeof(decimal), "0.001", "999999999999999.999")] public decimal? Quantity { get; init; }
+    [Range(
+        typeof(decimal),
+        "0.001",
+        "999999999999999.999",
+        ParseLimitsInInvariantCulture = true,
+        ConvertValueInInvariantCulture = true)]
+    public decimal? Quantity { get; init; }
     [StringLength(500)] public string? Note { get; init; }
 }

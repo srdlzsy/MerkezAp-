@@ -1,6 +1,8 @@
 # Canliya Gecis Kontrol Listesi
 
-Son dokuman kontrolu: 2026-12-16.
+Son dokuman kontrolu: 2026-12-18.
+
+2026-12-18 API bakim notu: SKT raf kontrolu decimal alt/ust sinirlari sunucu kulturunden bagimsiz dogrulanir; Shopigo gunluk raporunda alt sorgu iceren toplama iki asamali hale getirildi; degismemis ve kesin seri/sira cakismasi istekleri ilk 5 dakika boyunca Mikro/Auth DB'yi yeniden yormadan ayni 409 karariyla cevaplanir. Yeni endpoint, request alani, migration veya istemci zorunlulugu yoktur. Angular mevcut sayisal `quantity` sozlesmesiyle, Terminal `1.1.117+2117` mevcut `EditAndRetry` davranisiyla uyumludur.
 
 ## Karar
 

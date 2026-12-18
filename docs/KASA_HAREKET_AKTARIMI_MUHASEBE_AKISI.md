@@ -83,6 +83,13 @@ Durum onceligi:
 Mikro cari, PS stok/cari farki ve belge turu bazli eski denetim tutarlari API
 sozlesmesinde korunur ve arayuzde ayrinti bolumunde gosterilir.
 
+### Shopigo gunluk satis toplami
+
+- Shopigo tamamlanmis ve silinmemis satislari once fis bazinda `IsTrendyol` olarak siniflandirilir, ardindan gun ve sube bazinda toplanir.
+- Trendyol sinifi; cari/musteri kodu veya aktif, iade edilmemis `payment_method=14` odemesiyle belirlenir.
+- `EXISTS` alt sorgusu toplama fonksiyonunun icinde calistirilmaz. Bu iki asamali yapi SQL Server'in `Cannot perform an aggregate function on an expression containing a subquery` hatasini engeller; fis adedi ve tutar hesabi degismez.
+- Bu duzeltme yalniz rapor SQL'idir; Angular/terminal request ve response sozlesmesinde degisiklik yoktur.
+
 ## Operasyonel Riskler
 
 - Gecmis bir gunun kasa aktarimi donem kapandiktan sonra calistirilirsa stok Mikro'ya sonradan gelebilir; FUR26/POSTHS kapatma islemi muhasebe tarafinda ayrica kontrol edilmelidir.

@@ -14366,7 +14366,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 |---|---|---|---|
 | `batchId` | string (uuid) | Hayir | nullable |
 | `note` | string | Hayir | minLength=0; maxLength=500; nullable |
-| `quantity` | number (double) | Hayir | min=1; max=999999999999999999; nullable |
+| `quantity` | number (double) | Hayir | min=0.001; max=999999999999999.999; nullable |
 | `type` | FurpaMerkezApi.Domain.Entities.ExpiryShelfActionType | Hayir |  |
 
 ### FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfBatchHttpRequest
@@ -14374,7 +14374,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
 | `expiryDate` | string (date) | Hayir |  |
-| `quantity` | number (double) | Hayir | min=1; max=999999999999999999 |
+| `quantity` | number (double) | Hayir | min=0.001; max=999999999999999.999 |
 
 ### FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfCreateHttpRequest
 

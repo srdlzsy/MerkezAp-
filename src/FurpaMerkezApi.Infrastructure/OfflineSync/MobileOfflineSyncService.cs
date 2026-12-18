@@ -20,6 +20,7 @@ public sealed class MobileOfflineSyncService(
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly TimeSpan InFlightJoinTimeout = TimeSpan.FromSeconds(15);
     private static readonly TimeSpan InFlightJoinPollInterval = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan PersistedIdentityConflictRevalidationInterval = TimeSpan.FromMinutes(5);
     // The lease includes a short hand-off window after bounded create execution,
     // so status checks cannot start a competing readback while the owner is active.
     internal static readonly TimeSpan ProcessingLeaseTimeout = DurableCreateExecution.Timeout + TimeSpan.FromSeconds(30);
@@ -419,6 +420,14 @@ public sealed class MobileOfflineSyncService(
     {
         if (validateBeforeReservation is not null && IsEditablePreReservationFailure(existing))
         {
+            if (CanReplayPersistedIdentityConflict(existing, requestFingerprint, clock.UtcNow))
+            {
+                throw new OperationConflictException(
+                    existing.ErrorCode!,
+                    existing.ErrorMessage!,
+                    retryable: false);
+            }
+
             return await RetryAfterPreReservationFailureAsync<TResponse>(
                 existing,
                 requestFingerprint,
@@ -600,6 +609,19 @@ public sealed class MobileOfflineSyncService(
                record.ErrorMessage?.Contains(
                    "Mikro'ya evrak yazilmadi",
                    StringComparison.OrdinalIgnoreCase) == true;
+    }
+
+    private static bool CanReplayPersistedIdentityConflict(
+        MobileOfflineSyncRequest record,
+        string requestFingerprint,
+        DateTime utcNow)
+    {
+        return record.ErrorCode == OperationConflictErrorCodes.MikroDocumentIdentityConflict &&
+               record.Retryable == false &&
+               !string.IsNullOrWhiteSpace(record.ErrorMessage) &&
+               MatchesLogicalRequest(record, requestFingerprint) &&
+               record.UpdatedAtUtc is { } updatedAtUtc &&
+               updatedAtUtc > utcNow.Subtract(PersistedIdentityConflictRevalidationInterval);
     }
 
     private async Task WaitForInFlightResolutionAsync(

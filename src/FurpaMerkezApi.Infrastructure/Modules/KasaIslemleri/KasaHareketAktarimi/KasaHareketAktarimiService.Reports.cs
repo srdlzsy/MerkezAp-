@@ -2355,13 +2355,12 @@ public sealed partial class KasaHareketAktarimiService
         if ((sourceFilter is "all" or "shopigo" or "trendyol") && shopigoCs is not null)
         {
             const string shopigoSql = """
-                WITH Satislar AS (
+                WITH SatisDetayi AS (
                     SELECT
                         CAST(s.received_at AS DATE) AS Gun,
                         TRY_CONVERT(int, COALESCE(NULLIF(LTRIM(RTRIM(s.subeno)), N''), s.market_id)) AS BranchNo,
-                        COUNT(*) AS ReceiptCount,
-                        CAST(SUM(CAST(ISNULL(s.total_price, 0) AS DECIMAL(19, 4))) AS DECIMAL(19, 2)) AS GrossSales,
-                        SUM(CASE
+                        CAST(ISNULL(s.total_price, 0) AS DECIMAL(19, 4)) AS TotalPrice,
+                        CASE
                             WHEN LTRIM(RTRIM(ISNULL(s.customer, N''))) = N'111111'
                               OR LTRIM(RTRIM(ISNULL(s.carikod, N''))) IN (N'111111', N'8590921777')
                               OR EXISTS (
@@ -2371,25 +2370,24 @@ public sealed partial class KasaHareketAktarimiService
                                  )
                             THEN 1
                             ELSE 0
-                        END) AS TrendyolReceiptCount,
-                        CAST(SUM(CASE
-                            WHEN LTRIM(RTRIM(ISNULL(s.customer, N''))) = N'111111'
-                              OR LTRIM(RTRIM(ISNULL(s.carikod, N''))) IN (N'111111', N'8590921777')
-                              OR EXISTS (
-                                    SELECT 1 FROM dbo.payments AS p WITH (NOLOCK)
-                                    WHERE p.sale_uuid = s.uuid AND p.deleted_at IS NULL AND ISNULL(p.refunded, 0) = 0
-                                      AND LTRIM(RTRIM(ISNULL(p.payment_method, N''))) = N'14'
-                                 )
-                            THEN CAST(ISNULL(s.total_price, 0) AS DECIMAL(19, 4))
-                            ELSE 0
-                        END) AS DECIMAL(19, 2)) AS TrendyolSales
+                        END AS IsTrendyol
                     FROM dbo.received_sales AS s WITH (NOLOCK)
                     WHERE s.status = N'4'
                       AND s.deleted_at IS NULL
                       AND s.received_at >= @startDate
                       AND s.received_at < @endDate
                       AND (@branchNo IS NULL OR TRY_CONVERT(int, COALESCE(NULLIF(LTRIM(RTRIM(s.subeno)), N''), s.market_id)) = @branchNo)
-                    GROUP BY CAST(s.received_at AS DATE), TRY_CONVERT(int, COALESCE(NULLIF(LTRIM(RTRIM(s.subeno)), N''), s.market_id))
+                ),
+                Satislar AS (
+                    SELECT
+                        d.Gun,
+                        d.BranchNo,
+                        COUNT(*) AS ReceiptCount,
+                        CAST(SUM(d.TotalPrice) AS DECIMAL(19, 2)) AS GrossSales,
+                        SUM(d.IsTrendyol) AS TrendyolReceiptCount,
+                        CAST(SUM(CASE WHEN d.IsTrendyol = 1 THEN d.TotalPrice ELSE 0 END) AS DECIMAL(19, 2)) AS TrendyolSales
+                    FROM SatisDetayi AS d
+                    GROUP BY d.Gun, d.BranchNo
                 ),
                 Iadeler AS (
                     SELECT

@@ -1,6 +1,6 @@
 # Terminal Guvenli Create Akisi
 
-Bu dokuman terminal create ekranlari icin uygulanacak nihai kullanici ve entegrasyon sozlesmesidir. Ayrintili API modelleri icin `UI_API_DOKUMANI.md`, tam route/model listesi icin `API_SOZLESME_REFERANSI.md` kullanilir.
+Bu dokuman terminal create ekranlari icin uygulanacak nihai kullanici ve entegrasyon sozlesmesidir. Ayrintili API modelleri icin `UI_API_DOKUMANI.md`, tam route/model listesi icin `API_SOZLESME_REFERANSI.md` kullanilir. Davranislar Terminal `1.1.117+2117` ile kontrol edilmistir.
 
 ## Hedef
 
@@ -144,6 +144,7 @@ Ham `errorCode`, `retryable`, `clientRequestId` ve `correlationId` ana kullanici
 - `MIKRO_WRITE_IN_PROGRESS` kullaniciya manuel `Tekrar Dene` olarak sunulmaz; UI ayni ekranda otomatik status kontrolu yapar.
 - `MIKRO_WRITE_OUTCOME_UNCONFIRMED` ve `MIKRO_DOCUMENT_INCOMPLETE` durumunda POST yapilmaz.
 - `MIKRO_DOCUMENT_IDENTITY_CONFLICT`, `retryable=false`, `recommendedAction=EditAndRetry`: Mikro yazimi baslamamistir. Kayit Offline listesine alinmaz; form ve satirlar korunarak seri/sira duzeltmesine acilir.
+- Ayni degistirilmemis istek eski terminal tarafindan tekrar tekrar gonderilse de API ilk 5 dakika icinde ayni kesin cakisma kararini Mikro'ya yeniden sorgu atmadan oynatabilir. Terminal icin cevap yine ayni `409`, `errorCode` ve `recommendedAction` degerleridir. Terminal 117 bu kaydi pending dongusune almaz; kullanici seri/sirayi degistirdiginde yeni payload/yeni kaydetme denemesi normal olarak hemen dogrulanir.
 - `MIKRO_OFFICIAL_DOCUMENT_ALREADY_RECEIVED`, `retryable=false`, `recommendedAction=RefreshList`: ayni cari ve resmi belge daha once alinmistir. Kayit Offline listesine alinmaz, ikinci create yapilmaz ve gecmis listesi yenilenir.
 - `RetrySameRequest` yalniz API'nin salt-okuma readback ile Mikro'da belge olmadigini kesinlestirdigi karardir. Terminal ortak API istemcisi ayni body ve `clientRequestId` ile en fazla bir otomatik POST yapar. Bu deneme de guvenli sekilde baslamazsa otomatik POST dongusu kapanir; kullanici taslagi ayni ekrandan Kaydet ile yeniden deneyebilir.
 

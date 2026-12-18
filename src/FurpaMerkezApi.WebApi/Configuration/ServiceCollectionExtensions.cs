@@ -2,6 +2,7 @@ using System.Text;
 using FurpaMerkezApi.Application.Security;
 using FurpaMerkezApi.Infrastructure.Authentication;
 using FurpaMerkezApi.Infrastructure.DependencyInjection;
+using FurpaMerkezApi.WebApi.OpenApi;
 using FurpaMerkezApi.WebApi.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -27,6 +28,7 @@ public static class ServiceCollectionExtensions
         services.AddSwaggerGen(options =>
         {
             options.CustomSchemaIds(CreateSwaggerSchemaId);
+            options.SchemaFilter<InvariantRangeSchemaFilter>();
             options.SwaggerDoc("v1", new OpenApiInfo
             {
                 Title = "FurpaMerkezApi",

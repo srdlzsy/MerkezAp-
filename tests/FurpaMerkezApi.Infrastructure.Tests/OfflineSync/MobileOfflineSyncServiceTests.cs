@@ -51,6 +51,95 @@ public sealed class MobileOfflineSyncServiceTests
     }
 
     [Fact]
+    public async Task Acquire_ReplaysRecentUnchangedIdentityConflictWithoutRevalidating()
+    {
+        await using var db = CreateDbContext();
+        var clock = new MutableClock(Now);
+        var service = new MobileOfflineSyncService(db, clock);
+        var userId = Guid.NewGuid();
+        var clientRequestId = Guid.NewGuid();
+        var request = new RequestWithIdentity(132, 2, clientRequestId, userId);
+        var validationCount = 0;
+
+        Task Validate(CancellationToken _)
+        {
+            validationCount++;
+            throw new OperationConflictException(
+                OperationConflictErrorCodes.MikroDocumentIdentityConflict,
+                OperationConflictMessages.MikroDocumentIdentityConflict,
+                retryable: false);
+        }
+
+        await Assert.ThrowsAsync<OperationConflictException>(() =>
+            service.AcquireAsync<RequestWithIdentity, string>(
+                "receiving.create",
+                userId,
+                132,
+                clientRequestId,
+                request,
+                (_, _) => Task.FromResult<string?>(null),
+                CancellationToken.None,
+                validateBeforeReservation: Validate));
+
+        clock.UtcNow = Now.AddMinutes(1);
+        var repeated = await Assert.ThrowsAsync<OperationConflictException>(() =>
+            service.AcquireAsync<RequestWithIdentity, string>(
+                "receiving.create",
+                userId,
+                132,
+                clientRequestId,
+                request,
+                (_, _) => Task.FromResult<string?>(null),
+                CancellationToken.None,
+                validateBeforeReservation: Validate));
+
+        Assert.Equal(OperationConflictErrorCodes.MikroDocumentIdentityConflict, repeated.ErrorCode);
+        Assert.Equal(1, validationCount);
+        Assert.Single(await db.MobileOfflineSyncRequests.ToArrayAsync());
+    }
+
+    [Fact]
+    public async Task Acquire_RevalidatesUnchangedIdentityConflictAfterCooldown()
+    {
+        await using var db = CreateDbContext();
+        var clock = new MutableClock(Now);
+        var service = new MobileOfflineSyncService(db, clock);
+        var userId = Guid.NewGuid();
+        var clientRequestId = Guid.NewGuid();
+        var request = new RequestWithIdentity(132, 2, clientRequestId, userId);
+
+        await Assert.ThrowsAsync<OperationConflictException>(() =>
+            service.AcquireAsync<RequestWithIdentity, string>(
+                "receiving.create",
+                userId,
+                132,
+                clientRequestId,
+                request,
+                (_, _) => Task.FromResult<string?>(null),
+                CancellationToken.None,
+                validateBeforeReservation: _ => throw new OperationConflictException(
+                    OperationConflictErrorCodes.MikroDocumentIdentityConflict,
+                    OperationConflictMessages.MikroDocumentIdentityConflict,
+                    retryable: false)));
+
+        clock.UtcNow = Now.AddMinutes(6);
+        var result = await service.AcquireAsync<RequestWithIdentity, string>(
+            "receiving.create",
+            userId,
+            132,
+            clientRequestId,
+            request,
+            (_, _) => Task.FromResult<string?>(null),
+            CancellationToken.None,
+            validateBeforeReservation: _ => Task.CompletedTask);
+
+        Assert.Equal(MobileOfflineSyncAcquireState.Proceed, result.State);
+        var record = Assert.Single(await db.MobileOfflineSyncRequests.ToArrayAsync());
+        Assert.Equal(MobileOfflineSyncRequestStatus.Processing, record.Status);
+        Assert.Null(record.ErrorCode);
+    }
+
+    [Fact]
     public async Task Acquire_CorrectedPreReservationPayload_ProceedsWithSameClientRequestId()
     {
         await using var db = CreateDbContext();

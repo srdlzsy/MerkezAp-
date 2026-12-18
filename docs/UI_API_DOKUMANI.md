@@ -1328,6 +1328,7 @@ Bu endpointler legacy UI gibi normal online da kullanilabilir. Ancak mobil uygul
 - Henuz gonderilmemis taslak degisebilir; id ilk Kaydet'te uretilir. Gonderilmis ve sonucu belirsiz istegin icerigi/id'si degistirilmez. Yeni icerik ancak onceki islemin yerine gecmeyen bagimsiz yeni islem olarak yeni id alabilir.
 - Ayni kullanici, ayni islem ve ayni `clientRequestId` kombinasyonu backend tarafinda tekil kabul edilir.
 - Ayni `clientRequestId` ile ayni payload tekrar gelirse backend ayni is sonucunu donmeye calisir; boylece timeout veya kopan internet sonrasi guvenli retry yapilabilir.
+- Rezervasyon oncesinde `MIKRO_DOCUMENT_IDENTITY_CONFLICT`, `retryable=false` ile kesinlesen ayni payload tekrar gonderilirse API kayitli karari oynatir; ilk 5 dakika icinde Mikro dogrulamasini ve Auth DB hata kaydi guncellemesini her HTTP isteginde tekrarlamaz. Payload degisirse bu bekleme uygulanmaz; duzeltilmis seri/sira hemen yeniden dogrulanir. Ayni payload degismeden kalirsa disarida yapilmis olabilecek bir duzeltmeyi gorebilmek icin en gec 5 dakika sonra yeniden dogrulama yapilir. HTTP/errorCode/recommendedAction sozlesmesi degismez.
 - Ayni `clientRequestId` ile farkli payload gelirse endpoint `409 Conflict` doner.
 - Ayni `clientRequestId` halen taze `Processing` durumundaysa backend ikinci Mikro yazisi veya rakip recovery sorgusu baslatmaz. Create POST mevcut sonuca en fazla 15 saniye baglanir; ilk islem tamamlanirsa ayni business response'u, tamamlanmazsa `409 Conflict` ve `recommendedAction=WaitAndCheck` doner.
 - UI yanlislikla yeni bir `clientRequestId` uretse bile ayni kullanici, operasyon ve depoda ayni mantiksal payload'in onceki kaydi `Processing` veya `retryable=true` belirsiz durumda ise backend ikinci kalici rezervasyonu ve Mikro yazimini engeller. ProblemDetails icindeki `relatedClientRequestId`, durum sorgulanmasi gereken ilk kimligi bildirir.
@@ -40192,7 +40193,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 |---|---|---|---|
 | `batchId` | string (uuid) | Hayir | nullable |
 | `note` | string | Hayir | minLength=0; maxLength=500; nullable |
-| `quantity` | number (double) | Hayir | min=1; max=999999999999999999; nullable |
+| `quantity` | number (double) | Hayir | min=0.001; max=999999999999999.999; nullable |
 | `type` | FurpaMerkezApi.Domain.Entities.ExpiryShelfActionType | Hayir |  |
 
 ### FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfBatchHttpRequest
@@ -40200,7 +40201,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
 | `expiryDate` | string (date) | Hayir |  |
-| `quantity` | number (double) | Hayir | min=1; max=999999999999999999 |
+| `quantity` | number (double) | Hayir | min=0.001; max=999999999999999.999 |
 
 ### FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfCreateHttpRequest
 

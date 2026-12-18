@@ -156565,8 +156565,8 @@
             "$ref": "#/components/schemas/FurpaMerkezApi.Domain.Entities.ExpiryShelfActionType"
           },
           "quantity": {
-            "maximum": 999999999999999999,
-            "minimum": 1,
+            "maximum": 999999999999999.999,
+            "minimum": 0.001,
             "type": "number",
             "format": "double",
             "nullable": true
@@ -156588,8 +156588,8 @@
             "format": "date"
           },
           "quantity": {
-            "maximum": 999999999999999999,
-            "minimum": 1,
+            "maximum": 999999999999999.999,
+            "minimum": 0.001,
             "type": "number",
             "format": "double"
           }
