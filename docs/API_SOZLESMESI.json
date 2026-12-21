@@ -64817,7 +64817,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.list"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.page"
         ]
       }
     },
@@ -64951,7 +64951,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.list"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-view"
         ]
       }
     },
@@ -65078,7 +65078,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.detail"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-view"
         ]
       },
       "put": {
@@ -65222,7 +65222,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.update"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-manage"
         ]
       }
     },
@@ -65366,7 +65366,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.detail"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-view"
         ]
       }
     },
@@ -65523,7 +65523,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.update"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-manage"
         ]
       },
       "delete": {
@@ -65659,7 +65659,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.delete"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-manage"
         ]
       }
     },
@@ -65805,7 +65805,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.update"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-manage"
         ]
       }
     },
@@ -65939,7 +65939,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.list"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.warehouse-card-view"
         ]
       }
     },
@@ -66069,7 +66069,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.detail"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.warehouse-card-view"
         ]
       },
       "put": {
@@ -66216,7 +66216,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.update"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.warehouse-card-manage"
         ]
       }
     },
@@ -66350,7 +66350,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.list"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.customer-card-view"
         ]
       }
     },
@@ -66477,7 +66477,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.detail"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.customer-card-view"
         ]
       },
       "put": {
@@ -66621,7 +66621,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.update"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.customer-card-manage"
         ]
       }
     },
@@ -66757,7 +66757,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.detail"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.customer-card-view"
         ]
       }
     },
@@ -66914,7 +66914,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.update"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.customer-card-manage"
         ]
       }
     },
@@ -67058,7 +67058,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.detail"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-view"
         ]
       }
     },
@@ -67215,7 +67215,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.update"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-manage"
         ]
       },
       "delete": {
@@ -67381,7 +67381,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.delete"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-manage"
         ]
       }
     },
@@ -67527,7 +67527,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.update"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-manage"
         ]
       }
     },
@@ -67655,7 +67655,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.detail"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.page"
         ]
       }
     },
@@ -67891,7 +67891,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.detail"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.stock-movement-view"
         ]
       },
       "put": {
@@ -68045,7 +68045,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.update"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.stock-movement-manage"
         ]
       },
       "delete": {
@@ -68279,7 +68279,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.delete"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.stock-movement-delete"
         ]
       }
     },
@@ -68484,7 +68484,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.detail"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.stock-movement-view"
         ]
       }
     },
@@ -68652,7 +68652,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.detail"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.inventory-count-view"
         ]
       },
       "put": {
@@ -68806,7 +68806,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.update"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.inventory-count-manage"
         ]
       }
     },
@@ -68943,7 +68943,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.detail"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.inventory-count-view"
         ]
       }
     },
@@ -69081,7 +69081,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.detail"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.banknote-track-view"
         ]
       },
       "put": {
@@ -69256,7 +69256,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.update"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.banknote-track-manage"
         ]
       },
       "delete": {
@@ -69392,7 +69392,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.delete"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.banknote-track-delete"
         ]
       }
     },
@@ -69607,7 +69607,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.detail"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.customer-movement-view"
         ]
       },
       "put": {
@@ -69761,7 +69761,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.update"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.customer-movement-manage"
         ]
       },
       "delete": {
@@ -69974,7 +69974,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.delete"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.customer-movement-delete"
         ]
       }
     },
@@ -70158,7 +70158,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.detail"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.customer-movement-view"
         ]
       }
     },
@@ -70363,7 +70363,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.detail"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.company-order-view"
         ]
       },
       "put": {
@@ -70517,7 +70517,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.update"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.company-order-manage"
         ]
       },
       "delete": {
@@ -70720,7 +70720,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.delete"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.company-order-delete"
         ]
       }
     },
@@ -70894,7 +70894,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.detail"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.company-order-view"
         ]
       }
     },
@@ -71090,7 +71090,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.detail"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.warehouse-order-view"
         ]
       },
       "put": {
@@ -71244,7 +71244,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.update"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.warehouse-order-manage"
         ]
       },
       "delete": {
@@ -71438,7 +71438,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.delete"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.warehouse-order-delete"
         ]
       }
     },
@@ -71603,7 +71603,7 @@
           }
         ],
         "x-permissions": [
-          "duzeltme-islemleri.mikro-evrak-duzenleme.detail"
+          "duzeltme-islemleri.mikro-evrak-duzenleme.warehouse-order-view"
         ]
       }
     },
@@ -92354,7 +92354,7 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.list"
+          "entegrasyon-islemleri.trendyol-go.page"
         ]
       }
     },
@@ -92431,7 +92431,7 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.list"
+          "entegrasyon-islemleri.trendyol-go.page"
         ]
       }
     },
@@ -92517,7 +92517,7 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.list"
+          "entegrasyon-islemleri.trendyol-go.page"
         ]
       }
     },
@@ -92604,7 +92604,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.detail"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-view"
         ]
       }
     },
@@ -92700,7 +92701,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-manage"
         ]
       }
     },
@@ -92796,7 +92798,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-manage"
         ]
       }
     },
@@ -92867,7 +92870,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-manage"
         ]
       }
     },
@@ -92944,7 +92948,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-manage"
         ]
       }
     },
@@ -93040,7 +93045,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-manage"
         ]
       }
     },
@@ -93111,7 +93117,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-manage"
         ]
       }
     },
@@ -93207,7 +93214,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-manage"
         ]
       }
     },
@@ -93278,7 +93286,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-manage"
         ]
       }
     },
@@ -93374,7 +93383,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-manage"
         ]
       }
     },
@@ -93479,7 +93489,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-manage"
         ]
       }
     },
@@ -93550,7 +93561,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-manage"
         ]
       }
     },
@@ -93655,7 +93667,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-manage"
         ]
       }
     },
@@ -93726,7 +93739,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-manage"
         ]
       }
     },
@@ -93831,7 +93845,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.detail"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-view"
         ]
       }
     },
@@ -93908,7 +93923,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.detail"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-view"
         ]
       }
     },
@@ -94015,7 +94031,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.detail"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-view"
         ]
       }
     },
@@ -94120,7 +94137,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.detail"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-view"
         ]
       }
     },
@@ -94219,7 +94237,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.detail"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.workflows-view"
         ]
       }
     },
@@ -94309,7 +94328,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.detail"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.workflows-view"
         ]
       }
     },
@@ -94397,7 +94417,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.workflows-manage"
         ]
       }
     },
@@ -94485,7 +94506,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.detail"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-view"
         ]
       }
     },
@@ -94623,7 +94645,7 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.list"
+          "entegrasyon-islemleri.trendyol-go.orders-view"
         ]
       }
     },
@@ -94704,7 +94726,7 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.detail"
+          "entegrasyon-islemleri.trendyol-go.orders-view"
         ]
       }
     },
@@ -94788,7 +94810,7 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.orders-manage"
         ]
       }
     },
@@ -94804,6 +94826,15 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "storeId",
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "type": "integer",
+              "format": "int64"
             }
           }
         ],
@@ -94869,7 +94900,7 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.detail"
+          "entegrasyon-islemleri.trendyol-go.orders-view"
         ]
       }
     },
@@ -94972,7 +95003,7 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.orders-manage"
         ]
       }
     },
@@ -95061,7 +95092,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.list"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.catalog-view"
         ]
       }
     },
@@ -95201,7 +95233,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.list"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.store-products-view"
         ]
       },
       "post": {
@@ -95269,7 +95302,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.advanced-manage",
+          "entegrasyon-islemleri.trendyol-go.all-warehouses"
         ]
       },
       "put": {
@@ -95337,7 +95371,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.advanced-manage",
+          "entegrasyon-islemleri.trendyol-go.all-warehouses"
         ]
       }
     },
@@ -95407,7 +95442,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.advanced-manage",
+          "entegrasyon-islemleri.trendyol-go.all-warehouses"
         ]
       }
     },
@@ -95504,7 +95540,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.list"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.price-stock-view"
         ]
       }
     },
@@ -95592,7 +95629,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.list"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.price-stock-view"
         ]
       }
     },
@@ -95688,7 +95726,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.price-stock-manage"
         ]
       }
     },
@@ -95819,7 +95858,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.list"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.price-stock-view"
         ]
       }
     },
@@ -95915,7 +95955,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.price-stock-manage"
         ]
       }
     },
@@ -96031,7 +96072,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.list"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.catalog-view"
         ]
       }
     },
@@ -96127,7 +96169,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.catalog-manage"
         ]
       }
     },
@@ -96223,7 +96266,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.catalog-manage"
         ]
       }
     },
@@ -96290,7 +96334,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.detail"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.workflows-view"
         ]
       }
     },
@@ -96360,7 +96405,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.store-products-manage"
         ]
       }
     },
@@ -96430,7 +96476,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.store-products-manage"
         ]
       }
     },
@@ -96500,7 +96547,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.store-products-manage"
         ]
       }
     },
@@ -96571,7 +96619,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.detail"
+          "entegrasyon-islemleri.trendyol-go.advanced-view",
+          "entegrasyon-islemleri.trendyol-go.all-warehouses"
         ]
       }
     },
@@ -96651,7 +96700,7 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.orders-manage"
         ]
       }
     },
@@ -96731,7 +96780,7 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.orders-manage"
         ]
       }
     },
@@ -96798,7 +96847,7 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.orders-manage"
         ]
       }
     },
@@ -96865,7 +96914,7 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.orders-manage"
         ]
       }
     },
@@ -96935,7 +96984,7 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.orders-manage"
         ]
       }
     },
@@ -97040,7 +97089,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.list"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.claims-view"
         ]
       }
     },
@@ -97120,7 +97170,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.claims-manage"
         ]
       }
     },
@@ -97200,7 +97251,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.claims-manage"
         ]
       }
     },
@@ -97267,7 +97319,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.detail"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.claims-view"
         ]
       }
     },
@@ -97347,7 +97400,8 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.update"
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.claims-manage"
         ]
       }
     },

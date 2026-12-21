@@ -27,19 +27,39 @@ public sealed class MikroEvrakDuzenlemeController(
     private const byte InterWarehouseMovementType = 2;
     private const byte NormalMovement = 0;
     private const byte ReturnMovement = 1;
-    private const string ListPolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.list";
-    private const string DetailPolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.detail";
-    private const string UpdatePolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.update";
-    private const string DeletePolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.delete";
+    private const string PagePolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.page";
+    private const string StockCardViewPolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-view";
+    private const string StockCardManagePolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-manage";
+    private const string WarehouseCardViewPolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.warehouse-card-view";
+    private const string WarehouseCardManagePolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.warehouse-card-manage";
+    private const string CustomerCardViewPolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.customer-card-view";
+    private const string CustomerCardManagePolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.customer-card-manage";
+    private const string StockMovementViewPolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.stock-movement-view";
+    private const string StockMovementManagePolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.stock-movement-manage";
+    private const string StockMovementDeletePolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.stock-movement-delete";
+    private const string InventoryCountViewPolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.inventory-count-view";
+    private const string InventoryCountManagePolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.inventory-count-manage";
+    private const string CustomerMovementViewPolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.customer-movement-view";
+    private const string CustomerMovementManagePolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.customer-movement-manage";
+    private const string CustomerMovementDeletePolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.customer-movement-delete";
+    private const string CompanyOrderViewPolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.company-order-view";
+    private const string CompanyOrderManagePolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.company-order-manage";
+    private const string CompanyOrderDeletePolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.company-order-delete";
+    private const string WarehouseOrderViewPolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.warehouse-order-view";
+    private const string WarehouseOrderManagePolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.warehouse-order-manage";
+    private const string WarehouseOrderDeletePolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.warehouse-order-delete";
+    private const string BanknoteTrackViewPolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.banknote-track-view";
+    private const string BanknoteTrackManagePolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.banknote-track-manage";
+    private const string BanknoteTrackDeletePolicy = "duzeltme-islemleri.mikro-evrak-duzenleme.banknote-track-delete";
 
     [HttpGet("alan-haritasi")]
-    [Authorize(Policy = ListPolicy)]
+    [Authorize(Policy = PagePolicy)]
     [ProducesResponseType(typeof(MikroDocumentFieldCatalogDto), StatusCodes.Status200OK)]
     public ActionResult<MikroDocumentFieldCatalogDto> GetFieldCatalog() =>
         Ok(service.GetFieldCatalog());
 
     [HttpGet("stok-kartlari")]
-    [Authorize(Policy = ListPolicy)]
+    [Authorize(Policy = StockCardViewPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<StockCardListItemDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyCollection<StockCardListItemDto>>> SearchStockCards(
@@ -53,7 +73,7 @@ public sealed class MikroEvrakDuzenlemeController(
             cancellationToken));
 
     [HttpGet("stok-kartlari/{stockCode}")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = StockCardViewPolicy)]
     [ProducesResponseType(typeof(StockCardDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -63,7 +83,7 @@ public sealed class MikroEvrakDuzenlemeController(
         Ok(await service.GetStockCardAsync(stockCode, cancellationToken));
 
     [HttpPut("stok-kartlari/{stockCode}")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = StockCardManagePolicy)]
     [ProducesResponseType(typeof(StockCardUpdateResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -94,7 +114,7 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpGet("stok-kartlari/{stockCode}/depolar")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = StockCardViewPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<StockCardWarehouseSettingsDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -105,7 +125,7 @@ public sealed class MikroEvrakDuzenlemeController(
         Ok(await service.GetStockCardWarehouseSettingsAsync(stockCode, warehouseNo, cancellationToken));
 
     [HttpPut("stok-kartlari/{stockCode}/depolar/{warehouseNo:int}")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = StockCardManagePolicy)]
     [ProducesResponseType(typeof(StockCardWarehouseUpdateResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -139,7 +159,7 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpPut("stok-kartlari/{stockCode}/depolar/toplu")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = StockCardManagePolicy)]
     [ProducesResponseType(typeof(StockCardWarehouseBulkUpdateResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -176,7 +196,7 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpDelete("stok-kartlari/{stockCode}/depolar/{warehouseNo:int}")]
-    [Authorize(Policy = DeletePolicy)]
+    [Authorize(Policy = StockCardManagePolicy)]
     [ProducesResponseType(typeof(MikroDocumentDeleteResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -208,7 +228,7 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpGet("depolar")]
-    [Authorize(Policy = ListPolicy)]
+    [Authorize(Policy = WarehouseCardViewPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<WarehouseCardListItemDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyCollection<WarehouseCardListItemDto>>> SearchWarehouseCards(
@@ -222,7 +242,7 @@ public sealed class MikroEvrakDuzenlemeController(
             cancellationToken));
 
     [HttpGet("depolar/{warehouseNo:int}")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = WarehouseCardViewPolicy)]
     [ProducesResponseType(typeof(WarehouseCardDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -232,7 +252,7 @@ public sealed class MikroEvrakDuzenlemeController(
         Ok(await service.GetWarehouseCardAsync(warehouseNo, cancellationToken));
 
     [HttpPut("depolar/{warehouseNo:int}")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = WarehouseCardManagePolicy)]
     [ProducesResponseType(typeof(WarehouseCardUpdateResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -264,7 +284,7 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpGet("cariler")]
-    [Authorize(Policy = ListPolicy)]
+    [Authorize(Policy = CustomerCardViewPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<CustomerCardListItemDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyCollection<CustomerCardListItemDto>>> SearchCustomerCards(
@@ -278,7 +298,7 @@ public sealed class MikroEvrakDuzenlemeController(
             cancellationToken));
 
     [HttpGet("cariler/{customerCode}")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = CustomerCardViewPolicy)]
     [ProducesResponseType(typeof(CustomerCardDetailDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -288,7 +308,7 @@ public sealed class MikroEvrakDuzenlemeController(
         Ok(await service.GetCustomerCardAsync(customerCode, cancellationToken));
 
     [HttpPut("cariler/{customerCode}")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = CustomerCardManagePolicy)]
     [ProducesResponseType(typeof(CustomerCardUpdateResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -319,7 +339,7 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpGet("cariler/{customerCode}/adresler")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = CustomerCardViewPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<CustomerAddressDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -329,7 +349,7 @@ public sealed class MikroEvrakDuzenlemeController(
         Ok(await service.GetCustomerAddressesAsync(customerCode, cancellationToken));
 
     [HttpPut("cariler/{customerCode}/adresler/{addressNo:int}")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = CustomerCardManagePolicy)]
     [ProducesResponseType(typeof(CustomerAddressUpdateResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -362,7 +382,7 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpGet("stok-kartlari/{stockCode}/satis-fiyatlari")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = StockCardViewPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<StockSalesPriceDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -373,7 +393,7 @@ public sealed class MikroEvrakDuzenlemeController(
         Ok(await service.GetStockSalesPricesAsync(stockCode, warehouseNo, cancellationToken));
 
     [HttpPut("stok-kartlari/{stockCode}/satis-fiyatlari/{warehouseNo:int}")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = StockCardManagePolicy)]
     [ProducesResponseType(typeof(StockSalesPriceUpsertResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -414,7 +434,7 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpPut("stok-kartlari/{stockCode}/satis-fiyatlari/toplu")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = StockCardManagePolicy)]
     [ProducesResponseType(typeof(StockSalesPriceBulkUpsertResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -457,7 +477,7 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpDelete("stok-kartlari/{stockCode}/satis-fiyatlari/{warehouseNo:int}")]
-    [Authorize(Policy = DeletePolicy)]
+    [Authorize(Policy = StockCardManagePolicy)]
     [ProducesResponseType(typeof(MikroDocumentDeleteResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -493,16 +513,26 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpGet("evrak-eslesmeleri")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = PagePolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<MikroDocumentCandidateDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyCollection<MikroDocumentCandidateDto>>> FindDocuments(
         [FromQuery] MikroDocumentSearchHttpRequest request,
-        CancellationToken cancellationToken) =>
-        Ok(await service.FindDocumentsAsync(request.ToApplicationRequest(), cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        var candidates = await service.FindDocumentsAsync(request.ToApplicationRequest(), cancellationToken);
+        return Ok(candidates.Where(candidate => candidate.DocumentFamily switch
+        {
+            "stock-movement" => User.HasPermission(StockMovementViewPolicy),
+            "customer-movement" => User.HasPermission(CustomerMovementViewPolicy),
+            "company-order" => User.HasPermission(CompanyOrderViewPolicy),
+            "warehouse-order" => User.HasPermission(WarehouseOrderViewPolicy),
+            _ => false
+        }).ToArray());
+    }
 
     [HttpGet("stok-hareketleri")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = StockMovementViewPolicy)]
     [ProducesResponseType(typeof(StockMovementDocumentDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -513,7 +543,7 @@ public sealed class MikroEvrakDuzenlemeController(
         Ok(await service.GetStockMovementDocumentAsync(request.ToApplicationRequest(), cancellationToken));
 
     [HttpGet("stok-hareketleri/eslesmeler")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = StockMovementViewPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<StockMovementDocumentDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyCollection<StockMovementDocumentDto>>> FindStockMovementDocuments(
@@ -522,7 +552,7 @@ public sealed class MikroEvrakDuzenlemeController(
         Ok(await service.FindStockMovementDocumentsAsync(request.ToApplicationRequest(), cancellationToken));
 
     [HttpPut("stok-hareketleri")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = StockMovementManagePolicy)]
     [ProducesResponseType(typeof(StockMovementDocumentUpdateResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -545,7 +575,7 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpDelete("stok-hareketleri")]
-    [Authorize(Policy = DeletePolicy)]
+    [Authorize(Policy = StockMovementDeletePolicy)]
     [ProducesResponseType(typeof(MikroDocumentDeleteResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -575,7 +605,7 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpGet("sayim-sonuclari")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = InventoryCountViewPolicy)]
     [ProducesResponseType(typeof(InventoryCountDocumentDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -586,7 +616,7 @@ public sealed class MikroEvrakDuzenlemeController(
         Ok(await service.GetInventoryCountDocumentAsync(request.ToApplicationRequest(), cancellationToken));
 
     [HttpGet("sayim-sonuclari/eslesmeler")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = InventoryCountViewPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<InventoryCountDocumentDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyCollection<InventoryCountDocumentDto>>> FindInventoryCountDocuments(
@@ -595,7 +625,7 @@ public sealed class MikroEvrakDuzenlemeController(
         Ok(await service.FindInventoryCountDocumentsAsync(request.ToApplicationRequest(), cancellationToken));
 
     [HttpPut("sayim-sonuclari")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = InventoryCountManagePolicy)]
     [ProducesResponseType(typeof(InventoryCountDocumentUpdateResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -608,7 +638,7 @@ public sealed class MikroEvrakDuzenlemeController(
             cancellationToken));
 
     [HttpGet("banknot-takipleri/{banknoteTrackId:guid}")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = BanknoteTrackViewPolicy)]
     [ProducesResponseType(typeof(BanknoteTrackDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -619,11 +649,11 @@ public sealed class MikroEvrakDuzenlemeController(
         Ok(await service.GetBanknoteTrackAsync(
             new BanknoteTrackEditingLookupRequest(
                 banknoteTrackId,
-                User.ResolveWarehouseNoForPolicy(warehouseNo, DetailPolicy)),
+                User.ResolveWarehouseNoForPolicy(warehouseNo, BanknoteTrackViewPolicy)),
             cancellationToken));
 
     [HttpPut("banknot-takipleri/{banknoteTrackId:guid}")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = BanknoteTrackManagePolicy)]
     [ProducesResponseType(typeof(BanknoteTrackUpdateResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -634,13 +664,13 @@ public sealed class MikroEvrakDuzenlemeController(
         [FromBody] BanknoteTrackPatchHttpRequest request,
         CancellationToken cancellationToken)
     {
-        var lookupWarehouseNo = User.ResolveWarehouseNoForPolicy(warehouseNo, UpdatePolicy);
+        var lookupWarehouseNo = User.ResolveWarehouseNoForPolicy(warehouseNo, BanknoteTrackManagePolicy);
         var patch = request.ToApplicationRequest();
         if (request.WarehouseNo.HasValue)
         {
             patch = patch with
             {
-                WarehouseNo = User.ResolveWarehouseNoForPolicy(request.WarehouseNo, UpdatePolicy)
+                WarehouseNo = User.ResolveWarehouseNoForPolicy(request.WarehouseNo, BanknoteTrackManagePolicy)
             };
         }
 
@@ -653,7 +683,7 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpDelete("banknot-takipleri/{banknoteTrackId:guid}")]
-    [Authorize(Policy = DeletePolicy)]
+    [Authorize(Policy = BanknoteTrackDeletePolicy)]
     [ProducesResponseType(typeof(MikroDocumentDeleteResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -665,12 +695,12 @@ public sealed class MikroEvrakDuzenlemeController(
             new DeleteBanknoteTrackDocumentRequest(
                 new BanknoteTrackEditingLookupRequest(
                     banknoteTrackId,
-                    User.ResolveWarehouseNoForPolicy(warehouseNo, DeletePolicy)),
+                    User.ResolveWarehouseNoForPolicy(warehouseNo, BanknoteTrackDeletePolicy)),
                 User.GetRequiredWarehouseNo()),
             cancellationToken));
 
     [HttpGet("cari-hareketleri")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = CustomerMovementViewPolicy)]
     [ProducesResponseType(typeof(CustomerMovementDocumentDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -681,7 +711,7 @@ public sealed class MikroEvrakDuzenlemeController(
         Ok(await service.GetCustomerMovementDocumentAsync(request.ToApplicationRequest(), cancellationToken));
 
     [HttpGet("cari-hareketleri/eslesmeler")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = CustomerMovementViewPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<CustomerMovementDocumentDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyCollection<CustomerMovementDocumentDto>>> FindCustomerMovementDocuments(
@@ -690,7 +720,7 @@ public sealed class MikroEvrakDuzenlemeController(
         Ok(await service.FindCustomerMovementDocumentsAsync(request.ToApplicationRequest(), cancellationToken));
 
     [HttpPut("cari-hareketleri")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = CustomerMovementManagePolicy)]
     [ProducesResponseType(typeof(CustomerMovementDocumentUpdateResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -713,7 +743,7 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpDelete("cari-hareketleri")]
-    [Authorize(Policy = DeletePolicy)]
+    [Authorize(Policy = CustomerMovementDeletePolicy)]
     [ProducesResponseType(typeof(MikroDocumentDeleteResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -743,7 +773,7 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpGet("firma-siparisleri")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = CompanyOrderViewPolicy)]
     [ProducesResponseType(typeof(CompanyOrderDocumentDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -754,7 +784,7 @@ public sealed class MikroEvrakDuzenlemeController(
         Ok(await service.GetCompanyOrderDocumentAsync(request.ToApplicationRequest(), cancellationToken));
 
     [HttpGet("firma-siparisleri/eslesmeler")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = CompanyOrderViewPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<CompanyOrderDocumentDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyCollection<CompanyOrderDocumentDto>>> FindCompanyOrderDocuments(
@@ -763,7 +793,7 @@ public sealed class MikroEvrakDuzenlemeController(
         Ok(await service.FindCompanyOrderDocumentsAsync(request.ToApplicationRequest(), cancellationToken));
 
     [HttpPut("firma-siparisleri")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = CompanyOrderManagePolicy)]
     [ProducesResponseType(typeof(CompanyOrderDocumentUpdateResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -786,7 +816,7 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpDelete("firma-siparisleri")]
-    [Authorize(Policy = DeletePolicy)]
+    [Authorize(Policy = CompanyOrderDeletePolicy)]
     [ProducesResponseType(typeof(MikroDocumentDeleteResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -816,7 +846,7 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpGet("depo-siparisleri")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = WarehouseOrderViewPolicy)]
     [ProducesResponseType(typeof(WarehouseOrderDocumentDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -827,7 +857,7 @@ public sealed class MikroEvrakDuzenlemeController(
         Ok(await service.GetWarehouseOrderDocumentAsync(request.ToApplicationRequest(), cancellationToken));
 
     [HttpGet("depo-siparisleri/eslesmeler")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = WarehouseOrderViewPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<WarehouseOrderDocumentDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyCollection<WarehouseOrderDocumentDto>>> FindWarehouseOrderDocuments(
@@ -836,7 +866,7 @@ public sealed class MikroEvrakDuzenlemeController(
         Ok(await service.FindWarehouseOrderDocumentsAsync(request.ToApplicationRequest(), cancellationToken));
 
     [HttpPut("depo-siparisleri")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = WarehouseOrderManagePolicy)]
     [ProducesResponseType(typeof(WarehouseOrderDocumentUpdateResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -859,7 +889,7 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpDelete("depo-siparisleri")]
-    [Authorize(Policy = DeletePolicy)]
+    [Authorize(Policy = WarehouseOrderDeletePolicy)]
     [ProducesResponseType(typeof(MikroDocumentDeleteResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]

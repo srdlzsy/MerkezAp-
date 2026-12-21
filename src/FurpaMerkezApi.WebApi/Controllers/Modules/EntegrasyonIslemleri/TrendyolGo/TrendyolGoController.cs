@@ -2,6 +2,8 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo;
 using FurpaMerkezApi.WebApi.Controllers.Modules.Common;
+using FurpaMerkezApi.WebApi.Extensions;
+using FurpaMerkezApi.WebApi.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -23,27 +25,43 @@ public sealed class TrendyolGoController(
     private const string ModuleName = "EntegrasyonIslemleri";
     private const string MenuCode = "trendyol-go";
     private const string MenuName = "TrendyolGo";
-    private const string ListPolicy = "entegrasyon-islemleri.trendyol-go.list";
-    private const string DetailPolicy = "entegrasyon-islemleri.trendyol-go.detail";
-    private const string UpdatePolicy = "entegrasyon-islemleri.trendyol-go.update";
+    private const string PagePolicy = "entegrasyon-islemleri.trendyol-go.page";
+    private const string OrdersViewPolicy = "entegrasyon-islemleri.trendyol-go.orders-view";
+    private const string OrdersManagePolicy = "entegrasyon-islemleri.trendyol-go.orders-manage";
+    private const string ClaimsViewPolicy = "entegrasyon-islemleri.trendyol-go.claims-view";
+    private const string ClaimsManagePolicy = "entegrasyon-islemleri.trendyol-go.claims-manage";
+    private const string PriceStockViewPolicy = "entegrasyon-islemleri.trendyol-go.price-stock-view";
+    private const string PriceStockManagePolicy = "entegrasyon-islemleri.trendyol-go.price-stock-manage";
+    private const string StoreProductsViewPolicy = "entegrasyon-islemleri.trendyol-go.store-products-view";
+    private const string StoreProductsManagePolicy = "entegrasyon-islemleri.trendyol-go.store-products-manage";
+    private const string CatalogViewPolicy = "entegrasyon-islemleri.trendyol-go.catalog-view";
+    private const string CatalogManagePolicy = "entegrasyon-islemleri.trendyol-go.catalog-manage";
+    private const string WorkflowsViewPolicy = "entegrasyon-islemleri.trendyol-go.workflows-view";
+    private const string WorkflowsManagePolicy = "entegrasyon-islemleri.trendyol-go.workflows-manage";
+    private const string ManagementViewPolicy = "entegrasyon-islemleri.trendyol-go.management-view";
+    private const string ManagementManagePolicy = "entegrasyon-islemleri.trendyol-go.management-manage";
+    private const string AdvancedViewPolicy = "entegrasyon-islemleri.trendyol-go.advanced-view";
+    private const string AdvancedManagePolicy = "entegrasyon-islemleri.trendyol-go.advanced-manage";
+    private const string AllWarehousesPolicy = "entegrasyon-islemleri.trendyol-go.all-warehouses";
 
     [HttpGet]
     [HttpGet("status")]
-    [Authorize(Policy = ListPolicy)]
+    [Authorize(Policy = PagePolicy)]
     [ProducesResponseType(typeof(TrendyolGoConnectionStatusDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoConnectionStatusDto>> GetStatus(
         CancellationToken cancellationToken) =>
         Ok(await service.GetStatusAsync(cancellationToken));
 
     [HttpGet("stores")]
-    [Authorize(Policy = ListPolicy)]
+    [Authorize(Policy = PagePolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<TrendyolGoStoreMappingDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyCollection<TrendyolGoStoreMappingDto>>> ListStores(
         CancellationToken cancellationToken) =>
-        Ok(await service.ListStoresAsync(cancellationToken));
+        Ok(await GetAccessibleStoresAsync(cancellationToken));
 
     [HttpGet("management")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = ManagementViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoAdministrationOverview), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoAdministrationOverview>> GetManagementOverview(
         [FromQuery, MaxLength(100)] string? categorySearch = null,
@@ -51,7 +69,8 @@ public sealed class TrendyolGoController(
         Ok(await administrationService.GetOverviewAsync(categorySearch, cancellationToken));
 
     [HttpPut("management/settings")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = ManagementManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoRuntimeSettingsDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoRuntimeSettingsDto>> UpdateManagementSettings(
         [FromBody] TrendyolGoRuntimeSettingsHttpRequest request,
@@ -60,7 +79,8 @@ public sealed class TrendyolGoController(
             request.ToApplicationRequest(), CurrentActor(), cancellationToken));
 
     [HttpPut("management/stores")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = ManagementManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoStoreSettingDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoStoreSettingDto>> UpsertManagementStore(
         [FromBody] TrendyolGoStoreSettingHttpRequest request,
@@ -69,7 +89,8 @@ public sealed class TrendyolGoController(
             request.ToApplicationRequest(), CurrentActor(), cancellationToken));
 
     [HttpDelete("management/stores/{storeId:long}")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = ManagementManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteManagementStore(long storeId, CancellationToken cancellationToken)
     {
@@ -78,14 +99,16 @@ public sealed class TrendyolGoController(
     }
 
     [HttpPost("management/categories/refresh")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = ManagementManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoCategorySyncResult), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoCategorySyncResult>> RefreshManagementCategories(
         CancellationToken cancellationToken) =>
         Ok(await administrationService.RefreshCategoriesAsync(cancellationToken));
 
     [HttpPut("management/category-mappings")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = ManagementManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoCategoryMappingDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoCategoryMappingDto>> UpsertCategoryMapping(
         [FromBody] TrendyolGoCategoryMappingHttpRequest request,
@@ -94,7 +117,8 @@ public sealed class TrendyolGoController(
             request.ToApplicationRequest(), CurrentActor(), cancellationToken));
 
     [HttpDelete("management/category-mappings/{id:guid}")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = ManagementManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteCategoryMapping(Guid id, CancellationToken cancellationToken)
     {
@@ -103,7 +127,8 @@ public sealed class TrendyolGoController(
     }
 
     [HttpPut("management/brand-mappings")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = ManagementManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoBrandMappingDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoBrandMappingDto>> UpsertBrandMapping(
         [FromBody] TrendyolGoBrandMappingHttpRequest request,
@@ -112,7 +137,8 @@ public sealed class TrendyolGoController(
             request.ToApplicationRequest(), CurrentActor(), cancellationToken));
 
     [HttpDelete("management/brand-mappings/{id:guid}")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = ManagementManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteBrandMapping(Guid id, CancellationToken cancellationToken)
     {
@@ -121,7 +147,8 @@ public sealed class TrendyolGoController(
     }
 
     [HttpPut("management/product-overrides")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = ManagementManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoProductCategoryOverrideDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoProductCategoryOverrideDto>> UpsertProductOverride(
         [FromBody] TrendyolGoProductCategoryOverrideHttpRequest request,
@@ -130,7 +157,8 @@ public sealed class TrendyolGoController(
             request.ToApplicationRequest(), CurrentActor(), cancellationToken));
 
     [HttpPut("management/product-overrides/bulk")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = ManagementManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<TrendyolGoProductCategoryOverrideDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyCollection<TrendyolGoProductCategoryOverrideDto>>> UpsertProductOverrides(
         [FromBody] TrendyolGoProductCategoryOverridesHttpRequest request,
@@ -139,7 +167,8 @@ public sealed class TrendyolGoController(
             request.ToApplicationRequest(), CurrentActor(), cancellationToken));
 
     [HttpDelete("management/product-overrides/{id:guid}")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = ManagementManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteProductOverride(Guid id, CancellationToken cancellationToken)
     {
@@ -148,7 +177,8 @@ public sealed class TrendyolGoController(
     }
 
     [HttpPut("management/product-brand-overrides/bulk")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = ManagementManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<TrendyolGoProductBrandOverrideDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyCollection<TrendyolGoProductBrandOverrideDto>>> UpsertProductBrandOverrides(
         [FromBody] TrendyolGoProductBrandOverridesHttpRequest request,
@@ -157,7 +187,8 @@ public sealed class TrendyolGoController(
             request.ToApplicationRequest(), CurrentActor(), cancellationToken));
 
     [HttpDelete("management/product-brand-overrides/{id:guid}")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = ManagementManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> DeleteProductBrandOverride(Guid id, CancellationToken cancellationToken)
     {
@@ -166,7 +197,8 @@ public sealed class TrendyolGoController(
     }
 
     [HttpPost("management/products/lookup-by-barcodes")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = ManagementViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<TrendyolGoBarcodeProductInfoDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyCollection<TrendyolGoBarcodeProductInfoDto>>> LookupProductsByBarcodes(
         [FromBody] TrendyolGoBarcodeLookupHttpRequest request,
@@ -174,14 +206,16 @@ public sealed class TrendyolGoController(
         Ok(await catalogWorkbench.LookupProductsByBarcodesAsync(request.Barcodes, cancellationToken));
 
     [HttpGet("management/mikro-catalog-lookups")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = ManagementViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoMikroCatalogLookupsDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoMikroCatalogLookupsDto>> GetMikroCatalogLookups(
         CancellationToken cancellationToken) =>
         Ok(await catalogWorkbench.ListMikroCatalogLookupsAsync(cancellationToken));
 
     [HttpGet("management/mikro-products")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = ManagementViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<TrendyolGoMikroProductInfoDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyCollection<TrendyolGoMikroProductInfoDto>>> SearchMikroProducts(
         [FromQuery, MaxLength(120)] string? search = null,
@@ -190,7 +224,8 @@ public sealed class TrendyolGoController(
         Ok(await catalogWorkbench.SearchMikroProductsAsync(search, take, cancellationToken));
 
     [HttpPost("management/products/lookup-by-stock-codes")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = ManagementViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<TrendyolGoMikroProductInfoDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyCollection<TrendyolGoMikroProductInfoDto>>> LookupProductsByStockCodes(
         [FromBody] TrendyolGoStockCodeLookupHttpRequest request,
@@ -198,7 +233,8 @@ public sealed class TrendyolGoController(
         Ok(await catalogWorkbench.LookupProductsByStockCodesAsync(request.StockCodes, cancellationToken));
 
     [HttpGet("batch-workflows")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = WorkflowsViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<TrendyolGoBatchWorkflowDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyCollection<TrendyolGoBatchWorkflowDto>>> ListBatchWorkflows(
         [FromQuery, Range(1, 500)] int take = 100,
@@ -206,7 +242,8 @@ public sealed class TrendyolGoController(
         Ok(await batchWorkflowQueries.ListAsync(take, cancellationToken));
 
     [HttpGet("workflow-status")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = WorkflowsViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoWorkflowStatusDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoWorkflowStatusDto>> GetWorkflowStatus(
         [FromQuery, Range(1, 500)] int take = 100,
@@ -219,7 +256,8 @@ public sealed class TrendyolGoController(
     }
 
     [HttpPost("branch-pos-sync-tasks/{taskId:guid}/retry")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = WorkflowsManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoBranchPosSyncTaskDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoBranchPosSyncTaskDto>> RetryBranchPosSyncTask(
         Guid taskId,
@@ -227,7 +265,8 @@ public sealed class TrendyolGoController(
         Ok(await administrationService.RetryBranchPosSyncTaskAsync(taskId, cancellationToken));
 
     [HttpGet("connection-test")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = ManagementViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoConnectionStatusDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoConnectionStatusDto>> TestConnection(
         [FromQuery, Range(1, long.MaxValue)] long storeId,
@@ -235,43 +274,67 @@ public sealed class TrendyolGoController(
         Ok(await service.TestConnectionAsync(storeId, cancellationToken));
 
     [HttpGet("orders")]
-    [Authorize(Policy = ListPolicy)]
+    [Authorize(Policy = OrdersViewPolicy)]
     [ProducesResponseType(typeof(JsonElement), StatusCodes.Status200OK)]
     public async Task<ActionResult<JsonElement>> ListOrders(
         [FromQuery] TrendyolGoOrderListHttpRequest request,
-        CancellationToken cancellationToken) =>
-        Ok(await service.ListOrdersAsync(request.ToApplicationRequest(), cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        var applicationRequest = request.ToApplicationRequest();
+        if (!User.CanAccessAllWarehouses(AllWarehousesPolicy))
+        {
+            applicationRequest = applicationRequest with
+            {
+                StoreId = await ResolveAccessibleStoreIdAsync(request.StoreId, cancellationToken)
+            };
+        }
+
+        return Ok(await service.ListOrdersAsync(applicationRequest, cancellationToken));
+    }
 
     [HttpGet("orders/by-number/{orderNumber}")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = OrdersViewPolicy)]
     [ProducesResponseType(typeof(JsonElement), StatusCodes.Status200OK)]
     public async Task<ActionResult<JsonElement>> GetOrderByNumber(
         string orderNumber,
-        CancellationToken cancellationToken) =>
-        Ok(await service.GetOrderByNumberAsync(orderNumber, cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        var order = await service.GetOrderByNumberAsync(orderNumber, cancellationToken);
+        await EnsureJsonStoreAccessAsync(order, cancellationToken);
+        return Ok(order);
+    }
 
     [HttpPut("packages/{packageId}/picked")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = OrdersManagePolicy)]
     [ProducesResponseType(typeof(JsonElement), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> AcceptOrder(
         string packageId,
         CancellationToken cancellationToken)
     {
+        await EnsurePackageAccessAsync(packageId, cancellationToken);
         var response = await service.AcceptOrderAsync(packageId, cancellationToken);
         return response.HasValue ? Ok(response.Value) : NoContent();
     }
 
     [HttpGet("orders/{orderId}/invoice-amount")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = OrdersViewPolicy)]
     [ProducesResponseType(typeof(JsonElement), StatusCodes.Status200OK)]
     public async Task<ActionResult<JsonElement>> GetInvoiceAmountRange(
         string orderId,
-        CancellationToken cancellationToken) =>
-        Ok(await service.GetInvoiceAmountRangeAsync(orderId, cancellationToken));
+        [FromQuery, Range(1, long.MaxValue)] long? storeId,
+        CancellationToken cancellationToken)
+    {
+        if (!User.CanAccessAllWarehouses(AllWarehousesPolicy))
+        {
+            await ResolveAccessibleStoreIdAsync(storeId, cancellationToken);
+        }
+
+        return Ok(await service.GetInvoiceAmountRangeAsync(orderId, cancellationToken));
+    }
 
     [HttpPut("packages/{packageId}/invoiced")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = OrdersManagePolicy)]
     [ProducesResponseType(typeof(JsonElement), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> MarkOrderInvoiced(
@@ -279,6 +342,7 @@ public sealed class TrendyolGoController(
         [FromBody] TrendyolGoInvoiceHttpRequest request,
         CancellationToken cancellationToken)
     {
+        await EnsurePackageAccessAsync(packageId, cancellationToken);
         var response = await service.MarkOrderInvoicedAsync(
             packageId,
             request.ToApplicationRequest(),
@@ -287,7 +351,8 @@ public sealed class TrendyolGoController(
     }
 
     [HttpGet("brands")]
-    [Authorize(Policy = ListPolicy)]
+    [Authorize(Policy = CatalogViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     public async Task<ActionResult<JsonElement>> ListBrands(
         [FromQuery, Range(-1, int.MaxValue)] int page = -1,
         [FromQuery, Range(1, 200)] int size = 50,
@@ -296,35 +361,40 @@ public sealed class TrendyolGoController(
         Ok(await service.ListBrandsAsync(page, size, name, cancellationToken));
 
     [HttpGet("products")]
-    [Authorize(Policy = ListPolicy)]
+    [Authorize(Policy = StoreProductsViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     public async Task<ActionResult<JsonElement>> ListProducts(
         [FromQuery] TrendyolGoProductListHttpRequest request,
         CancellationToken cancellationToken) =>
         Ok(await service.ListProductsAsync(request.ToApplicationRequest(), cancellationToken));
 
     [HttpPost("products")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = AdvancedManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     public async Task<IActionResult> CreateProducts(
         [FromBody] JsonElement payload,
         CancellationToken cancellationToken) =>
         OptionalJson(await service.CreateProductsAsync(payload, cancellationToken));
 
     [HttpPut("products")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = AdvancedManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     public async Task<IActionResult> UpdateProducts(
         [FromBody] JsonElement payload,
         CancellationToken cancellationToken) =>
         OptionalJson(await service.UpdateProductsAsync(payload, cancellationToken));
 
     [HttpPost("products/price-and-inventory")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = AdvancedManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     public async Task<IActionResult> UpdatePriceAndInventory(
         [FromBody] JsonElement payload,
         CancellationToken cancellationToken) =>
         OptionalJson(await service.UpdatePriceAndInventoryAsync(payload, cancellationToken));
 
     [HttpGet("price-stock/preview")]
-    [Authorize(Policy = ListPolicy)]
+    [Authorize(Policy = PriceStockViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoPriceStockPreview), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoPriceStockPreview>> PreviewPriceStock(
         [FromQuery, Range(1, long.MaxValue)] long storeId,
@@ -333,7 +403,8 @@ public sealed class TrendyolGoController(
         Ok(await priceStockWorkbench.PreviewAsync(storeId, view, cancellationToken));
 
     [HttpPost("price-stock/preview/refresh")]
-    [Authorize(Policy = ListPolicy)]
+    [Authorize(Policy = PriceStockViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoPriceStockRefreshStatus), StatusCodes.Status202Accepted)]
     public async Task<ActionResult<TrendyolGoPriceStockRefreshStatus>> RefreshPriceStockPreview(
         [FromQuery, Range(1, long.MaxValue)] long storeId,
@@ -341,7 +412,8 @@ public sealed class TrendyolGoController(
         Accepted(await priceStockWorkbench.RequestRefreshAsync(storeId, cancellationToken));
 
     [HttpPost("price-stock/dispatch")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = PriceStockManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoPriceStockDispatch), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoPriceStockDispatch>> DispatchPriceStock(
         [FromBody] TrendyolGoPriceStockDispatchHttpRequest request,
@@ -351,7 +423,8 @@ public sealed class TrendyolGoController(
             request.Barcodes, cancellationToken));
 
     [HttpGet("price-stock/direct-preview")]
-    [Authorize(Policy = ListPolicy)]
+    [Authorize(Policy = PriceStockViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoDirectPriceStockPreview), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoDirectPriceStockPreview>> PreviewDirectPriceStock(
         [FromQuery, Range(1, long.MaxValue)] long storeId,
@@ -366,7 +439,8 @@ public sealed class TrendyolGoController(
             cancellationToken));
 
     [HttpPost("price-stock/direct-dispatch")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = PriceStockManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoDirectPriceStockDispatchResult), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoDirectPriceStockDispatchResult>> DispatchDirectPriceStock(
         [FromBody] TrendyolGoDirectPriceStockDispatchHttpRequest request,
@@ -374,7 +448,8 @@ public sealed class TrendyolGoController(
         Ok(await priceStockWorkbench.DirectDispatchAsync(request.ToApplicationRequest(), cancellationToken));
 
     [HttpGet("catalog/preview")]
-    [Authorize(Policy = ListPolicy)]
+    [Authorize(Policy = CatalogViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoCatalogPreview), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoCatalogPreview>> PreviewCatalog(
         [FromQuery, Range(1, long.MaxValue)] long storeId,
@@ -385,7 +460,8 @@ public sealed class TrendyolGoController(
         Ok(await catalogWorkbench.PreviewAsync(storeId, view, search, take, cancellationToken));
 
     [HttpPost("catalog/dispatch")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = CatalogManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoCatalogDispatch), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoCatalogDispatch>> DispatchCatalog(
         [FromBody] TrendyolGoCatalogDispatchHttpRequest request,
@@ -395,7 +471,8 @@ public sealed class TrendyolGoController(
             request.Barcodes, cancellationToken));
 
     [HttpPost("catalog/auto-create")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = CatalogManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     [ProducesResponseType(typeof(TrendyolGoCatalogAutoCreateResult), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoCatalogAutoCreateResult>> AutoCreateCatalog(
         [FromBody] TrendyolGoAutoCreateCatalogHttpRequest request,
@@ -403,86 +480,108 @@ public sealed class TrendyolGoController(
         Ok(await catalogWorkbench.AutoCreateProductsAsync(request.StoreId, request.Barcodes, cancellationToken));
 
     [HttpGet("products/batch-requests/{batchRequestId}")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = WorkflowsViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     public async Task<ActionResult<JsonElement>> GetProductBatchResult(
         string batchRequestId,
         CancellationToken cancellationToken) =>
         Ok(await service.GetProductBatchResultAsync(batchRequestId, cancellationToken));
 
     [HttpPut("products/sale-on")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = StoreProductsManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     public async Task<IActionResult> EnableProducts(
         [FromBody] JsonElement payload,
         CancellationToken cancellationToken) =>
         OptionalJson(await service.SetProductsSaleStatusAsync(true, payload, cancellationToken));
 
     [HttpPut("products/sale-off")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = StoreProductsManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     public async Task<IActionResult> DisableProducts(
         [FromBody] JsonElement payload,
         CancellationToken cancellationToken) =>
         OptionalJson(await service.SetProductsSaleStatusAsync(false, payload, cancellationToken));
 
     [HttpPost("products/seller-attributes")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = StoreProductsManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     public async Task<IActionResult> UpdateProductAttributes(
         [FromBody] JsonElement payload,
         CancellationToken cancellationToken) =>
         OptionalJson(await service.UpdateProductAttributesAsync(payload, cancellationToken));
 
     [HttpGet("packages/by-ids")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = AdvancedViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     public async Task<ActionResult<JsonElement>> GetOrdersByPackageIds(
         [FromQuery, MinLength(1), MaxLength(200)] string[] id,
         CancellationToken cancellationToken) =>
         Ok(await service.GetOrdersByPackageIdsAsync(id, cancellationToken));
 
     [HttpPut("packages/{packageId}/items/unsupplied")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = OrdersManagePolicy)]
     public async Task<IActionResult> MarkItemsUnsupplied(
         string packageId,
         [FromBody] JsonElement payload,
-        CancellationToken cancellationToken) =>
-        OptionalJson(await service.MarkItemsUnsuppliedAsync(packageId, payload, cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        await EnsurePackageAccessAsync(packageId, cancellationToken);
+        return OptionalJson(await service.MarkItemsUnsuppliedAsync(packageId, payload, cancellationToken));
+    }
 
     [HttpPut("packages/{packageId}/mark-alternative")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = OrdersManagePolicy)]
     public async Task<IActionResult> MarkAlternativeItems(
         string packageId,
         [FromBody] JsonElement payload,
-        CancellationToken cancellationToken) =>
-        OptionalJson(await service.MarkAlternativeItemsAsync(packageId, payload, cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        await EnsurePackageAccessAsync(packageId, cancellationToken);
+        return OptionalJson(await service.MarkAlternativeItemsAsync(packageId, payload, cancellationToken));
+    }
 
     [HttpPut("packages/{packageId}/manual-shipped")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = OrdersManagePolicy)]
     public async Task<IActionResult> MarkManualShipment(
         string packageId,
-        CancellationToken cancellationToken) =>
-        OptionalJson(await service.MarkManualShipmentAsync(packageId, false, cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        await EnsurePackageAccessAsync(packageId, cancellationToken);
+        return OptionalJson(await service.MarkManualShipmentAsync(packageId, false, cancellationToken));
+    }
 
     [HttpPut("packages/{packageId}/manual-delivered")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = OrdersManagePolicy)]
     public async Task<IActionResult> MarkManualDelivery(
         string packageId,
-        CancellationToken cancellationToken) =>
-        OptionalJson(await service.MarkManualShipmentAsync(packageId, true, cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        await EnsurePackageAccessAsync(packageId, cancellationToken);
+        return OptionalJson(await service.MarkManualShipmentAsync(packageId, true, cancellationToken));
+    }
 
     [HttpPost("invoice-links")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = OrdersManagePolicy)]
     public async Task<IActionResult> SendInvoiceLink(
         [FromBody] JsonElement payload,
-        CancellationToken cancellationToken) =>
-        OptionalJson(await service.SendInvoiceLinkAsync(payload, cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        await EnsureJsonStoreAccessAsync(payload, cancellationToken);
+        return OptionalJson(await service.SendInvoiceLinkAsync(payload, cancellationToken));
+    }
 
     [HttpGet("claims")]
-    [Authorize(Policy = ListPolicy)]
+    [Authorize(Policy = ClaimsViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     public async Task<ActionResult<JsonElement>> ListClaims(
         [FromQuery] TrendyolGoClaimListHttpRequest request,
         CancellationToken cancellationToken) =>
         Ok(await service.ListClaimsAsync(request.ToApplicationRequest(), cancellationToken));
 
     [HttpPut("claims/{claimId}/accept")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = ClaimsManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     public async Task<IActionResult> AcceptClaim(
         string claimId,
         [FromBody] JsonElement payload,
@@ -490,7 +589,8 @@ public sealed class TrendyolGoController(
         OptionalJson(await service.AcceptClaimAsync(claimId, payload, cancellationToken));
 
     [HttpPut("claims/{claimId}/reject")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = ClaimsManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     public async Task<IActionResult> RejectClaim(
         string claimId,
         [FromBody] JsonElement payload,
@@ -498,14 +598,16 @@ public sealed class TrendyolGoController(
         OptionalJson(await service.RejectClaimAsync(claimId, payload, cancellationToken));
 
     [HttpGet("claims/{claimId}/items/objectionable")]
-    [Authorize(Policy = DetailPolicy)]
+    [Authorize(Policy = ClaimsViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     public async Task<ActionResult<JsonElement>> GetObjectionableClaimItems(
         string claimId,
         CancellationToken cancellationToken) =>
         Ok(await service.GetObjectionableClaimItemsAsync(claimId, cancellationToken));
 
     [HttpPost("claims/{claimId}/items/objections")]
-    [Authorize(Policy = UpdatePolicy)]
+    [Authorize(Policy = ClaimsManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
     public async Task<IActionResult> CreateClaimObjection(
         string claimId,
         [FromBody] JsonElement payload,
@@ -514,6 +616,96 @@ public sealed class TrendyolGoController(
 
     private IActionResult OptionalJson(JsonElement? response) =>
         response.HasValue ? Ok(response.Value) : NoContent();
+
+    private async Task<IReadOnlyCollection<TrendyolGoStoreMappingDto>> GetAccessibleStoresAsync(
+        CancellationToken cancellationToken)
+    {
+        var stores = await service.ListStoresAsync(cancellationToken);
+        if (User.CanAccessAllWarehouses(AllWarehousesPolicy))
+        {
+            return stores;
+        }
+
+        var warehouseNo = User.GetRequiredWarehouseNo();
+        return stores
+            .Where(store => store.WarehouseNo == warehouseNo)
+            .OrderBy(store => store.StoreId)
+            .ToArray();
+    }
+
+    private async Task<long> ResolveAccessibleStoreIdAsync(
+        long? requestedStoreId,
+        CancellationToken cancellationToken)
+    {
+        var stores = await GetAccessibleStoresAsync(cancellationToken);
+        if (requestedStoreId is > 0 && stores.Any(store => store.StoreId == requestedStoreId.Value))
+        {
+            return requestedStoreId.Value;
+        }
+
+        if (requestedStoreId is > 0)
+        {
+            throw new ForbiddenAccessException("Current user is not allowed to access the requested Trendyol Go store.");
+        }
+
+        return stores.FirstOrDefault()?.StoreId
+            ?? throw new ForbiddenAccessException("Current warehouse has no active Trendyol Go store mapping.");
+    }
+
+    private async Task EnsurePackageAccessAsync(string packageId, CancellationToken cancellationToken)
+    {
+        if (User.CanAccessAllWarehouses(AllWarehousesPolicy))
+        {
+            return;
+        }
+
+        var package = await service.GetOrdersByPackageIdsAsync([packageId], cancellationToken);
+        await EnsureJsonStoreAccessAsync(package, cancellationToken);
+    }
+
+    private async Task EnsureJsonStoreAccessAsync(JsonElement payload, CancellationToken cancellationToken)
+    {
+        if (User.CanAccessAllWarehouses(AllWarehousesPolicy))
+        {
+            return;
+        }
+
+        var allowedStoreIds = (await GetAccessibleStoresAsync(cancellationToken))
+            .Select(store => store.StoreId)
+            .ToHashSet();
+        var payloadStoreIds = new HashSet<long>();
+        CollectStoreIds(payload, payloadStoreIds);
+
+        if (payloadStoreIds.Count == 0 || payloadStoreIds.Any(storeId => !allowedStoreIds.Contains(storeId)))
+        {
+            throw new ForbiddenAccessException("Current user is not allowed to access this Trendyol Go order.");
+        }
+    }
+
+    private static void CollectStoreIds(JsonElement element, ISet<long> storeIds)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+        {
+            foreach (var property in element.EnumerateObject())
+            {
+                if (string.Equals(property.Name, "storeId", StringComparison.OrdinalIgnoreCase) &&
+                    property.Value.ValueKind == JsonValueKind.Number &&
+                    property.Value.TryGetInt64(out var storeId))
+                {
+                    storeIds.Add(storeId);
+                }
+
+                CollectStoreIds(property.Value, storeIds);
+            }
+        }
+        else if (element.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in element.EnumerateArray())
+            {
+                CollectStoreIds(item, storeIds);
+            }
+        }
+    }
 
     private string CurrentActor() => User.Identity?.Name?.Trim() is { Length: > 0 } actor ? actor : "system";
 }

@@ -2629,35 +2629,187 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         },
                         new
                         {
-                            Id = new Guid("e5e3e8c2-9405-68ee-5ef6-2cb1fd77617f"),
-                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.list",
+                            Id = new Guid("83083419-477a-ee08-bc70-3e96585bf692"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-view",
                             CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Listele yetkisi.",
-                            Name = "MikroEvrakDuzenleme Listele"
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Stok Kartini Gor yetkisi.",
+                            Name = "MikroEvrakDuzenleme Stok Kartini Gor"
                         },
                         new
                         {
-                            Id = new Guid("2f7527cd-497f-48b9-9188-399d18b42614"),
-                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.detail",
+                            Id = new Guid("a3784902-f9cf-8fbe-4ac2-58cc55ac428f"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-manage",
                             CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Detay yetkisi.",
-                            Name = "MikroEvrakDuzenleme Detay"
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Stok Kartini Yonet yetkisi.",
+                            Name = "MikroEvrakDuzenleme Stok Kartini Yonet"
                         },
                         new
                         {
-                            Id = new Guid("9d824ac7-7354-7184-c824-efd0122e5491"),
-                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.update",
+                            Id = new Guid("a95b499f-f497-e21a-b4c5-46540e479f15"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.warehouse-card-view",
                             CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Guncelle yetkisi.",
-                            Name = "MikroEvrakDuzenleme Guncelle"
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Depo Kartini Gor yetkisi.",
+                            Name = "MikroEvrakDuzenleme Depo Kartini Gor"
                         },
                         new
                         {
-                            Id = new Guid("d68e59be-25fa-4ca2-b223-bd5ee887d732"),
-                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.delete",
+                            Id = new Guid("dff5079f-fa49-f3a3-7db8-638c7fe5cad1"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.warehouse-card-manage",
                             CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Sil yetkisi.",
-                            Name = "MikroEvrakDuzenleme Sil"
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Depo Kartini Yonet yetkisi.",
+                            Name = "MikroEvrakDuzenleme Depo Kartini Yonet"
+                        },
+                        new
+                        {
+                            Id = new Guid("d6549de3-5669-3996-5cc0-e1681c6dd633"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.customer-card-view",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Cari Kartini Gor yetkisi.",
+                            Name = "MikroEvrakDuzenleme Cari Kartini Gor"
+                        },
+                        new
+                        {
+                            Id = new Guid("1b14888a-2f42-1987-71ee-d7af5f459fc0"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.customer-card-manage",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Cari Kartini Yonet yetkisi.",
+                            Name = "MikroEvrakDuzenleme Cari Kartini Yonet"
+                        },
+                        new
+                        {
+                            Id = new Guid("d4190abc-3091-fe47-702d-ac61c3d87371"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.stock-movement-view",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Stok Hareketini Gor yetkisi.",
+                            Name = "MikroEvrakDuzenleme Stok Hareketini Gor"
+                        },
+                        new
+                        {
+                            Id = new Guid("ece6af51-b298-7a2d-e334-558a38698c61"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.stock-movement-manage",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Stok Hareketini Yonet yetkisi.",
+                            Name = "MikroEvrakDuzenleme Stok Hareketini Yonet"
+                        },
+                        new
+                        {
+                            Id = new Guid("dd0448db-0d98-2af0-a71c-73b84a336028"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.stock-movement-delete",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Stok Hareketini Sil yetkisi.",
+                            Name = "MikroEvrakDuzenleme Stok Hareketini Sil"
+                        },
+                        new
+                        {
+                            Id = new Guid("92f72dae-7ae3-ba20-5f53-f633fee1902f"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.inventory-count-view",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Sayim Sonucunu Gor yetkisi.",
+                            Name = "MikroEvrakDuzenleme Sayim Sonucunu Gor"
+                        },
+                        new
+                        {
+                            Id = new Guid("0094be30-827c-59ea-c48f-84c8d6038018"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.inventory-count-manage",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Sayim Sonucunu Yonet yetkisi.",
+                            Name = "MikroEvrakDuzenleme Sayim Sonucunu Yonet"
+                        },
+                        new
+                        {
+                            Id = new Guid("2b5c20ca-5074-db83-00d7-38924ac04736"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.customer-movement-view",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Cari Hareketini Gor yetkisi.",
+                            Name = "MikroEvrakDuzenleme Cari Hareketini Gor"
+                        },
+                        new
+                        {
+                            Id = new Guid("344b83ce-a3b5-9049-a1aa-6923259fc964"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.customer-movement-manage",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Cari Hareketini Yonet yetkisi.",
+                            Name = "MikroEvrakDuzenleme Cari Hareketini Yonet"
+                        },
+                        new
+                        {
+                            Id = new Guid("439585ba-c62b-6ab5-f378-156fd40f7887"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.customer-movement-delete",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Cari Hareketini Sil yetkisi.",
+                            Name = "MikroEvrakDuzenleme Cari Hareketini Sil"
+                        },
+                        new
+                        {
+                            Id = new Guid("909b688f-9efb-2aba-604f-69e93d1809c0"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.company-order-view",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Firma Siparisini Gor yetkisi.",
+                            Name = "MikroEvrakDuzenleme Firma Siparisini Gor"
+                        },
+                        new
+                        {
+                            Id = new Guid("6a2e2195-ed0a-728f-955a-5b18326b36c0"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.company-order-manage",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Firma Siparisini Yonet yetkisi.",
+                            Name = "MikroEvrakDuzenleme Firma Siparisini Yonet"
+                        },
+                        new
+                        {
+                            Id = new Guid("393bcffa-106d-350f-3921-1b3724924c4e"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.company-order-delete",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Firma Siparisini Sil yetkisi.",
+                            Name = "MikroEvrakDuzenleme Firma Siparisini Sil"
+                        },
+                        new
+                        {
+                            Id = new Guid("2e8c4ba9-ceca-3374-5767-cd8e1447828e"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.warehouse-order-view",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Depo Siparisini Gor yetkisi.",
+                            Name = "MikroEvrakDuzenleme Depo Siparisini Gor"
+                        },
+                        new
+                        {
+                            Id = new Guid("110b17e0-2504-f336-c3b1-8d5f323902fc"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.warehouse-order-manage",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Depo Siparisini Yonet yetkisi.",
+                            Name = "MikroEvrakDuzenleme Depo Siparisini Yonet"
+                        },
+                        new
+                        {
+                            Id = new Guid("ba85a8d7-6130-0d3a-5b61-660e7b9c00a4"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.warehouse-order-delete",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Depo Siparisini Sil yetkisi.",
+                            Name = "MikroEvrakDuzenleme Depo Siparisini Sil"
+                        },
+                        new
+                        {
+                            Id = new Guid("7cda249b-fe40-ac45-6c63-99540319e290"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.banknote-track-view",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Banknot Takibini Gor yetkisi.",
+                            Name = "MikroEvrakDuzenleme Banknot Takibini Gor"
+                        },
+                        new
+                        {
+                            Id = new Guid("f7a127cd-a24f-e8f9-6f80-e34254649078"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.banknote-track-manage",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Banknot Takibini Yonet yetkisi.",
+                            Name = "MikroEvrakDuzenleme Banknot Takibini Yonet"
+                        },
+                        new
+                        {
+                            Id = new Guid("840efde4-fc74-1867-ba83-61eca97569ce"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.banknote-track-delete",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Banknot Takibini Sil yetkisi.",
+                            Name = "MikroEvrakDuzenleme Banknot Takibini Sil"
                         },
                         new
                         {
@@ -2725,27 +2877,139 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         },
                         new
                         {
-                            Id = new Guid("eff6075a-bfb4-5e21-a409-93bacf8eba9b"),
-                            Code = "entegrasyon-islemleri.trendyol-go.list",
+                            Id = new Guid("2b658501-ee77-4df5-5e6b-fa6c28b4aa31"),
+                            Code = "entegrasyon-islemleri.trendyol-go.orders-view",
                             CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "EntegrasyonIslemleri > TrendyolGo > Listele yetkisi.",
-                            Name = "TrendyolGo Listele"
+                            Description = "EntegrasyonIslemleri > TrendyolGo > Siparisleri Gor yetkisi.",
+                            Name = "TrendyolGo Siparisleri Gor"
                         },
                         new
                         {
-                            Id = new Guid("9ffcf087-2f26-584c-4d92-e4abf2655bf5"),
-                            Code = "entegrasyon-islemleri.trendyol-go.detail",
+                            Id = new Guid("35a9e7a5-cac7-6280-319d-be40bea63651"),
+                            Code = "entegrasyon-islemleri.trendyol-go.orders-manage",
                             CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "EntegrasyonIslemleri > TrendyolGo > Detay yetkisi.",
-                            Name = "TrendyolGo Detay"
+                            Description = "EntegrasyonIslemleri > TrendyolGo > Siparisleri Yonet yetkisi.",
+                            Name = "TrendyolGo Siparisleri Yonet"
                         },
                         new
                         {
-                            Id = new Guid("8af7c4b4-f27d-ccb4-88dc-3668b09b709a"),
-                            Code = "entegrasyon-islemleri.trendyol-go.update",
+                            Id = new Guid("1cbd000c-0c88-94a5-0f93-db8dd5ffff40"),
+                            Code = "entegrasyon-islemleri.trendyol-go.claims-view",
                             CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "EntegrasyonIslemleri > TrendyolGo > Guncelle yetkisi.",
-                            Name = "TrendyolGo Guncelle"
+                            Description = "EntegrasyonIslemleri > TrendyolGo > Iadeleri Gor yetkisi.",
+                            Name = "TrendyolGo Iadeleri Gor"
+                        },
+                        new
+                        {
+                            Id = new Guid("f88ba3d2-ca66-ac36-55de-7a1205e3990c"),
+                            Code = "entegrasyon-islemleri.trendyol-go.claims-manage",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "EntegrasyonIslemleri > TrendyolGo > Iadeleri Yonet yetkisi.",
+                            Name = "TrendyolGo Iadeleri Yonet"
+                        },
+                        new
+                        {
+                            Id = new Guid("cbad7c0b-5bc6-1e76-19ce-cd2be58f423c"),
+                            Code = "entegrasyon-islemleri.trendyol-go.price-stock-view",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "EntegrasyonIslemleri > TrendyolGo > Fiyat ve Stogu Gor yetkisi.",
+                            Name = "TrendyolGo Fiyat ve Stogu Gor"
+                        },
+                        new
+                        {
+                            Id = new Guid("1286d1ed-e7a3-5797-b7c3-0e0f29ef7645"),
+                            Code = "entegrasyon-islemleri.trendyol-go.price-stock-manage",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "EntegrasyonIslemleri > TrendyolGo > Fiyat ve Stok Gonder yetkisi.",
+                            Name = "TrendyolGo Fiyat ve Stok Gonder"
+                        },
+                        new
+                        {
+                            Id = new Guid("25315c70-b2f8-9b5c-9400-5d8aee898941"),
+                            Code = "entegrasyon-islemleri.trendyol-go.store-products-view",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "EntegrasyonIslemleri > TrendyolGo > Magaza Urunlerini Gor yetkisi.",
+                            Name = "TrendyolGo Magaza Urunlerini Gor"
+                        },
+                        new
+                        {
+                            Id = new Guid("97fed7b7-d61d-8621-dbd6-8b293925f3f3"),
+                            Code = "entegrasyon-islemleri.trendyol-go.store-products-manage",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "EntegrasyonIslemleri > TrendyolGo > Magaza Urunlerini Yonet yetkisi.",
+                            Name = "TrendyolGo Magaza Urunlerini Yonet"
+                        },
+                        new
+                        {
+                            Id = new Guid("30560d3f-b356-5fd0-0495-ff666dcb9cb8"),
+                            Code = "entegrasyon-islemleri.trendyol-go.catalog-view",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "EntegrasyonIslemleri > TrendyolGo > Katalogu Gor yetkisi.",
+                            Name = "TrendyolGo Katalogu Gor"
+                        },
+                        new
+                        {
+                            Id = new Guid("505abbc2-e8a7-f5c4-8867-870bb489a3ce"),
+                            Code = "entegrasyon-islemleri.trendyol-go.catalog-manage",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "EntegrasyonIslemleri > TrendyolGo > Katalogu Yonet yetkisi.",
+                            Name = "TrendyolGo Katalogu Yonet"
+                        },
+                        new
+                        {
+                            Id = new Guid("86e13703-29e0-5e9c-05d0-5ed2c3b77338"),
+                            Code = "entegrasyon-islemleri.trendyol-go.workflows-view",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "EntegrasyonIslemleri > TrendyolGo > Islem Takibini Gor yetkisi.",
+                            Name = "TrendyolGo Islem Takibini Gor"
+                        },
+                        new
+                        {
+                            Id = new Guid("efbe141b-881c-4a75-ae6e-b6b069319bf4"),
+                            Code = "entegrasyon-islemleri.trendyol-go.workflows-manage",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "EntegrasyonIslemleri > TrendyolGo > Islem Takibini Yonet yetkisi.",
+                            Name = "TrendyolGo Islem Takibini Yonet"
+                        },
+                        new
+                        {
+                            Id = new Guid("ed64002f-4aa0-d604-50b5-9ab6a8217cbe"),
+                            Code = "entegrasyon-islemleri.trendyol-go.management-view",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "EntegrasyonIslemleri > TrendyolGo > Yonetimi Gor yetkisi.",
+                            Name = "TrendyolGo Yonetimi Gor"
+                        },
+                        new
+                        {
+                            Id = new Guid("1fd27bf4-a195-879b-3871-a52f91b1fc09"),
+                            Code = "entegrasyon-islemleri.trendyol-go.management-manage",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "EntegrasyonIslemleri > TrendyolGo > Yonetimi Degistir yetkisi.",
+                            Name = "TrendyolGo Yonetimi Degistir"
+                        },
+                        new
+                        {
+                            Id = new Guid("30222eb8-c7e1-bc6d-a408-b55d3bfc86f3"),
+                            Code = "entegrasyon-islemleri.trendyol-go.advanced-view",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "EntegrasyonIslemleri > TrendyolGo > Diger Islemleri Gor yetkisi.",
+                            Name = "TrendyolGo Diger Islemleri Gor"
+                        },
+                        new
+                        {
+                            Id = new Guid("7cbb1aef-8851-3403-a344-32d481541bce"),
+                            Code = "entegrasyon-islemleri.trendyol-go.advanced-manage",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "EntegrasyonIslemleri > TrendyolGo > Diger Islemleri Yonet yetkisi.",
+                            Name = "TrendyolGo Diger Islemleri Yonet"
+                        },
+                        new
+                        {
+                            Id = new Guid("0fd29e6d-8b87-8eb8-6d65-4e77926469ab"),
+                            Code = "entegrasyon-islemleri.trendyol-go.all-warehouses",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "EntegrasyonIslemleri > TrendyolGo > Tum Depolar yetkisi.",
+                            Name = "TrendyolGo Tum Depolar"
                         },
                         new
                         {
@@ -5345,25 +5609,139 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         new
                         {
                             RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
-                            PermissionId = new Guid("e5e3e8c2-9405-68ee-5ef6-2cb1fd77617f"),
+                            PermissionId = new Guid("83083419-477a-ee08-bc70-3e96585bf692"),
                             AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new
                         {
                             RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
-                            PermissionId = new Guid("2f7527cd-497f-48b9-9188-399d18b42614"),
+                            PermissionId = new Guid("a3784902-f9cf-8fbe-4ac2-58cc55ac428f"),
                             AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new
                         {
                             RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
-                            PermissionId = new Guid("9d824ac7-7354-7184-c824-efd0122e5491"),
+                            PermissionId = new Guid("a95b499f-f497-e21a-b4c5-46540e479f15"),
                             AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new
                         {
                             RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
-                            PermissionId = new Guid("d68e59be-25fa-4ca2-b223-bd5ee887d732"),
+                            PermissionId = new Guid("dff5079f-fa49-f3a3-7db8-638c7fe5cad1"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("d6549de3-5669-3996-5cc0-e1681c6dd633"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("1b14888a-2f42-1987-71ee-d7af5f459fc0"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("d4190abc-3091-fe47-702d-ac61c3d87371"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("ece6af51-b298-7a2d-e334-558a38698c61"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("dd0448db-0d98-2af0-a71c-73b84a336028"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("92f72dae-7ae3-ba20-5f53-f633fee1902f"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("0094be30-827c-59ea-c48f-84c8d6038018"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("2b5c20ca-5074-db83-00d7-38924ac04736"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("344b83ce-a3b5-9049-a1aa-6923259fc964"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("439585ba-c62b-6ab5-f378-156fd40f7887"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("909b688f-9efb-2aba-604f-69e93d1809c0"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("6a2e2195-ed0a-728f-955a-5b18326b36c0"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("393bcffa-106d-350f-3921-1b3724924c4e"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("2e8c4ba9-ceca-3374-5767-cd8e1447828e"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("110b17e0-2504-f336-c3b1-8d5f323902fc"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("ba85a8d7-6130-0d3a-5b61-660e7b9c00a4"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("7cda249b-fe40-ac45-6c63-99540319e290"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("f7a127cd-a24f-e8f9-6f80-e34254649078"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("840efde4-fc74-1867-ba83-61eca97569ce"),
                             AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new
@@ -5417,19 +5795,103 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         new
                         {
                             RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
-                            PermissionId = new Guid("eff6075a-bfb4-5e21-a409-93bacf8eba9b"),
+                            PermissionId = new Guid("2b658501-ee77-4df5-5e6b-fa6c28b4aa31"),
                             AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new
                         {
                             RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
-                            PermissionId = new Guid("9ffcf087-2f26-584c-4d92-e4abf2655bf5"),
+                            PermissionId = new Guid("35a9e7a5-cac7-6280-319d-be40bea63651"),
                             AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new
                         {
                             RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
-                            PermissionId = new Guid("8af7c4b4-f27d-ccb4-88dc-3668b09b709a"),
+                            PermissionId = new Guid("1cbd000c-0c88-94a5-0f93-db8dd5ffff40"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("f88ba3d2-ca66-ac36-55de-7a1205e3990c"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("cbad7c0b-5bc6-1e76-19ce-cd2be58f423c"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("1286d1ed-e7a3-5797-b7c3-0e0f29ef7645"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("25315c70-b2f8-9b5c-9400-5d8aee898941"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("97fed7b7-d61d-8621-dbd6-8b293925f3f3"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("30560d3f-b356-5fd0-0495-ff666dcb9cb8"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("505abbc2-e8a7-f5c4-8867-870bb489a3ce"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("86e13703-29e0-5e9c-05d0-5ed2c3b77338"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("efbe141b-881c-4a75-ae6e-b6b069319bf4"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("ed64002f-4aa0-d604-50b5-9ab6a8217cbe"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("1fd27bf4-a195-879b-3871-a52f91b1fc09"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("30222eb8-c7e1-bc6d-a408-b55d3bfc86f3"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("7cbb1aef-8851-3403-a344-32d481541bce"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("0fd29e6d-8b87-8eb8-6d65-4e77926469ab"),
                             AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new

@@ -69,6 +69,57 @@ public static class PermissionCatalog
         new("terminate-session", "Oturum Sonlandir")
     ];
 
+    private static readonly PermissionActionDefinition[] TrendyolGoActions =
+    [
+        PageAction,
+        new("orders-view", "Siparisleri Gor"),
+        new("orders-manage", "Siparisleri Yonet"),
+        new("claims-view", "Iadeleri Gor"),
+        new("claims-manage", "Iadeleri Yonet"),
+        new("price-stock-view", "Fiyat ve Stogu Gor"),
+        new("price-stock-manage", "Fiyat ve Stok Gonder"),
+        new("store-products-view", "Magaza Urunlerini Gor"),
+        new("store-products-manage", "Magaza Urunlerini Yonet"),
+        new("catalog-view", "Katalogu Gor"),
+        new("catalog-manage", "Katalogu Yonet"),
+        new("workflows-view", "Islem Takibini Gor"),
+        new("workflows-manage", "Islem Takibini Yonet"),
+        new("management-view", "Yonetimi Gor"),
+        new("management-manage", "Yonetimi Degistir"),
+        new("advanced-view", "Diger Islemleri Gor"),
+        new("advanced-manage", "Diger Islemleri Yonet"),
+        AllWarehousesAction
+    ];
+
+    private static readonly PermissionActionDefinition[] MikroDocumentEditorActions =
+    [
+        PageAction,
+        new("stock-card-view", "Stok Kartini Gor"),
+        new("stock-card-manage", "Stok Kartini Yonet"),
+        new("warehouse-card-view", "Depo Kartini Gor"),
+        new("warehouse-card-manage", "Depo Kartini Yonet"),
+        new("customer-card-view", "Cari Kartini Gor"),
+        new("customer-card-manage", "Cari Kartini Yonet"),
+        new("stock-movement-view", "Stok Hareketini Gor"),
+        new("stock-movement-manage", "Stok Hareketini Yonet"),
+        new("stock-movement-delete", "Stok Hareketini Sil"),
+        new("inventory-count-view", "Sayim Sonucunu Gor"),
+        new("inventory-count-manage", "Sayim Sonucunu Yonet"),
+        new("customer-movement-view", "Cari Hareketini Gor"),
+        new("customer-movement-manage", "Cari Hareketini Yonet"),
+        new("customer-movement-delete", "Cari Hareketini Sil"),
+        new("company-order-view", "Firma Siparisini Gor"),
+        new("company-order-manage", "Firma Siparisini Yonet"),
+        new("company-order-delete", "Firma Siparisini Sil"),
+        new("warehouse-order-view", "Depo Siparisini Gor"),
+        new("warehouse-order-manage", "Depo Siparisini Yonet"),
+        new("warehouse-order-delete", "Depo Siparisini Sil"),
+        new("banknote-track-view", "Banknot Takibini Gor"),
+        new("banknote-track-manage", "Banknot Takibini Yonet"),
+        new("banknote-track-delete", "Banknot Takibini Sil"),
+        AllWarehousesAction
+    ];
+
     private static readonly PermissionActionDefinition[] TerminalInstallationActions =
     [
         ManageAction,
@@ -358,9 +409,9 @@ public static class PermissionCatalog
         ..CreateMenuPermissions("operasyon-islemleri", "OperasyonIslemleri", "axata-depo-kokpiti", "AxataDepoKokpiti", ReadActions),
         ..CreateMenuPermissions("operasyon-islemleri", "OperasyonIslemleri", "firma-evrak-takibi", "FirmaEvrakTakibi", ListActions),
         ..CreateMenuPermissions("operasyon-islemleri", "OperasyonIslemleri", "urun-dagilimlari", "UrunDagilimlari", ProductDistributionActions),
-        ..CreateMenuPermissions("duzeltme-islemleri", "DuzeltmeIslemleri", "mikro-evrak-duzenleme", "MikroEvrakDuzenleme", ReadUpdateDeleteActions),
+        ..CreateMenuPermissions("duzeltme-islemleri", "DuzeltmeIslemleri", "mikro-evrak-duzenleme", "MikroEvrakDuzenleme", MikroDocumentEditorActions),
         ..CreateMenuPermissions("entegrasyon-islemleri", "EntegrasyonIslemleri", "axata-senkronizasyonu", "AxataSenkronizasyonu"),
-        ..CreateMenuPermissions("entegrasyon-islemleri", "EntegrasyonIslemleri", "trendyol-go", "TrendyolGo", PageListDetailUpdateActions),
+        ..CreateMenuPermissions("entegrasyon-islemleri", "EntegrasyonIslemleri", "trendyol-go", "TrendyolGo", TrendyolGoActions),
         ..CreateMenuPermissions("entegrasyon-islemleri", "EntegrasyonIslemleri", "pos-muhasebe-aktarimi", "PosMuhasebeAktarimi"),
         ..CreateMenuPermissions("entegrasyon-islemleri", "EntegrasyonIslemleri", "uyumsoft-e-fatura", "UyumsoftEFatura"),
         ..CreateMenuPermissions("entegrasyon-islemleri", "EntegrasyonIslemleri", "uyumsoft-e-irsaliye", "UyumsoftEIrsaliye"),
