@@ -33,12 +33,24 @@ public sealed record ExpiryShelfListRequest(
     string? Search,
     DateOnly? ExpiryFrom,
     DateOnly? ExpiryTo,
-    int Take);
+    int Take,
+    bool IncludeMovementEstimates = false);
 
 public sealed record ExpiryShelfListResponse(
     int TotalCount,
     ExpiryShelfSummaryDto Summary,
-    IReadOnlyCollection<ExpiryShelfListItemDto> Items);
+    IReadOnlyCollection<ExpiryShelfListItemDto> Items,
+    IReadOnlyCollection<ExpiryShelfMovementEstimateDto>? MovementEstimates = null);
+
+public sealed record ExpiryShelfMovementEstimateDto(
+    int WarehouseNo,
+    string StockCode,
+    decimal ObservedQuantity,
+    decimal? EnteredQuantity,
+    decimal? ExitedQuantity,
+    decimal? EstimatedRemaining,
+    DateTime? CheckedAtUtc,
+    string Status);
 
 public sealed record ExpiryShelfSummaryDto(
     int Expired,

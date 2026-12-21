@@ -111,6 +111,26 @@ public sealed class ExpiryShelfControlServiceTests
         Assert.Equal(6, result.Items.Single(item => item.ExpiryDate == Today.AddDays(5)).Quantity);
     }
 
+    [Fact]
+    public async Task List_MovementEstimateRequiresOneSharedObservation_AndIsOptionalForExistingClients()
+    {
+        await using var db = CreateDb();
+        var first = Check("001", 10, Today.AddDays(2), Now.AddDays(-2));
+        var second = Check("001", 15, Today.AddDays(5), Now);
+        db.AddRange(first, second);
+        await db.SaveChangesAsync();
+
+        var legacy = await Service(db).ListAsync(new(116, null, null, null, null, 20), CancellationToken.None);
+        var requested = await Service(db).ListAsync(new(116, null, null, null, null, 20, true), CancellationToken.None);
+
+        Assert.Null(legacy.MovementEstimates);
+        var estimate = Assert.Single(requested.MovementEstimates!);
+        Assert.Equal(25, estimate.ObservedQuantity);
+        Assert.Equal("DifferentCheckTimes", estimate.Status);
+        Assert.Null(estimate.EstimatedRemaining);
+        Assert.Equal(2, requested.Items.Count);
+    }
+
     [Theory]
     [InlineData(ExpiryShelfActionType.TrackingClosed)]
     [InlineData(ExpiryShelfActionType.RecordCancelled)]

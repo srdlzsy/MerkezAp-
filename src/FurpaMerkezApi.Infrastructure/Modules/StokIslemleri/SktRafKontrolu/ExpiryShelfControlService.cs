@@ -1,3 +1,6 @@
+using System.Data;
+using System.Data.Common;
+using System.Text;
 using FurpaMerkezApi.Application.Abstractions.Time;
 using FurpaMerkezApi.Application.Common.Errors;
 using FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu;
@@ -5,13 +8,15 @@ using FurpaMerkezApi.Domain.Entities;
 using FurpaMerkezApi.Infrastructure.Persistence;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.StokIslemleri.SktRafKontrolu;
 
 public sealed class ExpiryShelfControlService(
     AuthDbContext authDbContext,
     MikroDbContext mikroDbContext,
-    IClock clock) : IExpiryShelfControlService
+    IClock clock,
+    ILogger<ExpiryShelfControlService>? logger = null) : IExpiryShelfControlService
 {
     private static readonly TimeZoneInfo TurkeyTimeZone = ResolveTurkeyTimeZone();
     private const int CriticalDays = 3;
@@ -77,10 +82,147 @@ public sealed class ExpiryShelfControlService(
             item.ExpiryDate.DayNumber - today.DayNumber, item.Status, item.CheckedByName,
             item.CheckedAtUtc, item.Note, item.LatestAction?.Type.ToString(), item.LatestAction?.PerformedAtUtc,
             item.RequiresIntegerQuantity)).ToArray();
+        var movementEstimates = request.IncludeMovementEstimates && items.Length > 0
+            ? await GetMovementEstimatesAsync(request, items, today, cancellationToken)
+            : null;
         return new ExpiryShelfListResponse(
             summary.Expired + summary.Critical + summary.Approaching + summary.RecheckDue + summary.Tracked + summary.Safe,
             summary,
-            items);
+            items,
+            movementEstimates);
+    }
+
+    private async Task<IReadOnlyCollection<ExpiryShelfMovementEstimateDto>> GetMovementEstimatesAsync(
+        ExpiryShelfListRequest request,
+        IReadOnlyCollection<ExpiryShelfListItemDto> page,
+        DateOnly today,
+        CancellationToken cancellationToken)
+    {
+        var stockCodes = page.Select(item => item.StockCode).Distinct().ToArray();
+        var warehouseNos = page.Select(item => item.WarehouseNo).Distinct().ToArray();
+        var selectedKeys = page.Select(item => (item.WarehouseNo, item.StockCode)).ToHashSet();
+        var active = await BuildListRowsQuery(authDbContext,
+                new ExpiryShelfListRequest(request.WarehouseNo, null, null, null, null, 500), today)
+            .Where(item => stockCodes.Contains(item.Check.StockCode) && warehouseNos.Contains(item.Check.WarehouseNo))
+            .Select(item => new
+            {
+                item.Check.Id,
+                item.Check.WarehouseNo,
+                item.Check.StockCode,
+                item.Check.CheckedAtUtc,
+                item.Batch.Quantity
+            })
+            .ToListAsync(cancellationToken);
+
+        var groups = active.GroupBy(item => (item.WarehouseNo, item.StockCode))
+            .Where(group => selectedKeys.Contains(group.Key))
+            .Select(group => new
+            {
+                group.Key.WarehouseNo,
+                group.Key.StockCode,
+                Observed = group.Sum(item => item.Quantity),
+                CheckedAtUtc = group.Select(item => item.Id).Distinct().Count() == 1
+                    ? (DateTime?)group.First().CheckedAtUtc : null
+            }).ToArray();
+        var comparable = groups.Where(item => item.CheckedAtUtc.HasValue).ToArray();
+        Dictionary<(int WarehouseNo, string StockCode), (decimal Entered, decimal Exited)> movements;
+        try
+        {
+            movements = await ReadMovementTotalsAsync(comparable.Select(item => (
+                item.WarehouseNo, item.StockCode, item.CheckedAtUtc!.Value)).ToArray(), today, cancellationToken);
+        }
+        catch (DbException error)
+        {
+            logger?.LogWarning(error, "SKT hareket tahmini hesaplanamadi; raf kontrol kayitlari gosteriliyor.");
+            return groups.Select(item => new ExpiryShelfMovementEstimateDto(
+                item.WarehouseNo, item.StockCode, item.Observed, null, null, null,
+                item.CheckedAtUtc, item.CheckedAtUtc.HasValue ? "Unavailable" : "DifferentCheckTimes")).ToArray();
+        }
+
+        return groups.Select(item =>
+        {
+            if (!item.CheckedAtUtc.HasValue)
+                return new ExpiryShelfMovementEstimateDto(item.WarehouseNo, item.StockCode, item.Observed,
+                    null, null, null, null, "DifferentCheckTimes");
+            var movement = movements.GetValueOrDefault((item.WarehouseNo, item.StockCode));
+            var balance = item.Observed + movement.Entered - movement.Exited;
+            return new ExpiryShelfMovementEstimateDto(item.WarehouseNo, item.StockCode, item.Observed,
+                movement.Entered, movement.Exited, Math.Max(0, balance), item.CheckedAtUtc,
+                balance < 0 ? "RecheckRequired" : "Ready");
+        }).ToArray();
+    }
+
+    private async Task<Dictionary<(int WarehouseNo, string StockCode), (decimal Entered, decimal Exited)>> ReadMovementTotalsAsync(
+        IReadOnlyCollection<(int WarehouseNo, string StockCode, DateTime CheckedAtUtc)> keys,
+        DateOnly today,
+        CancellationToken cancellationToken)
+    {
+        var result = new Dictionary<(int WarehouseNo, string StockCode), (decimal Entered, decimal Exited)>();
+        if (keys.Count == 0) return result;
+
+        var connection = mikroDbContext.Database.GetDbConnection();
+        await using var command = connection.CreateCommand();
+        var values = new StringBuilder();
+        var index = 0;
+        foreach (var key in keys)
+        {
+            if (index > 0) values.Append(',');
+            values.Append($"(@w{index}, @s{index}, @t{index})");
+            AddParameter(command, $"@w{index}", DbType.Int32, key.WarehouseNo);
+            AddParameter(command, $"@s{index}", DbType.String, key.StockCode);
+            var localCheckedAt = TimeZoneInfo.ConvertTimeFromUtc(
+                DateTime.SpecifyKind(key.CheckedAtUtc, DateTimeKind.Utc), TurkeyTimeZone);
+            AddParameter(command, $"@t{index}", DbType.DateTime2, localCheckedAt);
+            index++;
+        }
+        AddParameter(command, "@tomorrow", DbType.DateTime2, today.AddDays(1).ToDateTime(TimeOnly.MinValue));
+        command.CommandText = $$"""
+            SELECT k.WarehouseNo, k.StockCode,
+                   COALESCE(m.Entered, 0), COALESCE(m.Exited, 0)
+            FROM (VALUES {{values}}) AS k(WarehouseNo, StockCode, CheckedAtLocal)
+            OUTER APPLY (
+                SELECT SUM(CASE WHEN signed.Quantity > 0 THEN CAST(signed.Quantity AS decimal(19, 6)) ELSE 0 END) AS Entered,
+                       SUM(CASE WHEN signed.Quantity < 0 THEN CAST(-signed.Quantity AS decimal(19, 6)) ELSE 0 END) AS Exited
+                FROM dbo.STOK_HAREKETLERI AS movement
+                CROSS APPLY (VALUES (CASE
+                    WHEN movement.sth_tip = 0 AND movement.sth_giris_depo_no = k.WarehouseNo THEN COALESCE(movement.sth_miktar, 0)
+                    WHEN movement.sth_tip = 1 AND movement.sth_cikis_depo_no = k.WarehouseNo THEN -COALESCE(movement.sth_miktar, 0)
+                    WHEN movement.sth_tip = 2 AND movement.sth_giris_depo_no = k.WarehouseNo THEN COALESCE(movement.sth_miktar, 0)
+                    WHEN movement.sth_tip = 2 AND movement.sth_cikis_depo_no = k.WarehouseNo THEN -COALESCE(movement.sth_miktar, 0)
+                    ELSE 0 END)) AS signed(Quantity)
+                WHERE movement.sth_stok_kod = k.StockCode
+                  AND movement.sth_create_date > k.CheckedAtLocal
+                  AND movement.sth_tarih < @tomorrow
+                  AND COALESCE(movement.sth_iptal, 0) = 0
+                  AND COALESCE(movement.sth_cins, 0) NOT IN (9, 15)
+                  AND ((movement.sth_tip = 0 AND movement.sth_giris_depo_no = k.WarehouseNo)
+                    OR (movement.sth_tip = 1 AND movement.sth_cikis_depo_no = k.WarehouseNo)
+                    OR (movement.sth_tip = 2 AND movement.sth_giris_depo_no <> movement.sth_cikis_depo_no
+                        AND (movement.sth_giris_depo_no = k.WarehouseNo OR movement.sth_cikis_depo_no = k.WarehouseNo)))
+            ) AS m
+            """;
+        var wasClosed = connection.State != ConnectionState.Open;
+        if (wasClosed) await connection.OpenAsync(cancellationToken);
+        try
+        {
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+                result[(reader.GetInt32(0), reader.GetString(1))] = (reader.GetDecimal(2), reader.GetDecimal(3));
+        }
+        finally
+        {
+            if (wasClosed) await connection.CloseAsync();
+        }
+        return result;
+    }
+
+    private static void AddParameter(DbCommand command, string name, DbType type, object value)
+    {
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = name;
+        parameter.DbType = type;
+        parameter.Value = value;
+        command.Parameters.Add(parameter);
     }
 
     internal static IQueryable<ExpiryShelfQueryRow> BuildListRowsQuery(

@@ -34,7 +34,8 @@ public sealed class SktRafKontroluController(IExpiryShelfControlService service)
             request.Search,
             request.ExpiryFrom,
             request.ExpiryTo,
-            request.Take), cancellationToken));
+            request.Take,
+            request.IncludeMovementEstimates), cancellationToken));
 
     [HttpGet("oneriler"), Authorize(Policy = ListPolicy)]
     public async Task<ActionResult<IReadOnlyCollection<ExpiryShelfSuggestionDto>>> Suggestions(
@@ -97,6 +98,7 @@ public sealed class ExpiryShelfListHttpRequest
     public DateOnly? ExpiryFrom { get; init; }
     public DateOnly? ExpiryTo { get; init; }
     [Range(1, 500)] public int Take { get; init; } = 200;
+    public bool IncludeMovementEstimates { get; init; }
 }
 
 public sealed class ExpiryShelfSuggestionHttpRequest

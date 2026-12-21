@@ -68,7 +68,20 @@ kaydi tekrar aktif hale gelmez. Daha sonra yeni bir kontrol yapilirsa yeni gozle
 Guncelligini yitirmis satira aksiyon istegi `409 / EXPIRY_SHELF_BATCH_CHANGED` doner;
 kullanici listeyi yenilemelidir. Ayni kapatma/iptal isteginin tekrari ikinci aksiyon olusturmaz.
 
-Bu modul gercek stok veya otomatik satis dusumu yapmaz. Gosterilen miktar son raf gozlemidir.
+Bu modul gercek stok miktarini veya SKT partilerinden otomatik dusumu yazmaz. Satirdaki miktar son raf gozlemidir.
+Angular, listeyi `includeMovementEstimates=true` ile istediginde API her gorunen urun/depo icin tum aktif SKT tarihlerini
+toplar. Tarihler ayni kontrolde sayilmissa Mikro'nun kontrol sonrasinda olusturulmus, iptal edilmemis stok girislerini,
+cikislarini ve depolar arasi virmanlarini tek sorguda toplar. Stok etkisi olmayan hareket cinsleri (9, 15) harictir;
+ileriki tarihli hareketler bugunku tahmine katilmaz. `gozlenen toplam + giris - cikis` yalniz **urun bazinda tahmini
+kalan** verir. SKT bazinda satis/cikis dagitimi yapilmaz; hareketin gercek SKT partisi Mikro'da belli degildir.
+Raf gozlemi tum magaza stokunu kapsamayabilecegi, gec kaydedilen/geriye tarihli hareketler ve yalniz aksiyon
+olarak kaydedilen raftan kaldirmalar bulunabilecegi icin tahmin fiziksel raf sayimi yerine gecmez.
+Aktif SKT tarihleri farkli kontrollerde sayilmissa ortak baslangic yoktur: tahmin verilmez, yeniden kontrol istenir.
+Hesaplanan bakiye sifirin altindaysa sifir gosterilir ve yeniden kontrol uyarisiyla isaretlenir.
+Mikro sorgusu basarisiz olursa SKT listesi gosterilir, hareket tahmini kullanilamaz olarak isaretlenir.
+Eski terminal `includeMovementEstimates` gondermedigi icin sorgu calismaz ve terminal yaniti degismez.
+Yeni terminal surumu bayragi gonderir ve urun ozetini ilk SKT satirinda gosterir;
+API ve Angular once, terminal daha sonra yayinlanabilir. Yeni tablo veya migration gerekmez.
 Liste ve ozetler SQL tarafinda filtrelenir; tum tarihce bellege alinmaz.
 
 ## Yetkiler
