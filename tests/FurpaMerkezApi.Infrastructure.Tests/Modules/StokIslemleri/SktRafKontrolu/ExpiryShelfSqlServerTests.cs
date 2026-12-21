@@ -48,6 +48,30 @@ public sealed class ExpiryShelfSqlServerTests
         Assert.Equal(1, result.Summary.Critical);
         Assert.Equal(1, result.Summary.Approaching);
         Assert.Equal("RemovedFromShelf", Assert.Single(result.Items).LatestAction);
+
+        // Separate saves for another date must not replace the first observation.
+        var anotherDate = new ExpiryShelfCheck(Guid.NewGuid(), Guid.NewGuid().ToString(), 116, "001", "001",
+            "ADET", true, null, null, Guid.NewGuid(), "Test", new Clock().UtcNow.AddMinutes(1), new Clock().UtcNow.AddMinutes(1));
+        anotherDate.AddBatch(Guid.NewGuid(), today.AddDays(6), 8);
+        db.Add(anotherDate);
+        await db.SaveChangesAsync();
+        var dates = await service.ListAsync(new(116, null, "001", null, null, 20), CancellationToken.None);
+        Assert.Equal(2, dates.TotalCount);
+
+        db.ExpiryShelfActions.Add(anotherDate.AddAction(Guid.NewGuid(), anotherDate.Batches.Single().Id, ExpiryShelfActionType.RecordCancelled,
+            null, "Hatali kayit", first.CheckedByUserId, "Test", new Clock().UtcNow.AddMinutes(2)));
+        await db.SaveChangesAsync();
+        var remaining = await service.ListAsync(new(116, null, "001", null, null, 20), CancellationToken.None);
+        Assert.Equal(first.Id, Assert.Single(remaining.Items).CheckId);
+
+        var recheck = new ExpiryShelfCheck(Guid.NewGuid(), Guid.NewGuid().ToString(), 116, "001", "001",
+            "ADET", true, null, null, Guid.NewGuid(), "Test", new Clock().UtcNow.AddMinutes(3), new Clock().UtcNow.AddMinutes(3));
+        var recheckedBatch = recheck.AddBatch(Guid.NewGuid(), today.AddDays(2), 1);
+        recheck.AddAction(Guid.NewGuid(), recheckedBatch.Id, ExpiryShelfActionType.TrackingClosed,
+            null, "Rafta kalmadi", first.CheckedByUserId, "Test", new Clock().UtcNow.AddMinutes(4));
+        db.Add(recheck);
+        await db.SaveChangesAsync();
+        Assert.Empty((await service.ListAsync(new(116, null, "001", null, null, 20), CancellationToken.None)).Items);
     }
 
     private static ExpiryShelfCheck Check(string stockCode, DateOnly expiry)

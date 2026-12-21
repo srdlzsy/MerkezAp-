@@ -79,7 +79,7 @@ public sealed class ExpiryShelfControlServiceTests
     public async Task List_KeepsLatestCheckAndTurkeyDayRecheckBoundary_WhenFiltering()
     {
         await using var db = CreateDb();
-        var old = Check("001", 10, Today.AddDays(5), Now.AddDays(-8));
+        var old = Check("001", 10, Today.AddDays(6), Now.AddDays(-8));
         var latest = Check("001", 3, Today.AddDays(6));
         var due = Check("002", 2, Today.AddDays(6), new DateTime(2026, 12, 14, 20, 59, 59, DateTimeKind.Utc));
         var notDue = Check("003", 2, Today.AddDays(6), new DateTime(2026, 12, 14, 21, 0, 0, DateTimeKind.Utc));
@@ -92,6 +92,102 @@ public sealed class ExpiryShelfControlServiceTests
         Assert.Equal(due.Id, Assert.Single(response.Items).CheckId);
         var all = await Service(db).ListAsync(new ExpiryShelfListRequest(116, null, "001", null, null, 20), CancellationToken.None);
         Assert.Equal(3, Assert.Single(all.Items).Quantity);
+    }
+
+    [Fact]
+    public async Task List_KeepsDifferentDatesAndReplacesOnlyTheRecheckedDate()
+    {
+        await using var db = CreateDb();
+        var first = Check("001", 10, Today.AddDays(2), Now.AddDays(-2));
+        first.AddBatch(Guid.NewGuid(), Today.AddDays(5), 8);
+        var next = Check("001", 6, Today.AddDays(5), Now);
+        db.AddRange(first, next);
+        await db.SaveChangesAsync();
+
+        var result = await Service(db).ListAsync(new(116, null, null, null, null, 20), CancellationToken.None);
+
+        Assert.Equal(2, result.TotalCount);
+        Assert.Equal(10, result.Items.Single(item => item.ExpiryDate == Today.AddDays(2)).Quantity);
+        Assert.Equal(6, result.Items.Single(item => item.ExpiryDate == Today.AddDays(5)).Quantity);
+    }
+
+    [Theory]
+    [InlineData(ExpiryShelfActionType.TrackingClosed)]
+    [InlineData(ExpiryShelfActionType.RecordCancelled)]
+    public async Task Closing_HidesOnlySelectedDateAndRetainsHistoryWithoutResurrectingOlderChecks(ExpiryShelfActionType type)
+    {
+        await using var db = CreateDb();
+        var old = Check("001", 10, Today.AddDays(2), Now.AddDays(-2));
+        var current = Check("001", 6, Today.AddDays(2), Now.AddDays(-1));
+        current.AddBatch(Guid.NewGuid(), Today.AddDays(5), 3);
+        var user = User();
+        db.AddRange(old, current, user);
+        await db.SaveChangesAsync();
+        var service = Service(db);
+        var request = new ExpiryShelfActionRequest(current.Id, current.Batches.First().Id, type, null, "Raf kontrol edildi", user.Id, 116);
+
+        await service.AddActionAsync(request, CancellationToken.None);
+        await service.AddActionAsync(request, CancellationToken.None);
+        var result = await service.ListAsync(new(116, null, null, null, null, 20), CancellationToken.None);
+        Assert.Equal(Today.AddDays(5), Assert.Single(result.Items).ExpiryDate);
+        Assert.Equal(1, result.TotalCount);
+        Assert.Equal(1, await db.ExpiryShelfActions.CountAsync());
+        Assert.Equal(2, (await service.HistoryAsync(116, "001", 10, CancellationToken.None)).Count);
+
+        db.Add(Check("001", 2, Today.AddDays(2), Now));
+        await db.SaveChangesAsync();
+        var rechecked = await service.ListAsync(new(116, null, null, null, null, 20), CancellationToken.None);
+        Assert.Equal(2, rechecked.TotalCount);
+        Assert.Equal(2, rechecked.Items.Single(item => item.ExpiryDate == Today.AddDays(2)).Quantity);
+    }
+
+    [Fact]
+    public async Task Action_RejectsSupersededRowAndWrongWarehouse()
+    {
+        await using var db = CreateDb();
+        var old = Check("001", 10, Today.AddDays(2), Now.AddDays(-2));
+        var current = Check("001", 6, Today.AddDays(2));
+        db.AddRange(old, current, User());
+        await db.SaveChangesAsync();
+        var service = Service(db);
+        var request = new ExpiryShelfActionRequest(old.Id, old.Batches.Single().Id,
+            ExpiryShelfActionType.RecordCancelled, null, "Hatali kayit", User().Id, 116);
+        var error = await Assert.ThrowsAsync<OperationConflictException>(() => service.AddActionAsync(request, CancellationToken.None));
+        Assert.Equal(OperationConflictErrorCodes.ExpiryShelfBatchChanged, error.ErrorCode);
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.AddActionAsync(request with { AllowedWarehouseNo = 117 }, CancellationToken.None));
+        Assert.Empty(db.ExpiryShelfActions);
+    }
+
+    [Fact]
+    public async Task List_ResolvesEqualTimestampsToOneRowPerDate()
+    {
+        await using var db = CreateDb();
+        db.AddRange(Check("001", 10, Today.AddDays(2)), Check("001", 3, Today.AddDays(2)));
+        await db.SaveChangesAsync();
+        var result = await Service(db).ListAsync(new(116, null, null, null, null, 20), CancellationToken.None);
+        Assert.Single(result.Items);
+    }
+
+    private static AppUser User() => new(Guid.Parse("b308046c-7398-44aa-af3c-f211593d88a8"),
+        "skt-test", "skt@example.test", "Test", "Kullanici", "116", "Test", "test", true, Now);
+
+    [Fact]
+    public async Task OtherWarehousesDoNotReplaceObservationsAndNormalActionsAreInserted()
+    {
+        await using var db = CreateDb();
+        var check = Check("001", 6, Today.AddDays(2));
+        var otherWarehouse = new ExpiryShelfCheck(Guid.NewGuid(), Guid.NewGuid().ToString(), 117, "001", "Test",
+            "ADET", true, null, null, User().Id, "Test", Now.AddMinutes(1), Now.AddMinutes(1));
+        otherWarehouse.AddBatch(Guid.NewGuid(), Today.AddDays(2), 4);
+        db.AddRange(check, otherWarehouse, User());
+        await db.SaveChangesAsync();
+        var service = Service(db);
+        await service.AddActionAsync(new(check.Id, check.Batches.Single().Id, ExpiryShelfActionType.RemovedFromShelf,
+            2, "Kismi kaldirma", User().Id, 116), CancellationToken.None);
+        var result = await service.ListAsync(new(116, null, null, null, null, 20), CancellationToken.None);
+        Assert.Equal(6, Assert.Single(result.Items).Quantity);
+        Assert.Equal("RemovedFromShelf", Assert.Single(result.Items).LatestAction);
+        Assert.Equal(1, await db.ExpiryShelfActions.CountAsync());
     }
 
     [Fact]

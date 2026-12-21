@@ -98,6 +98,14 @@ public sealed class ExpiryShelfCheck
             throw new ArgumentException("Aksiyon icin secilen SKT satiri bu kontrole ait degil.", nameof(batchId));
         }
 
+        if (type is ExpiryShelfActionType.TrackingClosed or ExpiryShelfActionType.RecordCancelled)
+        {
+            if (!batchId.HasValue) throw new ArgumentException("Kapatilacak SKT satiri secilmelidir.", nameof(batchId));
+            if (quantity.HasValue) throw new ArgumentException("Takibi kapatma veya kayit iptalinde miktar girilmez.", nameof(quantity));
+            if (string.IsNullOrWhiteSpace(note) || note.Trim().Length < 5)
+                throw new ArgumentException("Kapatma veya iptal nedeni en az 5 karakter olmalidir.", nameof(note));
+        }
+
         if (quantity is <= 0) throw new ArgumentOutOfRangeException(nameof(quantity), "Aksiyon miktari sifirdan buyuk olmalidir.");
         if (quantity.HasValue && RequiresIntegerQuantity && decimal.Truncate(quantity.Value) != quantity.Value)
         {
@@ -210,5 +218,7 @@ public enum ExpiryShelfActionType
     Discounted = 3,
     SupplierReturn = 4,
     RemovedFromShelf = 5,
-    Disposed = 6
+    Disposed = 6,
+    TrackingClosed = 7,
+    RecordCancelled = 8
 }

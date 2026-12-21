@@ -11769,6 +11769,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `latestActionAtUtc` | string (date-time) | Hayir | nullable |
 | `note` | string | Hayir | nullable |
 | `quantity` | number (double) | Hayir |  |
+| `requiresIntegerQuantity` | boolean | Hayir |  |
 | `status` | string | Hayir | nullable |
 | `stockCode` | string | Hayir | nullable |
 | `stockName` | string | Hayir | nullable |

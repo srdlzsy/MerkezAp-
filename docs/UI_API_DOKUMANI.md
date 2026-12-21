@@ -7,6 +7,17 @@ Tum kayitli endpointlerin route, method, request/response ve yetki metadata refe
 Kasa, POS/PAV, banka katalogu ve icmal ekraninin veri kaynaklari icin: [Kasa, POS, Banka ve Icmal Veri Akisi](KASA_POS_BANKA_ICMAL_VERI_AKISI.md).
 Bu kontrol tum endpointlerin uctan uca canli onayi degildir. Yayin oncesi migration, acik riskler ve smoke testleri icin [Canliya Gecis Kontrol Listesi](CANLIYA_GECIS_KONTROL_LISTESI.md) kullanilmalidir.
 
+## SKT Raf Kontrolu - Tarih Bazli Takip
+
+Her sube + urun + SKT tarihi icin son raf gozlemi listelenir. Farkli tarihler ayri kayitlarda
+korunur; ayni tarih yeniden kontrol edilirse miktar guncellenir, onceki miktara eklenmez.
+`TrackingClosed` ve `RecordCancelled` aksiyonlari mevcut `/{id}/aksiyonlar` endpointine
+belirli bir `batchId`, miktar olmadan ve en az 5 karakter gerekceyle gonderilir.
+Bu satirlar aktif listeden ve sayaclardan cikar; tarihce korunur, eski gozlemler geri gelmez.
+Eski satira aksiyon `409 / EXPIRY_SHELF_BATCH_CHANGED` doner. Gecmis `detail`, satir
+islemleri `update` yetkisi kullanir. Miktar gercek stok degildir; satislardan otomatik dusulmez.
+Yeni migration gerekmez. Once API, ardindan yeni istemci kontrolleri yayinlanir.
+
 ## Manav Kasa Referans Modu
 
 Depo 56 icin aktif `CaseRequestReference` modunda KG manav urunlerinde siparis
@@ -37599,6 +37610,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `latestActionAtUtc` | string (date-time) | Hayir | nullable |
 | `note` | string | Hayir | nullable |
 | `quantity` | number (double) | Hayir |  |
+| `requiresIntegerQuantity` | boolean | Hayir |  |
 | `status` | string | Hayir | nullable |
 | `stockCode` | string | Hayir | nullable |
 | `stockName` | string | Hayir | nullable |

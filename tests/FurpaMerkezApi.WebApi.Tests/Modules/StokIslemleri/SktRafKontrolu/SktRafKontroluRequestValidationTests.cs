@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using System.Text.Json;
 using FurpaMerkezApi.Domain.Entities;
 using FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.SktRafKontrolu;
 using Xunit;
@@ -8,6 +9,18 @@ namespace FurpaMerkezApi.WebApi.Tests.Modules.StokIslemleri.SktRafKontrolu;
 
 public sealed class SktRafKontroluRequestValidationTests
 {
+    [Theory]
+    [InlineData("\"TrackingClosed\"", ExpiryShelfActionType.TrackingClosed)]
+    [InlineData("\"RecordCancelled\"", ExpiryShelfActionType.RecordCancelled)]
+    [InlineData("\"RemovedFromShelf\"", ExpiryShelfActionType.RemovedFromShelf)]
+    [InlineData("5", ExpiryShelfActionType.RemovedFromShelf)]
+    public void ActionType_AcceptsClientNamesAndLegacyNumbers(string jsonValue, ExpiryShelfActionType expected)
+    {
+        var request = JsonSerializer.Deserialize<ExpiryShelfActionHttpRequest>(
+            "{\"type\":" + jsonValue + ",\"note\":\"Raf kontrol edildi\"}", new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        Assert.Equal(expected, request!.Type);
+    }
+
     [Theory]
     [InlineData("tr-TR")]
     [InlineData("en-US")]

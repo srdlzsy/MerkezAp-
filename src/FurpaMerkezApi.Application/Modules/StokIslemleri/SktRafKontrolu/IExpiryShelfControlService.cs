@@ -64,7 +64,8 @@ public sealed record ExpiryShelfListItemDto(
     DateTime CheckedAtUtc,
     string? Note,
     string? LatestAction,
-    DateTime? LatestActionAtUtc);
+    DateTime? LatestActionAtUtc,
+    bool RequiresIntegerQuantity = false);
 
 public sealed record ExpiryShelfSuggestionRequest(int WarehouseNo, string? Search, bool OnlyExpiryFlagged, int Take);
 

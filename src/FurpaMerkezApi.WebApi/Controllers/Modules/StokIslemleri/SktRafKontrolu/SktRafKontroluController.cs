@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 using FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu;
 using FurpaMerkezApi.Domain.Entities;
 using FurpaMerkezApi.WebApi.Controllers.Modules.Common;
@@ -138,6 +139,7 @@ public sealed class ExpiryShelfBatchHttpRequest
 public sealed class ExpiryShelfActionHttpRequest
 {
     public Guid? BatchId { get; init; }
+    [JsonConverter(typeof(JsonStringEnumConverter<ExpiryShelfActionType>))]
     public ExpiryShelfActionType Type { get; init; }
     [Range(
         typeof(decimal),

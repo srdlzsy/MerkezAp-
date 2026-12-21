@@ -56,6 +56,7 @@ public sealed class ExpiryShelfControlService(
                 item.Check.StockCode,
                 item.Check.StockName,
                 item.Check.UnitName,
+                item.Check.RequiresIntegerQuantity,
                 item.Check.Barcode,
                 item.Batch.ExpiryDate,
                 item.Batch.Quantity,
@@ -74,7 +75,8 @@ public sealed class ExpiryShelfControlService(
             item.CheckId, item.BatchId, item.WarehouseNo, item.StockCode, item.StockName,
             item.UnitName, item.Barcode, item.ExpiryDate, item.Quantity,
             item.ExpiryDate.DayNumber - today.DayNumber, item.Status, item.CheckedByName,
-            item.CheckedAtUtc, item.Note, item.LatestAction?.Type.ToString(), item.LatestAction?.PerformedAtUtc)).ToArray();
+            item.CheckedAtUtc, item.Note, item.LatestAction?.Type.ToString(), item.LatestAction?.PerformedAtUtc,
+            item.RequiresIntegerQuantity)).ToArray();
         return new ExpiryShelfListResponse(
             summary.Expired + summary.Critical + summary.Approaching + summary.RecheckDue + summary.Tracked + summary.Safe,
             summary,
@@ -92,11 +94,6 @@ public sealed class ExpiryShelfControlService(
             query = query.Where(item => item.StockCode.Contains(search) || item.StockName.Contains(search) ||
                 (item.Barcode != null && item.Barcode.Contains(search)));
         }
-        query = query.Where(item => !db.ExpiryShelfChecks.Any(other =>
-            other.WarehouseNo == item.WarehouseNo && other.StockCode == item.StockCode &&
-            (other.CheckedAtUtc > item.CheckedAtUtc ||
-             (other.CheckedAtUtc == item.CheckedAtUtc && other.CreatedAtUtc > item.CreatedAtUtc))));
-
         var criticalThrough = today.AddDays(CriticalDays);
         var approachingThrough = today.AddDays(ApproachingDays);
         var trackedThrough = today.AddDays(TrackedDays);
@@ -112,6 +109,18 @@ public sealed class ExpiryShelfControlService(
                 : batch.ExpiryDate <= approachingThrough ? "Approaching"
                 : batch.ExpiryDate <= trackedThrough ? "Tracked" : "Safe"
         }));
+        // Each date is an independent observation. Select the latest before hiding
+        // closed rows so that closing a row cannot resurrect an older quantity.
+        rows = rows.Where(item => item.Check.Id == db.ExpiryShelfChecks
+            .Where(other => other.WarehouseNo == item.Check.WarehouseNo && other.StockCode == item.Check.StockCode &&
+                other.Batches.Any(batch => batch.ExpiryDate == item.Batch.ExpiryDate))
+            .OrderByDescending(other => other.CheckedAtUtc)
+            .ThenByDescending(other => other.CreatedAtUtc)
+            .ThenByDescending(other => other.Id)
+            .Select(other => other.Id).FirstOrDefault());
+        rows = rows.Where(item => !db.ExpiryShelfActions.Any(action =>
+            action.ExpiryShelfCheckId == item.Check.Id && action.ExpiryShelfBatchId == item.Batch.Id &&
+            (action.Type == ExpiryShelfActionType.TrackingClosed || action.Type == ExpiryShelfActionType.RecordCancelled)));
         if (request.ExpiryFrom.HasValue) rows = rows.Where(item => item.Batch.ExpiryDate >= request.ExpiryFrom.Value);
         if (request.ExpiryTo.HasValue) rows = rows.Where(item => item.Batch.ExpiryDate <= request.ExpiryTo.Value);
         if (!string.IsNullOrWhiteSpace(request.Status))
@@ -202,6 +211,7 @@ public sealed class ExpiryShelfControlService(
         }
 
         var existing = await authDbContext.ExpiryShelfChecks.AsNoTracking()
+            .AsSplitQuery()
             .Include(item => item.Batches)
             .Include(item => item.Actions)
             .SingleOrDefaultAsync(item => item.ClientRequestId == request.ClientRequestId.Trim(), cancellationToken);
@@ -262,6 +272,7 @@ public sealed class ExpiryShelfControlService(
         {
             authDbContext.ChangeTracker.Clear();
             var concurrent = await authDbContext.ExpiryShelfChecks.AsNoTracking()
+                .AsSplitQuery()
                 .Include(item => item.Batches)
                 .Include(item => item.Actions)
                 .SingleOrDefaultAsync(item => item.ClientRequestId == request.ClientRequestId.Trim(), cancellationToken);
@@ -296,6 +307,7 @@ public sealed class ExpiryShelfControlService(
     public async Task<ExpiryShelfCheckDto> GetAsync(Guid id, int? allowedWarehouseNo, CancellationToken cancellationToken)
     {
         var query = authDbContext.ExpiryShelfChecks.AsNoTracking()
+            .AsSplitQuery()
             .Include(item => item.Batches)
             .Include(item => item.Actions)
             .Where(item => item.Id == id);
@@ -312,10 +324,13 @@ public sealed class ExpiryShelfControlService(
         CancellationToken cancellationToken)
     {
         return (await authDbContext.ExpiryShelfChecks.AsNoTracking()
+            .AsSplitQuery()
             .Include(item => item.Batches)
             .Include(item => item.Actions)
             .Where(item => item.WarehouseNo == warehouseNo && item.StockCode == stockCode)
             .OrderByDescending(item => item.CheckedAtUtc)
+            .ThenByDescending(item => item.CreatedAtUtc)
+            .ThenByDescending(item => item.Id)
             .Take(Math.Clamp(take, 1, 50))
             .ToListAsync(cancellationToken))
             .Select(ToDto)
@@ -327,12 +342,28 @@ public sealed class ExpiryShelfControlService(
         CancellationToken cancellationToken)
     {
         var query = authDbContext.ExpiryShelfChecks
+            .AsSplitQuery()
             .Include(item => item.Batches)
             .Include(item => item.Actions)
             .Where(item => item.Id == request.CheckId);
         if (request.AllowedWarehouseNo.HasValue) query = query.Where(item => item.WarehouseNo == request.AllowedWarehouseNo.Value);
         var check = await query.SingleOrDefaultAsync(cancellationToken)
             ?? throw new KeyNotFoundException("SKT raf kontrol kaydi bulunamadi.");
+        if (request.BatchId.HasValue)
+        {
+            var closing = request.Type is ExpiryShelfActionType.TrackingClosed or ExpiryShelfActionType.RecordCancelled;
+            var previousClosure = check.Actions.FirstOrDefault(action => action.ExpiryShelfBatchId == request.BatchId &&
+                action.Type is ExpiryShelfActionType.TrackingClosed or ExpiryShelfActionType.RecordCancelled);
+            if (closing && previousClosure?.Type == request.Type)
+                return ToDto(check);
+
+            var current = await BuildListRowsQuery(authDbContext,
+                    new ExpiryShelfListRequest(check.WarehouseNo, null, null, null, null, 1), TurkeyToday())
+                .AnyAsync(row => row.Check.Id == check.Id && row.Batch.Id == request.BatchId.Value, cancellationToken);
+            if (!current)
+                throw new OperationConflictException(OperationConflictErrorCodes.ExpiryShelfBatchChanged,
+                    "Bu SKT satiri yeniden kontrol edilmis veya kapatilmis. Listeyi yenileyip guncel satirdan islem yapin.", false);
+        }
         var user = await authDbContext.Users.AsNoTracking()
             .Where(item => item.Id == request.UserId && item.IsActive)
             .Select(item => new { item.FirstName, item.LastName, item.Username })
@@ -340,7 +371,8 @@ public sealed class ExpiryShelfControlService(
             ?? throw new KeyNotFoundException("Aktif kullanici bulunamadi.");
         var name = $"{user.FirstName} {user.LastName}".Trim();
         if (name.Length == 0) name = user.Username;
-        check.AddAction(Guid.NewGuid(), request.BatchId, request.Type, request.Quantity, request.Note, request.UserId, name, clock.UtcNow);
+        var action = check.AddAction(Guid.NewGuid(), request.BatchId, request.Type, request.Quantity, request.Note, request.UserId, name, clock.UtcNow);
+        authDbContext.ExpiryShelfActions.Add(action);
         await authDbContext.SaveChangesAsync(cancellationToken);
         return ToDto(check);
     }

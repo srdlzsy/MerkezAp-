@@ -19,11 +19,25 @@ Bu modul magazadaki urunlerin rafta gorulen son kullanma tarihlerini ve miktarla
 4. Ayni urunde baska tarih varsa `Baska SKT ekle` ile yeni satir acar.
 5. Kaydeder; ekran yeniden barkod okutmaya hazir hale gelir.
 
+Her sube + urun + SKT tarihi ayri izlenir. Farkli tarihler ayri zamanlarda da kaydedilebilir;
+bir tarihi kaydetmek diger tarihleri listeden kaldirmaz. Ayni tarih yeniden kontrol edilirse
+son gozlenen miktar kullanilir, onceki miktara eklenmez. Ornegin 25 Aralik icin 10 adet,
+28 Aralik icin 6 adet iki satirdir. 25 Aralik tekrar 4 adet kaydedilirse satirlar 4 ve 6 olur.
+
+Aktif kayitlar uzerinden `Yeniden kontrol et`, `Takibi kapat` ve `Kaydi sil (iptal)`
+islemleri yapilabilir. Kapatma ve iptalde en az 5 karakter neden zorunludur.
+Terminal liste aramasi sunucuda stok kodu, urun adi veya barkod uzerinden yapilir;
+liste yukleme hatasi bos liste gibi gosterilmez.
+
 ADET urunlerde miktar tam sayi olmak zorundadir. Mikro stok karti ondalikli miktara izin veriyorsa kusurat kabul edilir.
 
 ## Angular Akisi
 
 Angular ekrani son raf gozlemlerini sure durumuna gore listeler. Yetkili kullanici yeni kontrol ve aksiyon kaydi girebilir. `all-warehouses` yetkisi olan kullanici depo filtresiyle tum subeleri gorebilir.
+
+Son gozlem urun bazinda degil, urunun her SKT tarihi icin secilir. Satir uzerinden miktar
+yeniden kontrol edilebilir, takip kapatilabilir veya hatali kayit iptal edilebilir.
+Gecmis dugmesiyle, aktif satir kalmasa da stok kodu uzerinden onceki gozlemler ve islemler okunabilir.
 
 ## Durumlar
 
@@ -44,6 +58,18 @@ Durumlar sorgu aninda Turkiye tarihine gore hesaplanir; worker gerekmez.
 - `SupplierReturn`: Tedarikci iadesine ayrildi.
 - `RemovedFromShelf`: Raftan kaldirildi.
 - `Disposed`: Zayiat islemi yapildi.
+- `TrackingClosed`: Bu tarihli urun rafta kalmadigi icin takip kapatildi.
+- `RecordCancelled`: Hatali girilen gozlem gerekcesiyle iptal edildi (ekrandaki silme).
+
+Ilk alti aksiyon sadece gozlem tarihcesidir; kendi basina miktar dusmez veya satiri kapatmaz.
+Son iki aksiyon belirli bir `batchId` icin, miktar gonderilmeden, gerekceyle kaydedilir.
+Gozlem fiziksel silinmez; aktif liste ve ozet sayaclarindan cikarilir. Ayni tarihin eski
+kaydi tekrar aktif hale gelmez. Daha sonra yeni bir kontrol yapilirsa yeni gozlem aktif olur.
+Guncelligini yitirmis satira aksiyon istegi `409 / EXPIRY_SHELF_BATCH_CHANGED` doner;
+kullanici listeyi yenilemelidir. Ayni kapatma/iptal isteginin tekrari ikinci aksiyon olusturmaz.
+
+Bu modul gercek stok veya otomatik satis dusumu yapmaz. Gosterilen miktar son raf gozlemidir.
+Liste ve ozetler SQL tarafinda filtrelenir; tum tarihce bellege alinmaz.
 
 ## Yetkiler
 
@@ -56,11 +82,33 @@ Durumlar sorgu aninda Turkiye tarihine gore hesaplanir; worker gerekmez.
 
 Migration yeni yetkileri yonetici rolune ekler. Magaza rollerine gerekli `page/list/create` yetkileri yetki ekranindan verilmelidir.
 
+Kapatma ve iptal icin mevcut `update`, gecmis icin `detail` yetkisi kullanilir.
+Web ve terminal oturumlarinin rol atamalari ayridir; webdeki yetki terminale otomatik tasinmaz.
+Menunun gorunmesi icin terminal profilinde `page`, liste icin `list`, giris icin `create` gerekir.
+Yetki duzeltmesinden sonra cihazda oturum bilgileri yenilenmelidir. Yeni rol veya otomatik magaza yetkisi eklenmez.
+
 ## Canliya Gecis
 
 1. `AddExpiryShelfControl` migration'i AuthDB'ye uygulanir.
 2. Magaza rollerine gerekli yetkiler verilir.
 3. API ve Angular yayinlanir.
-4. Yayinlanmamis Terminal `1.1.116+2116` paketi SKT ekraniyla birlikte dagitilir.
+4. SKT ekranini ve yeni satir islemlerini iceren terminal paketi dagitilir;
+   kaynak surum etiketi tek basina cihaza hangi APK'nin kuruldugunu kanitlamaz.
 
 Migration uygulanmadan endpointler tablo bulunamadi hatasi verir. API yayinindan once veya ayni bakim penceresinde migration uygulanmalidir.
+
+### Tarih Bazli Takip Duzeltmesi (21.12.2026)
+
+Bu duzeltme icin yeni migration veya tablo gerekmez; onceki `AddExpiryShelfControl` migration'i yeterlidir.
+`POST /api/stok-islemleri/skt-raf-kontrolu` sozlesmesi degismez; eski terminal birden fazla
+tarihi tek veya ayri kayitlarda gonderebilir. Kapatma/iptal mevcut
+`POST /api/stok-islemleri/skt-raf-kontrolu/{id}/aksiyonlar` endpointine yeni aksiyon turleriyle gonderilir.
+Liste yanitina `requiresIntegerQuantity` bilgisi eklenir. Yeni istemci kontrolleri icin API once yayinlanmalidir.
+
+Onceden urunun son kontrolu yuzunden gizlenen farkli tarihler son gozlemleriyle yeniden gorunebilir.
+Bunlar gercek stok kabul edilmemeli; magazaci rafta kalmayanlari kontrol edip takiplerini kapatmalidir.
+Eski gozlemler toplanmaz, gecmis veya Mikro kayitlari degistirilmez.
+
+Yeni aksiyon turleri yazildiktan sonra eski API ikilisine dogrudan donulmemelidir;
+geri donus surumu `TrackingClosed` ve `RecordCancelled` turlerini okuyabilmelidir.
+Eski APK'larin API ile calismaya devam etmesi, eski API ikilisinin yeni aksiyonlari okuyabilmesi anlamina gelmez.

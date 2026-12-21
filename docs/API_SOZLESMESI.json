@@ -146545,6 +146545,9 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "requiresIntegerQuantity": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -147510,7 +147513,9 @@
           3,
           4,
           5,
-          6
+          6,
+          7,
+          8
         ],
         "type": "integer",
         "format": "int32"
