@@ -38,11 +38,16 @@ public sealed class MobileOfflineSyncService(
         bool verifyCompletedWithRecovery = false,
         TimeSpan? recentCompletedDuplicateWindow = null,
         bool forceCreateNew = false,
-        Func<CancellationToken, Task>? validateBeforeReservation = null)
+        Func<CancellationToken, Task>? validateBeforeReservation = null,
+        object? logicalRequestPayload = null,
+        Action<string>? restoreRequestPayload = null)
     {
         var normalizedClientRequestId = NormalizeClientRequestId(clientRequestId);
         var requestJson = JsonSerializer.Serialize(requestPayload, JsonOptions);
-        var requestFingerprint = ComputeLogicalFingerprint(requestJson);
+        var logicalRequestJson = logicalRequestPayload is null
+            ? requestJson
+            : JsonSerializer.Serialize(logicalRequestPayload, JsonOptions);
+        var requestFingerprint = ComputeLogicalFingerprint(logicalRequestJson);
 
         await using var logicalRequestLock = await OfflineLogicalRequestLock.AcquireAsync(
             authDbContext,
@@ -62,15 +67,27 @@ public sealed class MobileOfflineSyncService(
 
             if (existing is not null)
             {
-                return await ResolveAcquireAsync(
+                var storedRequestJson = existing.RequestPayload;
+                var preservePreparedRequest = logicalRequestPayload is not null &&
+                    !IsEditablePreReservationFailure(existing) && !string.IsNullOrWhiteSpace(storedRequestJson);
+                var matchesLegacyPreparedRequest = preservePreparedRequest &&
+                    string.Equals(existing.RequestFingerprint, ComputeLogicalFingerprint(storedRequestJson!), StringComparison.Ordinal) &&
+                    PurchaseCreateRequestIdentity.MatchesLegacyRequest(operationCode, storedRequestJson!, logicalRequestJson);
+                var result = await ResolveAcquireAsync(
                     existing,
                     requestFingerprint,
-                    requestJson,
+                    preservePreparedRequest ? storedRequestJson! : requestJson,
                     recoverAsync,
                     cancellationToken,
                     preventReexecutionAfterUncertainOutcome,
                     verifyCompletedWithRecovery,
-                    validateBeforeReservation);
+                    validateBeforeReservation,
+                    matchesLegacyPreparedRequest);
+                if (result.State == MobileOfflineSyncAcquireState.Proceed && preservePreparedRequest)
+                {
+                    restoreRequestPayload?.Invoke(storedRequestJson!);
+                }
+                return result;
             }
 
             if (!forceCreateNew && recentCompletedDuplicateWindow > TimeSpan.Zero)
@@ -82,7 +99,8 @@ public sealed class MobileOfflineSyncService(
                     normalizedClientRequestId,
                     requestFingerprint,
                     recentCompletedDuplicateWindow.Value,
-                    cancellationToken);
+                    cancellationToken,
+                    logicalRequestPayload is null ? null : logicalRequestJson);
 
                 if (recentCompletedDuplicate is not null)
                 {
@@ -98,7 +116,7 @@ public sealed class MobileOfflineSyncService(
                         warehouseNo,
                         normalizedClientRequestId,
                         requestFingerprint,
-                        requestJson,
+                        recentCompletedDuplicate.RequestPayload ?? requestJson,
                         clock.UtcNow);
                     alias.MarkCompleted(
                         JsonSerializer.Serialize(completedResult.Response, JsonOptions),
@@ -123,7 +141,8 @@ public sealed class MobileOfflineSyncService(
                 warehouseNo,
                 normalizedClientRequestId,
                 requestFingerprint,
-                cancellationToken);
+                cancellationToken,
+                logicalRequestPayload is null ? null : logicalRequestJson);
 
             if (unresolvedDuplicate is not null)
             {
@@ -416,7 +435,8 @@ public sealed class MobileOfflineSyncService(
         CancellationToken cancellationToken,
         bool preventReexecutionAfterUncertainOutcome,
         bool verifyCompletedWithRecovery,
-        Func<CancellationToken, Task>? validateBeforeReservation)
+        Func<CancellationToken, Task>? validateBeforeReservation,
+        bool matchesLegacyPreparedRequest = false)
     {
         if (validateBeforeReservation is not null && IsEditablePreReservationFailure(existing))
         {
@@ -438,7 +458,7 @@ public sealed class MobileOfflineSyncService(
 
         try
         {
-            if (!MatchesLogicalRequest(existing, requestFingerprint))
+            if (!MatchesLogicalRequest(existing, requestFingerprint) && !matchesLegacyPreparedRequest)
             {
                 throw new InvalidOperationException(
                     "The same clientRequestId was already used with a different request payload.");
@@ -878,7 +898,8 @@ public sealed class MobileOfflineSyncService(
         int warehouseNo,
         string normalizedClientRequestId,
         string requestFingerprint,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? logicalRequestJson = null)
     {
         var candidates = await authDbContext.MobileOfflineSyncRequests
             .AsNoTracking()
@@ -895,7 +916,8 @@ public sealed class MobileOfflineSyncService(
             .OrderByDescending(item => item.UpdatedAtUtc ?? item.CreatedAtUtc)
             .ToArrayAsync(cancellationToken);
 
-        return candidates.FirstOrDefault(candidate => MatchesLogicalRequest(candidate, requestFingerprint));
+        return candidates.FirstOrDefault(candidate => MatchesLogicalRequest(candidate, requestFingerprint) ||
+            MatchesLegacyPurchaseRequest(candidate, logicalRequestJson));
     }
 
     private async Task<MobileOfflineSyncRequest?> FindRecentCompletedLogicalDuplicateAsync(
@@ -905,7 +927,8 @@ public sealed class MobileOfflineSyncService(
         string normalizedClientRequestId,
         string requestFingerprint,
         TimeSpan completedDuplicateWindow,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? logicalRequestJson = null)
     {
         var cutoff = clock.UtcNow - completedDuplicateWindow;
         var candidates = await authDbContext.MobileOfflineSyncRequests
@@ -921,8 +944,14 @@ public sealed class MobileOfflineSyncService(
             .Take(20)
             .ToArrayAsync(cancellationToken);
 
-        return candidates.FirstOrDefault(candidate => MatchesLogicalRequest(candidate, requestFingerprint));
+        return candidates.FirstOrDefault(candidate => MatchesLogicalRequest(candidate, requestFingerprint) ||
+            MatchesLegacyPurchaseRequest(candidate, logicalRequestJson));
     }
+
+    private static bool MatchesLegacyPurchaseRequest(MobileOfflineSyncRequest record, string? logicalRequestJson) =>
+        logicalRequestJson is not null && !string.IsNullOrWhiteSpace(record.RequestPayload) &&
+        string.Equals(record.RequestFingerprint, ComputeLogicalFingerprint(record.RequestPayload), StringComparison.Ordinal) &&
+        PurchaseCreateRequestIdentity.MatchesLegacyRequest(record.OperationCode, record.RequestPayload, logicalRequestJson);
 
     private bool IsProcessingLeaseExpired(MobileOfflineSyncRequest record)
     {

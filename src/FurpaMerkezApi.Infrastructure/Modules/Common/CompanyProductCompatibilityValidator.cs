@@ -14,7 +14,8 @@ internal static class CompanyProductCompatibilityValidator
         string operationName,
         CancellationToken cancellationToken,
         bool rejectUnavailableProducts = false,
-        bool includePurchaseHistory = false)
+        bool includePurchaseHistory = false,
+        CompanyProductOperation operation = CompanyProductOperation.None)
     {
         var normalizedCustomerCode = customerCode.Trim();
         var normalizedStockCodes = stockCodes
@@ -57,6 +58,15 @@ internal static class CompanyProductCompatibilityValidator
                 "@warehouseNo",
                 includePurchaseHistory,
                 useNoLock: false);
+            var operationBlockedPredicate = BuildOperationBlockedPredicate(operation);
+            var unavailablePredicate = $"""
+                (
+                    (@rejectUnavailableProducts = 1 AND
+                        (COALESCE(warehouseAvailability.sdp_Pasif_fl, stock.sto_pasif_fl, 0) = 1
+                         OR LTRIM(ISNULL(stock.sto_isim, N'')) LIKE N'DLS%'))
+                    OR {operationBlockedPredicate}
+                )
+                """;
             command.CommandText = $"""
                 WITH RequestedStock AS
                 (
@@ -68,48 +78,25 @@ internal static class CompanyProductCompatibilityValidator
                     CONVERT(date, GETDATE()) AS ValidationDate,
                     CONVERT(bit, CASE
                         WHEN stock.sto_kod IS NOT NULL
-                         AND @rejectUnavailableProducts = 1
-                         AND
-                         (
-                             COALESCE
-                             (
-                                 (
-                                     SELECT TOP (1) warehouseAvailability.sdp_Pasif_fl
-                                     FROM dbo.STOK_DEPO_DETAYLARI AS warehouseAvailability
-                                     WHERE warehouseAvailability.sdp_depo_kod = stock.sto_kod
-                                       AND warehouseAvailability.sdp_depo_no = @warehouseNo
-                                 ),
-                                 stock.sto_pasif_fl,
-                                 0
-                             ) = 1
-                             OR LTRIM(ISNULL(stock.sto_isim, N'')) LIKE N'DLS%'
-                         )
+                         AND {unavailablePredicate}
                         THEN 1
                         ELSE 0
                     END) AS IsUnavailable
                 FROM RequestedStock AS requested
                 LEFT JOIN dbo.STOKLAR AS stock
                     ON stock.sto_kod = requested.StockCode
+                OUTER APPLY
+                (
+                    SELECT TOP (1)
+                        detail.sdp_Pasif_fl,
+                        detail.sdp_sipdursun,
+                        detail.sdp_malkabuldursun
+                    FROM dbo.STOK_DEPO_DETAYLARI AS detail
+                    WHERE detail.sdp_depo_kod = stock.sto_kod
+                      AND detail.sdp_depo_no = @warehouseNo
+                ) AS warehouseAvailability
                 WHERE stock.sto_kod IS NULL
-                   OR
-                  (
-                      @rejectUnavailableProducts = 1
-                      AND
-                      (
-                          COALESCE
-                          (
-                              (
-                                  SELECT TOP (1) warehouseAvailability.sdp_Pasif_fl
-                                  FROM dbo.STOK_DEPO_DETAYLARI AS warehouseAvailability
-                                  WHERE warehouseAvailability.sdp_depo_kod = stock.sto_kod
-                                    AND warehouseAvailability.sdp_depo_no = @warehouseNo
-                              ),
-                              stock.sto_pasif_fl,
-                              0
-                          ) = 1
-                          OR LTRIM(ISNULL(stock.sto_isim, N'')) LIKE N'DLS%'
-                      )
-                  )
+                   OR {unavailablePredicate}
                    OR NOT {compatibilityPredicate};
                 """;
             command.CommandType = CommandType.Text;
@@ -147,7 +134,8 @@ internal static class CompanyProductCompatibilityValidator
                 throw new CompanyProductAvailabilityException(
                     operationName,
                     warehouseNo,
-                    unavailableStockCodes);
+                    unavailableStockCodes,
+                    includesOperationBlocks: operation != CompanyProductOperation.None);
             }
 
             if (incompatibleStockCodes.Count > 0)
@@ -168,6 +156,15 @@ internal static class CompanyProductCompatibilityValidator
             }
         }
     }
+
+    internal static string BuildOperationBlockedPredicate(CompanyProductOperation operation) => operation switch
+    {
+        CompanyProductOperation.Receiving =>
+            "COALESCE(warehouseAvailability.sdp_malkabuldursun, stock.sto_malkabul_dursun, 0) <> 0",
+        CompanyProductOperation.Order =>
+            "COALESCE(warehouseAvailability.sdp_sipdursun, stock.sto_siparis_dursun, 0) <> 0",
+        _ => "1 = 0"
+    };
 
     private static async Task EnsureCustomerIsActiveAsync(
         System.Data.Common.DbConnection connection,
@@ -215,3 +212,5 @@ internal static class CompanyProductCompatibilityValidator
         command.Parameters.Add(parameter);
     }
 }
+
+internal enum CompanyProductOperation { None, Receiving, Order }

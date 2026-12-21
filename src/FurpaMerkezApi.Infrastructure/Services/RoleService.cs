@@ -2,12 +2,14 @@ using FurpaMerkezApi.Application.Abstractions.Services;
 using FurpaMerkezApi.Application.Abstractions.Time;
 using FurpaMerkezApi.Application.Identity.Contracts;
 using FurpaMerkezApi.Domain.Entities;
+using FurpaMerkezApi.Infrastructure.Authentication;
 using FurpaMerkezApi.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace FurpaMerkezApi.Infrastructure.Services;
 
-public sealed class RoleService(AuthDbContext dbContext, IClock clock) : IRoleService
+public sealed class RoleService(AuthDbContext dbContext, IClock clock, IMemoryCache? cache = null) : IRoleService
 {
     public async Task<IReadOnlyCollection<RoleDto>> GetAllAsync(CancellationToken cancellationToken)
     {
@@ -56,6 +58,7 @@ public sealed class RoleService(AuthDbContext dbContext, IClock clock) : IRoleSe
 
         role.Update(request.Name, request.Description, request.IsActive, clock.UtcNow);
         await dbContext.SaveChangesAsync(cancellationToken);
+        if (cache is not null) SessionAccessProfileCacheKeys.InvalidateAll(cache);
 
         return (await GetRoleAsync(roleId, cancellationToken)).ToDto();
     }
@@ -93,6 +96,7 @@ public sealed class RoleService(AuthDbContext dbContext, IClock clock) : IRoleSe
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
+        if (cache is not null) SessionAccessProfileCacheKeys.InvalidateAll(cache);
 
         return (await GetRoleAsync(roleId, cancellationToken)).ToDto();
     }

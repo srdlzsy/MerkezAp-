@@ -75,6 +75,7 @@ public static class ServiceCollectionExtensions
         });
 
         services.AddMemoryCache();
+        services.AddScoped<Microsoft.AspNetCore.Authentication.IClaimsTransformation, SessionAccessProfileClaimsTransformation>();
         services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
         services.AddAuthorization(options =>
         {

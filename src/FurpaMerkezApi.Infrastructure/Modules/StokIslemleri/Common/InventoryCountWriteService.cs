@@ -50,8 +50,8 @@ public sealed class InventoryCountWriteService(
             request.WarehouseNo,
             request.ClientRequestId,
             request,
-            (_, innerCancellationToken) => TryRecoverOfflineResponseAsync(
-                request,
+            (stored, innerCancellationToken) => TryRecoverOfflineResponseAsync(
+                stored is null ? request : MobileOfflineSyncService.DeserializeRequest<CreateInventoryCountRequest>(stored),
                 innerCancellationToken),
             innerCancellationToken => ExecuteRoutedAsync(request, innerCancellationToken),
             cancellationToken,

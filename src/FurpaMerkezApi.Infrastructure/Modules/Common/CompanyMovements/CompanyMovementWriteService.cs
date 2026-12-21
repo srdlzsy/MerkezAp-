@@ -69,7 +69,9 @@ public sealed class CompanyMovementWriteService(
             request.WarehouseNo,
             request.ClientRequestId,
             request,
-            (_, innerCancellationToken) => TryRecoverOfflineResponseAsync(request, kind, innerCancellationToken),
+            (stored, innerCancellationToken) => TryRecoverOfflineResponseAsync(
+                stored is null ? request : MobileOfflineSyncService.DeserializeRequest<CreateCompanyMovementRequest>(stored),
+                kind, innerCancellationToken),
             innerCancellationToken => ExecuteRoutedAsync(request, kind, innerCancellationToken),
             cancellationToken,
             preventReexecutionAfterUncertainOutcome: true,
@@ -167,10 +169,20 @@ public sealed class CompanyMovementWriteService(
         }
 
         var executionStrategy = mikroWriteDbContext.Database.CreateExecutionStrategy();
+        var executionAttempt = 0;
 
         var writeResult = await executionStrategy.ExecuteAsync(async () =>
         {
             mikroWriteDbContext.ChangeTracker.Clear();
+            if (executionAttempt++ > 0)
+            {
+                var recovered = await TryRecoverOfflineResponseAsync(request, kind, cancellationToken);
+                if (recovered is not null)
+                {
+                    return new DatabaseCreateResult(recovered, null);
+                }
+            }
+
             var lineTaxInfos = await LoadLineTaxInfosAsync(lines, kind, cancellationToken);
             LogCreatePhase("line-tax-info-lookup", lines.Length);
             await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
@@ -513,7 +525,6 @@ public sealed class CompanyMovementWriteService(
 
         var traceKey = MobileOfflineSyncService.ToTraceKey(request.ClientRequestId.Value);
         var movementDate = (request.MovementDate ?? DateTime.Today).Date;
-        var movementDateExclusive = movementDate.AddDays(1);
         var returnType = ResolveReturnType(kind);
         var movementGenre = ResolveMovementGenre(kind);
         var rows = await mikroWriteDbContext.STOK_HAREKETLERIs
@@ -525,8 +536,6 @@ public sealed class CompanyMovementWriteService(
                 movement.sth_normal_iade == returnType &&
                 movement.sth_cikis_depo_no == request.WarehouseNo &&
                 movement.sth_tarih.HasValue &&
-                movement.sth_tarih.Value >= movementDate &&
-                movement.sth_tarih.Value < movementDateExclusive &&
                 movement.sth_eticaret_kanal_kodu == traceKey)
             .Select(movement => new
             {
@@ -592,7 +601,7 @@ public sealed class CompanyMovementWriteService(
 
     private sealed record DatabaseCreateResult(
         CreateCompanyMovementResponse Response,
-        IReadOnlyCollection<Guid> MovementGuids);
+        IReadOnlyCollection<Guid>? MovementGuids);
 
     private async Task<CARI_HESAPLAR> GetCustomerAsync(
         string customerCode,

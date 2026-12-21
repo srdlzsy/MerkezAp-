@@ -68,6 +68,7 @@ public sealed class CreateCompanyReceivingUseCase(
                 .ToArray()
         };
         Validate(request);
+        var logicalRequestPayload = request;
         request = await purchaseFinancialSnapshotResolver.ResolveAsync(request, cancellationToken);
         Validate(request);
         var writeMode = mikroWriteRoutingOptions.CurrentValue.CompanyReceiving;
@@ -101,7 +102,8 @@ public sealed class CreateCompanyReceivingUseCase(
                         request.Lines.Select(line => line.StockCode),
                         "Firma mal kabul",
                         innerCancellationToken,
-                        rejectUnavailableProducts: true);
+                        rejectUnavailableProducts: true,
+                        operation: CompanyProductOperation.Receiving);
                     await CompanyReceivingWarehouseRouteRules.ValidateAsync(
                         mikroDbContext,
                         request.WarehouseNo,
@@ -117,7 +119,9 @@ public sealed class CreateCompanyReceivingUseCase(
                         logger,
                         innerCancellationToken);
                     await ValidateDocumentAvailabilityBeforeReservationAsync(request, innerCancellationToken);
-                });
+                },
+                logicalRequestPayload: logicalRequestPayload,
+                restoreRequestPayload: stored => request = MobileOfflineSyncService.DeserializeRequest<CreateCompanyReceivingRequest>(stored));
 
             if (acquireResult.State == MobileOfflineSyncAcquireState.Completed)
             {
@@ -2499,12 +2503,13 @@ public sealed class CreateCompanyReceivingUseCase(
         string? requestPayload,
         CancellationToken cancellationToken)
     {
-        var traceKey = MobileOfflineSyncService.ToTraceKey(clientRequestId);
         var request = DeserializeStoredRequest(requestPayload);
         if (request is null)
         {
             throw new InvalidOperationException("Stored company receiving request payload is unavailable for readback verification.");
         }
+
+        var traceKey = MobileOfflineSyncService.ToTraceKey(request.ClientRequestId ?? clientRequestId);
 
         var movementQuery = mikroDbContext.Database.IsSqlServer()
             ? mikroDbContext.STOK_HAREKETLERIs

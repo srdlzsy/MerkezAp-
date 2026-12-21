@@ -60,7 +60,9 @@ public sealed class VirmanWriteService(
             request.WarehouseNo,
             request.ClientRequestId,
             request,
-            (_, innerCancellationToken) => TryRecoverOfflineResponseAsync(request, innerCancellationToken),
+            (stored, innerCancellationToken) => TryRecoverOfflineResponseAsync(
+                stored is null ? request : MobileOfflineSyncService.DeserializeRequest<CreateVirmanRequest>(stored),
+                innerCancellationToken),
             innerCancellationToken => ExecuteRoutedAsync(request, innerCancellationToken),
             cancellationToken,
             preventReexecutionAfterUncertainOutcome: true,

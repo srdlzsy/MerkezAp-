@@ -61,7 +61,9 @@ public sealed class StockReceiptWriteService(
             request.WarehouseNo,
             request.ClientRequestId,
             request,
-            (_, innerCancellationToken) => TryRecoverOfflineResponseAsync(request, kind, innerCancellationToken),
+            (stored, innerCancellationToken) => TryRecoverOfflineResponseAsync(
+                stored is null ? request : MobileOfflineSyncService.DeserializeRequest<CreateStockReceiptRequest>(stored),
+                kind, innerCancellationToken),
             innerCancellationToken => ExecuteValidatedRoutedAsync(request, kind, innerCancellationToken),
             cancellationToken,
             preventReexecutionAfterUncertainOutcome: true,
@@ -166,6 +168,7 @@ public sealed class StockReceiptWriteService(
             documentSerie,
             cancellationToken);
         var executionStrategy = mikroWriteDbContext.Database.CreateExecutionStrategy();
+        var executionAttempt = 0;
 
         for (var attempt = 1; attempt <= DatabaseDocumentSequenceRetryAttemptCount; attempt++)
         {
@@ -174,6 +177,15 @@ public sealed class StockReceiptWriteService(
                 var writeResult = await executionStrategy.ExecuteAsync(async () =>
                 {
                     mikroWriteDbContext.ChangeTracker.Clear();
+                    if (executionAttempt++ > 0)
+                    {
+                        var recovered = await TryRecoverOfflineResponseAsync(request, kind, cancellationToken);
+                        if (recovered is not null)
+                        {
+                            return recovered;
+                        }
+                    }
+
                     var pricedLines = await BuildPricedLinesAsync(lines, kind, cancellationToken);
                     await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
                         IsolationLevel.Serializable,
@@ -519,7 +531,6 @@ public sealed class StockReceiptWriteService(
 
         var traceKey = MobileOfflineSyncService.ToTraceKey(request.ClientRequestId.Value);
         var movementDate = (request.MovementDate ?? DateTime.Today).Date;
-        var movementDateExclusive = movementDate.AddDays(1);
         var movementGenre = ResolveMovementGenre(kind);
         var rows = await mikroWriteDbContext.STOK_HAREKETLERIs
             .AsNoTracking()
@@ -530,8 +541,6 @@ public sealed class StockReceiptWriteService(
                 movement.sth_cins == movementGenre &&
                 movement.sth_cikis_depo_no == request.WarehouseNo &&
                 movement.sth_tarih.HasValue &&
-                movement.sth_tarih.Value >= movementDate &&
-                movement.sth_tarih.Value < movementDateExclusive &&
                 movement.sth_eticaret_kanal_kodu == traceKey)
             .Select(movement => new
             {

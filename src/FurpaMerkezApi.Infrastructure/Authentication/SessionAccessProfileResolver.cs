@@ -2,21 +2,36 @@ using FurpaMerkezApi.Application.Authentication.Contracts;
 using FurpaMerkezApi.Domain.Entities;
 using FurpaMerkezApi.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace FurpaMerkezApi.Infrastructure.Authentication;
 
 public sealed record SessionAccessProfile(
     IReadOnlyCollection<string> RoleNames,
-    IReadOnlyCollection<AppPermission> Permissions);
+    IReadOnlyCollection<AppPermission> Permissions,
+    string? WarehouseNo = null,
+    string? WarehouseName = null);
 
 public static class SessionAccessProfileCacheKeys
 {
+    public const string RevisionKey = "permissions:profiles:revision";
+
     public static string Create(Guid userId, string clientType) =>
         $"permissions:user:{userId:N}:client:{AuthenticationClientTypes.Normalize(clientType)}";
+
+    public static void InvalidateUser(IMemoryCache cache, Guid userId)
+    {
+        cache.Remove(Create(userId, AuthenticationClientTypes.Web));
+        cache.Remove(Create(userId, AuthenticationClientTypes.Terminal));
+    }
+
+    public static void InvalidateAll(IMemoryCache cache) => cache.Set(RevisionKey, Guid.NewGuid());
 }
 
 public interface ISessionAccessProfileResolver
 {
+    Task<SessionAccessProfile?> ResolveCurrentAsync(Guid userId, string clientType, CancellationToken cancellationToken);
+
     Task<SessionAccessProfile> ResolveAsync(
         AppUser user,
         string clientType,
@@ -72,6 +87,16 @@ public sealed class SessionAccessProfileResolver(AuthDbContext dbContext) : ISes
         string clientType,
         CancellationToken cancellationToken)
     {
+        var profile = await ResolveCurrentAsync(userId, clientType, cancellationToken);
+        return profile?.Permissions.Select(permission => permission.Code)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray() ?? [];
+    }
+
+    public async Task<SessionAccessProfile?> ResolveCurrentAsync(
+        Guid userId,
+        string clientType,
+        CancellationToken cancellationToken)
+    {
         var user = await dbContext.Users
             .AsNoTracking()
             .Include(currentUser => currentUser.UserRoles)
@@ -88,14 +113,11 @@ public sealed class SessionAccessProfileResolver(AuthDbContext dbContext) : ISes
 
         if (user is null)
         {
-            return [];
+            return null;
         }
 
         var profile = await ResolveAsync(user, clientType, cancellationToken);
-        return profile.Permissions
-            .Select(permission => permission.Code)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        return profile with { WarehouseNo = user.WarehouseNo, WarehouseName = user.WarehouseName };
     }
 
     private static SessionAccessProfile CreateProfile(IEnumerable<AppRole> roles)

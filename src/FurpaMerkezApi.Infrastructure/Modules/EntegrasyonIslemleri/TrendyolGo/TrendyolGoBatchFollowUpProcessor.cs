@@ -52,6 +52,12 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
             return 0;
         }
 
+        // Keep ownership while catalog recovery is running, even after the retry lease expires.
+        await using var processingLock = await TrendyolGoBatchProcessingLock.TryAcquireAsync(
+            authDbContext, candidate.Id, cancellationToken);
+        if (processingLock is null) return 0;
+        cancellationToken = processingLock.Token;
+
         var claimed = await authDbContext.TrendyolGoBatchFollowUpTasks
             .Where(item => item.Id == candidate.Id &&
                            item.Status == candidate.Status &&

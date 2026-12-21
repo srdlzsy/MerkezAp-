@@ -45,6 +45,7 @@ public sealed class CreateIssuedCompanyOrderUseCase(
                 .ToArray()
         };
         Validate(request);
+        var logicalRequestPayload = request;
         request = await purchaseFinancialSnapshotResolver.ResolveAsync(request, cancellationToken);
         Validate(request);
 
@@ -72,7 +73,10 @@ public sealed class CreateIssuedCompanyOrderUseCase(
                     request.Lines.Select(line => line.StockCode),
                     "Verilen firma siparisi",
                     innerCancellationToken,
-                    rejectUnavailableProducts: true));
+                    rejectUnavailableProducts: true,
+                    operation: CompanyProductOperation.Order),
+            logicalRequestPayload: logicalRequestPayload,
+            restoreRequestPayload: stored => request = MobileOfflineSyncService.DeserializeRequest<CreateIssuedCompanyOrderRequest>(stored));
     }
 
     public Task<OfflineSyncStatusDto<CreateIssuedCompanyOrderResponse>> GetOfflineSyncStatusAsync(

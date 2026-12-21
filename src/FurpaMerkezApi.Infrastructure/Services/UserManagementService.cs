@@ -99,6 +99,7 @@ public sealed class UserManagementService(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
+        SessionAccessProfileCacheKeys.InvalidateUser(cache, userId);
         return (await GetEntityByIdAsync(userId, cancellationToken)).ToDto();
     }
 
@@ -137,6 +138,7 @@ public sealed class UserManagementService(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
+        SessionAccessProfileCacheKeys.InvalidateUser(cache, userId);
         return (await GetEntityByIdAsync(userId, cancellationToken)).ToDto();
     }
 

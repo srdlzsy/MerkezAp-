@@ -19,7 +19,9 @@ internal static class OfflineCreateGuard
         CancellationToken cancellationToken,
         bool preventReexecutionAfterUncertainOutcome = false,
         bool verifyCompletedWithRecovery = false,
-        Func<CancellationToken, Task>? validateBeforeReservation = null)
+        Func<CancellationToken, Task>? validateBeforeReservation = null,
+        object? logicalRequestPayload = null,
+        Action<string>? restoreRequestPayload = null)
     {
         if (!clientRequestId.HasValue)
         {
@@ -51,7 +53,9 @@ internal static class OfflineCreateGuard
             verifyCompletedWithRecovery,
             RecentCompletedDuplicateWindow,
             requestPayload is IExplicitNewCreateRequest { ForceCreateNew: true },
-            validateBeforeReservation);
+            validateBeforeReservation,
+            logicalRequestPayload,
+            restoreRequestPayload);
 
         if (acquireResult.State == MobileOfflineSyncAcquireState.Completed)
         {

@@ -84,7 +84,9 @@ public sealed class CreateInterWarehouseShipmentUseCase(
             request.SourceWarehouseNo,
             request.ClientRequestId,
             request,
-            (_, innerCancellationToken) => TryRecoverOfflineResponseAsync(request, innerCancellationToken),
+            (stored, innerCancellationToken) => TryRecoverOfflineResponseAsync(
+                stored is null ? request : MobileOfflineSyncService.DeserializeRequest<CreateInterWarehouseShipmentRequest>(stored),
+                innerCancellationToken),
             innerCancellationToken => ExecuteRoutedAsync(request, innerCancellationToken),
             cancellationToken,
             preventReexecutionAfterUncertainOutcome: true,
@@ -638,7 +640,6 @@ public sealed class CreateInterWarehouseShipmentUseCase(
 
         var traceKey = MobileOfflineSyncService.ToTraceKey(request.ClientRequestId.Value);
         var movementDate = (request.MovementDate ?? DateTime.Today).Date;
-        var movementDateExclusive = movementDate.AddDays(1);
         var recoveryQuery = mikroWriteDbContext.STOK_HAREKETLERIs
             .AsNoTracking();
 
@@ -655,8 +656,6 @@ public sealed class CreateInterWarehouseShipmentUseCase(
                       AND movements.sth_normal_iade = 0
                       AND movements.sth_cikis_depo_no = {request.SourceWarehouseNo}
                       AND movements.sth_tarih IS NOT NULL
-                      AND movements.sth_tarih >= {movementDate}
-                      AND movements.sth_tarih < {movementDateExclusive}
                       AND movements.sth_eticaret_kanal_kodu = {traceKey}")
                 .AsNoTracking();
         }
@@ -669,8 +668,6 @@ public sealed class CreateInterWarehouseShipmentUseCase(
                 movement.sth_normal_iade == NormalMovement &&
                 movement.sth_cikis_depo_no == request.SourceWarehouseNo &&
                 movement.sth_tarih.HasValue &&
-                movement.sth_tarih.Value >= movementDate &&
-                movement.sth_tarih.Value < movementDateExclusive &&
                 movement.sth_eticaret_kanal_kodu == traceKey);
         }
 

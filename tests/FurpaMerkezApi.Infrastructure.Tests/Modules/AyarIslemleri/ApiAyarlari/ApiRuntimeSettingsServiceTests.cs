@@ -116,6 +116,32 @@ public sealed class ApiRuntimeSettingsServiceTests
     }
 
     [Fact]
+    public async Task Update_ReportsPendingApplication_WhenSavedOverrideCannotBeReloaded()
+    {
+        await using var db = CreateDbContext();
+        var refresher = new FakeRefresher { LastRefreshError = "Simulated database outage", RefreshResult = false };
+        var service = CreateService(db, CreateConfiguration(), refresher);
+        var error = await Assert.ThrowsAsync<OperationConflictException>(() => service.UpdateAsync(
+            "DocumentFlowTracking", new ApiRuntimeSettingUpdateRequest(Json("""{"enabled":false}"""), null, "Test ayar degisikligi."),
+            "admin", CancellationToken.None));
+
+        Assert.Equal("API_RUNTIME_SETTING_REFRESH_PENDING", error.ErrorCode);
+        Assert.Contains("veritabanina kaydedildi", error.Message);
+        Assert.Single(await db.ApiRuntimeSettings.ToArrayAsync());
+        Assert.Single(await db.ApiRuntimeSettingAudits.ToArrayAsync());
+    }
+
+    [Fact]
+    public async Task Update_AcceptsUnchangedRefresh_WhenProviderHasNoError()
+    {
+        await using var db = CreateDbContext();
+        var service = CreateService(db, CreateConfiguration(), new FakeRefresher { RefreshResult = false });
+        var response = await service.UpdateAsync("DocumentFlowTracking",
+            new ApiRuntimeSettingUpdateRequest(Json("""{"enabled":true}"""), null, "Ayni etkin ayar testi."), "admin", CancellationToken.None);
+        Assert.Equal(1, response.Version);
+    }
+
+    [Fact]
     public async Task Update_RequiresCurrentVersionForExistingOverride()
     {
         await using var db = CreateDbContext();
@@ -296,12 +322,13 @@ public sealed class ApiRuntimeSettingsServiceTests
     {
         public int RefreshCount { get; private set; }
         public DateTime? LastSuccessfulRefreshUtc => Now;
-        public string? LastRefreshError => null;
+        public string? LastRefreshError { get; init; }
+        public bool RefreshResult { get; init; } = true;
 
         public Task<bool> RefreshAsync(CancellationToken cancellationToken = default)
         {
             RefreshCount++;
-            return Task.FromResult(true);
+            return Task.FromResult(RefreshResult);
         }
     }
 

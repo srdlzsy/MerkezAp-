@@ -5,8 +5,9 @@ public sealed class CompanyProductAvailabilityException : ArgumentException
     public CompanyProductAvailabilityException(
         string operationName,
         int warehouseNo,
-        IEnumerable<string> stockCodes)
-        : base(BuildMessage(operationName, warehouseNo, stockCodes))
+        IEnumerable<string> stockCodes,
+        bool includesOperationBlocks = false)
+        : base(BuildMessage(operationName, warehouseNo, stockCodes, includesOperationBlocks))
     {
         OperationName = operationName.Trim();
         WarehouseNo = warehouseNo;
@@ -22,10 +23,14 @@ public sealed class CompanyProductAvailabilityException : ArgumentException
     private static string BuildMessage(
         string operationName,
         int warehouseNo,
-        IEnumerable<string> stockCodes)
+        IEnumerable<string> stockCodes,
+        bool includesOperationBlocks)
     {
         var normalizedStockCodes = NormalizeStockCodes(stockCodes);
-        return $"{operationName.Trim()} durduruldu. Depo {warehouseNo} icin pasif veya DLS durumundaki " +
+        var reason = includesOperationBlocks
+            ? "pasif veya DLS durumunda ya da islem icin bloklu olan"
+            : "pasif veya DLS durumundaki";
+        return $"{operationName.Trim()} durduruldu. Depo {warehouseNo} icin {reason} " +
                $"urunler kullanilamaz: {string.Join(", ", normalizedStockCodes)}. Mikro'ya evrak yazilmadi. " +
                "Stok kartini kontrol edip bu urunleri cikardiktan sonra ayni taslagi yeniden kaydedin.";
     }

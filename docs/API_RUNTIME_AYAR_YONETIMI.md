@@ -12,6 +12,13 @@ Calisma sirasi:
 4. Kayit veya sifirlama sonrasinda mevcut instance hemen, diger IIS instance'lari en gec 10 saniye icinde ayari yeniler.
 5. `IOptionsMonitor<T>` kullanan servisler yeni degeri API restart'i olmadan alir.
 
+Yenileme basarisiz olursa API son etkin degerleri korur. Ayar DB'ye kaydedilmis
+olmasina ragmen instance'a uygulanamadiysa kaydetme/sifirlama istegi
+`409 API_RUNTIME_SETTING_REFRESH_PENDING` doner. Bu mesaj yeniden kaydetme
+talebi degildir: worker'in sonraki 10 saniyelik yenilemesini bekleyip ekrani
+yenileyin; etkin degeri kontrol edin. Yenilemede degisiklik bulunmamasi hata
+sayilmaz. Worker yenileme hatasini ilk olustugunda loglar.
+
 ## Yonetilebilir Bolumler
 
 - `GreenGrocerProductCases`
@@ -20,6 +27,7 @@ Calisma sirasi:
 - `MikroWriteRouting`
 - `DatabaseMonitoring`
 - `DocumentFlowTracking`
+- `EDespatchRuntime`
 - `SuggestedWarehouseOrders`
 - `SuggestedCompanyOrders`
 - `FaturaGoruntuleme:AutomaticSynchronization`

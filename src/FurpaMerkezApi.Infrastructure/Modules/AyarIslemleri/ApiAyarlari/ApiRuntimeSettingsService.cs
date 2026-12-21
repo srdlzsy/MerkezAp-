@@ -96,7 +96,7 @@ public sealed class ApiRuntimeSettingsService(
             clock.UtcNow));
 
         await SaveChangesAsync(request.ExpectedVersion, cancellationToken);
-        await refresher.RefreshAsync(cancellationToken);
+        await RefreshConfigurationAsync(cancellationToken);
         return ToDto(definition, entity, normalizedJson);
     }
 
@@ -113,7 +113,7 @@ public sealed class ApiRuntimeSettingsService(
 
         if (entity is null)
         {
-            await refresher.RefreshAsync(cancellationToken);
+            await RefreshConfigurationAsync(cancellationToken);
             return ToDto(definition, null);
         }
 
@@ -134,7 +134,7 @@ public sealed class ApiRuntimeSettingsService(
             clock.UtcNow));
         authDbContext.ApiRuntimeSettings.Remove(entity);
         await SaveChangesAsync(request.ExpectedVersion, cancellationToken);
-        await refresher.RefreshAsync(cancellationToken);
+        await RefreshConfigurationAsync(cancellationToken);
         return ToDto(definition, null);
     }
 
@@ -223,6 +223,19 @@ public sealed class ApiRuntimeSettingsService(
         catch (DbUpdateConcurrencyException)
         {
             throw VersionConflict(expectedVersion, null);
+        }
+    }
+
+    private async Task RefreshConfigurationAsync(CancellationToken cancellationToken)
+    {
+        await refresher.RefreshAsync(cancellationToken);
+        if (!string.IsNullOrWhiteSpace(refresher.LastRefreshError))
+        {
+            throw new OperationConflictException(
+                "API_RUNTIME_SETTING_REFRESH_PENDING",
+                "Ayar veritabanina kaydedildi ancak calisan API'ye henuz uygulanamadi. " +
+                "Ayni degisikligi tekrar kaydetmeyin; otomatik yenilemeden sonra ekrani yenileyip etkin degeri kontrol edin.",
+                retryable: false);
         }
     }
 }
