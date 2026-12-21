@@ -45817,6 +45817,22 @@
             }
           },
           {
+            "name": "StartDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "EndDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
             "name": "WarehouseNo",
             "in": "query",
             "schema": {
@@ -128439,6 +128455,17 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.Home.DepoOncelikleri.HomeQuickActionDto"
             },
             "nullable": true
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "isDateRange": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

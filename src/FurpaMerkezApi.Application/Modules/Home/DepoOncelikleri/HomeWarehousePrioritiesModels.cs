@@ -11,7 +11,9 @@ public sealed record HomeWarehousePrioritiesRequest(
     DateOnly Date,
     int? WarehouseNo,
     string? WarehouseName,
-    Guid UserId);
+    Guid UserId,
+    DateOnly? StartDate = null,
+    DateOnly? EndDate = null);
 
 public sealed record HomeWarehousePrioritiesDto(
     DateOnly Date,
@@ -22,7 +24,12 @@ public sealed record HomeWarehousePrioritiesDto(
     string Headline,
     IReadOnlyCollection<HomePriorityMetricDto> Metrics,
     IReadOnlyCollection<HomePriorityItemDto> Priorities,
-    IReadOnlyCollection<HomeQuickActionDto> QuickActions);
+    IReadOnlyCollection<HomeQuickActionDto> QuickActions)
+{
+    public DateOnly StartDate { get; init; }
+    public DateOnly EndDate { get; init; }
+    public bool IsDateRange { get; init; }
+}
 
 public sealed record HomePriorityMetricDto(
     string Code,

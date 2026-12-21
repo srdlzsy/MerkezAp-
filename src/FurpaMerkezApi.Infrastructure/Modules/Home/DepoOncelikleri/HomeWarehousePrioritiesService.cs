@@ -38,22 +38,41 @@ public sealed class HomeWarehousePrioritiesService(
             throw new ArgumentException("Warehouse no must be greater than zero.", nameof(request.WarehouseNo));
         }
 
-        var lookbackStartDate = ResolveLookbackStartDate(request.Date);
-        var startUtc = ToUtc(request.Date);
-        var endUtc = ToUtc(request.Date.AddDays(1));
+        if (request.StartDate.HasValue != request.EndDate.HasValue)
+        {
+            throw new ArgumentException("Baslangic ve bitis tarihlerini birlikte girin.");
+        }
+
+        var selectedDate = request.EndDate ?? request.Date;
+        var lookbackStartDate = request.StartDate ?? ResolveLookbackStartDate(selectedDate);
+        if (lookbackStartDate > selectedDate)
+        {
+            throw new ArgumentException("Start date cannot be later than end date.");
+        }
+
+        if (selectedDate == DateOnly.MaxValue)
+        {
+            throw new ArgumentException("Bitis tarihi 31.12.9999 tarihinden once olmalidir.");
+        }
+
+        var isDateRange = request.StartDate.HasValue;
+        var activityStartDate = isDateRange ? lookbackStartDate : selectedDate;
+        var startUtc = ToUtc(activityStartDate);
+        var endUtc = ToUtc(selectedDate.AddDays(1));
         var operationalDataStartUtc = ToUtc(lookbackStartDate);
         var warehouseName = await ResolveWarehouseNameAsync(request, cancellationToken);
         var movementSnapshot = await warehouseMovementSnapshotReader.ReadAsync(
             lookbackStartDate,
-            request.Date,
+            selectedDate,
             cancellationToken);
         var axataOrderSnapshot = await axataOrderSnapshotReader.ReadAsync(
             lookbackStartDate,
-            request.Date,
+            selectedDate,
             cancellationToken);
         var flowSummary = await LoadFlowSummaryAsync(
             request.WarehouseNo,
-            request.Date,
+            selectedDate,
+            activityStartDate,
             movementSnapshot,
             axataOrderSnapshot,
             startUtc,
@@ -63,6 +82,7 @@ public sealed class HomeWarehousePrioritiesService(
         var stockAnomalySummary = await LoadStockAnomalySummaryAsync(
             request.WarehouseNo,
             operationalDataStartUtc,
+            isDateRange ? endUtc : null,
             cancellationToken);
         var myOpenFeedbackCount = await LoadMyOpenFeedbackCountAsync(
             request.UserId,
@@ -71,7 +91,7 @@ public sealed class HomeWarehousePrioritiesService(
         var priorities = BuildPriorities(
             request.WarehouseNo,
             lookbackStartDate,
-            request.Date,
+            selectedDate,
             flowSummary,
             stockAnomalySummary.CriticalCount,
             stockAnomalySummary.HighCount,
@@ -79,7 +99,9 @@ public sealed class HomeWarehousePrioritiesService(
         var metrics = BuildMetrics(
             request.WarehouseNo,
             lookbackStartDate,
-            request.Date,
+            selectedDate,
+            activityStartDate,
+            isDateRange,
             flowSummary,
             stockAnomalySummary.OpenCount,
             myOpenFeedbackCount);
@@ -91,7 +113,7 @@ public sealed class HomeWarehousePrioritiesService(
             myOpenFeedbackCount);
 
         return new HomeWarehousePrioritiesDto(
-            request.Date,
+            selectedDate,
             clock.UtcNow,
             request.WarehouseNo,
             warehouseName,
@@ -99,12 +121,18 @@ public sealed class HomeWarehousePrioritiesService(
             CreateHeadline(priorities.Count),
             metrics,
             priorities,
-            BuildQuickActions(request.WarehouseNo, lookbackStartDate, request.Date));
+            BuildQuickActions(request.WarehouseNo, lookbackStartDate, selectedDate, isDateRange))
+        {
+            StartDate = lookbackStartDate,
+            EndDate = selectedDate,
+            IsDateRange = isDateRange
+        };
     }
 
     private async Task<FlowSummary> LoadFlowSummaryAsync(
         int? warehouseNo,
         DateOnly selectedDate,
+        DateOnly activityStartDate,
         WarehouseMovementMikroSnapshot movementSnapshot,
         AxataOrderMikroSnapshot axataOrderSnapshot,
         DateTime startUtc,
@@ -114,6 +142,7 @@ public sealed class HomeWarehousePrioritiesService(
     {
         var hasWarehouseNo = warehouseNo.HasValue;
         var scopedWarehouseNo = warehouseNo ?? 0;
+        var selectedDayStartUtc = ToUtc(selectedDate);
 
         var query = authDbContext.DocumentFlows
             .AsNoTracking()
@@ -191,7 +220,7 @@ public sealed class HomeWarehousePrioritiesService(
         var overduePendingReceivingCount = operationalRows.Count(flow =>
             (!hasWarehouseNo || flow.TargetWarehouseNo == scopedWarehouseNo) &&
             IsPendingReceiving(flow) &&
-            flow.CreatedAtUtc < startUtc);
+            flow.CreatedAtUtc < selectedDayStartUtc);
 
         var unacceptedOutgoingCount = operationalRows.Count(flow =>
             (!hasWarehouseNo || flow.SourceWarehouseNo == scopedWarehouseNo) &&
@@ -267,25 +296,26 @@ public sealed class HomeWarehousePrioritiesService(
             var companyMovements = movementSnapshot.CompanyRows ?? [];
             todayShipmentCount = movements.Count(row =>
                                      (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
-                                     row.DocumentDate == selectedDate &&
+                                     row.DocumentDate >= activityStartDate && row.DocumentDate <= selectedDate &&
                                      !row.IsReturn) +
                                  companyMovements.Count(row =>
                                      (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
-                                     row.DocumentDate == selectedDate &&
+                                     row.DocumentDate >= activityStartDate && row.DocumentDate <= selectedDate &&
                                      !row.IsReturn);
             todayInterWarehouseShipmentCount = movements.Count(row =>
                 (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
-                row.DocumentDate == selectedDate &&
+                row.DocumentDate >= activityStartDate && row.DocumentDate <= selectedDate &&
                 !row.IsReturn);
             todayCompanyShipmentCount = companyMovements.Count(row =>
                 (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
-                row.DocumentDate == selectedDate &&
+                row.DocumentDate >= activityStartDate && row.DocumentDate <= selectedDate &&
                 !row.IsReturn);
             todayReceivingCount = movements.Count(row =>
                 (!hasWarehouseNo || row.TargetWarehouseNo == scopedWarehouseNo) &&
                 row.IsAccepted &&
                 row.UpdatedAt.HasValue &&
-                DateOnly.FromDateTime(row.UpdatedAt.Value) == selectedDate);
+                DateOnly.FromDateTime(row.UpdatedAt.Value) >= activityStartDate &&
+                DateOnly.FromDateTime(row.UpdatedAt.Value) <= selectedDate);
             pendingReceivingCount = movements.Count(row =>
                 (!hasWarehouseNo || row.TargetWarehouseNo == scopedWarehouseNo) &&
                 !row.IsAccepted &&
@@ -458,6 +488,7 @@ public sealed class HomeWarehousePrioritiesService(
     private async Task<StockAnomalySummary> LoadStockAnomalySummaryAsync(
         int? warehouseNo,
         DateTime operationalDataStartUtc,
+        DateTime? endUtc,
         CancellationToken cancellationToken)
     {
         var hasWarehouseNo = warehouseNo.HasValue;
@@ -468,6 +499,11 @@ public sealed class HomeWarehousePrioritiesService(
             .Where(anomaly =>
                 anomaly.Status == StockAnomalyStatus.Open &&
                 anomaly.FirstDetectedAtUtc >= operationalDataStartUtc);
+
+        if (endUtc.HasValue)
+        {
+            query = query.Where(anomaly => anomaly.FirstDetectedAtUtc < endUtc.Value);
+        }
 
         if (hasWarehouseNo)
         {
@@ -548,6 +584,8 @@ public sealed class HomeWarehousePrioritiesService(
         int? warehouseNo,
         DateOnly lookbackStartDate,
         DateOnly selectedDate,
+        DateOnly activityStartDate,
+        bool isDateRange,
         FlowSummary flowSummary,
         int openStockAnomalyCount,
         int myOpenFeedbackCount)
@@ -622,7 +660,7 @@ public sealed class HomeWarehousePrioritiesService(
                 "Acik Stok Anomalisi",
                 openStockAnomalyCount,
                 openStockAnomalyCount > 0 ? Warning : Healthy,
-                AppendWarehouseQuery("/stok-islemleri/stok-anomali-merkezi?status=Open", warehouseNo)),
+                BuildOperationRoute("/stok-islemleri/stok-anomali-merkezi?status=Open", warehouseNo, lookbackStartDate, selectedDate)),
             new(
                 "myOpenFeedback",
                 "Acik Talebim",
@@ -631,12 +669,12 @@ public sealed class HomeWarehousePrioritiesService(
                 "/home/sikayet-oneri/benim"),
             new(
                 "todayShipment",
-                "Bugunku Sevk",
+                isDateRange ? "Donemdeki Sevk" : "Bugunku Sevk",
                 flowSummary.TodayShipmentCount,
                 Info,
                 BuildAggregateOperationRoute(
                     warehouseNo,
-                    selectedDate,
+                    activityStartDate,
                     selectedDate,
                     (flowSummary.TodayInterWarehouseShipmentCount,
                      "/sevk-islemleri/giden-depolar-arasi-sevkler"),
@@ -644,13 +682,13 @@ public sealed class HomeWarehousePrioritiesService(
                      "/sevk-islemleri/giden-firma-sevkleri"))),
             new(
                 "todayReceiving",
-                "Bugunku Kabul",
+                isDateRange ? "Donemdeki Kabul" : "Bugunku Kabul",
                 flowSummary.TodayReceivingCount,
                 Info,
                 BuildOperationRoute(
                     "/mal-kabul-islemleri/depo-mal-kabulleri",
                     warehouseNo,
-                    selectedDate,
+                    activityStartDate,
                     selectedDate))
         ];
     }
@@ -731,7 +769,7 @@ public sealed class HomeWarehousePrioritiesService(
                 "Kritik stok anomalisi var",
                 $"{criticalStockAnomalyCount} kritik anomali acik durumda.",
                 criticalStockAnomalyCount,
-                AppendWarehouseQuery("/stok-islemleri/stok-anomali-merkezi?status=Open&severity=Critical", warehouseNo)));
+                BuildOperationRoute("/stok-islemleri/stok-anomali-merkezi?status=Open&severity=Critical", warehouseNo, lookbackStartDate, selectedDate)));
         }
 
         if (flowSummary.PendingReceivingCount > 0)
@@ -821,7 +859,7 @@ public sealed class HomeWarehousePrioritiesService(
                 "Yuksek onemli stok anomalisi var",
                 $"{highStockAnomalyCount} yuksek onemli anomali takip bekliyor.",
                 highStockAnomalyCount,
-                AppendWarehouseQuery("/stok-islemleri/stok-anomali-merkezi?status=Open&severity=High", warehouseNo)));
+                BuildOperationRoute("/stok-islemleri/stok-anomali-merkezi?status=Open&severity=High", warehouseNo, lookbackStartDate, selectedDate)));
         }
 
         if (myOpenFeedbackCount > 0)
@@ -873,7 +911,8 @@ public sealed class HomeWarehousePrioritiesService(
     private static IReadOnlyCollection<HomeQuickActionDto> BuildQuickActions(
         int? warehouseNo,
         DateOnly lookbackStartDate,
-        DateOnly selectedDate) =>
+        DateOnly selectedDate,
+        bool isDateRange) =>
         [
             new(
                 "actionRequiredFlows",
@@ -888,12 +927,14 @@ public sealed class HomeWarehousePrioritiesService(
             new(
                 "documentFlow",
                 "Belge Akisina Git",
-                AppendWarehouseQuery("/operasyon-islemleri/belge-akis-takibi", warehouseNo),
+                isDateRange
+                    ? BuildOperationRoute("/operasyon-islemleri/belge-akis-takibi", warehouseNo, lookbackStartDate, selectedDate)
+                    : AppendWarehouseQuery("/operasyon-islemleri/belge-akis-takibi", warehouseNo),
                 "operasyon-islemleri.belge-akis-takibi.list"),
             new(
                 "stockAnomaly",
                 "Stok Anomalilerini Ac",
-                AppendWarehouseQuery("/stok-islemleri/stok-anomali-merkezi?status=Open", warehouseNo),
+                BuildOperationRoute("/stok-islemleri/stok-anomali-merkezi?status=Open", warehouseNo, lookbackStartDate, selectedDate),
                 "stok-islemleri.stok-anomali-merkezi.list"),
             new(
                 "feedback",
@@ -1043,7 +1084,8 @@ public sealed class HomeWarehousePrioritiesService(
 
         parameters.Add($"startDate={startDate:yyyy-MM-dd}");
         parameters.Add($"endDate={endDate:yyyy-MM-dd}");
-        return $"{route}?{string.Join("&", parameters)}";
+        var separator = route.Contains('?', StringComparison.Ordinal) ? '&' : '?';
+        return $"{route}{separator}{string.Join("&", parameters)}";
     }
 
     private static string BuildAggregateOperationRoute(

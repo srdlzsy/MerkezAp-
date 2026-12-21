@@ -13,6 +13,78 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.Home.DepoOncelikleri;
 
 public sealed class HomeWarehousePrioritiesServiceTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GetAsync_CustomRangeIncludesBothDaysAndAlignsMetricsAndRoutes(bool mikroAvailable)
+    {
+        await using var auth = CreateAuthDbContext();
+        await using var mikro = CreateMikroDbContext();
+        var start = new DateOnly(2026, 12, 10);
+        var end = start.AddDays(1);
+        foreach (var offset in new[] { -1, 0, 1, 2 })
+        {
+            var date = start.AddDays(offset);
+            var local = date.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Local);
+            auth.DocumentFlows.Add(CreatePendingReceivingFlow($"flow-{offset}", 53, 104, local.ToUniversalTime()));
+            auth.StockAnomalies.Add(CreateAnomaly($"anomaly-{offset}", StockAnomalySeverity.Critical,
+                53, null, local.ToUniversalTime()));
+        }
+        await auth.SaveChangesAsync();
+        var reader = new StaticMikroSnapshotReader(new WarehouseMovementMikroSnapshot(mikroAvailable,
+        [
+            new("F53", 1, false, 53, 104, start, start.ToDateTime(TimeOnly.MinValue), null, false, true),
+            new("F53", 2, false, 53, 104, end, end.ToDateTime(TimeOnly.MinValue), null, false, true),
+            new("F50", 3, false, 50, 53, start, start.ToDateTime(TimeOnly.MinValue), start.ToDateTime(new TimeOnly(12, 0)), true, true),
+            new("F50", 4, false, 50, 53, end, end.ToDateTime(TimeOnly.MinValue), end.ToDateTime(new TimeOnly(12, 0)), true, true)
+        ]));
+        var service = new HomeWarehousePrioritiesService(auth, mikro, reader,
+            new UnavailableAxataOrderSnapshotReader(), new FixedClock(DateTime.UtcNow),
+            NullLogger<HomeWarehousePrioritiesService>.Instance);
+
+        var result = await service.GetAsync(new HomeWarehousePrioritiesRequest(
+            end.AddDays(10), 53, "DEPO 53", Guid.NewGuid(), start, end), CancellationToken.None);
+
+        Assert.True(result.IsDateRange);
+        Assert.Equal(start, result.StartDate);
+        Assert.Equal(end, result.EndDate);
+        Assert.Equal(end, result.Date);
+        Assert.Equal((start, end), reader.LastRange);
+        Assert.Equal(2, result.Metrics.Single(metric => metric.Code == "todayShipment").Value);
+        Assert.Equal("Donemdeki Sevk", result.Metrics.Single(metric => metric.Code == "todayShipment").Label);
+        Assert.Equal(mikroAvailable ? 2 : 0, result.Metrics.Single(metric => metric.Code == "todayReceiving").Value);
+        Assert.Equal(2, result.Metrics.Single(metric => metric.Code == "unacceptedOutgoing").Value);
+        Assert.Equal(2, result.Metrics.Single(metric => metric.Code == "openStockAnomaly").Value);
+        foreach (var route in result.Metrics.Select(metric => metric.Route)
+                     .Concat(result.Priorities.Select(priority => priority.Route))
+                     .Concat(result.QuickActions.Select(action => action.Route))
+                     .Where(route => route is not null && !route.StartsWith("/home/", StringComparison.Ordinal)))
+        {
+            Assert.Contains("startDate=2026-12-10", route, StringComparison.Ordinal);
+            Assert.Contains("endDate=2026-12-11", route, StringComparison.Ordinal);
+        }
+    }
+
+    [Theory]
+    [InlineData("2026-12-10", null)]
+    [InlineData(null, "2026-12-10")]
+    [InlineData("2026-12-11", "2026-12-10")]
+    [InlineData("9999-12-31", "9999-12-31")]
+    public async Task GetAsync_RejectsInvalidRangeBeforeReadingData(string? start, string? end)
+    {
+        await using var auth = CreateAuthDbContext();
+        await using var mikro = CreateMikroDbContext();
+        var reader = new StaticMikroSnapshotReader(WarehouseMovementMikroSnapshot.Unavailable);
+        var service = new HomeWarehousePrioritiesService(auth, mikro, reader,
+            new UnavailableAxataOrderSnapshotReader(), new FixedClock(DateTime.UtcNow),
+            NullLogger<HomeWarehousePrioritiesService>.Instance);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => service.GetAsync(new HomeWarehousePrioritiesRequest(
+            new DateOnly(2026, 12, 21), 53, "DEPO 53", Guid.NewGuid(),
+            start is null ? null : DateOnly.Parse(start), end is null ? null : DateOnly.Parse(end)), CancellationToken.None));
+        Assert.Null(reader.LastRange);
+    }
+
     [Fact]
     public async Task GetAsync_UsesMikroSnapshotForWarehouseMovementMetrics()
     {
@@ -72,6 +144,11 @@ public sealed class HomeWarehousePrioritiesServiceTests
             CancellationToken.None);
 
         Assert.Equal(2, result.Metrics.Single(metric => metric.Code == "todayShipment").Value);
+        Assert.False(result.IsDateRange);
+        Assert.Equal(new DateOnly(2026, 11, 1), result.StartDate);
+        Assert.Equal(selectedDate, result.EndDate);
+        Assert.Equal("/operasyon-islemleri/belge-akis-takibi?warehouseNo=53",
+            result.QuickActions.Single(action => action.Code == "documentFlow").Route);
         Assert.Equal(1, result.Metrics.Single(metric => metric.Code == "todayReceiving").Value);
         Assert.Equal(1, result.Metrics.Single(metric => metric.Code == "pendingReceiving").Value);
         Assert.Equal(1, result.Metrics.Single(metric => metric.Code == "unacceptedOutgoing").Value);
@@ -384,11 +461,16 @@ public sealed class HomeWarehousePrioritiesServiceTests
     private sealed class StaticMikroSnapshotReader(WarehouseMovementMikroSnapshot snapshot)
         : IWarehouseMovementMikroSnapshotReader
     {
+        public (DateOnly Start, DateOnly End)? LastRange { get; private set; }
+
         public Task<WarehouseMovementMikroSnapshot> ReadAsync(
             DateOnly startDate,
             DateOnly endDate,
-            CancellationToken cancellationToken) =>
-            Task.FromResult(snapshot);
+            CancellationToken cancellationToken)
+        {
+            LastRange = (startDate, endDate);
+            return Task.FromResult(snapshot);
+        }
     }
 
     private sealed class UnavailableAxataOrderSnapshotReader : IAxataOrderMikroSnapshotReader

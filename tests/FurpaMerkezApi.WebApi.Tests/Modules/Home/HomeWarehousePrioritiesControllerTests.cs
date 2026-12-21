@@ -23,6 +23,30 @@ public sealed class HomeWarehousePrioritiesControllerTests
         Assert.NotNull(service.LastRequest);
         Assert.Equal(101, service.LastRequest.WarehouseNo);
         Assert.Equal("TEST BRANCH", service.LastRequest.WarehouseName);
+        Assert.Null(service.LastRequest.StartDate);
+        Assert.Null(service.LastRequest.EndDate);
+    }
+
+    [Fact]
+    public async Task Get_ForwardsOptionalRangeAndUsesEndDateWithoutChangingWarehouseScope()
+    {
+        var service = new CapturingHomeWarehousePrioritiesService();
+        var controller = CreateController(service, warehouseNo: 101, warehouseName: "TEST BRANCH");
+        var start = new DateOnly(2026, 12, 1);
+        var end = new DateOnly(2026, 12, 18);
+
+        await controller.Get(new HomeWarehousePrioritiesHttpRequest
+        {
+            Date = new DateOnly(2026, 12, 21),
+            StartDate = start,
+            EndDate = end
+        }, CancellationToken.None);
+
+        Assert.NotNull(service.LastRequest);
+        Assert.Equal(start, service.LastRequest.StartDate);
+        Assert.Equal(end, service.LastRequest.EndDate);
+        Assert.Equal(end, service.LastRequest.Date);
+        Assert.Equal(101, service.LastRequest.WarehouseNo);
     }
 
     [Fact]

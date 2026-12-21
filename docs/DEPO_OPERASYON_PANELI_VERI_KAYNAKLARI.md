@@ -30,6 +30,38 @@ gonderilmis, aksi halde bekleyen kabul edilir. Boylece AXATA gorev kapsaminda
 olmayan depo siparisleri ve gecmisten acik kalmis audit kayitlari bekleyen
 sayisini sisirmez.
 
+## Anasayfada istege bagli tarih araligi
+
+`GET /api/home/depo-oncelikleri` mevcut `date` parametresini desteklemeye devam
+eder. Parametre verilmezse bugun secilir. Standart gorunumde bekleyen isler
+`01.11.2026` ile secili gun arasindan, gunluk sevk/kabul ise yalniz secili
+gunden hesaplanir. Secili gun 01.11.2026'dan onceyse baslangic o gundur.
+
+Istege bagli `startDate` ve `endDate` birlikte verilebilir:
+
+```http
+GET /api/home/depo-oncelikleri?startDate=2026-12-10&endDate=2026-12-18
+```
+
+- Iki tarih de dahildir; `date` ayrica gonderilirse araligin bitisi kazanir.
+- Eksik veya ters aralik `400` doner. `9999-12-31` bitis olarak desteklenmez.
+- Bekleyen sevk/iade, kabul ve AXATA siparisleri secilen belge tarihi
+  araligindaki evraklarin mevcut durumunu gosterir; gecmis gun sonu stok veya
+  durum fotografi olusturulmaz.
+- `todayShipment` / `todayReceiving` kodlari geriye uyumluluk icin korunur.
+  Aralikta etiketler `Donemdeki Sevk` / `Donemdeki Kabul` olur ve toplamlar
+  secilen donemden hesaplanir. Kabulde mevcut Mikro `sth_lastup_date` hesabi
+  korunur; bu kart snapshotin belge tarihi kapsamina giren kabulleri sayar.
+- Acik stok anomalileri ilk tespit tarihine gore aralikla sinirlanir.
+  Acik sikayet/oneriler ve duyurular tarih filtresinden bagimsizdir.
+- Yanit `startDate`, `endDate`, `isDateRange` ile uygulanan kapsami bildirir;
+  `date` etkili bitis tarihidir. Liste baglantilari ayni araligi tasir.
+- Angular ilk acilista `Standart` gorunumundedir. `Donem > Tarih araligi`
+  secilip iki tarih girildikten sonra `Uygula` ile sorgulanir. Standart moda
+  donuldugunde eski hesaplama tekrar kullanilir.
+- Depo yetki siniri degismez. Snapshot onbellek anahtari zaten iki tarihi
+  icerir; aralik destegi icin yeni tablo, worker veya ek Mikro sorgusu yoktur.
+
 ## Belge akis kaynagi
 
 `document_flows` yalniz bu API'nin yaptigi islemlerin teknik ve operasyonel

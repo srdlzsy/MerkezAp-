@@ -19,6 +19,7 @@ public sealed class HomeWarehousePrioritiesController(
     private const string AllWarehousesPolicy = "home.depo-oncelikleri.all-warehouses";
 
     [HttpGet]
+    // An explicit range overrides Date; omitting it preserves the existing daily view.
     [WarehouseScopePermission(AllWarehousesPolicy)]
     [ProducesResponseType(typeof(HomeWarehousePrioritiesDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -26,7 +27,7 @@ public sealed class HomeWarehousePrioritiesController(
         [FromQuery] HomeWarehousePrioritiesHttpRequest request,
         CancellationToken cancellationToken)
     {
-        var date = request.Date ?? DateOnly.FromDateTime(DateTime.Today);
+        var date = request.EndDate ?? request.Date ?? DateOnly.FromDateTime(DateTime.Today);
         var warehouseNo = User.ResolveWarehouseScope(request.WarehouseNo, AllWarehousesPolicy);
 
         return Ok(await prioritiesService.GetAsync(
@@ -34,7 +35,9 @@ public sealed class HomeWarehousePrioritiesController(
                 date,
                 warehouseNo,
                 ResolveWarehouseName(warehouseNo),
-                User.GetRequiredUserId()),
+                User.GetRequiredUserId(),
+                request.StartDate,
+                request.EndDate),
             cancellationToken));
     }
 
@@ -52,6 +55,12 @@ public sealed class HomeWarehousePrioritiesController(
 public sealed class HomeWarehousePrioritiesHttpRequest
 {
     public DateOnly? Date { get; init; }
+
+    /// <summary>Optional inclusive start date. Must be supplied together with EndDate.</summary>
+    public DateOnly? StartDate { get; init; }
+
+    /// <summary>Optional inclusive end date. Takes precedence over Date when a range is supplied.</summary>
+    public DateOnly? EndDate { get; init; }
 
     [Range(1, int.MaxValue)]
     public int? WarehouseNo { get; init; }
