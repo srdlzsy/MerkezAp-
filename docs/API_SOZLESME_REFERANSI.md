@@ -7,7 +7,7 @@ Kapsam: kayitli HTTP method/route ve alias'lar, binding kaynagi, request alanlar
 
 `bildirilmemis` response tipi, runtime cevabinin bos oldugu anlamina gelmez. Anonim endpointler konfigurasyon/ag/servis kontrollerine tabi olabilir. JWT fallback policy, acik Authorize olmasa da uygulanir.
 
-Endpoint sayisi (method + route): 914. Model sayisi: 944.
+Endpoint sayisi (method + route): 914. Model sayisi: 945.
 
 Bunlara ek olarak EndpointDataSource uzerinden dogrulanan iki health route'u vardir: `/health/live`, `/health/ready`. Bu middleware route'larinda method kisiti yoktur; istemci GET kullanmalidir. Anonimdir, JSON dondurur; Healthy/Degraded=200, Unhealthy=503. `live` yalniz prosesi, `ready` core_dependencies, operations_export_path ve background_workers kontrollerini olcer. Alanlar: status (string), durationMilliseconds (number), checks (ad -> status/durationMilliseconds/description/data). Tum runtime route'lari envanterde yer alir; yeni ve ApiExplorer disinda kalan route eklenirse test basarisiz olur.
 
@@ -887,7 +887,7 @@ Ozel response'lar: `/` Hosting:ExposeDiagnosticsOnRoot=false iken yalniz service
 | GET | `/api/stok-islemleri/sayim-sonuclari/offline-sync/{clientRequestId}` | JWT + stok-islemleri.sayim-sonuclari.create | path: clientRequestId / string (uuid) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: OfflineSyncStatusDto&lt;CreateInventoryCountResponse&gt;<br>404: ProblemDetails<br>409: ProblemDetails |
 | GET | `/api/stok-islemleri/sayim-sonuclari/{documentNo}` | JWT + stok-islemleri.sayim-sonuclari.detail | path: documentNo / integer (int32) (zorunlu)<br>query: documentDate / string (date-time) (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: InventoryCountDetailDto<br>400: ProblemDetails<br>404: ProblemDetails |
 | PUT | `/api/stok-islemleri/sayim-sonuclari/{id}` | JWT + stok-islemleri.sayim-sonuclari.update | path: id / string (zorunlu)<br>body: request / ModuleActionRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>501: ModuleActionScaffoldResponse |
-| GET | `/api/stok-islemleri/skt-raf-kontrolu` | JWT + stok-islemleri.skt-raf-kontrolu.list | query: WarehouseNo / integer (int32)<br>query: Status / string<br>query: Search / string<br>query: ExpiryFrom / string (date)<br>query: ExpiryTo / string (date)<br>query: Take / integer (int32) | 200: ExpiryShelfListResponse |
+| GET | `/api/stok-islemleri/skt-raf-kontrolu` | JWT + stok-islemleri.skt-raf-kontrolu.list | query: WarehouseNo / integer (int32)<br>query: Status / string<br>query: Search / string<br>query: ExpiryFrom / string (date)<br>query: ExpiryTo / string (date)<br>query: Take / integer (int32)<br>query: IncludeMovementEstimates / boolean | 200: ExpiryShelfListResponse |
 | POST | `/api/stok-islemleri/skt-raf-kontrolu` | JWT + stok-islemleri.skt-raf-kontrolu.create | body: request / ExpiryShelfCreateHttpRequest (zorunlu) | 200: ExpiryShelfCheckDto |
 | GET | `/api/stok-islemleri/skt-raf-kontrolu/capabilities` | JWT + stok-islemleri.skt-raf-kontrolu.list |  | 200: ExpiryShelfCapabilitiesDto |
 | GET | `/api/stok-islemleri/skt-raf-kontrolu/gecmis` | JWT + stok-islemleri.skt-raf-kontrolu.detail | query: WarehouseNo / integer (int32)<br>query: StockCode / string (zorunlu)<br>query: Take / integer (int32) | 200: IReadOnlyCollection&lt;ExpiryShelfCheckDto&gt; |
@@ -4599,6 +4599,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
 | `code` | string | Hayir | nullable |
+| `disabledReason` | string | Hayir | nullable |
 | `isEnabled` | boolean | Hayir |  |
 | `isWrite` | boolean | Hayir |  |
 | `name` | string | Hayir | nullable |
@@ -11798,8 +11799,22 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
 | `items` | FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfListItemDto[] | Hayir | nullable |
+| `movementEstimates` | FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfMovementEstimateDto[] | Hayir | nullable |
 | `summary` | FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfSummaryDto | Hayir |  |
 | `totalCount` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfMovementEstimateDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `checkedAtUtc` | string (date-time) | Hayir | nullable |
+| `enteredQuantity` | number (double) | Hayir | nullable |
+| `estimatedRemaining` | number (double) | Hayir | nullable |
+| `exitedQuantity` | number (double) | Hayir | nullable |
+| `observedQuantity` | number (double) | Hayir |  |
+| `status` | string | Hayir | nullable |
+| `stockCode` | string | Hayir | nullable |
+| `warehouseNo` | integer (int32) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfSuggestionDto
 

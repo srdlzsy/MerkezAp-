@@ -38,6 +38,10 @@ public sealed class ApiRuntimeSettingsServiceTests
         var submissionMode = Assert.Single(eDespatch.Fields, item => item.Path == "submissionMode");
         Assert.Contains(submissionMode.Options!, item => item.Value == "Direct");
         Assert.DoesNotContain(result, item => item.SectionName.Contains("Connection", StringComparison.OrdinalIgnoreCase));
+        var hks = Assert.Single(result, item => item.SectionName == "Hks");
+        Assert.True(hks.EffectiveValue.GetProperty("enabled").GetBoolean());
+        Assert.False(hks.EffectiveValue.GetProperty("enableNotifications").GetBoolean());
+        Assert.DoesNotContain("Password", hks.EffectiveValue.GetRawText(), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

@@ -5,6 +5,7 @@ using FurpaMerkezApi.Application.Modules.GreenGrocer.ProductCases;
 using FurpaMerkezApi.Application.Modules.OperasyonIslemleri.BelgeAkisTakibi;
 using FurpaMerkezApi.Infrastructure.Modules.AyarIslemleri.VeritabaniIzleme;
 using FurpaMerkezApi.Infrastructure.Modules.Common;
+using FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.Hks;
 using FurpaMerkezApi.Infrastructure.Modules.FaturaIslemleri.FaturaGoruntuleme;
 using FurpaMerkezApi.Infrastructure.Modules.GreenGrocer.ProductCases;
 using FurpaMerkezApi.Infrastructure.Modules.SiparisIslemleri.OnerilenDepoSiparisleri.List;
@@ -49,6 +50,20 @@ public sealed class ApiRuntimeSettingsCatalog
     {
         var definitions = new List<ApiRuntimeSettingDefinition>
         {
+            Define<HksRuntimeOptions>(
+                HksRuntimeOptions.SectionName,
+                "Hal Kayit Sistemi",
+                "HKS sorgulari ve bildirim kaydini yonetir. Kimlik bilgileri sunucu ortaminda kalir.",
+                "Entegrasyon",
+                "Kritik",
+                true,
+                baselineConfiguration,
+                _ => { },
+                [
+                    Bool("enabled", "HKS sorgulari etkin", true, "Kapaliysa hicbir HKS sorgusu veya kaydi gonderilmez."),
+                    Bool("enableNotifications", "HKS bildirim kaydi etkin", true,
+                        "KUNYENET yazicisi durdurulup bekleyen kayitlar kontrol edilmeden acmayin. Acilsa bile ayri bildirim yetkisi gerekir.")
+                ]),
             Define<GreenGrocerProductCaseOptions>(
                 GreenGrocerProductCaseOptions.SectionName,
                 "Manav Kasa Akisi",

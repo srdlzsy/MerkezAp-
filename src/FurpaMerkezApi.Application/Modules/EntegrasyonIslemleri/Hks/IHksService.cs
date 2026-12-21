@@ -9,7 +9,8 @@ public sealed record HksOperationDto(
     string PermissionCode,
     bool IsWrite,
     bool IsEnabled,
-    JsonElement RequestTemplate);
+    JsonElement RequestTemplate,
+    string? DisabledReason = null);
 
 public interface IHksService
 {

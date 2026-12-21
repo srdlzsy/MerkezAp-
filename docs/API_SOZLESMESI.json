@@ -85166,6 +85166,13 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "IncludeMovementEstimates",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -123910,7 +123917,11 @@
           "isEnabled": {
             "type": "boolean"
           },
-          "requestTemplate": { }
+          "requestTemplate": { },
+          "disabledReason": {
+            "type": "string",
+            "nullable": true
+          }
         },
         "additionalProperties": false
       },
@@ -146712,6 +146723,55 @@
             "items": {
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfListItemDto"
             },
+            "nullable": true
+          },
+          "movementEstimates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfMovementEstimateDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfMovementEstimateDto": {
+        "type": "object",
+        "properties": {
+          "warehouseNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stockCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "observedQuantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "enteredQuantity": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "exitedQuantity": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "estimatedRemaining": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "checkedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
             "nullable": true
           }
         },

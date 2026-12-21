@@ -25,15 +25,28 @@ public sealed class HksService(IConfiguration configuration) : IHksService
     private static readonly IReadOnlyDictionary<string, HksOperation> Operations = CreateOperations();
 
     public IReadOnlyCollection<HksOperationDto> GetOperations() => Operations.Values
-        .Select(operation => new HksOperationDto(
-            operation.Code,
-            operation.Service,
-            operation.Name,
-            operation.PermissionCode,
-            operation.IsWrite,
-            HasCredentials() && (!operation.IsWrite || configuration.GetValue<bool>("Hks:EnableNotifications")),
-            JsonSerializer.SerializeToElement(CreateTemplate(operation.PayloadType), JsonOptions)))
+        .Select(operation =>
+        {
+            var disabledReason = GetDisabledReason(operation);
+            return new HksOperationDto(
+                operation.Code,
+                operation.Service,
+                operation.Name,
+                operation.PermissionCode,
+                operation.IsWrite,
+                disabledReason is null,
+                JsonSerializer.SerializeToElement(CreateTemplate(operation.PayloadType), JsonOptions),
+                disabledReason);
+        })
         .ToArray();
+
+    private string? GetDisabledReason(HksOperation operation)
+    {
+        if (!configuration.GetValue("Hks:Enabled", true)) return "HKS erisimi API ayarlarinda kapali.";
+        if (!HasCredentials()) return "HKS sunucu kimlik bilgileri eksik.";
+        return operation.IsWrite && !configuration.GetValue<bool>("Hks:EnableNotifications")
+            ? "HKS bildirim kaydi API ayarlarinda kapali." : null;
+    }
 
     public async Task<JsonElement> ExecuteAsync(
         string operationCode,
@@ -43,6 +56,11 @@ public sealed class HksService(IConfiguration configuration) : IHksService
         if (!Operations.TryGetValue(operationCode, out var operation))
         {
             throw new ArgumentException("Bilinmeyen HKS islemi.", nameof(operationCode));
+        }
+
+        if (!configuration.GetValue("Hks:Enabled", true))
+        {
+            throw new HksUnavailableException("HKS islemleri bu sunucuda kapali.");
         }
 
         if (operation.IsWrite && !configuration.GetValue<bool>("Hks:EnableNotifications"))
