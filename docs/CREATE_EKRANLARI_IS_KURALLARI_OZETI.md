@@ -12,6 +12,17 @@ Yetki, kullaniciya bagli depo ve canli API ayarlari sonucu degistirebilir.
 - `Kaydet` sonrasi belirsiz hata, kesin basarisizlik demek degildir. Formu ve istek kimligini koruyup durumu dogrulamak gerekir.
 - Urun aramasinda gorunmesi, urunun o cari/depo/islem icin kesin kabul edilecegi anlamina gelmez.
 
+## Barkod okutma ve urun secimi
+
+- **Okutma** tek barkodu cozumler; **Urun Ara** stok kodu, urun adi veya barkodla aday listeler. Alti haneli stok kodu barkod okuyucuya okutulamazsa arama alanina elle yazilabilir.
+- API once Mikro barkod tanimini, bulunamazsa stok kodu veya urunun kuresel numarasini arar. Eslesen urunun ana birimi, aktif/pasif durumu ve depo bilgisi okunur.
+- Normal urun barkodunda miktar varsayilan `1` ana birimdir. Koli barkodunda `1 okutma = koli ici miktar` ana birimdir; ekranda ve kayitta `KOLI` diye gosterilen sayi ile stoktaki `ADET` karistirilmamalidir.
+- `27` terazi etiketi gomulu miktari normalde **KG** olarak tasir. `29` etiketi **ADET** miktari tasir. `27` etiketi Mikro'da ayni urunun `29` PLU'suyla ve ADET ana birimiyle eslesirse miktar ADET olarak yorumlanir; gercek KG urunleri bu kural degistirmez.
+- Barkodun urunu bulmasi tek basina satira ekleme izni vermez. API'nin `isUsableInOperation` karari esas alinir; engelleyici `errors` gosterilir, `warnings` ise tek basina kaydi durdurmaz.
+- Pasif urun her islemde engellenir. Sipariste siparise kapalilik; firma mal kabulde mal kabule kapalilik ve DLS kurali; iade/firede cikis blogu dikkate alinir. Depolar arasi sevkte hedef depo/model veya satis blogu bilgi verebilir, ancak tek basina satir eklemeyi engellemez.
+- Firma siparisi ve firma mal kabulde secili cariyle urun uyumu kontrol edilir. Firma iadesi kaydinda da secili carinin aktif satin alma sarti veya gercek alis gecmisi dikkate alinir. Depo siparisinde kaynak deponun urun katalogu da kontrol edilir.
+- Arama/okutma ekrani erken uyari verir; firma siparisi, firma mal kabul, firma iadesi ve depo siparisi gibi kayitlarda ilgili uyum kurallari API tarafinda Mikro yazimindan once tekrar kontrol edilir.
+
 ## Siparis islemleri
 
 ### Verilen depo siparisi
@@ -117,3 +128,4 @@ Yetki, kullaniciya bagli depo ve canli API ayarlari sonucu degistirebilir.
 - Depo kabul farklari: [DEPO_MAL_KABUL_ISLEYIS.md](DEPO_MAL_KABUL_ISLEYIS.md)
 - Guvenli tekrar ve belirsiz sonuc: [TERMINAL_GUVENLI_CREATE_AKISI.md](TERMINAL_GUVENLI_CREATE_AKISI.md)
 - SKT gozlem kurallari: [SKT_RAF_KONTROLU.md](SKT_RAF_KONTROLU.md)
+- Barkod, terazi ve urun arama ayrintilari: [BARKOD_COZUMLEME_VE_ARAMA_REHBERI.md](BARKOD_COZUMLEME_VE_ARAMA_REHBERI.md)
