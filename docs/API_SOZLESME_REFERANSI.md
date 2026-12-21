@@ -7,7 +7,7 @@ Kapsam: kayitli HTTP method/route ve alias'lar, binding kaynagi, request alanlar
 
 `bildirilmemis` response tipi, runtime cevabinin bos oldugu anlamina gelmez. Anonim endpointler konfigurasyon/ag/servis kontrollerine tabi olabilir. JWT fallback policy, acik Authorize olmasa da uygulanir.
 
-Endpoint sayisi (method + route): 912. Model sayisi: 943.
+Endpoint sayisi (method + route): 914. Model sayisi: 944.
 
 Bunlara ek olarak EndpointDataSource uzerinden dogrulanan iki health route'u vardir: `/health/live`, `/health/ready`. Bu middleware route'larinda method kisiti yoktur; istemci GET kullanmalidir. Anonimdir, JSON dondurur; Healthy/Degraded=200, Unhealthy=503. `live` yalniz prosesi, `ready` core_dependencies, operations_export_path ve background_workers kontrollerini olcer. Alanlar: status (string), durationMilliseconds (number), checks (ad -> status/durationMilliseconds/description/data). Tum runtime route'lari envanterde yer alir; yeni ve ApiExplorer disinda kalan route eklenirse test basarisiz olur.
 
@@ -173,6 +173,8 @@ Ozel response'lar: `/` Hosting:ExposeDiagnosticsOnRoot=false iken yalniz service
 | PUT | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/stok-kartlari/{stockCode}/satis-fiyatlari/toplu` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-manage | path: stockCode / string (zorunlu)<br>body: request / StockSalesPriceBulkUpsertHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: StockSalesPriceBulkUpsertResponse<br>400: ProblemDetails<br>404: ProblemDetails |
 | DELETE | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/stok-kartlari/{stockCode}/satis-fiyatlari/{warehouseNo}` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-manage | path: stockCode / string (zorunlu)<br>path: warehouseNo / integer (int32) (zorunlu)<br>query: PriceListNo / integer (int32)<br>query: PaymentPlanNo / integer (int32)<br>query: UnitPointer / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: MikroDocumentDeleteResponse<br>400: ProblemDetails<br>404: ProblemDetails |
 | PUT | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/stok-kartlari/{stockCode}/satis-fiyatlari/{warehouseNo}` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-manage | path: stockCode / string (zorunlu)<br>path: warehouseNo / integer (int32) (zorunlu)<br>body: request / StockSalesPriceUpsertHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: StockSalesPriceUpsertResponse<br>400: ProblemDetails<br>404: ProblemDetails |
+| GET | `/api/entegrasyon-islemleri/hks/operations` | JWT + entegrasyon-islemleri.hks.page |  | 200: IReadOnlyCollection&lt;HksOperationDto&gt; |
+| POST | `/api/entegrasyon-islemleri/hks/operations/{code}` | JWT + entegrasyon-islemleri.hks.page | path: code / string (zorunlu)<br>body: request / JsonElement (zorunlu) |  |
 | GET | `/api/entegrasyon-islemleri/pos-muhasebe-aktarimi` | JWT + entegrasyon-islemleri.pos-muhasebe-aktarimi.list | query: StartDate / string (date-time)<br>query: EndDate / string (date-time)<br>query: WarehouseNo / integer (int32)<br>query: OnlyPending / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: PosAccountingOverviewDto<br>400: ProblemDetails |
 | DELETE | `/api/entegrasyon-islemleri/pos-muhasebe-aktarimi/gider-pusulalari` | JWT + entegrasyon-islemleri.pos-muhasebe-aktarimi.update | body: request / PosAccountingDeleteHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: PosAccountingBatchResultDto<br>400: ProblemDetails |
 | GET | `/api/entegrasyon-islemleri/pos-muhasebe-aktarimi/gider-pusulalari` | JWT + entegrasyon-islemleri.pos-muhasebe-aktarimi.list | query: StartDate / string (date-time)<br>query: EndDate / string (date-time)<br>query: WarehouseNo / integer (int32)<br>query: OnlyPending / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;ExpenseNoteListItemDto&gt;<br>400: ProblemDetails |
@@ -4591,6 +4593,18 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `unsentLineCount` | integer (int32) | Hayir |  |
 | `unsentQuantity` | number (double) | Hayir |  |
 | `warning` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.Hks.HksOperationDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `code` | string | Hayir | nullable |
+| `isEnabled` | boolean | Hayir |  |
+| `isWrite` | boolean | Hayir |  |
+| `name` | string | Hayir | nullable |
+| `permissionCode` | string | Hayir | nullable |
+| `requestTemplate` |  | Hayir |  |
+| `service` | string | Hayir | nullable |
 
 ### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.PosMuhasebeAktarimi.BranchInvoiceDetailDto
 

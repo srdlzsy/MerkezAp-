@@ -31,6 +31,7 @@ eklenir, sonra ana kataloga idempotent bolum olarak yazilir.
 ## Modul Ozetleri
 
 - AXATA: `AXATA_ENTEGRASYON_ALTYAPISI.md`, `AXATA_WORKER_GOREVLERI.md`
+- HKS: `HKS_ENTEGRASYONU.md` (yetki, kimlik bilgileri ve kontrollu yayin)
 - Firma/depo mal kabul: `FIRMA_MAL_KABUL_SENARYO.md`, `DEPO_MAL_KABUL_ISLEYIS.md`
 - Siparis: `DEPO_ONERILEN_SIPARIS.md`, `FIRMA_ONERILEN_SIPARIS.md`
 - Kasa: `KASA_HAREKET_AKTARIMI_MUHASEBE_AKISI.md`,

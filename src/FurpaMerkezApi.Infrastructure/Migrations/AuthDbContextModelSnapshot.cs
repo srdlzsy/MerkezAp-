@@ -3013,6 +3013,38 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         },
                         new
                         {
+                            Id = new Guid("aa7142aa-9e5a-96f9-829f-d2fcc30b888d"),
+                            Code = "entegrasyon-islemleri.hks.page",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "EntegrasyonIslemleri > HalKayitSistemi > Sayfa yetkisi.",
+                            Name = "HalKayitSistemi Sayfa"
+                        },
+                        new
+                        {
+                            Id = new Guid("e43b3096-1330-1193-56a1-90c800333ac8"),
+                            Code = "entegrasyon-islemleri.hks.references-view",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "EntegrasyonIslemleri > HalKayitSistemi > Referanslari Gor yetkisi.",
+                            Name = "HalKayitSistemi Referanslari Gor"
+                        },
+                        new
+                        {
+                            Id = new Guid("8b67ee68-76b7-b81c-f1cd-b4304cd75a4d"),
+                            Code = "entegrasyon-islemleri.hks.notifications-view",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "EntegrasyonIslemleri > HalKayitSistemi > Bildirimleri Gor yetkisi.",
+                            Name = "HalKayitSistemi Bildirimleri Gor"
+                        },
+                        new
+                        {
+                            Id = new Guid("ffbd30f6-b55e-a0e9-7e71-5cc939667d79"),
+                            Code = "entegrasyon-islemleri.hks.notifications-create",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "EntegrasyonIslemleri > HalKayitSistemi > Bildirim Kaydet yetkisi.",
+                            Name = "HalKayitSistemi Bildirim Kaydet"
+                        },
+                        new
+                        {
                             Id = new Guid("f3599c4c-879c-28d7-aba4-2169958a9e29"),
                             Code = "entegrasyon-islemleri.pos-muhasebe-aktarimi.page",
                             CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
@@ -5892,6 +5924,30 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         {
                             RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
                             PermissionId = new Guid("0fd29e6d-8b87-8eb8-6d65-4e77926469ab"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("aa7142aa-9e5a-96f9-829f-d2fcc30b888d"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("e43b3096-1330-1193-56a1-90c800333ac8"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("8b67ee68-76b7-b81c-f1cd-b4304cd75a4d"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("ffbd30f6-b55e-a0e9-7e71-5cc939667d79"),
                             AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new

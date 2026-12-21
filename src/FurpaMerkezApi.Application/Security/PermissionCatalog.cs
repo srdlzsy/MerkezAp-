@@ -91,6 +91,14 @@ public static class PermissionCatalog
         AllWarehousesAction
     ];
 
+    private static readonly PermissionActionDefinition[] HksActions =
+    [
+        PageAction,
+        new("references-view", "Referanslari Gor"),
+        new("notifications-view", "Bildirimleri Gor"),
+        new("notifications-create", "Bildirim Kaydet")
+    ];
+
     private static readonly PermissionActionDefinition[] MikroDocumentEditorActions =
     [
         PageAction,
@@ -412,6 +420,7 @@ public static class PermissionCatalog
         ..CreateMenuPermissions("duzeltme-islemleri", "DuzeltmeIslemleri", "mikro-evrak-duzenleme", "MikroEvrakDuzenleme", MikroDocumentEditorActions),
         ..CreateMenuPermissions("entegrasyon-islemleri", "EntegrasyonIslemleri", "axata-senkronizasyonu", "AxataSenkronizasyonu"),
         ..CreateMenuPermissions("entegrasyon-islemleri", "EntegrasyonIslemleri", "trendyol-go", "TrendyolGo", TrendyolGoActions),
+        ..CreateMenuPermissions("entegrasyon-islemleri", "EntegrasyonIslemleri", "hks", "HalKayitSistemi", HksActions),
         ..CreateMenuPermissions("entegrasyon-islemleri", "EntegrasyonIslemleri", "pos-muhasebe-aktarimi", "PosMuhasebeAktarimi"),
         ..CreateMenuPermissions("entegrasyon-islemleri", "EntegrasyonIslemleri", "uyumsoft-e-fatura", "UyumsoftEFatura"),
         ..CreateMenuPermissions("entegrasyon-islemleri", "EntegrasyonIslemleri", "uyumsoft-e-irsaliye", "UyumsoftEIrsaliye"),
