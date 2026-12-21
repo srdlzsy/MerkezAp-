@@ -1,0 +1,119 @@
+# Create Ekranlari - Kisa Is Kurallari
+
+Bu not, kullanicinin **Yeni / Kaydet** ile baslattigi operasyonel kayitlari ozetler.
+Ekrandaki erken uyari yardimcidir; kesin kontrol API'de kayittan hemen once yapilir.
+Yetki, kullaniciya bagli depo ve canli API ayarlari sonucu degistirebilir.
+
+## Ortak kurallar
+
+- Kayit yetkisi ve islem deposu sunucuda kontrol edilir. Bir baskasinin deposu body'de gonderilerek secilemez.
+- Evrakli islemlerde bos satir, bos stok kodu, gecersiz tarih/miktar ve uygun olmayan birim reddedilir. Limitler isleme gore degisir.
+- Mikro'ya yazilan belgelerde ayni belge veya ayni `clientRequestId` ikinci kez yazilmaz. Sonuc belirsizse yeni evrak acmak yerine mevcut istegin durumu kontrol edilir.
+- `Kaydet` sonrasi belirsiz hata, kesin basarisizlik demek degildir. Formu ve istek kimligini koruyup durumu dogrulamak gerekir.
+- Urun aramasinda gorunmesi, urunun o cari/depo/islem icin kesin kabul edilecegi anlamina gelmez.
+
+## Siparis islemleri
+
+### Verilen depo siparisi
+
+- Giris deposu, kaynak depo ve en az bir urun/miktar gerekir; giris ve kaynak ayni olamaz. Teslim tarihi siparis tarihinden once olamaz.
+- Urunun kaynak depodan siparis edilebilirligi kayit oncesi yeniden denetlenir. Depo 50 icin koli/paket miktari kurali ayrica uygulanir.
+- Manav kaynagi 56'da aktif `CaseRequestReference` modunda KG urune girilen sayi **kasa talebidir**; Mikro siparisine ayni sayi yazilir. ADET urunde sayi dogrudan adettir.
+
+### Verilen firma siparisi
+
+- Cari, teslim tarihi ve en az bir stok satiri gerekir. Teslim tarihi siparis tarihinden once olamaz; miktar pozitif, fiyat negatif olmayan degerdir.
+- Stokun secilen cariye uygunlugu ve siparise kapali olup olmadigi kayit oncesi denetlenir. Siparise kapali olmak mal kabule de kapali olmak anlamina gelmez.
+- Onerilen depo/firma siparisini gercek siparise cevirme de ilgili verilen siparis kurallarindan gecer; onerinin gorunmesi otomatik onay degildir.
+
+## Sevk islemleri
+
+### Depolar arasi sevk
+
+- Kaynak, hedef ve transit depolar gecerli olmalidir; kaynak ile hedef ayni olamaz. En az bir pozitif miktarli satir gerekir.
+- Siparise bagli satirda siparisin depo, stok, iptal/kapanma durumu ve baglanti bilgisi yeniden kontrol edilir. Sevk gercek cikan miktarla kaydedilir.
+- Manav KG icin aktif referans modunda subenin kasa talebi KG siniri degildir: etiketlerden gelen gercek KG sevk edilir ve KG satiri Mikro siparis teslimine baglanmaz. ADET satiri normal siparis baglantisini korur; fazla sevk uyariyla islenebilir.
+- Mikro sevki olusmasi, e-irsaliyenin gonderildigi anlamina gelmez; e-belge ayri adimdir.
+
+### Firma sevki
+
+- Cari, depo ve pozitif miktarli urun satiri gerekir. Firma hareketinde ana birim kullanilir; koli katsayisi birim kodu olarak gonderilmez.
+- Bu ekran toptan firma sevki icindir; kasa kaynakli perakende `PS` satisi bu akisin e-irsaliye adayi degildir.
+- Sevk kaydi ile e-irsaliye gonderimi farkli islemlerdir.
+
+## Mal kabul islemleri
+
+### Firma mal kabul
+
+- Cari, belge seri/sirasi ve en az bir urun gerekir. Ayni seri/sira veya ayni resmi belge tekrar kabul edilmez. Stok-cari uyumu ve mal kabule kapalilik kayittan once kontrol edilir.
+- Her satirda `irsaliye miktari > 0`, `0 <= fiili kabul <= irsaliye miktari` olmalidir. Fark, otomatik firma iadesine doner; ornek: irsaliye 10, fiili 8 -> giris 10, iade 2, net stok 8.
+- Subede normal dogrudan firma kabul kuralinin varsayilani **model 99**'dur. Baska model urun belgeyi eslestirmek icin irsaliye miktariyla, **fiili kabul 0** ve otomatik tam iade ile kaydedilebilir; sube net stogu 0 kalir. Fiili kabul pozitifse kayit reddedilir. Kaynak depoda model-depo eslesmesi gecerlidir.
+- Siparise bagli kabulde siparisin cari, depo, stok ve acik satir durumu dogrulanir. Iade evragi olusmasi e-irsaliyenin gonderildigi anlamina gelmez.
+- Model kuralinin `Enforce / Warn / Disabled` davranisi API Ayarlari'ndan degisebilir; bu maddeler varsayilan `Enforce` icindir.
+
+### Depo mal kabul
+
+- Yeni stok girisi yazmak yerine mevcut gelen depo sevki satirlari kabul edilir. Evrak ve her hareket satiri eslestirilmeli; baska evraga ait veya tekrar eden satir kabul edilmez.
+- Fiili miktar negatif olamaz. Sevkten az/fazla kabul kayda ve fark raporuna yansir; `0` kabul de mumkundur. Sevk ile tam kabul ayni miktardir.
+
+## Iade islemleri
+
+### Depo iadesi
+
+- Kaynak, hedef ve transit depolar gerekir; kaynak ile hedef farkli olmalidir. Pozitif miktarli en az bir satir gerekir.
+- Giden iade kaynak stokundan cikar; hedefteki kabul ayri depo mal kabul akisidir. E-irsaliye gonderimi de ayri adimdir.
+
+### Firma iadesi
+
+- Cari, depo ve pozitif miktarli satir gerekir; firma hareketlerinde ana birim kullanilir.
+- Stok-cari uyumu, aktif satin alma sartina **veya** dogrulanmis alis gecmisine gore kayittan once kontrol edilir. Kilitli/kapali cariyle kayit yapilmaz.
+- Iade kaydi e-irsaliyenin kendiliginden gonderildigi anlamina gelmez.
+
+## Stok islemleri
+
+### Sayim sonucu
+
+- En az bir stok satiri gerekir. Sayilan miktar `0` olabilir (rafta yok), negatif olamaz. Kayit Mikro sayim sonucudur; otomatik satis veya SKT takibi degildir.
+- Koli barkodu okutulursa koli ici miktar ana birime cevrilir; kaydedilen/gosterilen sayim miktari ana birimdedir (ornegin 1 koli x 10 = 10 ADET).
+
+### Zayiat fisi ve masraf fisi
+
+- Olusturan, onaylayan ve en az bir stok satiri gerekir. Miktar pozitif, stok kodu dolu olmalidir; belge tarihi hareket tarihinden once olamaz.
+- Zayiat veya masraf kaydi stok fisidir; SKT raf kontrolundeki `zayiat yapildi` notu tek basina bu fisi olusturmaz.
+
+### Virman
+
+- En az bir stok satiri, pozitif miktar ve gecerli hareket tipi gerekir. Tarih sirasi ve birim kontrol edilir.
+- Kayit secilen virman hareketlerini Mikro'ya yazar; stok sayimi veya firma sevki yerine gecmez.
+
+### SKT raf kontrolu
+
+- Barkod/stok, SKT ve rafta gorulen miktar kaydedilir. ADET urunde miktar tam sayi olmalidir.
+- Ayni urunun **farkli SKT tarihleri ayri** takip edilir. Ayni tarih yeniden kontrol edilirse son miktar oncekinin yerine gecer, uzerine eklenmez.
+- Bu kayit yalniz raf gozlemidir; Mikro stok hareketi, satis dusumu veya otomatik zayiat olusturmaz.
+
+## Kasa ve manav islemleri
+
+### Kasa sayimi / icmal
+
+- Gecerli sube, kasa, tarih, kasiyer, yonetici ve en az bir detay gerekir. Z raporu/kasa eslesmesi ve mevcut icmal cakismalari kontrol edilir.
+- Icmal ile kasa hareket aktarimi ayri islemlerdir; icmal kaydi her satisin otomatik Mikro'ya aktarildigi anlamina gelmez.
+
+### Banknot takibi ve etiket belgesi
+
+- Banknot takibinde tarih ve negatif olmayan tutarlar gerekir. Etiket belgesinde en az bir urun satiri ve urun kodu gerekir.
+- Bu kayitlar firma mal kabul veya stok sayim evragi olusturmaz.
+
+### Manav mal kabul ve etiket
+
+- Tedarikci/stok ve fiziksel agirlik-etiket bilgileri kontrol edilir. Etiket onizlemesi, mal kabul kaydi ve Mikro'ya aktarim farkli adimlardir.
+- Mikro'ya aktarilmis kabul kaydi tekrar duzenlenemez veya silinemez. Aktarimdan once kayit ve fatura/etiket karsilastirmasi kontrol edilmelidir.
+
+## Kapsam disi ve ayrintili rehberler
+
+- `Alinan Firma Siparisleri` ve `Alinan Depo Siparisleri` icindeki genel `POST /` create rotalari su an `501 Not Implemented` doner; bunlar calisan yeni kayit ekranlari degildir.
+- Manav modlari ve miktar baglantisi: [MANAV_KASA_SIPARIS_SEVK_AKISI.md](MANAV_KASA_SIPARIS_SEVK_AKISI.md)
+- Firma kabul istisnalari: [FIRMA_MAL_KABUL_SENARYO.md](FIRMA_MAL_KABUL_SENARYO.md)
+- Depo kabul farklari: [DEPO_MAL_KABUL_ISLEYIS.md](DEPO_MAL_KABUL_ISLEYIS.md)
+- Guvenli tekrar ve belirsiz sonuc: [TERMINAL_GUVENLI_CREATE_AKISI.md](TERMINAL_GUVENLI_CREATE_AKISI.md)
+- SKT gozlem kurallari: [SKT_RAF_KONTROLU.md](SKT_RAF_KONTROLU.md)
