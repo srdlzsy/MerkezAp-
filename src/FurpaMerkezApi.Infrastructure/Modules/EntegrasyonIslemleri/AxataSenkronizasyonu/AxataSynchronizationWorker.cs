@@ -50,7 +50,14 @@ internal sealed class AxataSynchronizationWorker(
                     WorkerRuntimeMonitor.AxataWorkerCode,
                     "Disabled by configuration",
                     queue.GetBacklogSnapshot());
-                await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    break;
+                }
                 continue;
             }
 
@@ -94,6 +101,7 @@ internal sealed class AxataSynchronizationWorker(
 
         try
         {
+            stoppingToken.ThrowIfCancellationRequested();
             await using var scope = scopeFactory.CreateAsyncScope();
             var coordinator = scope.ServiceProvider.GetRequiredService<AxataSynchronizationExecutionCoordinator>();
             var definition = AxataSynchronizationCatalog.GetRequired(workItem.TaskCode);
@@ -151,7 +159,8 @@ internal sealed class AxataSynchronizationWorker(
                 new TimeoutException(message),
                 queue.GetBacklogSnapshot());
         }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        catch (Exception exception) when (stoppingToken.IsCancellationRequested &&
+            exception is OperationCanceledException or ObjectDisposedException)
         {
             queue.MarkFailed(workItem.JobId, "Uygulama kapandigi icin AXATA gorevi kontrollu olarak durduruldu.");
             runtimeMonitor.ReportDisabled(

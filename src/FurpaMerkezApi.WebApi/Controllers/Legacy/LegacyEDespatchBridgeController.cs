@@ -150,6 +150,8 @@ public sealed class LegacyEDespatchBridgeController(
     [HttpGet("{documentKind}/giden/{documentSerie}/{documentOrderNo:int}/pdf")]
     [Produces("application/pdf")]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status504GatewayTimeout)]
     public async Task<IActionResult> GetEDespatchPdf(
         string documentKind,
         string documentSerie,

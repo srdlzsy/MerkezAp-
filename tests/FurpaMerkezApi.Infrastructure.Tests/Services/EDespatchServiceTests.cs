@@ -9,6 +9,17 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Services;
 public sealed class EDespatchServiceTests
 {
     [Theory]
+    [InlineData("Cari 32006410 (Firma), adres 1")]
+    [InlineData("Depo 129 (Sube)")]
+    public void MissingDeliveryPostalCode_IdentifiesTheAddressToCorrect(string target)
+    {
+        var error = Assert.Throws<ArgumentException>(() => EDespatchService.EnsureDeliveryAddressPostalCode("", target));
+        Assert.Contains(target, error.Message);
+        Assert.Contains("posta kodu eksik", error.Message);
+        EDespatchService.EnsureDeliveryAddressPostalCode("16000", target);
+    }
+
+    [Theory]
     [InlineData("PS116", true)]
     [InlineData(" ps101 ", true)]
     [InlineData("F116", false)]

@@ -118,6 +118,8 @@ public sealed class UyumsoftEFaturaController(IUyumsoftConnectedQueryService que
     [Authorize(Policy = DetailPolicy)]
     [Produces("application/pdf")]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status504GatewayTimeout)]
     public async Task<IActionResult> GetInboxInvoicePdfFile(
         string invoiceUuid,
         CancellationToken cancellationToken)
@@ -188,6 +190,8 @@ public sealed class UyumsoftEFaturaController(IUyumsoftConnectedQueryService que
     [Authorize(Policy = DetailPolicy)]
     [Produces("application/pdf")]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status504GatewayTimeout)]
     public async Task<IActionResult> GetOutboxInvoicePdfFile(
         string invoiceUuid,
         CancellationToken cancellationToken)

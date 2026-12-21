@@ -9,6 +9,29 @@ rehberlerindeki application lock kontrolleri uygulanir. Runtime ayarindan
 `StockMovementWriteCoordinationEnabled=false` yapmak kontrollu geri donustur;
 tum SQL session'larini topluca sonlandirmak degildir.
 
+## PDF, Iptal Ve Kapanis Hatalari
+
+- Uyumsoft'un `Could not start conversion`, `wnvinternal` veya `wnvhtmltopdf` hatasi
+  e-fatura/e-irsaliye PDF indirme yolunda `502 / UPSTREAM_COMMUNICATION_ERROR` olarak
+  doner. Kullaniciya Turkce PDF hizmeti hatasi gosterilir; teknik ayrinti `Warning`
+  logunda kalir. Bos veya PDF olmayan dosya yaniti da ayni siniftadir.
+- PDF sorunu icin belgeyi yeniden gondermeyin. Belge durumunu kontrol edin ve
+  Uyumsoft duzeldikten sonra yalniz PDF goruntulemeyi tekrar deneyin. PDF yerine HTML
+  otomatik dondurulmez. Normal belge bulunamadi/kimlik dogrulama retleri bu PDF
+  donusturucu siniflandirmasina dahil edilmez; mevcut davranisini korur.
+- `400` ve posta kodu eksik uyarisi varsa mesajdaki cari/adres veya depo kartinin
+  posta kodunu Mikro'da tamamlayin. Bu kontrol gonderimden once yapilir.
+- Shopigo promosyon veya fatura Mikro durum sorgusunda istegin iptal token'i
+  isaretlenmisse sorgu iptal olarak sonlanir. Iptal edilmemis istekte gercek veri
+  kaynagi hatalari loglanir ve mevcut geri donus davranisi korunur.
+- Uygulama kapanirken fatura zamanlayicisinin beklemesi normal sonlanir. AXATA
+  gorevinde kapanis token'iyle birlikte gelen `ObjectDisposedException`, gorevin
+  uygulama kapanisi nedeniyle durdugu mesajiyla kaydedilir. Kapanis disindaki ayni
+  istisna hala gercek hatadir; yarim kalan gorev basarili sayilmaz.
+- SKT liste sorgusu sayfalama ve ozetini SQL'de hesaplar; detayda koleksiyonlar
+  `AsSplitQuery` ile yuklenir. `MultipleCollectionIncludeWarning` tekrar gorulurse
+  once yayinlanan surumu kontrol edin; genel bir EF uyari susturma ayari kullanmayin.
+
 ## Sistem Adresleri
 
 - Frontend: `http://10.0.0.100:5002`

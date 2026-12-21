@@ -101,6 +101,13 @@ public sealed class ExceptionHandlingMiddleware(
                 httpContext,
                 ClientErrorMessageResolver.ResolveException(exception));
         }
+        catch (UyumsoftPdfServiceException exception)
+        {
+            logger.LogWarning(exception, "Uyumsoft PDF service failed. Operation={Operation}", exception.OperationName);
+            await WriteProblemDetailsAsync(
+                httpContext,
+                ClientErrorMessageResolver.ResolveException(exception));
+        }
         catch (InvalidOperationException exception)
         {
             logger.LogInformation(exception, "A conflict error occurred.");

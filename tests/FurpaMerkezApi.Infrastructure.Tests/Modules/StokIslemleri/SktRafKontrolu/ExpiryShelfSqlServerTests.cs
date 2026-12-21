@@ -6,6 +6,7 @@ using FurpaMerkezApi.Infrastructure.Persistence;
 using FurpaMerkezApi.Infrastructure.Tests.Infrastructure;
 using FurpaMerkezApi.Infrastructure.Tests.OfflineSync;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Xunit;
 
 namespace FurpaMerkezApi.Infrastructure.Tests.Modules.StokIslemleri.SktRafKontrolu;
@@ -17,6 +18,7 @@ public sealed class ExpiryShelfSqlServerTests
     {
         await using var database = await TemporarySqlServerDatabase.CreateAsync();
         await using var db = new AuthDbContext(new DbContextOptionsBuilder<AuthDbContext>()
+            .ConfigureWarnings(warnings => warnings.Throw(RelationalEventId.MultipleCollectionIncludeWarning))
             .UseSqlServer(database.ConnectionString).Options);
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TABLE expiry_shelf_checks (

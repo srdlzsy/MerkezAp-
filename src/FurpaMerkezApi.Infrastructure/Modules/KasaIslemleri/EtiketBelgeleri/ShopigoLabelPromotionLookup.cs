@@ -72,6 +72,7 @@ public sealed class ShopigoLabelPromotionLookup(
         int warehouseNo,
         CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (warehouseNo <= 0)
         {
             throw new ArgumentException("Warehouse no must be greater than zero.", nameof(warehouseNo));
@@ -100,8 +101,14 @@ public sealed class ShopigoLabelPromotionLookup(
                 warehouseNo,
                 cancellationToken)).ToArray();
 
+            cancellationToken.ThrowIfCancellationRequested();
             memoryCache.Set(cacheKey, candidates, CandidateCacheDuration);
             return candidates;
+        }
+        catch (Exception exception) when (cancellationToken.IsCancellationRequested &&
+            exception is SqlException or InvalidOperationException)
+        {
+            throw new OperationCanceledException("Shopigo promotion lookup was canceled.", exception, cancellationToken);
         }
         catch (Exception exception) when (exception is SqlException or InvalidOperationException)
         {

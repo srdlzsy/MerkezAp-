@@ -28,6 +28,15 @@ Content-Type: application/json
 PDF endpointleri `application/pdf` doner. Hata durumlarinda genel olarak
 `ProblemDetails` formati kullanilir.
 
+PDF dosyasi indiren endpointlerde Uyumsoft PDF donusturucusunun
+`Could not start conversion` / `wnvinternal` / `wnvhtmltopdf` hatalari ve bos veya
+gecersiz PDF icerigi `502 Bad Gateway`, `errorCode=UPSTREAM_COMMUNICATION_ERROR`
+ile doner. Kullaniciya guvenli Turkce PDF hizmeti mesaji gosterilir; teknik ayrinti
+`Warning` logundadir. Gercek zaman asimi `504` olarak kalir. Normal is kurali
+retleri bu donusturucu hatasi siniflandirmasina dahil edilmez. Ham SOAP sonucunu
+`UyumsoftOperationResponseDto` olarak donduren endpointlerin sozlesmesi degismez.
+PDF hatasinda belgeyi yeniden gondermek yerine yalnizca goruntuleme yeniden denenir.
+
 Tarih alanlari ISO formatta gonderilmelidir:
 
 ```text

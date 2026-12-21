@@ -5,12 +5,67 @@ using FurpaMerkezApi.WebApi.Middleware;
 using Microsoft.AspNetCore.Connections;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 using Xunit;
 
 namespace FurpaMerkezApi.WebApi.Tests.Middleware;
 
 public sealed class ExceptionHandlingMiddlewareTests
 {
+    [Theory]
+    [InlineData("GetOutboxDespatchPdf")]
+    [InlineData("GetInboxInvoicePdf")]
+    [InlineData("GetOutboxInvoicePdf")]
+    public async Task InvokeAsync_ReportsPdfServiceFailureAs502AndWarningWithoutLeakingDetails(string operation)
+    {
+        var logger = new CapturingLogger();
+        var error = new UyumsoftPdfServiceException(operation,
+            "Could not start conversion. WinApi error code 5. wnvinternal.dat wnvhtmltopdf.dll");
+        var middleware = new ExceptionHandlingMiddleware(_ => throw error, logger);
+        var context = new DefaultHttpContext();
+        context.Response.Body = new MemoryStream();
+
+        await middleware.InvokeAsync(context);
+
+        Assert.Equal(StatusCodes.Status502BadGateway, context.Response.StatusCode);
+        context.Response.Body.Position = 0;
+        using var body = await JsonDocument.ParseAsync(context.Response.Body);
+        Assert.Equal("UPSTREAM_COMMUNICATION_ERROR", body.RootElement.GetProperty("errorCode").GetString());
+        Assert.Equal(UyumsoftPdfServiceException.ClientMessage, body.RootElement.GetProperty("detail").GetString());
+        Assert.DoesNotContain("wnvinternal", body.RootElement.GetRawText());
+        Assert.DoesNotContain("WinApi", body.RootElement.GetRawText());
+        Assert.Equal(LogLevel.Warning, Assert.Single(logger.Entries).Level);
+        Assert.Same(error, logger.Entries[0].Error);
+    }
+
+    [Fact]
+    public async Task InvokeAsync_PreservesPostalCodeValidationForOlderClients()
+    {
+        const string message = "E-irsaliye gonderilemedi. Cari 32006410 (Firma), adres 1: teslimat adresinin posta kodu eksik. " +
+            "Mikro adres kartinda posta kodunu tamamlayip tekrar deneyin.";
+        var middleware = new ExceptionHandlingMiddleware(_ => throw new ArgumentException(message),
+            NullLogger<ExceptionHandlingMiddleware>.Instance);
+        var context = new DefaultHttpContext();
+        context.Response.Body = new MemoryStream();
+
+        await middleware.InvokeAsync(context);
+
+        Assert.Equal(StatusCodes.Status400BadRequest, context.Response.StatusCode);
+        context.Response.Body.Position = 0;
+        using var body = await JsonDocument.ParseAsync(context.Response.Body);
+        Assert.Equal(message, body.RootElement.GetProperty("detail").GetString());
+        Assert.False(FurpaMerkezApi.WebApi.Errors.ClientErrorMessageResolver.ContainsOldClientBlockedEnglishMarker(message));
+    }
+
+    private sealed class CapturingLogger : ILogger<ExceptionHandlingMiddleware>
+    {
+        public List<(LogLevel Level, Exception? Error)> Entries { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter) => Entries.Add((logLevel, exception));
+    }
+
     [Fact]
     public async Task InvokeAsync_Writes504WithClearTurkishDetail_WhenBarcodeResolutionTimesOut()
     {

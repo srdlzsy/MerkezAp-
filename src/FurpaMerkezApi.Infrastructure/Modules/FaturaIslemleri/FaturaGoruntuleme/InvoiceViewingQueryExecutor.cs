@@ -584,6 +584,11 @@ public sealed class InvoiceViewingQueryExecutor(
                 };
             }).ToList();
         }
+        catch (Exception exception) when (cancellationToken.IsCancellationRequested &&
+            exception is OperationCanceledException or System.Data.Common.DbException)
+        {
+            throw new OperationCanceledException("Invoice Mikro status lookup was canceled.", exception, cancellationToken);
+        }
         catch (Exception exception)
         {
             logger?.LogWarning(

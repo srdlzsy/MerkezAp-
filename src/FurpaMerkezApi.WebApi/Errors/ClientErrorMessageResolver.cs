@@ -474,6 +474,12 @@ public static partial class ClientErrorMessageResolver
     {
         return exception switch
         {
+            UyumsoftPdfServiceException => new ResolvedClientError(
+                StatusCodes.Status502BadGateway,
+                GetTitle(StatusCodes.Status502BadGateway),
+                UyumsoftPdfServiceException.ClientMessage,
+                ClientErrorCodes.UpstreamCommunicationError),
+
             CompanyProductCompatibilityException compatibility => new ResolvedClientError(
                 StatusCodes.Status400BadRequest,
                 GetTitle(StatusCodes.Status400BadRequest),

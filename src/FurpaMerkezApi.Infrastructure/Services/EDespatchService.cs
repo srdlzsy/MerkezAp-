@@ -1923,7 +1923,7 @@ public sealed class EDespatchService(
             cancellationToken);
         EnsureDeliveryAddressPostalCode(
             deliveryCustomer.PostalCode,
-            $"customer {deliveryCustomer.CustomerCode} ({deliveryCustomer.DisplayName}) address {document.Metadata.AddressNo}");
+            $"Cari {deliveryCustomer.CustomerCode} ({deliveryCustomer.DisplayName}), adres {document.Metadata.AddressNo}");
         var resolvedDeliveryAlias = await ResolveTargetCustomerAliasAsync(
             deliveryCustomer,
             config,
@@ -2017,7 +2017,7 @@ public sealed class EDespatchService(
             cancellationToken);
         EnsureDeliveryAddressPostalCode(
             targetWarehouse.PostalCode,
-            $"warehouse {targetWarehouse.WarehouseNo} ({targetWarehouse.Name})");
+            $"Depo {targetWarehouse.WarehouseNo} ({targetWarehouse.Name})");
         Func<string, string, UyumsoftDespatch.DespatchInfo> build =
             (eDespatchDocumentNo, eDespatchUuid) => BuildDespatchInfo(
             BuildInterWarehouseDespatchAdvice(
@@ -3443,8 +3443,12 @@ public sealed class EDespatchService(
         {
             var response = await client.GetOutboxDespatchPdfAsync(
                 UyumsoftWcfClientHelper.CreateDespatchUserInfo(ToEndpointOptions(config)),
-                despatchId);
+                despatchId).WaitAsync(cancellationToken);
 
+            if (!response.IsSucceded)
+            {
+                UyumsoftPdfResponseGuard.ThrowIfConversionFailed(response.Message, "GetOutboxDespatchPdf");
+            }
             EnsureSucceeded(response, "e-despatch PDF");
 
             var matchedItem = response.Value?.Items?.FirstOrDefault(item =>
@@ -3458,13 +3462,7 @@ public sealed class EDespatchService(
                 matchedItem = response.Value.Items[0];
             }
 
-            if (matchedItem?.Data is null || matchedItem.Data.Length == 0)
-            {
-                throw new InvalidOperationException(
-                    $"Uyumsoft e-despatch PDF response returned empty data for document id {despatchId}.");
-            }
-
-            return matchedItem.Data;
+            return UyumsoftPdfResponseGuard.NormalizePdfData(matchedItem?.Data, "GetOutboxDespatchPdf");
         }
         catch
         {
@@ -3971,7 +3969,7 @@ public sealed class EDespatchService(
         command.Parameters.Add(parameter);
     }
 
-    private static void EnsureDeliveryAddressPostalCode(
+    internal static void EnsureDeliveryAddressPostalCode(
         string postalCode,
         string targetDescription)
     {
@@ -3981,7 +3979,8 @@ public sealed class EDespatchService(
         }
 
         throw new ArgumentException(
-            $"E-despatch delivery address postal code is required. Target={targetDescription}.");
+            $"E-irsaliye gonderilemedi. {targetDescription}: teslimat adresinin posta kodu eksik. " +
+            "Mikro adres kartinda posta kodunu tamamlayip tekrar deneyin.");
     }
 
     private async Task<int> GetNextDocumentSequenceAsync(

@@ -35,7 +35,14 @@ internal sealed class InvoiceViewingAutomaticSynchronizationScheduler(
                 logger.LogError(exception, "Invoice viewing automatic synchronization scheduler cycle failed.");
             }
 
-            await Task.Delay(ResolvePollInterval(currentOptions), stoppingToken);
+            try
+            {
+                await Task.Delay(ResolvePollInterval(currentOptions), stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
         }
     }
 

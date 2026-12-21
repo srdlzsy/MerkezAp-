@@ -6,6 +6,7 @@ using FurpaMerkezApi.Infrastructure.Modules.StokIslemleri.SktRafKontrolu;
 using FurpaMerkezApi.Infrastructure.Persistence;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Xunit;
 
 namespace FurpaMerkezApi.Infrastructure.Tests.Modules.StokIslemleri.SktRafKontrolu;
@@ -214,6 +215,7 @@ public sealed class ExpiryShelfControlServiceTests
     public void ListQuery_TranslatesStatusFiltersSummaryAndPageToSqlServer()
     {
         using var db = new AuthDbContext(new DbContextOptionsBuilder<AuthDbContext>()
+            .ConfigureWarnings(warnings => warnings.Throw(RelationalEventId.MultipleCollectionIncludeWarning))
             .UseSqlServer("Server=.;Database=Unused;Integrated Security=true;TrustServerCertificate=true").Options);
         var rows = ExpiryShelfControlService.BuildListRowsQuery(db,
             new ExpiryShelfListRequest(116, "Critical", null, Today, Today.AddDays(7), 20), Today);

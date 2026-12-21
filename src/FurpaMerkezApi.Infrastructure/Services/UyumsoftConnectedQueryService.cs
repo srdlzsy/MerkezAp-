@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Reflection;
-using System.Text;
 using FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.UyumsoftServisleri;
 using Microsoft.Extensions.Options;
 using UyumsoftDespatch = FurpaMerkezApi.Infrastructure.Services.ServiceReferences.Uyumsoft.Despatch;
@@ -406,6 +405,7 @@ public sealed class UyumsoftConnectedQueryService(IOptions<UyumsoftConnectedServ
         {
             var userInfo = UyumsoftWcfClientHelper.CreateInvoiceUserInfo(config);
             var normalizedInvoiceId = invoiceId.Trim();
+            var operationName = isInbox ? "GetInboxInvoicePdf" : "GetOutboxInvoicePdf";
             var response = isInbox
                 ? await client.GetInboxInvoicePdfAsync(userInfo, normalizedInvoiceId)
                     .WaitAsync(cancellationToken)
@@ -414,19 +414,14 @@ public sealed class UyumsoftConnectedQueryService(IOptions<UyumsoftConnectedServ
 
             if (!response.IsSucceded)
             {
+                UyumsoftPdfResponseGuard.ThrowIfConversionFailed(response.Message, operationName);
                 throw new InvalidOperationException(
                     string.IsNullOrWhiteSpace(response.Message)
                         ? "Uyumsoft PDF istegini reddetti."
                         : response.Message);
             }
 
-            var pdfData = response.Value?.Data;
-            if (pdfData is null || pdfData.Length == 0)
-            {
-                throw new InvalidOperationException("Uyumsoft PDF cevabinda dosya verisi bulunamadi.");
-            }
-
-            return NormalizePdfData(pdfData);
+            return UyumsoftPdfResponseGuard.NormalizePdfData(response.Value?.Data, operationName);
         }
         catch
         {
@@ -718,37 +713,6 @@ public sealed class UyumsoftConnectedQueryService(IOptions<UyumsoftConnectedServ
                targetType == typeof(Guid) ||
                targetType.IsEnum;
     }
-
-    private static byte[] NormalizePdfData(byte[] data)
-    {
-        if (HasPdfSignature(data))
-        {
-            return data;
-        }
-
-        try
-        {
-            var decoded = Convert.FromBase64String(Encoding.ASCII.GetString(data).Trim());
-            if (HasPdfSignature(decoded))
-            {
-                return decoded;
-            }
-        }
-        catch (FormatException)
-        {
-            // The WCF response should normally already contain decoded PDF bytes.
-        }
-
-        throw new InvalidOperationException("Uyumsoft cevabi gecerli bir PDF dosyasi degil.");
-    }
-
-    private static bool HasPdfSignature(ReadOnlySpan<byte> data) =>
-        data.Length >= 5 &&
-        data[0] == (byte)'%' &&
-        data[1] == (byte)'P' &&
-        data[2] == (byte)'D' &&
-        data[3] == (byte)'F' &&
-        data[4] == (byte)'-';
 
     private static string ToSingular(string name) =>
         name.EndsWith("ies", StringComparison.OrdinalIgnoreCase)
