@@ -96,32 +96,8 @@ public sealed partial class MuhasebeIzlemeMerkeziService
             var mikroToJournalDiff = sTax - journal391;
             var matrahTo391Diff = journal391 - expected391;
 
-            var maxAbsDiff = Math.Max(
-                Math.Abs(zToMikroDiff),
-                Math.Max(Math.Abs(mikroToJournalDiff), Math.Abs(matrahTo391Diff)));
-
-            string status;
-            string issue;
-            if (zNet == 0m && sNet == 0m && journal600 == 0m && journal391 == 0m)
-            {
-                status = MonitoringStatus.NotApplicable;
-                issue = string.Empty;
-            }
-            else if (Math.Abs(matrahTo391Diff) > 50m && journal600 > 0m)
-            {
-                status = MonitoringStatus.Critical;
-                issue = $"600 matrahina gore beklenen %{rate} KDV ({expected391:N2}) ile 391 ({journal391:N2}) arasinda {matrahTo391Diff:N2} TL fark var.";
-            }
-            else if (maxAbsDiff > 100m)
-            {
-                status = MonitoringStatus.Warning;
-                issue = $"%{rate} KDV diliminde Z Raporu / Mikro / Yevmiye arasinda {maxAbsDiff:N2} TL fark gorunuyor.";
-            }
-            else
-            {
-                status = MonitoringStatus.Completed;
-                issue = string.Empty;
-            }
+            var (status, issue) = EvaluateVatComparison(rate, zNet, zTax, sNet, sTax, journal600, journal391,
+                zVatResult.Error is null && stockVatResult.Error is null && journalVatResult.Error is null);
 
             rateComparisons.Add(new KdvOranKarsilastirmaRowDto(
                 rate,
@@ -169,7 +145,8 @@ public sealed partial class MuhasebeIzlemeMerkeziService
             warnings,
             summary,
             rateComparisons,
-            subAccountRows);
+            subAccountRows,
+            zVatResult.Error is null && stockVatResult.Error is null && journalVatResult.Error is null);
     }
 
     public async Task<EBelgeButunlukDto> GetEBelgeButunlukAsync(
@@ -238,6 +215,15 @@ public sealed partial class MuhasebeIzlemeMerkeziService
 
         foreach (var inv in inboxRows)
         {
+            if (mikroIndexResult.Error is not null)
+            {
+                allInboxItems.Add(new EBelgeGelenFaturaItemDto(
+                    inv.InvoiceId, inv.Uuid, inv.InvoiceDate, inv.CustomerTitle, inv.CustomerVkn,
+                    inv.InvoiceTotal, 0m, 0m, inv.IsProcessed, false, string.Empty, null,
+                    "SourceUnavailable", MonitoringStatus.SourceUnavailable,
+                    "Mikro kaynagi okunamadi; faturanin kayitli olup olmadigi kontrol edilemedi."));
+                continue;
+            }
             var matched = mikroIndex.FindMatch(inv);
             if (matched is null)
             {
@@ -376,7 +362,9 @@ public sealed partial class MuhasebeIzlemeMerkeziService
             inboxIssues.OrderByDescending(i => i.UyumsoftTotal).Take(250).ToArray(),
             prioritizedInboxItems,
             outgoingStats.Issues.Take(250).ToArray(),
-            allDespatchIssues.Take(250).ToArray());
+            allDespatchIssues.Take(250).ToArray(),
+            inboxResult.Error is null && mikroIndexResult.Error is null && outgoingResult.Error is null
+                && authEDespatchResult.Error is null && mikroEmptyResult.Error is null);
     }
 
     private async Task<IReadOnlyList<VatRateRow>> LoadZReportVatByRateAsync(
@@ -838,7 +826,7 @@ public sealed partial class MuhasebeIzlemeMerkeziService
 
     private sealed record JournalVatSubAccountRaw(string AccountCode, int LineCount, decimal DebitTotal, decimal CreditTotal);
 
-    private sealed record AuthInboxInvoiceRaw(
+    internal sealed record AuthInboxInvoiceRaw(
         string InvoiceId,
         string Uuid,
         DateTime? InvoiceDate,
@@ -847,9 +835,10 @@ public sealed partial class MuhasebeIzlemeMerkeziService
         decimal InvoiceTotal,
         bool IsProcessed);
 
-    private sealed record MikroMatchedInvoice(string DocumentNo, decimal TotalAmount, DateTime? DocumentDate);
+    internal sealed record MikroMatchedInvoice(string DocumentNo, decimal TotalAmount, DateTime? DocumentDate,
+        string CustomerVkn, string Uuid, string DocumentKey);
 
-    private sealed class MikroIncomingInvoiceIndex
+    internal sealed class MikroIncomingInvoiceIndex
     {
         public static readonly MikroIncomingInvoiceIndex Empty = new();
 
@@ -876,7 +865,7 @@ public sealed partial class MuhasebeIzlemeMerkeziService
             var docLabel = !string.IsNullOrWhiteSpace(belgeNo)
                 ? belgeNo
                 : orderNo > 0 ? $"{serie}/{orderNo}" : serie;
-            var entry = new MikroMatchedInvoice(docLabel, totalAmount, documentDate);
+            var entry = new MikroMatchedInvoice(docLabel, totalAmount, documentDate, customerVkn.Trim(), uuid.Trim(), $"{serie}|{orderNo}");
 
             if (!string.IsNullOrWhiteSpace(uuid))
             {
@@ -917,17 +906,18 @@ public sealed partial class MuhasebeIzlemeMerkeziService
         {
             if (!string.IsNullOrWhiteSpace(inv.Uuid) && _byUuid.TryGetValue(inv.Uuid, out var byUuid))
             {
-                return byUuid;
+                return MatchesIdentity(inv, byUuid) ? byUuid : null;
             }
+            if (_ambiguousUuids.Contains(inv.Uuid)) return null;
             if (!string.IsNullOrWhiteSpace(inv.InvoiceId)
                 && !string.IsNullOrWhiteSpace(inv.CustomerVkn)
                 && _byDocumentNoAndVkn.TryGetValue($"{inv.InvoiceId}|{inv.CustomerVkn}", out var byDocAndVkn))
             {
-                return byDocAndVkn;
+                return MatchesIdentity(inv, byDocAndVkn) ? byDocAndVkn : null;
             }
             if (!string.IsNullOrWhiteSpace(inv.InvoiceId) && _byDocumentNo.TryGetValue(inv.InvoiceId, out var byDoc))
             {
-                return byDoc;
+                return MatchesIdentity(inv, byDoc) ? byDoc : null;
             }
 
             // Standard 16-char GIB e-invoice format: AAA + YYYY + 9-digit order no (e.g., EBR2026000005228 -> EBR26 / 5228 or EFT261 / 799)
@@ -937,16 +927,22 @@ public sealed partial class MuhasebeIzlemeMerkeziService
                 if (!string.IsNullOrWhiteSpace(inv.CustomerVkn)
                     && _byPrefixVknOrder.TryGetValue($"{prefix5}|{inv.CustomerVkn}|{orderNo}", out var byVkn))
                 {
-                    return byVkn;
+                    return MatchesIdentity(inv, byVkn) ? byVkn : null;
                 }
                 if (_byExactSerieOrder.TryGetValue($"{prefix5}|{orderNo}", out var byExact))
                 {
-                    return byExact;
+                    return MatchesIdentity(inv, byExact) ? byExact : null;
                 }
             }
 
             return null;
         }
+
+        private static bool MatchesIdentity(AuthInboxInvoiceRaw invoice, MikroMatchedInvoice candidate) =>
+            (string.IsNullOrWhiteSpace(invoice.CustomerVkn)
+                || candidate.CustomerVkn.Equals(invoice.CustomerVkn.Trim(), StringComparison.OrdinalIgnoreCase))
+            && (string.IsNullOrWhiteSpace(invoice.Uuid) || string.IsNullOrWhiteSpace(candidate.Uuid)
+                || candidate.Uuid.Equals(invoice.Uuid.Trim(), StringComparison.OrdinalIgnoreCase));
 
         private static void AddUnique(
             IDictionary<string, MikroMatchedInvoice> index,
@@ -973,4 +969,22 @@ public sealed partial class MuhasebeIzlemeMerkeziService
     private sealed record OutgoingEInvoiceSnapshot(int TotalCount, int MissingUuidCount, IReadOnlyList<EBelgeGidenFaturaIssueDto> Issues);
 
     private sealed record MikroEmptyDespatchSnapshot(int TotalCount, IReadOnlyList<EBelgeIrsaliyeIssueDto> Items);
+
+    internal static (string Status, string Issue) EvaluateVatComparison(
+        int rate, decimal zNet, decimal zTax, decimal stockNet, decimal stockTax,
+        decimal journal600, decimal journal391, bool available)
+    {
+        if (!available)
+            return (MonitoringStatus.SourceUnavailable, "KDV karsilastirmasi icin gereken kaynaklar okunamadi.");
+        if (zNet == 0m && zTax == 0m && stockNet == 0m && stockTax == 0m && journal600 == 0m && journal391 == 0m)
+            return (MonitoringStatus.NotApplicable, string.Empty);
+        var expected = Math.Round(journal600 * rate / 100m, 2, MidpointRounding.AwayFromZero);
+        if (Math.Abs(journal391 - expected) > 50m && journal600 != 0m)
+            return (MonitoringStatus.Critical, $"%{rate} icin 600 matrahi ile 391 KDV tutari uyusmuyor.");
+        var netDifference = Math.Max(Math.Abs(zNet - stockNet), Math.Abs(stockNet - journal600));
+        var taxDifference = Math.Max(Math.Abs(zTax - stockTax), Math.Abs(stockTax - journal391));
+        if (netDifference > 100m || taxDifference > 100m)
+            return (MonitoringStatus.Warning, $"%{rate} diliminde matrah farki {netDifference:N2} TL, KDV farki {taxDifference:N2} TL.");
+        return (MonitoringStatus.Completed, string.Empty);
+    }
 }

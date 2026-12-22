@@ -8488,6 +8488,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `endDate` | string (date-time) | Hayir |  |
 | `generatedAtUtc` | string (date-time) | Hayir |  |
 | `heatmap` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.DonemIsiHaritasiRowDto[] | Hayir | nullable |
+| `isComplete` | boolean | Hayir |  |
 | `startDate` | string (date-time) | Hayir |  |
 | `summary` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.DonemAnaliziSummaryDto | Hayir |  |
 | `warehouseNo` | integer (int32) | Hayir | nullable |
@@ -8583,6 +8584,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `generatedAtUtc` | string (date-time) | Hayir |  |
 | `inboxIssues` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.EBelgeGelenFaturaIssueDto[] | Hayir | nullable |
 | `inboxItems` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.EBelgeGelenFaturaItemDto[] | Hayir | nullable |
+| `isComplete` | boolean | Hayir |  |
 | `outgoingIssues` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.EBelgeGidenFaturaIssueDto[] | Hayir | nullable |
 | `startDate` | string (date-time) | Hayir |  |
 | `summary` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.EBelgeButunlukSummaryDto | Hayir |  |
@@ -8687,6 +8689,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 |---|---|---|---|
 | `endDate` | string (date-time) | Hayir |  |
 | `generatedAtUtc` | string (date-time) | Hayir |  |
+| `isComplete` | boolean | Hayir |  |
 | `rateComparisons` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.KdvOranKarsilastirmaRowDto[] | Hayir | nullable |
 | `startDate` | string (date-time) | Hayir |  |
 | `subAccounts` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.KdvAltHesapRowDto[] | Hayir | nullable |
@@ -8922,6 +8925,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `endDate` | string (date-time) | Hayir |  |
 | `generatedAtUtc` | string (date-time) | Hayir |  |
 | `inTransitItems` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.YoldakiSevkRowDto[] | Hayir | nullable |
+| `isComplete` | boolean | Hayir |  |
 | `receivingAndReturnItems` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.MalKabulIadeEtkiRowDto[] | Hayir | nullable |
 | `startDate` | string (date-time) | Hayir |  |
 | `summary` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.StokLojistikSummaryDto | Hayir |  |
@@ -8950,6 +8954,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `cashRows` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.NakitKasaHavuzRowDto[] | Hayir | nullable |
 | `endDate` | string (date-time) | Hayir |  |
 | `generatedAtUtc` | string (date-time) | Hayir |  |
+| `isComplete` | boolean | Hayir |  |
 | `mealAndMarketplaceRows` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.YemekPazaryeriHavuzRowDto[] | Hayir | nullable |
 | `startDate` | string (date-time) | Hayir |  |
 | `summary` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.TahsilatBankaSummaryDto | Hayir |  |
@@ -9042,6 +9047,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 |---|---|---|---|
 | `endDate` | string (date-time) | Hayir |  |
 | `generatedAtUtc` | string (date-time) | Hayir |  |
+| `isComplete` | boolean | Hayir |  |
 | `reverseBalances` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.MizanTersBakiyeRowDto[] | Hayir | nullable |
 | `slipAnomalies` | FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.YevmiyeFisAnomaliRowDto[] | Hayir | nullable |
 | `startDate` | string (date-time) | Hayir |  |

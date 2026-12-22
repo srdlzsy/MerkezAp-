@@ -52,7 +52,8 @@ public sealed partial class MuhasebeIzlemeMerkeziService
             warnings,
             summary,
             snapshot.Anomalies,
-            reverseBalanceStats.Items);
+            reverseBalanceStats.Items,
+            slipHealthResult.Error is null && reverseBalanceResult.Error is null);
     }
 
     public async Task<YevmiyeFisDetayDto> GetYevmiyeDetayAsync(
@@ -191,7 +192,8 @@ public sealed partial class MuhasebeIzlemeMerkeziService
             summary,
             transit.Items,
             recRet.Items,
-            axata.Items);
+            axata.Items,
+            transitResult.Error is null && receivingReturnResult.Error is null && axataResult.Error is null);
     }
 
     private async Task<JournalSlipHealthSnapshot> LoadJournalSlipHealthAsync(

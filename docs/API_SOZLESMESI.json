@@ -138013,6 +138013,9 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.DonemKapanisKontrolItemDto"
             },
             "nullable": true
+          },
+          "isComplete": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -138313,6 +138316,9 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.EBelgeIrsaliyeIssueDto"
             },
             "nullable": true
+          },
+          "isComplete": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -138645,6 +138651,9 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.KdvAltHesapRowDto"
             },
             "nullable": true
+          },
+          "isComplete": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -139392,6 +139401,9 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.AxataSenkronAnomaliRowDto"
             },
             "nullable": true
+          },
+          "isComplete": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -139488,6 +139500,9 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.YemekPazaryeriHavuzRowDto"
             },
             "nullable": true
+          },
+          "isComplete": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -139793,6 +139808,9 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi.MizanTersBakiyeRowDto"
             },
             "nullable": true
+          },
+          "isComplete": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

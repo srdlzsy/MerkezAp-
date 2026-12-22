@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using System.Text.Json;
 using FurpaMerkezApi.Application.Modules.MuhasebeIslemleri.MuhasebeIzlemeMerkezi;
 using Microsoft.Data.SqlClient;
 
@@ -114,7 +115,13 @@ public sealed partial class MuhasebeIzlemeMerkeziService
 
                 string status;
                 string issue;
-                if (zCount == 0 && saleAmount <= AmountTolerance)
+                if (periodResult.Error is not null || salesResult.Error is not null)
+                {
+                    status = MonitoringStatus.SourceUnavailable;
+                    issue = "Z/yevmiye veya satis kaynagi okunamadigi icin kontrol yapilamadi.";
+                    topIssue ??= issue;
+                }
+                else if (zCount == 0 && Math.Abs(saleAmount) <= AmountTolerance)
                 {
                     status = MonitoringStatus.NotApplicable;
                     issue = string.Empty;
@@ -153,7 +160,7 @@ public sealed partial class MuhasebeIzlemeMerkeziService
                     issue = $"{zCount - jCount} Z raporu yevmiye bekliyor";
                     topIssue ??= issue;
                 }
-                else if (zCount == 0 && saleAmount > AmountTolerance)
+                else if (zCount == 0 && Math.Abs(saleAmount) > AmountTolerance)
                 {
                     status = MonitoringStatus.Warning;
                     warningDays++;
@@ -175,7 +182,9 @@ public sealed partial class MuhasebeIzlemeMerkeziService
             var activeDays = Math.Max(1, completedDays + warningDays + criticalDays + cells.Count(c => c.Status == MonitoringStatus.Waiting));
             var penalty = (criticalDays * 25.0 + warningDays * 10.0) / activeDays * 4.0;
             var healthScore = Math.Clamp((int)Math.Round(100.0 - penalty), 0, 100);
-            var whStatus = criticalDays > 0
+            var unavailable = cells.Any(c => c.Status == MonitoringStatus.SourceUnavailable);
+            if (unavailable) healthScore = 0;
+            var whStatus = unavailable ? MonitoringStatus.SourceUnavailable : criticalDays > 0
                 ? MonitoringStatus.Critical
                 : warningDays > 0
                     ? MonitoringStatus.Warning
@@ -198,11 +207,14 @@ public sealed partial class MuhasebeIzlemeMerkeziService
                 topIssue ?? "Sorun gorunmuyor"));
         }
 
+        var zByDate = zRows.ToLookup(r => r.BusinessDate.Date);
+        var salesByDate = salesRows.ToLookup(r => r.BusinessDate.Date);
+        var cellsByDate = heatmapRows.SelectMany(r => r.Cells).ToLookup(c => c.Date);
         var dailyTrend = allDates.Select(day =>
         {
-            var dayZ = zRows.Where(r => r.BusinessDate.Date == day).ToArray();
-            var daySales = salesRows.Where(r => r.BusinessDate.Date == day).Sum(r => r.SalesAmount);
-            var dayCells = heatmapRows.SelectMany(r => r.Cells).Where(c => c.Date == day).ToArray();
+            var dayZ = zByDate[day].ToArray();
+            var daySales = salesByDate[day].Sum(r => r.SalesAmount);
+            var dayCells = cellsByDate[day].ToArray();
             return new DonemGunlukTrendItemDto(
                 day,
                 daySales,
@@ -228,11 +240,13 @@ public sealed partial class MuhasebeIzlemeMerkeziService
                 "Z_TO_JOURNAL",
                 "Z Raporu → Muhasebe Yevmiye Tamligi",
                 "Satis & Yevmiye",
-                totalMissingJournals == 0 ? MonitoringStatus.Completed : (criticalCells > 0 ? MonitoringStatus.Critical : MonitoringStatus.Warning),
+                periodResult.Error is not null ? MonitoringStatus.SourceUnavailable
+                    : totalMissingJournals == 0 ? MonitoringStatus.Completed : (criticalCells > 0 ? MonitoringStatus.Critical : MonitoringStatus.Warning),
                 Math.Max(0, totalZReports - totalMissingJournals),
                 totalMissingJournals,
                 missingJournalAmount,
-                totalMissingJournals == 0
+                periodResult.Error is not null ? "Z/yevmiye kaynagi okunamadi; donem tamligi kontrol edilemedi."
+                    : totalMissingJournals == 0
                     ? $"Donemdeki {totalZReports} Z raporunun tamami yevmiyelesmis."
                     : $"{totalMissingJournals} Z raporu henuz yevmiyelesmemis veya eksik.",
                 "zreport"),
@@ -288,7 +302,7 @@ public sealed partial class MuhasebeIzlemeMerkeziService
 
         var avgHealth = warehouseScores.Count > 0
             ? (int)Math.Round(warehouseScores.Average(w => w.HealthScore))
-            : 100;
+            : 0;
 
         var summary = new DonemAnaliziSummaryDto(
             allDates.Length,
@@ -313,7 +327,9 @@ public sealed partial class MuhasebeIzlemeMerkeziService
             dailyTrend,
             warehouseScores.OrderBy(w => w.HealthScore).ThenBy(w => w.WarehouseNo).ToArray(),
             heatmapRows.OrderBy(r => r.HealthScore).ThenBy(r => r.WarehouseNo).ToArray(),
-            checklist);
+            checklist,
+            periodResult.Error is null && salesResult.Error is null && unbalancedResult.Error is null
+                && eDocResult.Error is null && transitResult.Error is null);
     }
 
     public async Task<TahsilatBankaMutabakatDto> GetTahsilatBankaMutabakatAsync(
@@ -330,24 +346,28 @@ public sealed partial class MuhasebeIzlemeMerkeziService
             "Mikro Z nakit",
             () => LoadZReportCashByWarehouseAsync(startDate, nextEndDate, request.WarehouseNo, cancellationToken));
         var furpaSummaryTask = CaptureAsync(
-            "FurpaDb Kasa Ozeti",
-            () => LoadFurpaSummariesByPaymentAsync(startDate, nextEndDate, request.WarehouseNo, cancellationToken));
-        var furpaCashOutflowTask = CaptureAsync(
-            "FurpaDb Nakit Cikis",
-            () => LoadFurpaCashOutflowsByWarehouseAsync(startDate, nextEndDate, request.WarehouseNo, cancellationToken));
+            "Mikro Icmal / Furpa Odeme Katalogu",
+            () => LoadCashSummariesAsync(startDate, nextEndDate, request.WarehouseNo, cancellationToken));
         var accountingPoolsTask = CaptureAsync(
             "Mikro Muhasebe Havuzlari",
             () => LoadAccountingCollectionPoolsAsync(startDate, nextEndDate, request.WarehouseNo, cancellationToken));
-        var current120Task = CaptureAsync(
-            "Mikro Yemek/Pazaryeri Cari",
-            () => LoadMikroCurrentByAccountCodesAsync(startDate, nextEndDate, cancellationToken));
+        var current120Task = ReadCurrentAccountsAsync();
 
-        await Task.WhenAll(zBankTask, zCashTask, furpaSummaryTask, furpaCashOutflowTask, accountingPoolsTask, current120Task);
+        await Task.WhenAll(zBankTask, zCashTask, furpaSummaryTask, accountingPoolsTask, current120Task);
+
+        async Task<CapturedResult<Dictionary<string, decimal>>> ReadCurrentAccountsAsync()
+        {
+            var summaries = await furpaSummaryTask;
+            var codes = (summaries.Value ?? []).Where(s => s.PaymentGenus is 2 or 5)
+                .Select(s => s.AccountCode).Where(c => !string.IsNullOrWhiteSpace(c))
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+            return await CaptureAsync("Mikro Yemek/Pazaryeri Cari",
+                () => LoadMikroCurrentByAccountCodesAsync(startDate, nextEndDate, request.WarehouseNo, codes, cancellationToken));
+        }
 
         var zBankResult = await zBankTask;
         var zCashResult = await zCashTask;
         var furpaSummaryResult = await furpaSummaryTask;
-        var furpaCashOutflowResult = await furpaCashOutflowTask;
         var accountingPoolsResult = await accountingPoolsTask;
         var current120Result = await current120Task;
 
@@ -356,7 +376,6 @@ public sealed partial class MuhasebeIzlemeMerkeziService
                 zBankResult.Error,
                 zCashResult.Error,
                 furpaSummaryResult.Error,
-                furpaCashOutflowResult.Error,
                 accountingPoolsResult.Error,
                 current120Result.Error
             }
@@ -368,11 +387,16 @@ public sealed partial class MuhasebeIzlemeMerkeziService
         var furpaSummaries = furpaSummaryResult.Value ?? [];
         var accountingPools = accountingPoolsResult.Value ?? new AccountingPoolSnapshot(0, 0, 0, new Dictionary<int, (decimal, decimal)>());
         var currentByCode = current120Result.Value ?? new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
+        var bankAvailable = zBankResult.Error is null && furpaSummaryResult.Error is null;
+        var cashAvailable = zCashResult.Error is null && furpaSummaryResult.Error is null && accountingPoolsResult.Error is null;
+        var mealAvailable = furpaSummaryResult.Error is null && current120Result.Error is null;
 
         // Pool 1: Bank POS (PaymentGenus == 1)
         var bankSummaries = furpaSummaries.Where(s => s.PaymentGenus == 1).ToArray();
-        var bankNames = zBankRows.Select(z => NormalizeBankKey(z.BankName))
-            .Concat(bankSummaries.Select(s => NormalizeBankKey(s.PaymentName)))
+        var zBanks = zBankRows.ToLookup(z => NormalizeBankKey(z.BankName), StringComparer.OrdinalIgnoreCase);
+        var summaryBanks = bankSummaries.ToLookup(s => NormalizeBankKey(s.PaymentName), StringComparer.OrdinalIgnoreCase);
+        var bankNames = zBanks.Select(g => g.Key)
+            .Concat(summaryBanks.Select(g => g.Key))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(k => k, StringComparer.OrdinalIgnoreCase)
             .ToArray();
@@ -380,22 +404,22 @@ public sealed partial class MuhasebeIzlemeMerkeziService
         var bankPosRows = new List<BankaPosHavuzRowDto>();
         foreach (var key in bankNames)
         {
-            var zMatched = zBankRows.Where(z => NormalizeBankKey(z.BankName).Equals(key, StringComparison.OrdinalIgnoreCase)).ToArray();
-            var sMatched = bankSummaries.Where(s => NormalizeBankKey(s.PaymentName).Equals(key, StringComparison.OrdinalIgnoreCase)).ToArray();
+            var zMatched = zBanks[key].ToArray();
+            var sMatched = summaryBanks[key].ToArray();
 
             var displayName = zMatched.FirstOrDefault()?.BankName ?? sMatched.FirstOrDefault()?.PaymentName ?? key;
             var paymentTypeNo = sMatched.FirstOrDefault()?.PaymentTypeNo;
             var accountCode = sMatched.FirstOrDefault()?.AccountCode ?? string.Empty;
-            var valorDays = zMatched.FirstOrDefault()?.ValorDays ?? 0;
+            var valorDays = zMatched.Select(z => z.ValorDays).DefaultIfEmpty().Max();
             var zAmount = zMatched.Sum(z => z.Amount);
             var sAmount = sMatched.Sum(s => s.Amount);
             var diff = zAmount - sAmount;
             var absDiff = Math.Abs(diff);
 
-            var status = absDiff <= 1m
+            var status = !bankAvailable ? MonitoringStatus.SourceUnavailable : absDiff <= 1m
                 ? MonitoringStatus.Completed
                 : absDiff > 500m ? MonitoringStatus.Critical : MonitoringStatus.Warning;
-            var issue = absDiff <= 1m
+            var issue = !bankAvailable ? "Z banka veya icmal kaynagi okunamadi; karsilastirma yapilamadi." : absDiff <= 1m
                 ? string.Empty
                 : $"Z Raporu ile Kasa Ozeti arasinda {diff:N2} TL banka POS farki var.";
 
@@ -414,7 +438,8 @@ public sealed partial class MuhasebeIzlemeMerkeziService
 
         // Pool 2: Cash Register per warehouse
         var zCashByWh = (zCashResult.Value ?? []).ToDictionary(r => r.WarehouseNo);
-        var outflowByWh = furpaCashOutflowResult.Value ?? new Dictionary<int, decimal>();
+        var outflowByWh = furpaSummaries.Where(s => s.PaymentGenus is 3 or 4)
+            .GroupBy(s => s.WarehouseNo).ToDictionary(g => g.Key, g => g.Sum(s => s.Amount));
         var cashWhNos = zCashByWh.Keys
             .Concat(outflowByWh.Keys)
             .Concat(accountingPools.Cash100ByWarehouse.Keys)
@@ -436,12 +461,14 @@ public sealed partial class MuhasebeIzlemeMerkeziService
             var diff = expectedNet - acc100Net;
             var absDiff = Math.Abs(diff);
 
-            var status = (zCashAmt == 0m && acc100.Debit == 0m && acc100.Credit == 0m)
+            var status = !cashAvailable ? MonitoringStatus.SourceUnavailable
+                : (zCashAmt == 0m && outflow == 0m && acc100.Debit == 0m && acc100.Credit == 0m)
                 ? MonitoringStatus.NotApplicable
                 : absDiff <= 10m
                     ? MonitoringStatus.Completed
                     : absDiff > 1000m ? MonitoringStatus.Critical : MonitoringStatus.Warning;
-            var issue = status is MonitoringStatus.Completed or MonitoringStatus.NotApplicable
+            var issue = !cashAvailable ? "Nakit karsilastirmasi icin gereken kaynaklar okunamadi."
+                : status is MonitoringStatus.Completed or MonitoringStatus.NotApplicable
                 ? string.Empty
                 : acc100.Debit == 0m && zCashAmt > 0m
                     ? "Z raporu nakit tahsilati var ancak 100 Kasa muhasebe hareketi yok."
@@ -461,45 +488,7 @@ public sealed partial class MuhasebeIzlemeMerkeziService
         }
 
         // Pool 3: Meal Cards (PaymentGenus == 2) & Marketplaces (PaymentGenus == 5)
-        var mealAndMarketplaceSummaries = furpaSummaries
-            .Where(s => s.PaymentGenus is 2 or 5)
-            .OrderBy(s => s.PaymentGenus)
-            .ThenByDescending(s => s.Amount)
-            .ToArray();
-
-        var mealMarketplaceRows = new List<YemekPazaryeriHavuzRowDto>(mealAndMarketplaceSummaries.Length);
-        foreach (var item in mealAndMarketplaceSummaries)
-        {
-            var poolType = item.PaymentGenus == 2 ? "YemekKarti" : "Pazaryeri";
-            var mikroCurrent = !string.IsNullOrWhiteSpace(item.AccountCode) && currentByCode.TryGetValue(item.AccountCode, out var matched)
-                ? matched
-                : 0m;
-            var diff = item.Amount - mikroCurrent;
-            var absDiff = Math.Abs(diff);
-
-            var status = item.Amount == 0m
-                ? MonitoringStatus.NotApplicable
-                : absDiff <= 5m
-                    ? MonitoringStatus.Completed
-                    : (mikroCurrent == 0m && item.Amount > 0m ? MonitoringStatus.Warning : MonitoringStatus.Warning);
-            var issue = status is MonitoringStatus.Completed or MonitoringStatus.NotApplicable
-                ? string.Empty
-                : mikroCurrent == 0m
-                    ? $"Donem icinde {item.AccountCode} cari hesabina yansimis fatura/cari hareketi yok (henuz faturalasmamis olabilir)."
-                    : $"Kasa Ozeti ile Mikro cari ({item.AccountCode}) arasinda {diff:N2} TL fark var.";
-
-            mealMarketplaceRows.Add(new YemekPazaryeriHavuzRowDto(
-                poolType,
-                item.PaymentTypeNo,
-                item.PaymentName,
-                item.AccountCode,
-                item.RowCount,
-                item.Amount,
-                mikroCurrent,
-                diff,
-                status,
-                issue));
-        }
+        var mealMarketplaceRows = BuildMealMarketplaceRows(furpaSummaries, currentByCode, mealAvailable);
 
         var bankPosZTotal = bankPosRows.Sum(r => r.ZReportAmount);
         var bankPosSTotal = bankPosRows.Sum(r => r.CashSummaryAmount);
@@ -537,7 +526,8 @@ public sealed partial class MuhasebeIzlemeMerkeziService
             summary,
             bankPosRows.OrderByDescending(r => Math.Abs(r.DifferenceAmount)).ThenBy(r => r.BankName).ToArray(),
             cashRows.OrderByDescending(r => Math.Abs(r.DifferenceAmount)).ThenBy(r => r.WarehouseNo).ToArray(),
-            mealMarketplaceRows);
+            mealMarketplaceRows,
+            bankAvailable && cashAvailable && mealAvailable);
     }
 
     private async Task<IReadOnlyList<PeriodWarehouseDayZRow>> LoadPeriodZAndJournalRowsAsync(
@@ -577,8 +567,9 @@ public sealed partial class MuhasebeIzlemeMerkeziService
                 FROM dbo.MUHASEBE_FISLERI AS m WITH (READUNCOMMITTED)
                 WHERE m.fis_tarih >= @startDate
                   AND m.fis_tarih < @nextEndDate
-                  AND m.fis_ticari_tip = 1
-                  AND m.fis_ticari_evraktip = 0
+                  AND m.fis_ticari_tip = 2
+                  AND m.fis_ticari_evraktip = 63
+                  AND m.fis_aciklama1 = 'Z RAPORU'
                   AND (@warehouseNo IS NULL OR TRY_CONVERT(int, LTRIM(RTRIM(m.fis_sorumluluk_kodu))) = @warehouseNo)
                 GROUP BY
                     CAST(m.fis_tarih AS date),
@@ -837,7 +828,9 @@ public sealed partial class MuhasebeIzlemeMerkeziService
                 ON t.TotalId = bd.TotalId
             INNER JOIN dbo.CashRegisterBranches AS b WITH (READUNCOMMITTED)
                 ON b.CashRegisterNo = t.CashRegisterNo
-            LEFT JOIN dbo.ZReportValors AS v WITH (READUNCOMMITTED)
+            LEFT JOIN (SELECT LTRIM(RTRIM(Bank)) AS Bank, MAX(ValorDay) AS ValorDay
+                       FROM dbo.ZReportValors WITH (READUNCOMMITTED)
+                       GROUP BY LTRIM(RTRIM(Bank))) AS v
                 ON LTRIM(RTRIM(v.Bank)) = LTRIM(RTRIM(bd.Bank))
             WHERE t.[Date] >= @startDate
               AND t.[Date] < @nextEndDate
@@ -899,85 +892,37 @@ public sealed partial class MuhasebeIzlemeMerkeziService
         return rows;
     }
 
-    private async Task<IReadOnlyList<FurpaPaymentSummaryRow>> LoadFurpaSummariesByPaymentAsync(
+    private async Task<IReadOnlyList<CashSummaryRow>> LoadCashSummariesAsync(
         DateTime startDate,
         DateTime nextEndDate,
         int? warehouseNo,
         CancellationToken cancellationToken)
     {
-        const string sql = """
-            SELECT
-                pt.PaymentTypeNo,
-                LTRIM(RTRIM(ISNULL(pt.PaymentName, ''))) AS PaymentName,
-                ISNULL(pt.PaymentGenus, 0) AS PaymentGenus,
-                LTRIM(RTRIM(ISNULL(pt.AccountCode, ''))) AS AccountCode,
-                COUNT(*) AS RowCount,
-                CONVERT(decimal(18, 2), SUM(ISNULL(s.Amount, 0))) AS TotalAmount
-            FROM dbo.Summaries AS s WITH (READUNCOMMITTED)
-            INNER JOIN dbo.PaymentTypes AS pt WITH (READUNCOMMITTED)
-                ON pt.Id = s.PaymentTypeID
-            WHERE s.SummaryDate >= @startDate
-              AND s.SummaryDate < @nextEndDate
-              AND (@warehouseNo IS NULL OR s.BranchNo = @warehouseNo)
-            GROUP BY pt.PaymentTypeNo, pt.PaymentName, pt.PaymentGenus, pt.AccountCode;
-            """;
-
-        await using var connection = CreateFurpaConnection();
+        await using var connection = CreateMikroConnection();
         await connection.OpenAsync(cancellationToken);
-        await using var command = new SqlCommand(sql, connection) { CommandTimeout = GetCommandTimeoutSeconds() };
+        await using var command = new SqlCommand(AccountingMonitoringQueries.CashSummaries, connection) { CommandTimeout = GetCommandTimeoutSeconds() };
         command.Parameters.AddWithValue("@startDate", startDate);
         command.Parameters.AddWithValue("@nextEndDate", nextEndDate);
         command.Parameters.Add("@warehouseNo", SqlDbType.Int).Value = warehouseNo ?? (object)DBNull.Value;
 
-        var rows = new List<FurpaPaymentSummaryRow>();
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
+        var amounts = new List<CashSummaryAmountRow>();
+        await using (var reader = await command.ExecuteReaderAsync(cancellationToken))
         {
-            rows.Add(new FurpaPaymentSummaryRow(
-                reader.GetInt32(0),
-                reader.GetString(1),
-                reader.GetInt32(2),
-                reader.GetString(3),
-                reader.GetInt32(4),
-                reader.GetDecimal(5)));
+            while (await reader.ReadAsync(cancellationToken))
+                amounts.Add(new(reader.GetInt32(0), reader.GetInt32(1), reader.GetInt32(2), reader.GetDecimal(3)));
         }
-        return rows;
-    }
+        if (amounts.Count == 0) return [];
 
-    private async Task<Dictionary<int, decimal>> LoadFurpaCashOutflowsByWarehouseAsync(
-        DateTime startDate,
-        DateTime nextEndDate,
-        int? warehouseNo,
-        CancellationToken cancellationToken)
-    {
-        const string sql = """
-            SELECT
-                s.BranchNo,
-                CONVERT(decimal(18, 2), SUM(ISNULL(s.Amount, 0))) AS OutflowAmount
-            FROM dbo.Summaries AS s WITH (READUNCOMMITTED)
-            INNER JOIN dbo.PaymentTypes AS pt WITH (READUNCOMMITTED)
-                ON pt.Id = s.PaymentTypeID
-            WHERE s.SummaryDate >= @startDate
-              AND s.SummaryDate < @nextEndDate
-              AND pt.PaymentGenus IN (3, 4)
-              AND (@warehouseNo IS NULL OR s.BranchNo = @warehouseNo)
-            GROUP BY s.BranchNo;
-            """;
-
-        await using var connection = CreateFurpaConnection();
-        await connection.OpenAsync(cancellationToken);
-        await using var command = new SqlCommand(sql, connection) { CommandTimeout = GetCommandTimeoutSeconds() };
-        command.Parameters.AddWithValue("@startDate", startDate);
-        command.Parameters.AddWithValue("@nextEndDate", nextEndDate);
-        command.Parameters.Add("@warehouseNo", SqlDbType.Int).Value = warehouseNo ?? (object)DBNull.Value;
-
-        var dict = new Dictionary<int, decimal>();
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
+        await using var catalogConnection = CreateFurpaConnection();
+        await catalogConnection.OpenAsync(cancellationToken);
+        await using var catalogCommand = new SqlCommand(AccountingMonitoringQueries.PaymentTypes, catalogConnection) { CommandTimeout = GetCommandTimeoutSeconds() };
+        var catalog = new List<CashSummaryPaymentType>();
+        await using (var reader = await catalogCommand.ExecuteReaderAsync(cancellationToken))
         {
-            dict[reader.GetInt32(0)] = reader.GetDecimal(1);
+            while (await reader.ReadAsync(cancellationToken))
+                catalog.Add(new(reader.GetInt32(0), reader.GetString(1), reader.GetInt32(2), reader.GetString(3)));
         }
-        return dict;
+        return MatchCashSummaries(amounts, catalog);
     }
 
     private async Task<AccountingPoolSnapshot> LoadAccountingCollectionPoolsAsync(
@@ -1044,24 +989,18 @@ public sealed partial class MuhasebeIzlemeMerkeziService
     private async Task<Dictionary<string, decimal>> LoadMikroCurrentByAccountCodesAsync(
         DateTime startDate,
         DateTime nextEndDate,
+        int? warehouseNo,
+        IReadOnlyCollection<string> accountCodes,
         CancellationToken cancellationToken)
     {
-        const string sql = """
-            SELECT
-                LTRIM(RTRIM(cha_kod)) AS AccountCode,
-                CONVERT(decimal(18, 2), SUM(ISNULL(cha_meblag, 0))) AS TotalAmount
-            FROM dbo.CARI_HESAP_HAREKETLERI WITH (READUNCOMMITTED)
-            WHERE cha_tarihi >= @startDate
-              AND cha_tarihi < @nextEndDate
-              AND (cha_kod LIKE 'K.%' OR cha_kod IN ('0013', '0014'))
-            GROUP BY LTRIM(RTRIM(cha_kod));
-            """;
-
+        if (accountCodes.Count == 0) return new(StringComparer.OrdinalIgnoreCase);
         await using var connection = CreateMikroConnection();
         await connection.OpenAsync(cancellationToken);
-        await using var command = new SqlCommand(sql, connection) { CommandTimeout = GetCommandTimeoutSeconds() };
+        await using var command = new SqlCommand(AccountingMonitoringQueries.CurrentAccounts, connection) { CommandTimeout = GetCommandTimeoutSeconds() };
         command.Parameters.AddWithValue("@startDate", startDate);
         command.Parameters.AddWithValue("@nextEndDate", nextEndDate);
+        command.Parameters.Add("@warehouseNo", SqlDbType.Int).Value = warehouseNo ?? (object)DBNull.Value;
+        command.Parameters.Add("@accountCodes", SqlDbType.NVarChar, -1).Value = JsonSerializer.Serialize(accountCodes);
 
         var dict = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -1118,13 +1057,57 @@ public sealed partial class MuhasebeIzlemeMerkeziService
 
     private sealed record ZCashWarehouseRow(int WarehouseNo, string WarehouseName, decimal CashTotal);
 
-    private sealed record FurpaPaymentSummaryRow(
+    internal sealed record CashSummaryAmountRow(int WarehouseNo, int PaymentTypeNo, int RowCount, decimal Amount);
+
+    internal sealed record CashSummaryPaymentType(int PaymentTypeNo, string PaymentName, int PaymentGenus, string AccountCode);
+
+    internal sealed record CashSummaryRow(
+        int WarehouseNo,
         int PaymentTypeNo,
         string PaymentName,
         int PaymentGenus,
         string AccountCode,
         int RowCount,
         decimal Amount);
+
+    internal static IReadOnlyList<CashSummaryRow> MatchCashSummaries(
+        IReadOnlyList<CashSummaryAmountRow> amounts, IReadOnlyList<CashSummaryPaymentType> catalog)
+    {
+        var byNumber = catalog.ToDictionary(p => p.PaymentTypeNo);
+        return amounts.Select(a =>
+        {
+            byNumber.TryGetValue(a.PaymentTypeNo, out var payment);
+            if (payment is null && a.PaymentTypeNo != 500)
+                throw new InvalidOperationException($"Icmal odeme tipi katalogda bulunamadi: {a.PaymentTypeNo}.");
+            return new CashSummaryRow(a.WarehouseNo, a.PaymentTypeNo, payment?.PaymentName ?? "Nakit",
+                payment?.PaymentGenus ?? 0, payment?.AccountCode ?? string.Empty, a.RowCount, a.Amount);
+        }).ToArray();
+    }
+
+    internal static IReadOnlyList<YemekPazaryeriHavuzRowDto> BuildMealMarketplaceRows(
+        IReadOnlyList<CashSummaryRow> summaries, IReadOnlyDictionary<string, decimal> currentByCode, bool available)
+    {
+        // One current account may be used by several payment methods (e.g. POS and coupons).
+        return summaries.Where(s => s.PaymentGenus is 2 or 5)
+            .GroupBy(s => string.IsNullOrWhiteSpace(s.AccountCode) ? $"payment:{s.PaymentTypeNo}" : s.AccountCode.ToUpperInvariant())
+            .Select(g =>
+            {
+                var first = g.First();
+                var amount = g.Sum(s => s.Amount);
+                var current = currentByCode.GetValueOrDefault(first.AccountCode);
+                var difference = amount - current;
+                var status = !available ? MonitoringStatus.SourceUnavailable
+                    : string.IsNullOrWhiteSpace(first.AccountCode) ? MonitoringStatus.Warning
+                    : amount == 0m && current == 0m ? MonitoringStatus.NotApplicable
+                    : Math.Abs(difference) <= 5m ? MonitoringStatus.Completed : MonitoringStatus.Warning;
+                var issue = !available ? "Icmal veya cari kaynagi okunamadi; karsilastirma yapilamadi."
+                    : string.IsNullOrWhiteSpace(first.AccountCode) ? "Odeme tipinin cari hesap eslemesi eksik."
+                    : status == MonitoringStatus.Warning ? $"Icmal ile Mikro net cari hareketi arasinda {difference:N2} TL fark var." : string.Empty;
+                return new YemekPazaryeriHavuzRowDto(first.PaymentGenus == 2 ? "YemekKarti" : "Pazaryeri",
+                    first.PaymentTypeNo, string.Join(" / ", g.Select(s => s.PaymentName).Distinct()),
+                    first.AccountCode, g.Sum(s => s.RowCount), amount, current, difference, status, issue);
+            }).OrderBy(r => r.PoolType).ThenByDescending(r => r.SummaryAmount).ToArray();
+    }
 
     private sealed record AccountingPoolSnapshot(
         decimal Bank108Total,

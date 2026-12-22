@@ -178,7 +178,8 @@ public sealed record DonemAnaliziDto(
     IReadOnlyCollection<DonemGunlukTrendItemDto> DailyTrend,
     IReadOnlyCollection<DonemSubeSaglikItemDto> WarehouseScores,
     IReadOnlyCollection<DonemIsiHaritasiRowDto> Heatmap,
-    IReadOnlyCollection<DonemKapanisKontrolItemDto> CloseChecklist);
+    IReadOnlyCollection<DonemKapanisKontrolItemDto> CloseChecklist,
+    bool IsComplete = true);
 
 public sealed record DonemAnaliziSummaryDto(
     int DayCount,
@@ -251,7 +252,8 @@ public sealed record TahsilatBankaMutabakatDto(
     TahsilatBankaSummaryDto Summary,
     IReadOnlyCollection<BankaPosHavuzRowDto> BankPosRows,
     IReadOnlyCollection<NakitKasaHavuzRowDto> CashRows,
-    IReadOnlyCollection<YemekPazaryeriHavuzRowDto> MealAndMarketplaceRows);
+    IReadOnlyCollection<YemekPazaryeriHavuzRowDto> MealAndMarketplaceRows,
+    bool IsComplete = true);
 
 public sealed record TahsilatBankaSummaryDto(
     decimal BankPosZReportTotal,
@@ -313,7 +315,8 @@ public sealed record KdvMatrahMutabakatDto(
     IReadOnlyCollection<string> Warnings,
     KdvMatrahSummaryDto Summary,
     IReadOnlyCollection<KdvOranKarsilastirmaRowDto> RateComparisons,
-    IReadOnlyCollection<KdvAltHesapRowDto> SubAccounts);
+    IReadOnlyCollection<KdvAltHesapRowDto> SubAccounts,
+    bool IsComplete = true);
 
 public sealed record KdvMatrahSummaryDto(
     decimal ZReportNetTotal,
@@ -363,7 +366,8 @@ public sealed record EBelgeButunlukDto(
     IReadOnlyCollection<EBelgeGelenFaturaIssueDto> InboxIssues,
     IReadOnlyCollection<EBelgeGelenFaturaItemDto> InboxItems,
     IReadOnlyCollection<EBelgeGidenFaturaIssueDto> OutgoingIssues,
-    IReadOnlyCollection<EBelgeIrsaliyeIssueDto> EDespatchIssues);
+    IReadOnlyCollection<EBelgeIrsaliyeIssueDto> EDespatchIssues,
+    bool IsComplete = true);
 
 public sealed record EBelgeButunlukSummaryDto(
     int InboxTotalCount,
@@ -437,7 +441,8 @@ public sealed record YevmiyeSaglikDto(
     IReadOnlyCollection<string> Warnings,
     YevmiyeSaglikSummaryDto Summary,
     IReadOnlyCollection<YevmiyeFisAnomaliRowDto> SlipAnomalies,
-    IReadOnlyCollection<MizanTersBakiyeRowDto> ReverseBalances);
+    IReadOnlyCollection<MizanTersBakiyeRowDto> ReverseBalances,
+    bool IsComplete = true);
 
 public sealed record YevmiyeSaglikSummaryDto(
     int TotalSlipCount,
@@ -505,7 +510,8 @@ public sealed record StokLojistikEtkisiDto(
     StokLojistikSummaryDto Summary,
     IReadOnlyCollection<YoldakiSevkRowDto> InTransitItems,
     IReadOnlyCollection<MalKabulIadeEtkiRowDto> ReceivingAndReturnItems,
-    IReadOnlyCollection<AxataSenkronAnomaliRowDto> AxataIssues);
+    IReadOnlyCollection<AxataSenkronAnomaliRowDto> AxataIssues,
+    bool IsComplete = true);
 
 public sealed record StokLojistikSummaryDto(
     int InTransitDocumentCount,
