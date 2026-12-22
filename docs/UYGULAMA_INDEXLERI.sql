@@ -52,6 +52,52 @@ BEGIN
 END;
 GO
 
+-- BEGIN IX_FR_STH_EtiketSonGelen
+-- Requires the explicit receipt type predicates in ListLabelRecentProductsUseCase.
+-- Re-run only this block for a targeted installation; no existing index is changed.
+IF NOT EXISTS (
+    SELECT 1
+    FROM sys.indexes
+    WHERE object_id = OBJECT_ID(N'dbo.STOK_HAREKETLERI')
+      AND name = N'IX_FR_STH_EtiketSonGelen'
+)
+BEGIN
+    IF EXISTS (SELECT 1 FROM sys.index_resumable_operations WHERE object_id = OBJECT_ID(N'dbo.STOK_HAREKETLERI'))
+        THROW 51001, 'STOK_HAREKETLERI uzerinde tamamlanmamis indeks bakimi var. Once mevcut bakimi kontrollu tamamlayin.', 1;
+
+    CREATE NONCLUSTERED INDEX IX_FR_STH_EtiketSonGelen
+    ON dbo.STOK_HAREKETLERI
+    (
+        sth_giris_depo_no,
+        sth_stok_kod
+    )
+    INCLUDE
+    (
+        sth_iptal,
+        sth_create_date,
+        sth_lastup_date,
+        sth_tip,
+        sth_cins,
+        sth_evraktip,
+        sth_cari_cinsi,
+        sth_nakliyedurumu,
+        sth_FormulMiktar
+    )
+    WHERE
+        sth_normal_iade = 0
+        AND sth_miktar > 0
+        AND sth_tip IN (0, 2)
+        AND sth_evraktip IN (3, 13, 17)
+    WITH
+    (
+        ONLINE = ON,
+        MAXDOP = 1,
+        SORT_IN_TEMPDB = OFF
+    );
+END;
+-- END IX_FR_STH_EtiketSonGelen
+GO
+
 IF EXISTS (
     SELECT 1
     FROM sys.indexes AS i

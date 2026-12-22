@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FurpaMerkezApi.Application.Modules.KasaIslemleri.EtiketBelgeleri;
 using FurpaMerkezApi.Infrastructure.Modules.KasaIslemleri.EtiketBelgeleri;
 using FurpaMerkezApi.Infrastructure.Modules.KasaIslemleri.EtiketBelgeleri.Products;
@@ -119,6 +120,29 @@ public sealed class LabelRecentProductsTests
         Assert.Equal(["B", "A"], await query.ToArrayAsync());
         Assert.Equal(["B", "A", "C"], await ListLabelRecentProductsUseCase
             .BuildProductCodesQuery(db, new(116)).ToArrayAsync());
+
+        // Use the install script's real filter, without ONLINE options unsupported by LocalDB.
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "docs", "UYGULAMA_INDEXLERI.sql")))
+            root = root.Parent;
+        Assert.NotNull(root);
+        var script = await File.ReadAllTextAsync(Path.Combine(root.FullName, "docs", "UYGULAMA_INDEXLERI.sql"));
+        var block = Regex.Match(script, @"(?s)-- BEGIN IX_FR_STH_EtiketSonGelen(.*?)-- END IX_FR_STH_EtiketSonGelen").Groups[1].Value;
+        var definition = Regex.Match(block, @"(?s)CREATE NONCLUSTERED INDEX.*?(?=\s+WITH\s*\()").Value;
+        Assert.NotEmpty(definition);
+        await db.Database.ExecuteSqlRawAsync(definition + ";");
+
+        // Forcing the index in this test makes SQL reject a query whose predicates cannot use its filter.
+        var indexedSql = Regex.Replace(sql, @"\[STOK_HAREKETLERI\] AS \[\w+\]",
+            "$0 WITH (INDEX(IX_FR_STH_EtiketSonGelen))");
+        Assert.NotEqual(sql, indexedSql);
+        await db.Database.OpenConnectionAsync();
+        await using var command = db.Database.GetDbConnection().CreateCommand();
+        command.CommandText = indexedSql;
+        await using var reader = await command.ExecuteReaderAsync();
+        var indexedCodes = new List<string>();
+        while (await reader.ReadAsync()) indexedCodes.Add(reader.GetString(0));
+        Assert.Equal(["B", "A"], indexedCodes);
     }
 
     private static MikroDbContext CreateDatabase() => new(new DbContextOptionsBuilder<MikroDbContext>()

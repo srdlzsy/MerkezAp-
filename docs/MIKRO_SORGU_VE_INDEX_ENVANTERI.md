@@ -9,6 +9,17 @@ salt okunur sorgularla dogrulanmistir.
 Tek yurutulebilir index kaynagi: `docs/UYGULAMA_INDEXLERI.sql`.
 Parcali/eski index SQL dosyalari kullanilmaz.
 
+## Son Gelen Etiket Urunleri - 22.12.2026
+
+- `son-gelen-urunler` sorgusunda depo 116 icin onceki plan 50 ve 200 urunde de yaklasik 231 milyon hareket taramayi planliyordu; 200 urun kodu sorgusu 30 saniyede zaman asimina ulasti.
+- `IX_FR_STH_EtiketSonGelen`, giris deposu ve stok koduna gore kapsayici, filtreli bir indekstir. Yalniz pozitif miktarli normal firma/depo girisi adayi hareketlerini (`sth_tip IN (0,2)`, `sth_evraktip IN (3,13,17)`) kapsar; perakende satislar indeksin disindadir.
+- Sorguda ayni hareket turleri acik kosul olarak bulunmalidir. Bunlar mevcut is kuralinin sonucunu degistirmez; SQL Server'in filtreli indeksi secmesini saglar. Eski API sorgusu bu dar indeksi kullanamayabilir; indeksle birlikte ilgili API guncellemesi de yayinlanmalidir.
+- Kurulum SQL'i `docs/UYGULAMA_INDEXLERI.sql` dosyasindaki isaretli tek bloktur. Mevcut indeksleri degistirmez; tekrar calistirilabilir. `ONLINE=ON`, `MAXDOP=1` ve dosyanin 5 saniyelik kilit siniri kullanilir.
+- 22.12.2026 canli kurulum denemesinde once `%100` seviyesinde duraklamis `NDX_STOK_HAREKETLERI_13` yenilemesi dusuk oncelikli `RESUME` ile tamamlandi. Yeni etiket indeksinin ilk kurulumu 5 saniyelik kilit sinirina takilip iptal oldu. Kullanici API'yi durdurduktan sonraki ikinci deneme 514 saniyede basariyla tamamlandi; indeks etkin, 13.305.040 satir ve yaklasik 1.005 MB boyutundadir. Calisan oturumlar sonlandirilmadi.
+- Kurulum sonrasi depo 116 / 200 urun icin yeni EF sorgusunun ipucusuz plani `IX_FR_STH_EtiketSonGelen` uzerinde `Index Seek` secti. Canli salt okunur olcumde urun kodu SQL'i 414 ms, kodlari EF ile getirme 1.541 ms, etiket/fiyat/promosyon asamasi 1.369 ms surdu; iki asama toplami yaklasik 2,9 saniyedir. Bunlar HTTP ucundan uca olcumu degildir; API baslatilmadan yeni sorgu ve mevcut etiket sorgu bilesenleriyle olculmustur. Varsayilan 200 urun siniri korunmustur.
+- SQL Server 2017, `CREATE INDEX ... ONLINE` icin `WAIT_AT_LOW_PRIORITY` secenegini desteklemez; bu secenek yeni indeks olusturmada SQL Server 2022 ile gelir. Ayrinti: https://learn.microsoft.com/en-us/sql/t-sql/statements/create-index-transact-sql . Kilit siniri kaldirilarak sinirsiz bekleme yapilmamalidir.
+- Geri alma gerektiginde yalniz `DROP INDEX IX_FR_STH_EtiketSonGelen ON dbo.STOK_HAREKETLERI;` calistirilir. Sonuc sayisi, siralama, kabul kurallari ve etiket fiyat sorgusu korunur; yeni tablo, onbellek veya worker eklenmez.
+
 ## Kisa Sonuc
 
 - Liste sorgularinin tamami SQL tarafinda filtreleniyor ve belge bazinda

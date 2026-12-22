@@ -36,6 +36,9 @@ public sealed class ListLabelRecentProductsUseCase(
             where movement.sth_giris_depo_no == request.WarehouseNo &&
                   movement.sth_iptal != true && movement.sth_normal_iade == 0 &&
                   movement.sth_miktar > 0 &&
+                  // Explicit receipt types let SQL Server use the narrow filtered label index.
+                  (movement.sth_tip == 0 || movement.sth_tip == 2) &&
+                  (movement.sth_evraktip == 3 || movement.sth_evraktip == 13 || movement.sth_evraktip == 17) &&
                   ((movement.sth_tip == 0 && movement.sth_cari_cinsi == 0 &&
                     (movement.sth_cins == 0 || movement.sth_cins == 16) &&
                     (movement.sth_evraktip == 3 || movement.sth_evraktip == 13)) ||
