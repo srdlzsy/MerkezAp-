@@ -345,6 +345,16 @@ public sealed class AyarlarService(
             NormalizeTerminalRequests(request.Terminals),
             cancellationToken);
 
+        var distinctTerminalNos = terminalRequests
+            .Select(item => item.TerminalNo)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (distinctTerminalNos.Length > 1)
+        {
+            throw new InvalidOperationException(
+                $"Kasa {request.CashNo} icin ayni anda birden fazla POS/PAV numarasi tanimlanamaz ({string.Join(", ", distinctTerminalNos)}). Tum banka satirlari ayni POS/PAV numarasina bagli olmalidir.");
+        }
+
         return await ExecuteFurpaTransactionAsync(
             IsolationLevel.Serializable,
             async () =>
@@ -558,15 +568,20 @@ public sealed class AyarlarService(
 
                 if (!string.Equals(previousTerminalNo, terminal.TerminalNo, StringComparison.OrdinalIgnoreCase))
                 {
+                    if (!string.IsNullOrWhiteSpace(previousTerminalNo))
+                    {
+                        await EnsureTerminalGroupOwnershipAsync(branchNo, cashNo, previousTerminalNo, cancellationToken);
+                    }
+
                     var previousGroupRowCount = await furpaDbContext.CashRegisterDetails
                         .AsNoTracking()
                         .CountAsync(
-                            item => item.CashRegisterNo == previousTerminalNo,
+                            item => item.CashNo == cashNo && item.CashRegisterNo == previousTerminalNo,
                             cancellationToken);
                     if (previousGroupRowCount > 1)
                     {
                         throw new InvalidOperationException(
-                            $"{previousTerminalNo} birden fazla banka satiri olan POS/PAV grubudur. Grup numarasi tek satirdan degistirilemez; konum duzeltmesi icin 'Dogru Kasaya Tasi' islemini kullanin.");
+                            $"{previousTerminalNo} birden fazla banka satiri olan POS/PAV grubudur. Grup numarasi tek satirdan degistirilemez; PAV numarasini toplu duzeltmek icin 'PAV No Duzelt', kasa degisikligi icin 'Dogru Kasaya Tasi' islemini kullanin.");
                     }
                 }
 
@@ -575,7 +590,8 @@ public sealed class AyarlarService(
                     cashNo,
                     terminal,
                     terminalId,
-                    cancellationToken);
+                    cancellationToken,
+                    previousTerminalNo);
 
                 ApplyTerminalValues(entity, terminal);
                 await furpaDbContext.SaveChangesAsync(cancellationToken);
@@ -924,6 +940,136 @@ public sealed class AyarlarService(
                 await furpaDbContext.SaveChangesAsync(cancellationToken);
                 await SyncCashRegistryFinanceNumberAsync(sourceBranchNo, sourceCashNo, cancellationToken);
                 await SyncCashRegistryFinanceNumberAsync(request.TargetBranchNo, request.TargetCashNo, cancellationToken);
+                return groupRows.Select(ToTerminalDto).ToArray();
+            },
+            cancellationToken);
+    }
+
+    public async Task<IReadOnlyCollection<CashRegisterTerminalDto>> RenameCashRegisterTerminalGroupAsync(
+        int branchNo,
+        int cashNo,
+        string terminalNo,
+        RenameCashRegisterTerminalGroupRequest request,
+        CancellationToken cancellationToken)
+    {
+        ValidatePositive(branchNo, nameof(branchNo));
+        ValidatePositive(cashNo, nameof(cashNo));
+        var currentTerminalNo = NormalizeText(terminalNo, 40, nameof(terminalNo));
+        var newTerminalNo = NormalizeText(request.NewTerminalNo, 40, nameof(request.NewTerminalNo));
+
+        if (string.Equals(currentTerminalNo, newTerminalNo, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException("Yeni POS/PAV numarasi mevcut numaradan farkli olmalidir.", nameof(request));
+        }
+
+        return await ExecuteFurpaTransactionAsync(
+            IsolationLevel.Serializable,
+            async () =>
+            {
+                await EnsureCashRegisterExistsAsync(branchNo, cashNo, cancellationToken);
+
+                var groupRows = await furpaDbContext.CashRegisterDetails
+                    .Where(item => item.CashNo == cashNo && item.CashRegisterNo == currentTerminalNo)
+                    .OrderBy(item => item.Id)
+                    .ToArrayAsync(cancellationToken);
+
+                if (groupRows.Length == 0)
+                {
+                    throw new KeyNotFoundException($"{currentTerminalNo} POS/PAV terminal grubu bu kasada bulunamadi.");
+                }
+
+                await EnsureTerminalGroupOwnershipAsync(branchNo, cashNo, currentTerminalNo, cancellationToken);
+
+                var usedByAnotherCashRegister = await furpaDbContext.CashRegisterDetails
+                    .AsNoTracking()
+                    .AnyAsync(
+                        item =>
+                            item.CashRegisterNo == newTerminalNo &&
+                            (!item.CashNo.HasValue || item.CashNo.Value != cashNo),
+                        cancellationToken);
+                if (usedByAnotherCashRegister)
+                {
+                    var locations = await ResolveTerminalLocationsAsync(
+                        newTerminalNo,
+                        branchNo: null,
+                        exactMatch: true,
+                        cancellationToken);
+                    throw new InvalidOperationException(
+                        BuildTerminalLocationConflictMessage(newTerminalNo, locations));
+                }
+
+                var existingLocations = await ResolveTerminalLocationsAsync(
+                    newTerminalNo,
+                    branchNo: null,
+                    exactMatch: true,
+                    cancellationToken);
+                if (existingLocations.Any(location => location.BranchNo != branchNo))
+                {
+                    throw new InvalidOperationException(
+                        BuildTerminalLocationConflictMessage(newTerminalNo, existingLocations));
+                }
+
+                var otherRowsOnCash = await furpaDbContext.CashRegisterDetails
+                    .AsNoTracking()
+                    .Where(item => item.CashNo == cashNo && item.CashRegisterNo != currentTerminalNo)
+                    .OrderBy(item => item.Id)
+                    .Select(item => new CashRegisterTerminalSource(
+                        item.Id,
+                        item.CashRegisterNo ?? string.Empty,
+                        item.Bank ?? string.Empty,
+                        item.TerminalId ?? string.Empty,
+                        item.MerchantNo ?? string.Empty,
+                        item.CashNo,
+                        item.PaymentTypeNo))
+                    .ToArrayAsync(cancellationToken);
+
+                otherRowsOnCash = await FilterTerminalRowsForBranchAsync(
+                    branchNo,
+                    [cashNo],
+                    otherRowsOnCash,
+                    cancellationToken);
+
+                var remainingOtherTerminalNos = otherRowsOnCash
+                    .Select(item => item.CashRegisterNo.Trim())
+                    .Where(item => item.Length > 0)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
+
+                if (remainingOtherTerminalNos.Length > 0 &&
+                    !remainingOtherTerminalNos.Contains(newTerminalNo, StringComparer.OrdinalIgnoreCase))
+                {
+                    throw new InvalidOperationException(
+                        $"Kasa {cashNo} zaten {string.Join(", ", remainingOtherTerminalNos)} POS/PAV grubuna bagli. Grubu mevcut POS/PAV numarasina birlestirebilir veya once diger grubu tasiyabilirsiniz.");
+                }
+
+                var targetExistingKeys = otherRowsOnCash
+                    .Where(item => string.Equals(item.CashRegisterNo.Trim(), newTerminalNo, StringComparison.OrdinalIgnoreCase))
+                    .Select(item => (
+                        Bank: item.Bank.Trim(),
+                        TerminalId: item.TerminalId.Trim(),
+                        MerchantNo: item.MerchantNo.Trim()))
+                    .ToHashSet();
+
+                foreach (var row in groupRows)
+                {
+                    var key = (
+                        Bank: (row.Bank ?? string.Empty).Trim(),
+                        TerminalId: (row.TerminalId ?? string.Empty).Trim(),
+                        MerchantNo: (row.MerchantNo ?? string.Empty).Trim());
+                    if (targetExistingKeys.Contains(key))
+                    {
+                        throw new InvalidOperationException(
+                            $"{newTerminalNo} icin ayni banka, terminal ID ve uye isyeri satiri ({key.Bank}) bu kasada zaten var.");
+                    }
+                }
+
+                foreach (var row in groupRows)
+                {
+                    row.CashRegisterNo = newTerminalNo;
+                }
+
+                await furpaDbContext.SaveChangesAsync(cancellationToken);
+                await SyncCashRegistryFinanceNumberAsync(branchNo, cashNo, cancellationToken);
                 return groupRows.Select(ToTerminalDto).ToArray();
             },
             cancellationToken);
@@ -1911,22 +2057,13 @@ public sealed class AyarlarService(
             })
             .ToArray();
 
-        var conflicts = groupedFinanceNumbers
-            .Where(group => group.FinanceNumbers.Length > 1)
-            .Select(group =>
-                $"kasa {group.CashNo}: {string.Join(", ", group.FinanceNumbers)}")
-            .ToArray();
-        if (conflicts.Length > 0)
-        {
-            throw new InvalidOperationException(
-                $"Sube {branchNo} icin birden fazla finans/PAV numarasi tanimli ({string.Join("; ", conflicts)}). Kasa-POS terminal eslesmelerini duzeltin.");
-        }
-
         var financeNumbersByCashNo = groupedFinanceNumbers
-            .Where(group => group.FinanceNumbers.Length == 1)
+            .Where(group => group.FinanceNumbers.Length > 0)
             .ToDictionary(
                 group => group.CashNo,
-                group => group.FinanceNumbers[0],
+                group => group.FinanceNumbers.Length == 1
+                    ? group.FinanceNumbers[0]
+                    : string.Join(", ", group.FinanceNumbers),
                 EqualityComparer<int>.Default);
 
         return financeNumbersByCashNo;
@@ -2208,17 +2345,21 @@ public sealed class AyarlarService(
             return;
         }
 
-        var terminalNumbers = await furpaDbContext.CashRegisterDetails
+        var terminalRows = await furpaDbContext.CashRegisterDetails
             .AsNoTracking()
             .Where(item =>
                 item.CashNo == cashNo &&
                 item.CashRegisterNo != null &&
                 item.CashRegisterNo != string.Empty)
             .OrderBy(item => item.Id)
-            .Select(item => item.CashRegisterNo)
+            .Select(item => new CashRegisterTerminalSource(
+                item.Id, item.CashRegisterNo ?? string.Empty, item.Bank ?? string.Empty,
+                item.TerminalId ?? string.Empty, item.MerchantNo ?? string.Empty,
+                item.CashNo, item.PaymentTypeNo))
             .ToArrayAsync(cancellationToken);
 
-        var nextFinanceNumber = ResolvePrimaryFinanceNumber(terminalNumbers);
+        terminalRows = await FilterTerminalRowsForBranchAsync(branchNo, [cashNo], terminalRows, cancellationToken);
+        var nextFinanceNumber = ResolvePrimaryFinanceNumber(terminalRows.Select(item => item.CashRegisterNo));
         if (!string.Equals(
                 cashRegistry.CashFinanceNumber?.Trim() ?? string.Empty,
                 nextFinanceNumber,
@@ -2229,12 +2370,28 @@ public sealed class AyarlarService(
         }
     }
 
+    private async Task EnsureTerminalGroupOwnershipAsync(
+        int branchNo,
+        int cashNo,
+        string terminalNo,
+        CancellationToken cancellationToken)
+    {
+        var locations = await ResolveTerminalLocationsAsync(
+            terminalNo, branchNo: null, exactMatch: true, cancellationToken);
+        if (!locations.Any(location => location.BranchNo == branchNo && location.CashNo == cashNo) ||
+            locations.Any(location => location.BranchNo != branchNo || location.CashNo != cashNo))
+        {
+            throw new InvalidOperationException(BuildTerminalLocationConflictMessage(terminalNo, locations));
+        }
+    }
+
     private async Task ValidateTerminalScopeAsync(
         int branchNo,
         int cashNo,
         NormalizedTerminalRequest terminal,
         int? excludedTerminalId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? previousTerminalNo = null)
     {
         var usedByAnotherCashRegister = await furpaDbContext.CashRegisterDetails
             .AsNoTracking()
@@ -2253,6 +2410,49 @@ public sealed class AyarlarService(
                 cancellationToken);
             throw new InvalidOperationException(
                 BuildTerminalLocationConflictMessage(terminal.TerminalNo, locations));
+        }
+
+        var isChangingOrCreatingTerminalNo = !excludedTerminalId.HasValue ||
+            !string.Equals(previousTerminalNo?.Trim(), terminal.TerminalNo, StringComparison.OrdinalIgnoreCase);
+
+        if (isChangingOrCreatingTerminalNo)
+        {
+            var otherRowsOnCash = await furpaDbContext.CashRegisterDetails
+                .AsNoTracking()
+                .Where(item =>
+                    item.CashNo == cashNo &&
+                    (!excludedTerminalId.HasValue || item.Id != excludedTerminalId.Value) &&
+                    item.CashRegisterNo != null &&
+                    item.CashRegisterNo != string.Empty)
+                .OrderBy(item => item.Id)
+                .Select(item => new CashRegisterTerminalSource(
+                    item.Id,
+                    item.CashRegisterNo ?? string.Empty,
+                    item.Bank ?? string.Empty,
+                    item.TerminalId ?? string.Empty,
+                    item.MerchantNo ?? string.Empty,
+                    item.CashNo,
+                    item.PaymentTypeNo))
+                .ToArrayAsync(cancellationToken);
+
+            otherRowsOnCash = await FilterTerminalRowsForBranchAsync(
+                branchNo,
+                [cashNo],
+                otherRowsOnCash,
+                cancellationToken);
+
+            var existingTerminalNos = otherRowsOnCash
+                .Select(item => item.CashRegisterNo.Trim())
+                .Where(item => item.Length > 0)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            if (existingTerminalNos.Length > 0 &&
+                !existingTerminalNos.Contains(terminal.TerminalNo, StringComparer.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    $"Kasa {cashNo} zaten {string.Join(", ", existingTerminalNos)} POS/PAV grubuna bagli. Ayni kasaya farkli bir POS/PAV numarasi ({terminal.TerminalNo}) eklenemez; mevcut PAV numarasini kullanin veya once mevcut grubu duzeltin/tasiyin.");
+            }
         }
 
         var duplicateExists = await furpaDbContext.CashRegisterDetails

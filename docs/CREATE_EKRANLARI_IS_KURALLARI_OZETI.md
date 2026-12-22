@@ -37,6 +37,14 @@ Yetki, kullaniciya bagli depo ve canli API ayarlari sonucu degistirebilir.
 - Stokun secilen cariye uygunlugu ve siparise kapali olup olmadigi kayit oncesi denetlenir. Siparise kapali olmak mal kabule de kapali olmak anlamina gelmez.
 - Onerilen depo/firma siparisini gercek siparise cevirme de ilgili verilen siparis kurallarindan gecer; onerinin gorunmesi otomatik onay degildir.
 
+### Siparis Onay ve Takip (istege bagli)
+
+- Verilen Firma Siparisleri listesindeki `Siparis Onay & Takip` aksiyonundan acilir; ayri rol veya gorev gerekmez.
+- Yalniz verilen, normal, iptal edilmemis, acik ve henuz cagrilabilir olmayan siparis satirlari listelenir (`sip_tip=1`, `sip_cins=0`).
+- Listeleme icin mevcut siparis `list`, onaylama icin `update` yetkisi gerekir. Onay yalniz `sip_cagrilabilir_fl=1` ve guncelleme tarihini yazar; stok girisi veya mal kabul olusturmaz.
+- **Satin alma onayi su an zorunlu degildir.** Siparissiz firma mal kabul devam eder. Siparis baglansa bile onay durumu kabulun on kosulu degildir; mevcut cari/depo/stok ve iptal/kapanma kontrolleri korunur.
+- Akis: siparis olustur -> gerekiyorsa onayla -> urun geldiginde ayri Firma Mal Kabul kaydi olustur.
+
 ## Sevk islemleri
 
 ### Depolar arasi sevk

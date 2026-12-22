@@ -79,6 +79,13 @@ public interface IAyarlarService
         MoveCashRegisterTerminalGroupRequest request,
         CancellationToken cancellationToken);
 
+    Task<IReadOnlyCollection<CashRegisterTerminalDto>> RenameCashRegisterTerminalGroupAsync(
+        int branchNo,
+        int cashNo,
+        string terminalNo,
+        RenameCashRegisterTerminalGroupRequest request,
+        CancellationToken cancellationToken);
+
     Task DeleteCashRegisterAsync(int branchNo, int cashNo, CancellationToken cancellationToken);
 
     Task DeleteCashRegisterTerminalAsync(

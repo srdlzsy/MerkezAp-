@@ -24,7 +24,61 @@ public sealed class HksServiceTests
             Assert.Equal("entegrasyon-islemleri.hks.notifications-create", item.PermissionCode));
         Assert.All(operations, item => Assert.False(item.IsEnabled));
         Assert.False(operations.Single(item => item.IsWrite).IsEnabled);
-        Assert.All(operations, item => Assert.Equal("HKS sunucu kimlik bilgileri eksik.", item.DisabledReason));
+        Assert.All(operations, item => Assert.Equal(
+            "HKS sunucu ayarlarinda eksik: kullanici adi, HKS parolasi, web servis sifresi. Sistem yoneticisine basvurun.",
+            item.DisabledReason));
+    }
+
+    [Theory]
+    [InlineData("UserName", "kullanici adi")]
+    [InlineData("Password", "HKS parolasi")]
+    [InlineData("ServicePassword", "web servis sifresi")]
+    public async Task MissingCredential_NamesOnlyMissingFieldWithoutExposingValues(string key, string label)
+    {
+        var values = new Dictionary<string, string?>
+        {
+            ["Hks:UserName"] = "test-user",
+            ["Hks:Password"] = "test-password",
+            ["Hks:ServicePassword"] = "test-service-password"
+        };
+        values[$"Hks:{key}"] = " ";
+        var service = new HksService(new ConfigurationBuilder().AddInMemoryCollection(values).Build());
+        var expected = $"HKS sunucu ayarlarinda eksik: {label}. Sistem yoneticisine basvurun.";
+
+        var operations = service.GetOperations();
+        Assert.All(operations, item => Assert.False(item.IsEnabled));
+        Assert.All(operations, item => Assert.Equal(expected, item.DisabledReason));
+        var serialized = JsonSerializer.Serialize(operations);
+        foreach (var value in values.Values.Where(value => !string.IsNullOrWhiteSpace(value)))
+        {
+            Assert.DoesNotContain(value!, serialized, StringComparison.Ordinal);
+        }
+
+        using var request = JsonDocument.Parse("{}");
+        var exception = await Assert.ThrowsAsync<HksUnavailableException>(() => service.ExecuteAsync(
+            "GenelServisIsletmeTurleri", request.RootElement, CancellationToken.None));
+        Assert.Equal(expected, exception.Message);
+    }
+
+    [Fact]
+    public void CompleteCredentials_EnableReadOperationsButKeepNotificationsClosed()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Hks:UserName"] = "test-user",
+            ["Hks:Password"] = "test-password",
+            ["Hks:ServicePassword"] = "test-service-password"
+        }).Build();
+        var operations = new HksService(configuration).GetOperations();
+
+        Assert.All(operations.Where(item => !item.IsWrite), item =>
+        {
+            Assert.True(item.IsEnabled);
+            Assert.Null(item.DisabledReason);
+        });
+        var write = Assert.Single(operations, item => item.IsWrite);
+        Assert.False(write.IsEnabled);
+        Assert.Equal("HKS bildirim kaydi API ayarlarinda kapali.", write.DisabledReason);
     }
 
     [Fact]

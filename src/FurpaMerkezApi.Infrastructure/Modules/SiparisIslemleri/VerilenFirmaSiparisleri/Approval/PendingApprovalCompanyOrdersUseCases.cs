@@ -19,9 +19,16 @@ public sealed class PendingApprovalCompanyOrdersUseCases(
         PendingApprovalCompanyOrdersRequest request,
         CancellationToken cancellationToken)
     {
+        if (request.StartDate > request.EndDate)
+        {
+            throw new ArgumentException("Baslangic tarihi bitis tarihinden sonra olamaz.");
+        }
+
         var take = request.Take <= 0 ? DefaultTake : Math.Min(request.Take, MaxTake);
         DateTime? startDate = request.StartDate?.ToDateTime(TimeOnly.MinValue);
-        DateTime? endDateExclusive = request.EndDate?.ToDateTime(TimeOnly.MinValue).AddDays(1);
+        DateTime? endDateExclusive = request.EndDate == DateOnly.MaxValue
+            ? null
+            : request.EndDate?.ToDateTime(TimeOnly.MinValue).AddDays(1);
 
         const string sql = """
             SELECT TOP (@take)
@@ -53,7 +60,9 @@ public sealed class PendingApprovalCompanyOrdersUseCases(
             LEFT JOIN dbo.DEPOLAR AS w WITH (NOLOCK) ON w.dep_no = ord.sip_depono
             LEFT JOIN dbo.CARI_HESAPLAR AS c WITH (NOLOCK) ON c.cari_kod = ord.sip_musteri_kod
             LEFT JOIN dbo.USER_DEFINITIONS AS u WITH (NOLOCK) ON u.user_kod = s.sto_kullanici_kodu
-            WHERE ord.sip_tip = 0
+            WHERE ord.sip_tip = 1
+              AND ord.sip_cins = 0
+              AND COALESCE(ord.sip_iptal, 0) = 0
               AND ord.sip_cagrilabilir_fl = 0
               AND COALESCE(ord.sip_kapat_fl, 0) = 0
               AND (@warehouseNo IS NULL OR ord.sip_depono = @warehouseNo)
@@ -66,6 +75,10 @@ public sealed class PendingApprovalCompanyOrdersUseCases(
                       INNER JOIN dbo.STOKLAR AS personStock WITH (NOLOCK)
                           ON personStock.sto_kod = personOrder.sip_stok_kod
                       WHERE personOrder.sip_tip = ord.sip_tip
+                        AND personOrder.sip_cins = ord.sip_cins
+                        AND COALESCE(personOrder.sip_iptal, 0) = 0
+                        AND COALESCE(personOrder.sip_kapat_fl, 0) = 0
+                        AND personOrder.sip_cagrilabilir_fl = 0
                         AND personOrder.sip_evrakno_seri = ord.sip_evrakno_seri
                         AND personOrder.sip_evrakno_sira = ord.sip_evrakno_sira
                         AND personOrder.sip_depono = ord.sip_depono
@@ -129,12 +142,22 @@ public sealed class PendingApprovalCompanyOrdersUseCases(
             UPDATE dbo.SIPARISLER
             SET sip_cagrilabilir_fl = 1,
                 sip_lastup_date = GETDATE()
-            WHERE sip_tip = 0
+            WHERE sip_tip = 1
+              AND sip_cins = 0
+              AND COALESCE(sip_iptal, 0) = 0
+              AND COALESCE(sip_kapat_fl, 0) = 0
               AND sip_evrakno_seri = @serie
               AND sip_evrakno_sira = @orderNo
               AND sip_depono = @warehouseNo
               AND sip_cagrilabilir_fl = 0;
             """;
+
+        if (request.Orders.Count == 0 || request.Orders.Any(order =>
+                string.IsNullOrWhiteSpace(order.DocumentSerie) || order.DocumentSerie.Length > 25 ||
+                order.DocumentOrderNo <= 0 || order.WarehouseNo <= 0))
+        {
+            throw new ArgumentException("Onay icin gecerli evrak serisi, sira numarasi ve depo secilmelidir.");
+        }
 
         var orders = request.Orders
             .Select(order => order with { DocumentSerie = order.DocumentSerie.Trim() })

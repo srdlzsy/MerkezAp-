@@ -766,6 +766,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICreateLabelDocumentUseCase, CreateLabelDocumentUseCase>();
         services.AddScoped<IListLabelPriceChangedProductsUseCase, ListLabelPriceChangedProductsUseCase>();
         services.AddScoped<IListLabelActivePromotionProductsUseCase, ListLabelActivePromotionProductsUseCase>();
+        services.AddScoped<IListLabelRecentProductsUseCase, ListLabelRecentProductsUseCase>();
         services.AddScoped<IListLabelTagsUseCase, ListLabelTagsUseCase>();
         services.AddScoped<IListKunyeLabelTagsUseCase, ListKunyeLabelTagsUseCase>();
         services.AddScoped<IListManavCodeListUseCase, ListManavCodeListUseCase>();

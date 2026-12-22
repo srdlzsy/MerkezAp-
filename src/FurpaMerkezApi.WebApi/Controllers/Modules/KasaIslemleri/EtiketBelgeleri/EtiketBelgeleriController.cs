@@ -23,6 +23,7 @@ public sealed class EtiketBelgeleriController(
     ICreateLabelDocumentUseCase createLabelDocumentUseCase,
     IListLabelPriceChangedProductsUseCase listLabelPriceChangedProductsUseCase,
     IListLabelActivePromotionProductsUseCase listLabelActivePromotionProductsUseCase,
+    IListLabelRecentProductsUseCase listLabelRecentProductsUseCase,
     IListLabelTagsUseCase listLabelTagsUseCase)
     : ModuleMenuControllerBase(ModuleCode, ModuleName, MenuCode, MenuName)
 {
@@ -168,6 +169,21 @@ public sealed class EtiketBelgeleriController(
             new LabelActivePromotionProductRequest(resolvedWarehouseNo),
             cancellationToken);
 
+        return Ok(response);
+    }
+
+    [HttpGet("son-gelen-urunler")]
+    [Authorize(Policy = ListPolicy)]
+    [ProducesResponseType(typeof(IReadOnlyCollection<LabelDocumentProductDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<IReadOnlyCollection<LabelDocumentProductDto>>> ListRecentProducts(
+        [FromQuery, Range(1, int.MaxValue)] int? warehouseNo,
+        [FromQuery, Range(1, LabelRecentProductRequest.MaximumTake)] int? take,
+        CancellationToken cancellationToken)
+    {
+        var resolvedWarehouseNo = User.ResolveWarehouseNoForPolicy(warehouseNo, ListPolicy);
+        var response = await listLabelRecentProductsUseCase.ExecuteAsync(
+            new LabelRecentProductRequest(resolvedWarehouseNo, take ?? 200), cancellationToken);
         return Ok(response);
     }
 

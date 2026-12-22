@@ -43,7 +43,9 @@ public sealed class HksService(IConfiguration configuration) : IHksService
     private string? GetDisabledReason(HksOperation operation)
     {
         if (!configuration.GetValue("Hks:Enabled", true)) return "HKS erisimi API ayarlarinda kapali.";
-        if (!HasCredentials()) return "HKS sunucu kimlik bilgileri eksik.";
+        var credentialError = GetCredentialError(
+            configuration["Hks:UserName"], configuration["Hks:Password"], configuration["Hks:ServicePassword"]);
+        if (credentialError is not null) return credentialError;
         return operation.IsWrite && !configuration.GetValue<bool>("Hks:EnableNotifications")
             ? "HKS bildirim kaydi API ayarlarinda kapali." : null;
     }
@@ -71,9 +73,10 @@ public sealed class HksService(IConfiguration configuration) : IHksService
         var userName = configuration["Hks:UserName"];
         var password = configuration["Hks:Password"];
         var servicePassword = configuration["Hks:ServicePassword"];
-        if (!HasCredentials())
+        var credentialError = GetCredentialError(userName, password, servicePassword);
+        if (credentialError is not null)
         {
-            throw new HksUnavailableException("HKS servis kimlik bilgileri sunucuda tamamlanmamis.");
+            throw new HksUnavailableException(credentialError);
         }
 
         if (request.ValueKind != (operation.PayloadType.IsArray ? JsonValueKind.Array : JsonValueKind.Object))
@@ -154,10 +157,16 @@ public sealed class HksService(IConfiguration configuration) : IHksService
         }
     }
 
-    private bool HasCredentials() =>
-        !string.IsNullOrWhiteSpace(configuration["Hks:UserName"]) &&
-        !string.IsNullOrWhiteSpace(configuration["Hks:Password"]) &&
-        !string.IsNullOrWhiteSpace(configuration["Hks:ServicePassword"]);
+    private static string? GetCredentialError(string? userName, string? password, string? servicePassword)
+    {
+        var missing = new List<string>(3);
+        if (string.IsNullOrWhiteSpace(userName)) missing.Add("kullanici adi");
+        if (string.IsNullOrWhiteSpace(password)) missing.Add("HKS parolasi");
+        if (string.IsNullOrWhiteSpace(servicePassword)) missing.Add("web servis sifresi");
+        return missing.Count == 0
+            ? null
+            : $"HKS sunucu ayarlarinda eksik: {string.Join(", ", missing)}. Sistem yoneticisine basvurun.";
+    }
 
     private static object CreateClient(string service)
     {

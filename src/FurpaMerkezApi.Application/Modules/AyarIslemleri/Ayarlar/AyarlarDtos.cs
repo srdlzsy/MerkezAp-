@@ -148,6 +148,9 @@ public sealed record MoveCashRegisterTerminalGroupRequest(
     int TargetBranchNo,
     int TargetCashNo);
 
+public sealed record RenameCashRegisterTerminalGroupRequest(
+    string NewTerminalNo);
+
 public sealed record CashRegisterMessageStatusDto(
     int BranchNo,
     int CashNo,

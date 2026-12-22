@@ -146,6 +146,29 @@ public sealed class KasaPosTerminalleriController(IAyarlarService ayarlarService
             cancellationToken));
     }
 
+    [HttpPut("subeler/{branchNo:int}/kasalar/{cashNo:int}/terminal-gruplari/{terminalNo}/yeniden-adlandir")]
+    [Authorize(Policy = UpdatePolicy)]
+    [ProducesResponseType(typeof(IReadOnlyCollection<CashRegisterTerminalDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<IReadOnlyCollection<CashRegisterTerminalDto>>> RenameTerminalGroup(
+        [Range(1, int.MaxValue)] int branchNo,
+        [Range(1, int.MaxValue)] int cashNo,
+        [StringLength(40, MinimumLength = 1)] string terminalNo,
+        [FromBody] RenameCashRegisterTerminalGroupHttpRequest request,
+        CancellationToken cancellationToken)
+    {
+        var resolvedBranchNo = User.ResolveWarehouseNoForPolicy(branchNo, UpdatePolicy);
+
+        return Ok(await ayarlarService.RenameCashRegisterTerminalGroupAsync(
+            resolvedBranchNo,
+            cashNo,
+            terminalNo,
+            new RenameCashRegisterTerminalGroupRequest(request.NewTerminalNo!),
+            cancellationToken));
+    }
+
     [HttpGet("mevcut-sube/mesaj-durumlari")]
     [Authorize(Policy = ListPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<CashRegisterMessageStatusDto>), StatusCodes.Status200OK)]
@@ -289,6 +312,13 @@ public sealed class MoveCashRegisterTerminalGroupHttpRequest
     [Required]
     [Range(1, int.MaxValue)]
     public int? TargetCashNo { get; init; }
+}
+
+public sealed class RenameCashRegisterTerminalGroupHttpRequest
+{
+    [Required(AllowEmptyStrings = false)]
+    [StringLength(40)]
+    public string? NewTerminalNo { get; init; }
 }
 
 public sealed class UpdateCashRegisterTypeHttpRequest

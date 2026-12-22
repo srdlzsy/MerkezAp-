@@ -17,7 +17,11 @@ Angular'da `Entegrasyon Islemleri > Hal Kayit Sistemi` ekrani bulunur. Sorgu ala
 
 ## Kimlik bilgileri ve yayin
 
-Kimlik bilgileri koda, `appsettings` dosyasina veya Angular'a yazilmaz. Sunucu ortaminda `Hks__UserName`, `Hks__Password`, `Hks__ServicePassword` tanimlanir. Uc degerden biri eksikse islemler ekranda kapali gorunur ve API SOAP istegi yapmaz. WSDL erisimi hesapla oturum acildigi anlamina gelmez; gercek hesapla sorgu testi yayin oncesi ayrica yapilmalidir.
+Kimlik bilgileri koda, Git ile izlenen `appsettings.json` dosyasina veya Angular'a yazilmaz. Ana dosyadaki `Hks:UserName`, `Hks:Password`, `Hks:ServicePassword` alanlari bos sablondur. Sunucu ortaminda `Hks__UserName`, `Hks__Password`, `Hks__ServicePassword` tanimlanabilir. Dosyayla yapilandirmada gercek degerler Git disindaki `appsettings.Production.json` dosyasinin `Hks` bolumunde; gelistirmede ise Git disindaki `appsettings.Local.json` dosyasinda tutulur. Bu dosyalar sir icerir; paylasilmaz veya zorla Git'e eklenmez. Uc degerden biri eksikse islemler ekranda kapali gorunur ve API SOAP istegi yapmaz. WSDL erisimi hesapla oturum acildigi anlamina gelmez; gercek hesapla sorgu testi yayin oncesi ayrica yapilmalidir.
+
+`disabledReason` ve sorgu hatasi, yalniz eksik alanlarin adlarini belirtir: kullanici adi, HKS parolasi veya web servis sifresi. Dolu alanlarin degerleri donmez. `HKS etkin` anahtarini acmak kimlik bilgilerini tamamlamaz; bu uyari yetki eksikligi veya Bakanliktan gelen yanit degildir, istek gonderilmeden uretilir.
+
+IIS yayininda bilgiler API'nin calistigi sunucu/islem ortaminda bulunmalidir. Masaustundeki `.env` dosyasi otomatik okunmaz; `appsettings.Local.json` ise yalniz Development ortaminda okunur. Ortam degiskenleri tanimlandiktan sonra yeni degerleri alacak sekilde IIS uygulamasinin yeniden baslatilmasi gerekir. HKS parolasi ve web servis sifresi ayri alanlardir; biri digerinin yerine varsayilmaz. Kimlikler tamamlaninca okuma islemleri acilabilir; bildirim kaydi anahtari kendiliginden acilmaz.
 
 `API Ayarlari > Hal Kayit Sistemi` bolumunde iki anahtar bulunur: `HKS sorgulari etkin` (varsayilan acik) ve `HKS bildirim kaydi etkin` (varsayilan kapali). Bu ayarlar Auth DB override, surum kontrolu ve degisiklik gecmisiyle yonetilir. `Hks__Enabled` ve `Hks__EnableNotifications` dosya/ortam varsayilanlari olarak kalir; DB override varsa onu ezer. Kimlik bilgileri bu bolumde **gorunmez veya saklanmaz**. Genel anahtar kapaliysa tum HKS istekleri 503 ile engellenir.
 

@@ -16,6 +16,31 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.AyarIslemleri.Ayarlar;
 public sealed class CashRegisterTerminalManagementTests
 {
     [Fact]
+    public async Task RenameTerminalGroup_SharedCashNumber_CannotRenameOtherBranchGroup()
+    {
+        await using var contexts = CreateContexts();
+        contexts.Furpa.CashRegistryDetails.AddRange(
+            new CashRegistryDetailEntity { DetailId = 1, BranchNo = 101, CashRegisterNo = 1, CashFinanceNumber = "PAV-A" },
+            new CashRegistryDetailEntity { DetailId = 2, BranchNo = 50, CashRegisterNo = 1, CashFinanceNumber = "PAV-B" });
+        contexts.Furpa.CashRegisterDetails.AddRange(
+            new FurpaCashRegisterDetailEntity { Id = 1, CashNo = 1, CashRegisterNo = "PAV-A", Bank = "TEB", TerminalId = "T1", MerchantNo = "M1" },
+            new FurpaCashRegisterDetailEntity { Id = 2, CashNo = 1, CashRegisterNo = "PAV-B", Bank = "TEB", TerminalId = "T2", MerchantNo = "M2" });
+        await contexts.Furpa.SaveChangesAsync();
+        var service = CreateService(contexts);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.UpdateCashRegisterTerminalAsync(
+            50, 1, 1, new CreateCashRegisterTerminalRequest("PAV-B", "TEB", "T1", "M1"), CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.RenameCashRegisterTerminalGroupAsync(
+            50, 1, "PAV-A", new RenameCashRegisterTerminalGroupRequest("PAV-NEW"), CancellationToken.None));
+        Assert.Equal("PAV-A", (await contexts.Furpa.CashRegisterDetails.SingleAsync(row => row.Id == 1)).CashRegisterNo);
+
+        await service.RenameCashRegisterTerminalGroupAsync(
+            50, 1, "PAV-B", new RenameCashRegisterTerminalGroupRequest("PAV-NEW"), CancellationToken.None);
+        Assert.Equal("PAV-A", (await contexts.Furpa.CashRegistryDetails.SingleAsync(row => row.BranchNo == 101)).CashFinanceNumber);
+        Assert.Equal("PAV-NEW", (await contexts.Furpa.CashRegistryDetails.SingleAsync(row => row.BranchNo == 50)).CashFinanceNumber);
+    }
+
+    [Fact]
     public async Task CreateCashRegister_CanonicalizesEveryBankBeforeWriting()
     {
         await using var contexts = CreateContexts();
@@ -296,7 +321,7 @@ public sealed class CashRegisterTerminalManagementTests
     }
 
     [Fact]
-    public async Task ListBranchCashRegisters_RejectsMultipleFurpaFinanceNumbers()
+    public async Task ListBranchCashRegisters_SurfacesMultipleFurpaFinanceNumbersWithoutBlockingBranchLoad()
     {
         await using var contexts = CreateContexts();
         contexts.Furpa.CashRegistryDetails.Add(
@@ -307,11 +332,94 @@ public sealed class CashRegisterTerminalManagementTests
         await contexts.Furpa.SaveChangesAsync();
         var service = CreateService(contexts);
 
-        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            service.ListBranchCashRegistersAsync(145, CancellationToken.None));
+        var branchRegisters = await service.ListBranchCashRegistersAsync(145, CancellationToken.None);
+        var cash163 = Assert.Single(branchRegisters);
+        Assert.Equal("PAV-A, PAV-B", cash163.CashFinanceNumber);
 
-        Assert.Contains("PAV-A", exception.Message, StringComparison.Ordinal);
-        Assert.Contains("PAV-B", exception.Message, StringComparison.Ordinal);
+        var issues = await service.ListCashRegisterDefinitionIssuesAsync(145, CancellationToken.None);
+        Assert.Contains(issues, item => item.Code == "MULTIPLE_TERMINAL_GROUPS" && item.CashNo == 163);
+    }
+
+    [Fact]
+    public async Task CreateTerminal_RejectsDifferentPavWhenCashAlreadyHasOne()
+    {
+        await using var contexts = CreateContexts();
+        await SeedCashRegisterAsync(contexts);
+        var service = CreateService(contexts);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.CreateCashRegisterTerminalAsync(
+                160,
+                160,
+                new CreateCashRegisterTerminalRequest("2689793442", "TEB", "PS927768", "495396"),
+                CancellationToken.None));
+
+        Assert.Contains("UB0016027768", exception.Message, StringComparison.Ordinal);
+        Assert.Contains("2689793442", exception.Message, StringComparison.Ordinal);
+        Assert.Equal(1, await contexts.Furpa.CashRegisterDetails.CountAsync());
+    }
+
+    [Fact]
+    public async Task RenameTerminalGroup_RenamesMultiBankGroupAndSyncsFinanceNumber()
+    {
+        await using var contexts = CreateContexts();
+        await SeedCashRegisterAsync(contexts);
+        contexts.Furpa.CashRegisterDetails.Add(new FurpaCashRegisterDetailEntity
+        {
+            Id = 2,
+            CashRegisterNo = "UB0016027768",
+            Bank = "TEB",
+            TerminalId = "PS927768",
+            MerchantNo = "495396",
+            CashNo = 160
+        });
+        await contexts.Furpa.SaveChangesAsync();
+        contexts.Furpa.ChangeTracker.Clear();
+        var service = CreateService(contexts);
+
+        var renamed = await service.RenameCashRegisterTerminalGroupAsync(
+            160,
+            160,
+            "UB0016027768",
+            new RenameCashRegisterTerminalGroupRequest("PAV210010862"),
+            CancellationToken.None);
+
+        Assert.Equal(2, renamed.Count);
+        Assert.All(renamed, item => Assert.Equal("PAV210010862", item.TerminalNo));
+        var cashRegistry = await contexts.Furpa.CashRegistryDetails.AsNoTracking().SingleAsync();
+        Assert.Equal("PAV210010862", cashRegistry.CashFinanceNumber);
+    }
+
+    [Fact]
+    public async Task RenameTerminalGroup_MergesConflictingGroupIntoExistingPavAndClearsIssue()
+    {
+        await using var contexts = CreateContexts();
+        await SeedCashRegisterAsync(contexts);
+        contexts.Furpa.CashRegisterDetails.Add(new FurpaCashRegisterDetailEntity
+        {
+            Id = 2,
+            CashRegisterNo = "2689793442",
+            Bank = "TEB",
+            TerminalId = "PS927768",
+            MerchantNo = "495396",
+            CashNo = 160
+        });
+        await contexts.Furpa.SaveChangesAsync();
+        contexts.Furpa.ChangeTracker.Clear();
+        var service = CreateService(contexts);
+
+        var merged = await service.RenameCashRegisterTerminalGroupAsync(
+            160,
+            160,
+            "2689793442",
+            new RenameCashRegisterTerminalGroupRequest("UB0016027768"),
+            CancellationToken.None);
+
+        var mergedRow = Assert.Single(merged);
+        Assert.Equal("UB0016027768", mergedRow.TerminalNo);
+
+        var issues = await service.ListCashRegisterDefinitionIssuesAsync(160, CancellationToken.None);
+        Assert.DoesNotContain(issues, item => item.Code == "MULTIPLE_TERMINAL_GROUPS");
     }
 
     [Fact]

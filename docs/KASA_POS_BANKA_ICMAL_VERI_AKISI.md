@@ -4,6 +4,13 @@ Bu dokuman; sube ayarlarindaki fiziksel kasa tanimlarinin, POS/PAV terminal sati
 
 ## Kisa Cevap
 
+### POS/PAV grup duzeltmesi
+
+- `PUT /api/ayar-islemleri/kasa-pos-terminalleri/subeler/{branchNo}/kasalar/{cashNo}/terminal-gruplari/{terminalNo}/yeniden-adlandir`, `newTerminalNo` ile grubun tum banka satirlarini tek transaction'da yeniden adlandirir. Mevcut `update` yetkisi ve depo kapsam kontrolu gecerlidir.
+- Ayni kasadaki baska bir PAV grubuna birlestirme desteklenir; ayni banka/terminal/uye isyeri satiri olusacaksa islem reddedilir. Baska kasa veya subeye ait grup degistirilemez.
+- Kasa listesi eski coklu PAV sorunlarini gizlemek yerine numaralari birlikte gosterir; tanim sorunlari listesinde `MULTIPLE_TERMINAL_GROUPS` raporlanir. Yeni kayitta ayni kasaya farkli PAV eklenmesi engellenir.
+- Banka satirlari ve kasanin `CashFinanceNumber` alani birlikte guncellenir. Eski paylasilan kasa numaralarinda baska subenin finans numarasi kullanilmaz. Liste ekranindaki birlestirilmis metin veritabanina finans numarasi olarak yazilmaz.
+
 | Bilgi | Kesin kaynak | Yazilan yer |
 |---|---|---|
 | Sube icindeki fiziksel kasa | Furpa `CashRegistryDetails` | Kasa/POS ayar ekrani |
