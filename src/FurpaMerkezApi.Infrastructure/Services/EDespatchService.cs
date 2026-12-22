@@ -30,7 +30,7 @@ using UyumsoftDespatch = FurpaMerkezApi.Infrastructure.Services.ServiceReference
 
 namespace FurpaMerkezApi.Infrastructure.Services;
 
-public sealed class EDespatchService(
+public sealed partial class EDespatchService(
     AuthDbContext authDbContext,
     MikroDbContext mikroDbContext,
     MikroWriteDbContext mikroWriteDbContext,
@@ -61,7 +61,6 @@ public sealed class EDespatchService(
     private const int DocumentNumberAvailabilityAttemptCount = 100;
     private const int PostSubmissionCompletionTimeoutSeconds = 120;
     private const int LocalMetadataUpdateAttemptCount = 2;
-    private const int MissingTrackedDocumentReviewAttemptCount = 12;
     private const int UyumsoftDeadlockRetryDelayMilliseconds = 2_000;
     private const string StockMovementUpdatePath = "/Api/apiMethods/DahiliStokHareketDuzeltV2";
     private const string InterWarehouseCreateOperationCode = "sevk-islemleri.giden-depolar-arasi-sevkler.create";
@@ -109,6 +108,10 @@ public sealed class EDespatchService(
                 {
                     if (existing.Status == EDespatchSubmissionStatus.Unknown)
                         throw new InvalidOperationException(SubmissionVerificationMessage);
+                    if (existing.Status == EDespatchSubmissionStatus.NeedsReview && !IsConfirmedSubmission(existing))
+                    {
+                        return await RetryMissingSubmissionAsync(existing.Id, cancellationToken);
+                    }
                     if (existing.Status == EDespatchSubmissionStatus.Completed &&
                         await IsSubmissionSupersededInMikroAsync(existing, request, cancellationToken))
                     {
@@ -193,6 +196,7 @@ public sealed class EDespatchService(
 
     private static bool IsExpectedSubmissionConflict(InvalidOperationException exception) =>
         string.Equals(exception.Message, AlreadyProcessingMessage, StringComparison.Ordinal) ||
+        string.Equals(exception.Message, SubmissionReviewMessage, StringComparison.Ordinal) ||
         string.Equals(exception.Message, SubmissionVerificationMessage, StringComparison.Ordinal);
 
     private async Task RecordKnownFailureAsync(SendEDespatchRequest request, Exception error)
@@ -355,7 +359,8 @@ public sealed class EDespatchService(
                 var work = new EDespatchMetadataUpdateWorkItem(
                     request with { Deliverer = contacts.Deliverer, Receiver = contacts.Receiver }, number, uuid,
                     movements.Select(x => EDespatchMovementSnapshot.From(x, request.DocumentType)).ToArray(),
-                    issuedAtLocal);
+                    issuedAtLocal,
+                    EDespatchRecoveryState.Create(options.Value, despatch));
                 EnsureUyumsoftLinesMatch(despatch.DespatchAdvice.DespatchLine, work.Movements);
                 submission = new EDespatchSubmission(SubmissionKey(request), number, uuid,
                     JsonSerializer.Serialize(work), DateTime.UtcNow);
@@ -493,6 +498,11 @@ public sealed class EDespatchService(
     {
         var timer = Stopwatch.StartNew();
         var work = JsonSerializer.Deserialize<EDespatchMetadataUpdateWorkItem>(submission.PayloadJson)!;
+        if (work.Recovery is not null)
+        {
+            work = work with { Recovery = work.Recovery with { WasConfirmed = true, RetryAllowed = false } };
+            submission.UpdateRecoveryPayload(JsonSerializer.Serialize(work));
+        }
         var request = work.Request;
         var target = work.Movements.FirstOrDefault()?.TransitWarehouse;
         var flow = await authDbContext.DocumentFlows.SingleOrDefaultAsync(x => x.FlowKey == submission.DocumentKey, cancellationToken);
@@ -525,8 +535,7 @@ public sealed class EDespatchService(
         var timer = Stopwatch.StartNew();
         try
         {
-            var work = JsonSerializer.Deserialize<EDespatchMetadataUpdateWorkItem>(submission.PayloadJson)
-                ?? throw new EDespatchMetadataConflictException("Stored e-despatch work is invalid.");
+            var work = ReadRecoveryWork(submission);
             if (submission.Status == EDespatchSubmissionStatus.NeedsReview)
             {
                 if (work.Request.DocumentType != EDespatchDocumentType.CompanyReturn ||
@@ -534,12 +543,23 @@ public sealed class EDespatchService(
                     IsUyumsoftLineMismatch(submission.LastError))
                     return;
 
+                if (!IsConfirmedSubmission(submission) && !await HasConfirmedFlowAsync(submission, cancellationToken))
+                {
+                    submission.ScheduleRetry(SubmissionReviewMessage, DateTime.UtcNow);
+                    submission.RequireReview(SubmissionReviewMessage);
+                    await authDbContext.SaveChangesAsync(cancellationToken);
+                    return;
+                }
+
                 // A prior version treated Mikro's 0 -> 1 technical return warehouse normalization as a content conflict.
                 submission.ReopenMetadataReview(DateTime.UtcNow);
                 await authDbContext.SaveChangesAsync(cancellationToken);
             }
             if (submission.Status == EDespatchSubmissionStatus.Unknown)
             {
+                if (work.Recovery?.EndpointUrl is not null && !work.Recovery.MatchesAccount(options.Value))
+                    throw new EDespatchMetadataConflictException(
+                        "Uyumsoft account or endpoint changed after submission. Recovery was blocked.");
                 await EnsureTrackedSubmissionContainsCompleteDocumentAsync(options.Value,
                     new SentDespatchInfo(submission.DocumentNo, submission.Uuid), work.Movements.Length, cancellationToken, work.Movements);
                 await ConfirmSubmissionAsync(submission, cancellationToken);
@@ -558,6 +578,7 @@ public sealed class EDespatchService(
             authDbContext.ChangeTracker.Clear();
             submission = await authDbContext.EDespatchSubmissions.SingleAsync(x => x.Id == id, cancellationToken);
             ApplyMetadataProcessingFailure(submission, exception, DateTime.UtcNow);
+            await TryAllowIdentityPreservingRetryAsync(submission, cancellationToken);
             await authDbContext.SaveChangesAsync(cancellationToken);
             logger.LogWarning(exception, "E-despatch reconciliation deferred. Document={Document}, Status={Status}, Attempt={Attempt}",
                 submission.DocumentKey, submission.Status, submission.AttemptCount);
@@ -569,16 +590,12 @@ public sealed class EDespatchService(
         Exception exception,
         DateTime now)
     {
-        if (submission.AttemptCount >= MissingTrackedDocumentReviewAttemptCount - 1 &&
-            IsTrackedDocumentNotFound(exception))
-        {
-            submission.RequireReview(exception.Message);
-            return;
-        }
-
+        RecordRecoveryFailure(submission, exception, now);
         if (exception is EDespatchMetadataConflictException &&
             submission.Status is EDespatchSubmissionStatus.Unknown or EDespatchSubmissionStatus.PendingMetadata)
         {
+            // Only legacy, never-attempted reviews may use the historical company-return repair path.
+            submission.ScheduleRetry(exception.Message, now);
             submission.RequireReview(exception.Message);
             return;
         }
@@ -588,7 +605,17 @@ public sealed class EDespatchService(
 
     internal static bool IsTrackedDocumentNotFound(Exception exception) =>
         exception is InvalidOperationException &&
-        exception.Message.Contains("ilgili irsaliye bulunamad", StringComparison.OrdinalIgnoreCase);
+        IsTrackedDocumentNotFoundMessage(exception.Message);
+
+    internal static bool IsTrackedDocumentNotFoundMessage(string? message) =>
+        !string.IsNullOrWhiteSpace(message) &&
+        (message.Contains("ilgili irsaliye bulunamad", StringComparison.OrdinalIgnoreCase) ||
+         message.Contains("giden irsaliye nesnesi bulunamad", StringComparison.OrdinalIgnoreCase));
+
+    internal static bool IsConfirmedSubmission(EDespatchSubmission submission) =>
+        submission.Status is EDespatchSubmissionStatus.PendingMetadata or EDespatchSubmissionStatus.Completed ||
+        (submission.Status == EDespatchSubmissionStatus.NeedsReview &&
+         TryReadRecoveryWork(submission)?.Recovery?.WasConfirmed == true);
 
     private async Task<bool> UpdateLocalMetadataAsync(
         EDespatchMetadataUpdateWorkItem workItem,
@@ -1081,8 +1108,7 @@ public sealed class EDespatchService(
         var key = SubmissionKey(request);
         var submission = await db.EDespatchSubmissions.AsNoTracking()
             .SingleOrDefaultAsync(x => x.DocumentKey == key, cancellationToken);
-        if (submission is not null && submission.Status is EDespatchSubmissionStatus.PendingMetadata or
-            EDespatchSubmissionStatus.Completed or EDespatchSubmissionStatus.NeedsReview)
+        if (submission is not null && IsConfirmedSubmission(submission))
             return (submission.DocumentNo, submission.Uuid);
         var documentType = ToDocumentFlowType(request.DocumentType);
         var flowKey = DocumentFlowKeys.Create(
@@ -1104,7 +1130,10 @@ public sealed class EDespatchService(
             })
             .SingleOrDefaultAsync(cancellationToken);
 
-        if (sentFlow is null || !Guid.TryParse(sentFlow.ExternalUuid, out _))
+        if (sentFlow is null || !Guid.TryParse(sentFlow.ExternalUuid, out var sentUuid) ||
+            (submission is not null &&
+             (!string.Equals(sentFlow.ExternalDocumentNo, submission.DocumentNo, StringComparison.OrdinalIgnoreCase) ||
+              !Guid.TryParse(submission.Uuid, out var submissionUuid) || submissionUuid != sentUuid)))
         {
             return null;
         }
@@ -1842,26 +1871,21 @@ public sealed class EDespatchService(
                     "Onceki e-irsaliyeli evrak Mikro'dan silinip ayni sira numarasina yeni evrak acilmis. Yeni evrak henuz e-irsaliye olarak gonderilmedi.");
             }
 
-            var isSent = submission.Status is EDespatchSubmissionStatus.PendingMetadata or
-                EDespatchSubmissionStatus.Completed or EDespatchSubmissionStatus.NeedsReview;
+            var isSent = IsConfirmedSubmission(submission) ||
+                await HasConfirmedFlowAsync(submission, cancellationToken);
+            var retryAllowed = !isSent && TryReadRecoveryWork(submission)?.Recovery?.RetryAllowed == true;
             return new GetEDespatchStatusResponse(
                 request.DocumentType,
                 request.DocumentSerie,
                 request.DocumentOrderNo,
                 isSent,
-                submission.Status.ToString(),
+                retryAllowed ? "NotSent" : submission.Status.ToString(),
                 isSent ? submission.DocumentNo : null,
                 isSent ? submission.Uuid : null,
                 isSent ? submission.CreatedAtUtc : null,
                 submission.Status == EDespatchSubmissionStatus.Completed,
                 submission.Status == EDespatchSubmissionStatus.PendingMetadata,
-                submission.Status switch
-                {
-                    EDespatchSubmissionStatus.Unknown => "E-irsaliye sonucu Uyumsoft'ta dogrulaniyor. Yeni gonderim yapmayin.",
-                    EDespatchSubmissionStatus.PendingMetadata => BuildQueuedMikroMetadataWarning(),
-                    EDespatchSubmissionStatus.NeedsReview => "E-irsaliye Uyumsoft'a gonderildi; Mikro isaretleme manuel inceleme bekliyor.",
-                    _ => null
-                });
+                BuildSubmissionStatusMessage(submission, isSent));
         }
 
         var flow = await authDbContext.DocumentFlows.AsNoTracking()
@@ -3391,7 +3415,8 @@ public sealed class EDespatchService(
     private static async Task<bool> IsOutboxDocumentNumberUsedAsync(
         EDespatchOptions config,
         string eDespatchDocumentNo,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool requireCompleteResult = false)
     {
         var client = UyumsoftWcfClientHelper.CreateDespatchClient(ToEndpointOptions(config));
 
@@ -3408,6 +3433,9 @@ public sealed class EDespatchService(
                 });
 
             EnsureSucceeded(response, "e-despatch document number availability");
+
+            if (requireCompleteResult)
+                return ReadRecoveryDocumentNumberResult(response, eDespatchDocumentNo);
 
             return (response.Value?.Items ?? []).Any(item =>
                 string.Equals(

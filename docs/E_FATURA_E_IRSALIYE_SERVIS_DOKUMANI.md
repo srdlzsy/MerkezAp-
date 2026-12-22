@@ -54,6 +54,26 @@ retleri bu donusturucu hatasi siniflandirmasina dahil edilmez. Ham SOAP sonucunu
 `UyumsoftOperationResponseDto` olarak donduren endpointlerin sozlesmesi degismez.
 PDF hatasinda belgeyi yeniden gondermek yerine yalnizca goruntuleme yeniden denenir.
 
+### Belirsiz E-Irsaliye Gonderiminin Kurtarilmasi
+
+- `Unknown` basarisiz gonderim degil, sonucu henuz dogrulanamayan gonderimdir.
+  `NeedsReview` ise tek basina "gonderildi" anlamina gelmez; `isSentToUyumsoft`
+  alanini esas alin. PDF yalniz dogrulanmis gonderimde acilir.
+- Durable mod ilk SOAP belge icerigini, UUID/FRM ve servis hesabini mevcut kuyruk
+  payload'inda korur; parola saklanmaz. Yeni tablo/migration veya istemci surumu
+  gerekmez. Normal basarili gonderime ek Uyumsoft sorgusu eklenmez.
+- En az 6 ardisik acik Uyumsoft "bulunamadi" yaniti ve ilk yanittan itibaren
+  en az 10 dakika gerekir. Timeout/ag hatasi sayaci ve gozlem suresini sifirlar.
+  Uyumsoft belge numarasi, Auth onayi ve Mikro'nun yazma kaynagi da kontrol edilir.
+- Yeniden deneme hazir oldugunda durum endpointi `NotSent`,
+  `isSentToUyumsoft=false` ve aciklayici uyari doner. Otomatik POST atilmaz.
+  Kullanici tekrar gonder dediginde UUID ve belge numarasi yeniden sorgulanir.
+  Belge varsa mevcut gonderim dogrulanir; yoksa ayni UUID/FRM ve ilk SOAP icerigi
+  kullanilir. Rezervasyon silinmez, yeni belge kimligi uretilmez.
+- Ilk SOAP icerigi olmayan eski kayitlar, hesap degisikligi, Mikro isareti,
+  tutarsiz/bos servis cevabi veya icerik uyusmazligi yeniden gonderime acilmaz;
+  destek incelemesi gerekir. Direct modun davranisi degismez.
+
 Tarih alanlari ISO formatta gonderilmelidir:
 
 ```text

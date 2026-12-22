@@ -14,7 +14,8 @@ internal sealed record EDespatchMetadataUpdateWorkItem(
     string EDespatchDocumentNo,
     string EDespatchUuid,
     EDespatchMovementSnapshot[] Movements,
-    DateTime? EDespatchIssuedAtLocal = null);
+    DateTime? EDespatchIssuedAtLocal = null,
+    EDespatchRecoveryState? Recovery = null);
 
 internal sealed record EDespatchMovementSnapshot(
     Guid Id, int? RowNo, string? StockCode, double? Quantity, byte? Unit,

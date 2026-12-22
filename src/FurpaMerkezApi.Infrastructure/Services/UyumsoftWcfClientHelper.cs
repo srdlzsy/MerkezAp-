@@ -160,6 +160,9 @@ internal static class UyumsoftWcfClientHelper
     public static string SerializeDespatchAdvice(UyumsoftDespatch.DespatchAdviceType despatchAdvice) =>
         SerializeUbl(despatchAdvice, "DespatchAdvice", DespatchNamespace);
 
+    internal static string SerializeDespatchInfo(UyumsoftDespatch.DespatchInfo despatchInfo) =>
+        SerializeUbl(despatchInfo, "DespatchInfo", "http://tempuri.org/");
+
     private static string SerializeUbl<T>(T value, string rootName, string rootNamespace)
     {
         var serializer = new XmlSerializer(

@@ -337,7 +337,7 @@ public sealed class EDespatchDurabilityTests
 
         Assert.Equal(EDespatchSubmissionStatus.NeedsReview, submission.Status);
         Assert.Equal("Uyumsoft line count differs.", submission.LastError);
-        Assert.Equal(0, submission.AttemptCount);
+        Assert.Equal(1, submission.AttemptCount);
     }
 
     [Fact]
@@ -356,7 +356,7 @@ public sealed class EDespatchDurabilityTests
         EDespatchService.ApplyMetadataProcessingFailure(submission, exception, DateTime.UtcNow);
 
         Assert.Equal(EDespatchSubmissionStatus.NeedsReview, submission.Status);
-        Assert.Equal(0, submission.AttemptCount);
+        Assert.Equal(1, submission.AttemptCount);
         Assert.True(EDespatchService.IsUyumsoftLineMismatch(submission.LastError));
     }
 
@@ -386,22 +386,63 @@ public sealed class EDespatchDurabilityTests
     }
 
     [Fact]
-    public void RepeatedTrackedDocumentNotFound_RequiresReviewInsteadOfRetryingForever()
+    public void RepeatedTrackedDocumentNotFound_PreservesIdentityAndRequiresElapsedVerificationWindow()
     {
         var submission = Submission();
         var now = DateTime.UtcNow;
-        for (var attempt = 0; attempt < 11; attempt++)
+        var notFoundMessage = "Verilen musteriye ait ilgili irsaliye bulunamadi, Irsaliye Id: test-id";
+        for (var attempt = 0; attempt < 6; attempt++)
+        {
+            EDespatchService.ApplyMetadataProcessingFailure(submission,
+                new EDespatchService.UyumsoftServiceRejectionException(notFoundMessage), now.AddMinutes(attempt * 2));
+        }
+        Assert.True(EDespatchService.HasSufficientNotFoundEvidence(submission, now.AddMinutes(10)));
+        Assert.Equal(Key, submission.DocumentKey);
+        Assert.Equal(Number, submission.DocumentNo);
+        Assert.Equal(Uuid, submission.Uuid);
+        Assert.Equal(EDespatchSubmissionStatus.Unknown, submission.Status);
+    }
+
+    [Fact]
+    public void TrackedDocumentNotFound_AfterTransientErrors_DoesNotCountTransientFailuresAsMissing()
+    {
+        var submission = Submission();
+        var now = DateTime.UtcNow;
+        for (var attempt = 0; attempt < 5; attempt++)
         {
             submission.ScheduleRetry("Uyumsoft gecici olarak kullanilamiyor.", now);
         }
 
-        var exception = new InvalidOperationException(
+        var exception = new EDespatchService.UyumsoftServiceRejectionException(
             "Verilen musteriye ait ilgili irsaliye bulunamadi, Irsaliye Id: test-id");
-        EDespatchService.ApplyMetadataProcessingFailure(submission, exception, now);
 
-        Assert.Equal(EDespatchSubmissionStatus.NeedsReview, submission.Status);
-        Assert.Equal(11, submission.AttemptCount);
-        Assert.Equal(exception.Message, submission.LastError);
+        Assert.False(EDespatchService.HasSufficientNotFoundEvidence(submission, now));
+        EDespatchService.ApplyMetadataProcessingFailure(submission, exception, now);
+        Assert.Equal(EDespatchSubmissionStatus.Unknown, submission.Status);
+        Assert.Equal(6, submission.AttemptCount);
+
+        EDespatchService.ApplyMetadataProcessingFailure(submission, exception, now.AddMinutes(2));
+        Assert.False(EDespatchService.HasSufficientNotFoundEvidence(submission, now.AddMinutes(20)));
+        Assert.Equal(2, EDespatchService.ReadRecoveryWork(submission).Recovery!.ConsecutiveNotFoundCount);
+    }
+
+    [Fact]
+    public void TrackedDocumentNotFound_NeverOffersRetryForConfirmedSubmissions()
+    {
+        var notFoundMessage = "Verilen musteriye ait ilgili irsaliye bulunamadi, Irsaliye Id: test-id";
+        var now = DateTime.UtcNow;
+
+        var pending = Submission();
+        for (var attempt = 0; attempt < 6; attempt++)
+        {
+            pending.ScheduleRetry(notFoundMessage, now);
+        }
+        pending.ConfirmSubmission(now);
+        Assert.False(EDespatchService.HasSufficientNotFoundEvidence(pending, now.AddMinutes(20)));
+
+        var completed = Submission();
+        completed.Complete(now);
+        Assert.False(EDespatchService.HasSufficientNotFoundEvidence(completed, now.AddMinutes(20)));
     }
 
     [Fact]
@@ -409,16 +450,41 @@ public sealed class EDespatchDurabilityTests
     {
         var submission = Submission();
         var now = DateTime.UtcNow;
+        var exception = new InvalidOperationException(
+            "Verilen musteriye ait ilgili irsaliye bulunamadi, Irsaliye Id: test-id");
 
-        EDespatchService.ApplyMetadataProcessingFailure(
-            submission,
-            new InvalidOperationException(
-                "Verilen musteriye ait ilgili irsaliye bulunamadi, Irsaliye Id: test-id"),
-            now);
+        Assert.False(EDespatchService.HasSufficientNotFoundEvidence(submission, now));
+        EDespatchService.ApplyMetadataProcessingFailure(submission, exception, now);
 
         Assert.Equal(EDespatchSubmissionStatus.Unknown, submission.Status);
         Assert.Equal(1, submission.AttemptCount);
         Assert.True(submission.NextAttemptAtUtc > now);
+    }
+
+    [Fact]
+    public async Task NeedsReviewWithNotFoundError_IsNotPresentedAsConfirmedPdf()
+    {
+        await using var db = new AuthDbContext(Options());
+        var notFoundReview = Submission();
+        notFoundReview.RequireReview("Verilen müşteriye ait ilgili irsaliye bulunamadı, İrsaliye Id: test-id");
+        db.EDespatchSubmissions.Add(notFoundReview);
+        await db.SaveChangesAsync();
+
+        Assert.Null(await EDespatchService.FindConfirmedSubmissionAsync(db, Request, CancellationToken.None));
+
+        await using var dbConflict = new AuthDbContext(Options());
+        var conflictReview = Submission();
+        conflictReview.RequireReview("Mikro document content differs from the submitted e-despatch.");
+        dbConflict.EDespatchSubmissions.Add(conflictReview);
+        var flow = new DocumentFlow(Guid.NewGuid(), Key, DocumentFlowType.InterWarehouseShipment,
+            56, 132, "F56", 88015, DateTime.UtcNow);
+        flow.Record(DocumentFlowStep.EDespatchSubmission, DocumentFlowStatus.Succeeded, "Sent", null, null,
+            DateTime.UtcNow, externalDocumentNo: Number, externalUuid: Uuid);
+        dbConflict.DocumentFlows.Add(flow);
+        await dbConflict.SaveChangesAsync();
+
+        var confirmed = await EDespatchService.FindConfirmedSubmissionAsync(dbConflict, Request, CancellationToken.None);
+        Assert.Equal(Number, confirmed?.DocumentNo);
     }
 
     [Fact]

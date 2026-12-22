@@ -32,6 +32,25 @@ tum SQL session'larini topluca sonlandirmak degildir.
   `AsSplitQuery` ile yuklenir. `MultipleCollectionIncludeWarning` tekrar gorulurse
   once yayinlanan surumu kontrol edin; genel bir EF uyari susturma ayari kullanmayin.
 
+## Takili E-Irsaliye Rezervasyonu
+
+- `Unknown`, gonderimin basarisiz oldugu degil, sonucunun henuz dogrulanamadigi
+  anlamina gelir. Mikro/`document_flows` isaretlerinin bos olmasi da tek basina
+  Uyumsoft'ta belge olmadigini kanitlamaz. Rezervasyonu SQL ile silmeyin.
+- Durable kuyrukta ilk SOAP belge icerigi ve servis hesabi korunur. En az 6 ardisik
+  acik Uyumsoft "bulunamadi" yaniti ve ilk yanittan itibaren 10 dakika gerekir.
+  Timeout/ag hatasi ardisik sayaci sifirlar. Son kontrolde UUID ve belge numarasi
+  sorgulanir; Mikro'nun yazma kaynagi ve Auth onayi da kontrol edilir.
+- Yeniden deneme hazirsa API durumu `NotSent` ve uygun aciklamayla doner. Kullanici
+  tekrar gonder dediginde Uyumsoft yeniden sorgulanir. Belge bulunursa yeniden
+  gonderilmez; yoksa ayni UUID/FRM ve ilk SOAP icerigi kullanilir. Yeni belge
+  kimligi uretilmez, rezervasyon ve onceki deneme bilgileri silinmez.
+- Ilk SOAP icerigi olmayan eski kayitlar, hesap degisikligi, Mikro isareti veya
+  icerik uyusmazligi otomatik yeniden gonderime acilmaz; destek incelemesi gerekir.
+  `NeedsReview` tek basina basarili gonderim kaniti degildir; `isSentToUyumsoft`
+  alanini esas alin. Bu iyilestirme yeni tablo/migration veya istemci guncellemesi
+  gerektirmez; Direct modun davranisi degismez.
+
 ## Sistem Adresleri
 
 - Frontend: `http://10.0.0.100:5002`

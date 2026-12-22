@@ -55,6 +55,22 @@ public sealed class EDespatchSubmission
         LastError = error[..Math.Min(error.Length, 2000)];
     }
 
+    public void UpdateRecoveryPayload(string payloadJson)
+    {
+        if (string.IsNullOrWhiteSpace(payloadJson))
+            throw new ArgumentException("Recovery payload is required.", nameof(payloadJson));
+        PayloadJson = payloadJson;
+    }
+
+    public void ResumeVerification(DateTime now)
+    {
+        if (Status != EDespatchSubmissionStatus.NeedsReview)
+            throw new InvalidOperationException("Only submissions awaiting review can resume verification.");
+        Status = EDespatchSubmissionStatus.Unknown;
+        NextAttemptAtUtc = now.AddMinutes(2);
+        LastError = null;
+    }
+
     public void ReopenMetadataReview(DateTime now)
     {
         if (Status != EDespatchSubmissionStatus.NeedsReview)

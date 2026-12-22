@@ -235,9 +235,12 @@ Legacy durum ve PDF akisi:
 - Mikro satirinda FRM/ETTN bos olmasi tek basina "gonderilmedi" kaniti degildir. Uyumsoft gonderimi tamamlanmis, Mikro isaretlemesi kuyrukta veya hatada kalmis olabilir. Yalniz bu belirsiz durumda UI `GET .../durum` ile Auth DB'deki kesin gonderim kaydini kontrol etmelidir.
 - `status=PendingMetadata` ve `isSentToUyumsoft=true`: ekranda `E-Irsaliye Gonderildi - Mikro Isaretlemesi Bekliyor` gosterilir. PDF butonu aktiftir; tekrar gonder butonu kapali kalir.
 - `status=Completed`: Uyumsoft gonderimi ve Mikro isaretlemesi tamamdir.
-- `status=NeedsReview`: Uyumsoft gonderimi basarilidir; Mikro tarafinda icerik/isaret uyusmazligi manuel inceleme bekler. PDF butonu aktiftir ve yeniden gonderim yapilmaz.
+- `status=NeedsReview`: manuel inceleme gerekir. Yalniz `isSentToUyumsoft=true` ise gonderim dogrulanmistir ve PDF acilabilir. `false` ise belge gonderilmis gibi gosterilmez; yeni kimlikle tekrar POST yapilmaz.
 - `status=Unknown`: Uyumsoft sonucu henuz dogrulaniyordur. UI yeni POST uretmez; kisa bir sure sonra yalnizca `GET .../durum` istegini tekrarlar.
 - `status=NotSent`: Auth DB'de onayli bir gonderim bulunamamistir. UI ancak kullanicinin acik aksiyonuyla normal gonderim akisini baslatabilir.
+- Durable modda ilk SOAP belge icerigi ve servis hesabi mevcut kuyruk payload'inda saklanir; parola saklanmaz. Unknown kaydi ardisik en az 6 acik Uyumsoft "bulunamadi" cevabi ve ilk cevaptan itibaren en az 10 dakika sonrasinda yeniden degerlendirilir. Timeout/ag hatasi ardisik sayaci ve sureyi sifirlar. Gecmis toplam deneme sayisi bu esigin yerine gecmez.
+- UUID bulunamadiginda belge numarasi da Uyumsoft outbox'ta aranir; mevcut Mikro isaretleri veya onayli Auth akisi varsa yeniden gonderim acilmaz. Ilk SOAP icerigi/servis hesabi dogrulanamayan eski kayitlar manuel incelemede kalir.
+- Guvenli yeniden deneme hazirsa durum endpointi `status=NotSent`, `isSentToUyumsoft=false` ve aciklayici uyari doner. Rezervasyon SILINMEZ; kullanicinin sonraki POST'u once Uyumsoft'u yeniden kontrol eder. Belge varsa mevcut gonderim dogrulanir, yoksa ilk belge ayni UUID/FRM ve ilk icerikle denenir. Yeni UUID/numara uretilmez; otomatik POST atilmaz. Normal basarili gonderime ek Uyumsoft sorgusu eklenmez.
 - Uyumsoft outbox cevabi bazen UBL'de mevcut olan `SellersItemIdentification` stok kodunu response modelinde bos dondurebilir. Backend bu durumda FRM/UUID, satir sayisi, satir numarasi ve miktari dogrular; stok kodu Uyumsoft tarafindan dolu donerse ayrica birebir eslesme ister.
 - Uyumsoft satir sayisi Mikro snapshot'indan az/fazlaysa veya satir numarasi/miktari uyusmuyorsa otomatik Mikro isaretlemesi kesinlikle yapilmaz. Kayit `NeedsReview` durumuna alinir ve kalici icerik uyusmazligi icin sonsuz retry durdurulur.
 - PDF icin `GET .../pdf?warehouseNo=56` kullanilir. Endpoint `application/pdf` ve `inline` doner; browser yeni sekmede acabilir. PDF gecici olarak hazir degilse yalnizca PDF GET istegi tekrar edilir, `POST .../gonder` tekrar edilmez.
@@ -253,7 +256,7 @@ Eski arayuzun uygulamasi gereken istek sirasi:
 5. status=Unknown ise POST atma; 5 saniye sonra durum sorgusunu tekrar et.
 6. status=PendingMetadata ise belge gonderilmistir. PDF acilabilir; Mikro isaretlemesi arka planda tamamlanir.
 7. status=Completed ise gonderim ve Mikro isaretlemesi tamamlanmistir.
-8. status=NeedsReview ise yeniden gonderme yapma; PDF'yi acik tut ve manuel inceleme uyarisi goster.
+8. status=NeedsReview ise yeniden gonderme yapma; manuel inceleme uyarisi goster. PDF yalniz isSentToUyumsoft=true ise acik kalir.
 9. status=NotSent ise sadece kullanici "E-Irsaliye Gonder" dediginde bir kez POST .../gonder cagir.
 10. POST devam ederken butonu kilitle. Ayni belge icin paralel veya cift tik kaynakli ikinci POST olusturma.
 11. POST 200 donerse response'taki FRM/UUID'yi ekranda goster ve PDF butonunu ac.
