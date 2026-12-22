@@ -37,8 +37,8 @@ Basarili C01, C02, G01 ve G02 siparis gonderimleri Belge Akis Takibine `AXATA Si
 | --- | --- | --- |
 | `c01-outbound-delivery-import` | C01 | AXATA'da hazirlanan merkez depo cikis sevkini Mikro'da depolar arasi sevk hareketine cevirir. |
 | `c02-outbound-delivery-import` | C02 | AXATA firma sevkini Mikro firma satis/sevk hareketine aktarir ve siparis teslim miktarini gunceller. |
-| `c03-outbound-delivery-import` | C03 | AXATA depo iadesini Mikro depo iade hareketine aktarir. |
-| `c04-outbound-delivery-import` | C4 | AXATA firma iadesini Mikro firma iade hareketine aktarir. |
+| `c03-outbound-delivery-import` | C03 | AXATA legacy firma iadesini Mikro firma iade hareketine aktarir. |
+| `c04-outbound-delivery-import` | C4 | AXATA legacy 50 -> 51 transferini Mikro tip 2 depolar arasi sevk fisine aktarir; tip 17 nakliye/mal kabul akisi degildir. |
 | `g01-inbound-atf-import` | G01 | AXATA firma mal kabul/ATF satirlarini Mikro firma mal kabul hareketine aktarir. |
 | `g02-inbound-delivery-import` | G02 | AXATA depo mal kabulunu Mikro'daki ilgili bekleyen sevk ve siparisle eslestirerek kabul eder. |
 

@@ -21227,8 +21227,8 @@ UI task/aksiyon matrisi:
 | `inventory-count-sync` | Var | Var | Var | Var | DryRun/Outbox Mikro sayim payload; Live AXATA DynamicCensus import |
 | `c01-outbound-delivery-import` | Var | Yok | Yok | Var | AXATA C01 bekleyen sevklerini Mikro'ya aktarir ve basari sonrasi acknowledge eder |
 | `c02-outbound-delivery-import` | Var | Yok | Yok | Var | AXATA C02 bekleyen sevklerini Mikro'ya aktarir ve basari sonrasi acknowledge eder |
-| `c03-outbound-delivery-import` | Var | Yok | Yok | Var | AXATA C03 bekleyen depo iadelerini Mikro'ya aktarir ve basari sonrasi acknowledge eder |
-| `c04-outbound-delivery-import` | Var | Yok | Yok | Var | AXATA C4 bekleyen firma iadelerini Mikro'ya aktarir ve basari sonrasi acknowledge eder |
+| `c03-outbound-delivery-import` | Var | Yok | Yok | Var | AXATA C03 legacy firma iadelerini Mikro'ya aktarir ve basari sonrasi acknowledge eder |
+| `c04-outbound-delivery-import` | Var | Yok | Yok | Var | AXATA C4 legacy 50 -> 51 transferini tip 2 depo sevk fisine aktarir ve basari sonrasi acknowledge eder |
 | `g01-inbound-atf-import` | Var | Yok | Yok | Var | AXATA G01 ATF kayitlarini Mikro firma mal kabule aktarir ve acknowledge eder |
 | `g02-inbound-delivery-import` | Var | Yok | Yok | Var | AXATA G02 kayitlarini Mikro depo mal kabule aktarir ve acknowledge eder |
 

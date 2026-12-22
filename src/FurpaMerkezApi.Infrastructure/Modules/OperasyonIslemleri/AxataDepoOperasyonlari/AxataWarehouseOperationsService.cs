@@ -7,13 +7,15 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.OperasyonIslemleri.AxataDepoOperasyonlari;
 
 public sealed class AxataWarehouseOperationsService(
     IConfiguration configuration,
     IMemoryCache memoryCache,
-    MikroDbContext mikroDbContext)
+    MikroDbContext mikroDbContext,
+    ILogger<AxataWarehouseOperationsService>? logger = null)
     : IAxataWarehouseOperationsService
 {
     // Sonuclar kullaniciya yazma/ack aksiyonu actigi icin operasyon sorgulari committed read kullanir.
@@ -155,98 +157,55 @@ public sealed class AxataWarehouseOperationsService(
     }
 
     public async Task<AxataWarehouseDocumentListDto> GetDocumentsAsync(
-        DateOnly? startDate,
-        DateOnly? endDate,
-        string? documentType,
-        string? movementType,
-        string? status,
-        string? searchTerm,
-        int skip,
-        int take,
-        CancellationToken cancellationToken)
+        DateOnly? startDate, DateOnly? endDate, string? documentType, string? movementType,
+        string? status, string? searchTerm, int skip, int take, CancellationToken cancellationToken)
     {
         var (start, end) = ResolveDateRange(startDate, endDate);
-        if (skip < 0)
-        {
-            throw new ArgumentOutOfRangeException(nameof(skip), "Atlanacak kayit sayisi sifirdan kucuk olamaz.");
-        }
+        if (skip < 0) throw new ArgumentOutOfRangeException(nameof(skip), "Atlanacak kayit sayisi sifirdan kucuk olamaz.");
+        if (take is < 1 or > 500) throw new ArgumentOutOfRangeException(nameof(take), "Bir istekte 1-500 evrak okunabilir.");
 
-        if (take is < 1 or > 500)
-        {
-            throw new ArgumentOutOfRangeException(nameof(take), "Bir istekte 1-500 evrak okunabilir.");
-        }
-
-        var normalizedType = NormalizeDocumentType(documentType);
-        var normalizedMovement = NormalizeOptionalFilter(movementType, 20);
+        var type = NormalizeDocumentType(documentType);
+        var movement = NormalizeOptionalFilter(movementType, 20);
         var normalizedStatus = NormalizeOptionalFilter(status, 30)?.ToLowerInvariant();
-        var normalizedSearch = NormalizeOptionalFilter(searchTerm, 100);
-        var startValue = ToAxataDate(start);
-        var endValue = ToAxataDate(end);
-
+        var search = NormalizeOptionalFilter(searchTerm, 100);
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         await using var connection = await OpenConnectionAsync(cancellationToken);
-        var documents = new List<AxataWarehouseDocumentListItem>();
-        if (normalizedType is null or "Order")
+        await using var command = CreateCommand(connection, AxataWarehouseDocumentQuery.Build(type), 60);
+        AddDocumentListParameters(command, ToAxataDate(start), ToAxataDate(end));
+        command.Parameters.Add(new("@documentType", SqlDbType.VarChar, 20) { Value = (object?)type ?? DBNull.Value });
+        command.Parameters.Add(new("@movement", SqlDbType.NVarChar, 20) { Value = (object?)movement ?? DBNull.Value });
+        command.Parameters.Add(new("@status", SqlDbType.VarChar, 30) { Value = (object?)normalizedStatus ?? DBNull.Value });
+        command.Parameters.Add(new("@search", SqlDbType.NVarChar, 100) { Value = (object?)search ?? DBNull.Value });
+        command.Parameters.Add(new("@skip", SqlDbType.Int) { Value = skip });
+        command.Parameters.Add(new("@take", SqlDbType.Int) { Value = take });
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        await reader.ReadAsync(cancellationToken);
+        var total = reader.GetInt32(0);
+        await reader.NextResultAsync(cancellationToken);
+        var items = new List<AxataWarehouseDocumentListItem>();
+        while (await reader.ReadAsync(cancellationToken))
         {
-            documents.AddRange(await ReadOrderDocumentsAsync(connection, startValue, endValue, cancellationToken));
-        }
-
-        if (normalizedType is null or "Shipment")
-        {
-            documents.AddRange(await ReadShipmentDocumentsAsync(connection, startValue, endValue, cancellationToken));
-        }
-
-        if (normalizedType is null or "Receiving")
-        {
-            documents.AddRange(await ReadReceivingDocumentsAsync(connection, startValue, endValue, cancellationToken));
-        }
-
-        IEnumerable<AxataWarehouseDocumentListItem> filtered = documents;
-        if (normalizedMovement is not null)
-        {
-            filtered = filtered.Where(item => string.Equals(
-                item.MovementType,
-                normalizedMovement,
-                StringComparison.OrdinalIgnoreCase));
-        }
-
-        if (normalizedStatus is not null && normalizedStatus != "all")
-        {
-            filtered = filtered.Where(item => normalizedStatus switch
+            var rowType = reader.GetString(0);
+            var rowStatus = reader.GetInt32(9);
+            var description = rowType switch { "Order" => "Siparis", "Shipment" => "Sevk", _ => "Mal kabul" };
+            var statusDescription = rowType switch
             {
-                "pending" => item.FlowState == "Pending",
-                "processing" => item.FlowState == "Processing",
-                "completed" => item.FlowState == "Completed",
-                "in-transit" => item.IsInTransit,
-                "action-required" => item.FlowState == "ActionRequired",
-                _ => item.Status.ToString(System.Globalization.CultureInfo.InvariantCulture) == normalizedStatus
-            });
+                "Order" => MapOrderStatus(rowStatus),
+                "Shipment" => MapShipmentStatus(rowStatus),
+                _ => MapInboundStatus(rowStatus)
+            };
+            items.Add(new AxataWarehouseDocumentListItem(rowType, description, reader.GetString(1),
+                reader.GetString(2).Trim(), Text(reader, 3), ParseAxataDate(reader.GetInt32(4)),
+                Text(reader, 5), Text(reader, 6), Text(reader, 7), Text(reader, 8), rowStatus,
+                statusDescription, reader.GetString(10), reader.GetInt32(13),
+                Convert.ToDecimal(reader.GetValue(14), System.Globalization.CultureInfo.InvariantCulture),
+                reader.GetBoolean(11), Text(reader, 12)));
         }
 
-        if (normalizedSearch is not null)
-        {
-            filtered = filtered.Where(item => ContainsInvariant(item.DocumentNo, normalizedSearch) ||
-                ContainsInvariant(item.DocumentKey, normalizedSearch) ||
-                ContainsInvariant(item.SourceCode, normalizedSearch) ||
-                ContainsInvariant(item.SourceName, normalizedSearch) ||
-                ContainsInvariant(item.TargetCode, normalizedSearch) ||
-                ContainsInvariant(item.TargetName, normalizedSearch) ||
-                ContainsInvariant(item.VehiclePlate, normalizedSearch));
-        }
-
-        var ordered = filtered
-            .OrderByDescending(item => item.DocumentDate)
-            .ThenByDescending(item => item.DocumentKey, StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-        var items = ordered.Skip(skip).Take(take).ToArray();
-
+        logger?.LogDebug("AXATA document list completed in {ElapsedMs} ms; matched headers {TotalCount}, returned rows {ReturnedCount}, skip {Skip}, take {Take}.",
+            System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds, total, items.Count, skip, take);
         return new AxataWarehouseDocumentListDto(
-            Metadata($"{start:dd.MM.yyyy} - {end:dd.MM.yyyy} AXATA evraklari", end),
-            start,
-            end,
-            ordered.Length,
-            skip,
-            take,
-            items);
+            Metadata($"{start:dd.MM.yyyy} - {end:dd.MM.yyyy} AXATA evraklari", end), start, end, total, skip, take, items);
     }
 
     public async Task<AxataDocumentTraceDto> GetTraceAsync(string searchTerm, CancellationToken cancellationToken)
@@ -618,6 +577,8 @@ public sealed class AxataWarehouseOperationsService(
         ValidateWarehouse(warehouseNo);
         var (start, end) = ResolveDateRange(startDate, endDate);
         var limit = Math.Clamp(take, 1, 200);
+        var cacheKey = ("axata-picking", CompanyCode, AxataWarehouseCode, MikroWarehouseNo, start, end, limit);
+        if (memoryCache.TryGetValue(cacheKey, out AxataPickingPerformanceDto? cached) && cached is not null) return cached;
         await using var connection = await OpenConnectionAsync(cancellationToken);
         const string pickerSql = """
             SELECT TOP (@take) CONVERT(varchar(20),p.UserID),u.PERADI,
@@ -661,7 +622,9 @@ public sealed class AxataWarehouseOperationsService(
             while (await reader.ReadAsync(cancellationToken))
                 zones.Add(new AxataZonePerformanceItem(reader.GetString(0), reader.GetInt32(1), reader.GetInt32(2), reader.GetDecimal(3), reader.GetInt32(4)));
         }
-        return new AxataPickingPerformanceDto(Metadata($"{start:dd.MM.yyyy} - {end:dd.MM.yyyy}"), pickers, zones);
+        var result = new AxataPickingPerformanceDto(Metadata($"{start:dd.MM.yyyy} - {end:dd.MM.yyyy}"), pickers, zones);
+        memoryCache.Set(cacheKey, result, TimeSpan.FromSeconds(30));
+        return result;
     }
 
     public async Task<AxataFillRateDto> GetFillRateAsync(
@@ -671,24 +634,47 @@ public sealed class AxataWarehouseOperationsService(
         var (start, end) = ResolveDateRange(startDate, endDate);
         var store = string.IsNullOrWhiteSpace(targetStoreCode) ? null : targetStoreCode.Trim();
         var limit = Math.Clamp(take, 1, 100);
+        var cacheKey = ("axata-fill-rate", CompanyCode, AxataWarehouseCode, MikroWarehouseNo, start, end, store, limit);
+        if (memoryCache.TryGetValue(cacheKey, out AxataFillRateDto? cached) && cached is not null) return cached;
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
         await using var connection = await OpenConnectionAsync(cancellationToken);
-        const string cte = """
-            ;WITH OrderLines AS (
-              SELECT sd.SDSIRK,sd.SDSIPN,sd.SDKALN,sm.SMBAYK,sd.SDSTKD,sd.SDMIKI,
-                CASE WHEN COALESCE(SUM(d.SDGMIK),0)>sd.SDMIKI THEN sd.SDMIKI ELSE COALESCE(SUM(d.SDGMIK),0) END FulfilledQty
-              FROM dbo.SIPMASTER sm
-              INNER JOIN dbo.SIPDETAIL sd ON sd.SDSIRK=sm.SMSIRK AND sd.SDSIPN=sm.SMSIPN
-              LEFT JOIN dbo.SEVK_LINK l ON l.SDLSKOD=sd.SDSIRK AND l.SDLSIPN=sd.SDSIPN AND l.SDLKALN=sd.SDKALN
-              LEFT JOIN dbo.SEVK_DETAIL d ON d.SDSKOD=l.SDLSKOD AND d.SDSYIL=l.SDLSYIL AND d.SDSNO=l.SDLSNO AND d.SDSRNO=l.SDLSIRA
-              WHERE sm.SMSIRK=@company AND sm.SMDAGK=@warehouse AND sm.SM_ISCANCEL=0 AND sm.SMSPST<>9
-                AND sm.SMCRDT BETWEEN @startDate AND @endDate AND (@store IS NULL OR sm.SMBAYK=@store)
-              GROUP BY sd.SDSIRK,sd.SDSIPN,sd.SDKALN,sm.SMBAYK,sd.SDSTKD,sd.SDMIKI)
-            """;
-        var summary = await ReadFillSummary(connection, cte, start, end, store, cancellationToken);
-        var stores = await ReadStores(connection, cte, start, end, store, limit, cancellationToken);
-        var skus = await ReadMissingSkus(connection, cte, start, end, store, limit, cancellationToken);
-        return new AxataFillRateDto(Metadata($"{start:dd.MM.yyyy} - {end:dd.MM.yyyy}"), summary.Rate,
-            summary.Lines, summary.Full, summary.Partial, summary.None, stores, skus);
+        await using var command = CreateCommand(connection, AxataFillRateQuery.Sql, 60);
+        AddFillParameters(command, start, end, store);
+        command.Parameters.Add(new("@take", SqlDbType.Int) { Value = limit });
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        decimal rate = 100;
+        int lines = 0, full = 0, partial = 0, none = 0;
+        var stores = new List<AxataStoreFillRateItem>();
+        var skus = new List<AxataSkuFillRateItem>();
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            var kind = reader.GetString(0);
+            var ordered = Convert.ToDecimal(reader.GetValue(8), System.Globalization.CultureInfo.InvariantCulture);
+            var fulfilled = Convert.ToDecimal(reader.GetValue(9), System.Globalization.CultureInfo.InvariantCulture);
+            if (kind == "Summary")
+            {
+                rate = ordered == 0 ? 100 : Math.Round(fulfilled / ordered * 100, 2);
+                lines = reader.GetInt32(4); full = reader.GetInt32(5);
+                partial = reader.GetInt32(6); none = reader.GetInt32(7);
+                continue;
+            }
+
+            var code = reader.GetString(1).Trim();
+            var missing = Convert.ToDecimal(reader.GetValue(10), System.Globalization.CultureInfo.InvariantCulture);
+            if (kind == "Store")
+                stores.Add(new(code, Text(reader, 2), reader.GetInt32(3), reader.GetInt32(4),
+                    ordered, fulfilled, missing, Percentage(fulfilled, ordered)));
+            else
+                skus.Add(new(code, Text(reader, 2), reader.GetInt32(4),
+                    ordered, fulfilled, missing, Percentage(fulfilled, ordered)));
+        }
+
+        var result = new AxataFillRateDto(Metadata($"{start:dd.MM.yyyy} - {end:dd.MM.yyyy}"), rate,
+            lines, full, partial, none, stores, skus);
+        logger?.LogDebug("AXATA fill-rate completed in {ElapsedMs} ms; order lines {LineCount}, store rows {StoreCount}, SKU rows {SkuCount}.",
+            System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds, lines, stores.Count, skus.Count);
+        memoryCache.Set(cacheKey, result, TimeSpan.FromSeconds(30));
+        return result;
     }
 
     public async Task<AxataCapacityDto> GetCapacityAsync(int? warehouseNo, CancellationToken cancellationToken)
@@ -764,184 +750,6 @@ public sealed class AxataWarehouseOperationsService(
         return groups.Values.Select(x => x.Header with { Details = x.Lines }).ToArray();
     }
 
-    private async Task<IReadOnlyList<AxataWarehouseDocumentListItem>> ReadOrderDocumentsAsync(
-        SqlConnection connection,
-        int startDate,
-        int endDate,
-        CancellationToken cancellationToken)
-    {
-        const string sql = """
-            SELECT TOP (5000)
-                sm.SMSIPN,sm.SMHARK,CONVERT(int,sm.SMCRDT),sm.SMDAGK,sm.SMBAYK,f.CMMUNV,
-                CONVERT(int,sm.SMSPST),COUNT(sd.SDKALN),COALESCE(SUM(sd.SDMIKI),0)
-            FROM dbo.SIPMASTER sm
-            LEFT JOIN dbo.SIPDETAIL sd ON sd.SDSIRK=sm.SMSIRK AND sd.SDSIPN=sm.SMSIPN
-            LEFT JOIN dbo.FIRMASTER f ON f.CMSKOD=sm.SMSIRK AND f.CMMKOD=sm.SMBAYK
-            WHERE sm.SMSIRK=@company AND sm.SMDAGK=@warehouse
-              AND sm.SMCRDT BETWEEN @startDate AND @endDate
-            GROUP BY sm.SMSIPN,sm.SMHARK,sm.SMCRDT,sm.SMDAGK,sm.SMBAYK,f.CMMUNV,sm.SMSPST
-            ORDER BY sm.SMCRDT DESC,sm.SMSIPN DESC
-            """;
-        var items = new List<AxataWarehouseDocumentListItem>();
-        await using var command = CreateCommand(connection, sql, 60);
-        AddDocumentListParameters(command, startDate, endDate);
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            var documentNo = reader.GetString(0).Trim();
-            var documentStatus = reader.GetInt32(6);
-            var flowState = documentStatus switch
-            {
-                4 or 9 => "Completed",
-                0 => "Pending",
-                _ => "Processing"
-            };
-            items.Add(new AxataWarehouseDocumentListItem(
-                "Order",
-                "Siparis",
-                $"Order:{documentNo}",
-                documentNo,
-                Text(reader, 1),
-                ParseAxataDate(reader.GetInt32(2)),
-                Text(reader, 3),
-                "Merkez depo",
-                Text(reader, 4),
-                Text(reader, 5),
-                documentStatus,
-                MapOrderStatus(documentStatus),
-                flowState,
-                reader.GetInt32(7),
-                Convert.ToDecimal(reader.GetValue(8), System.Globalization.CultureInfo.InvariantCulture),
-                false,
-                null));
-        }
-
-        return items;
-    }
-
-    private async Task<IReadOnlyList<AxataWarehouseDocumentListItem>> ReadShipmentDocumentsAsync(
-        SqlConnection connection,
-        int startDate,
-        int endDate,
-        CancellationToken cancellationToken)
-    {
-        const string sql = """
-            SELECT TOP (5000)
-                CONVERT(int,m.SMSYIL),CONVERT(int,m.SMSNO),m.SMHKOD,CONVERT(int,m.SMYSTR),
-                m.SMAKOD,src.CMMUNV,m.SMBKOD,dst.CMMUNV,CONVERT(int,m.SMSTAT),
-                COUNT(d.SDSRNO),COALESCE(SUM(d.SDGMIK),0),m.SMAPLK
-            FROM dbo.SEVK_MASTER m
-            LEFT JOIN dbo.SEVK_DETAIL d
-              ON d.SDSKOD=m.SMSKOD AND d.SDSYIL=m.SMSYIL AND d.SDSNO=m.SMSNO
-            LEFT JOIN dbo.FIRMASTER src ON src.CMSKOD=m.SMSKOD AND src.CMMKOD=m.SMAKOD
-            LEFT JOIN dbo.FIRMASTER dst ON dst.CMSKOD=m.SMSKOD AND dst.CMMKOD=m.SMBKOD
-            WHERE m.SMSKOD=@company AND (m.SMAKOD=@warehouse OR m.SMBKOD=@warehouse)
-              AND m.SMYSTR BETWEEN @startDate AND @endDate
-            GROUP BY m.SMSYIL,m.SMSNO,m.SMHKOD,m.SMYSTR,m.SMAKOD,src.CMMUNV,
-                     m.SMBKOD,dst.CMMUNV,m.SMSTAT,m.SMAPLK
-            ORDER BY m.SMYSTR DESC,m.SMSYIL DESC,m.SMSNO DESC
-            """;
-        var items = new List<AxataWarehouseDocumentListItem>();
-        await using var command = CreateCommand(connection, sql, 60);
-        AddDocumentListParameters(command, startDate, endDate);
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            var year = reader.GetInt32(0);
-            var shipmentNo = reader.GetInt32(1);
-            var documentStatus = reader.GetInt32(8);
-            var sourceCode = Text(reader, 4);
-            var targetCode = Text(reader, 6);
-            var isInboundToCenter = !string.Equals(sourceCode, AxataWarehouseCode, StringComparison.OrdinalIgnoreCase) &&
-                string.Equals(targetCode, AxataWarehouseCode, StringComparison.OrdinalIgnoreCase);
-            var flowState = documentStatus switch
-            {
-                6 => "Completed",
-                4 => "Processing",
-                _ => "Pending"
-            };
-            items.Add(new AxataWarehouseDocumentListItem(
-                "Shipment",
-                "Sevk",
-                $"Shipment:{year}/{shipmentNo}",
-                $"{year}/{shipmentNo}",
-                Text(reader, 2),
-                ParseAxataDate(reader.GetInt32(3)),
-                sourceCode,
-                Text(reader, 5),
-                targetCode,
-                Text(reader, 7),
-                documentStatus,
-                MapShipmentStatus(documentStatus),
-                flowState,
-                reader.GetInt32(9),
-                Convert.ToDecimal(reader.GetValue(10), System.Globalization.CultureInfo.InvariantCulture),
-                isInboundToCenter && documentStatus != 6,
-                Text(reader, 11)));
-        }
-
-        return items;
-    }
-
-    private async Task<IReadOnlyList<AxataWarehouseDocumentListItem>> ReadReceivingDocumentsAsync(
-        SqlConnection connection,
-        int startDate,
-        int endDate,
-        CancellationToken cancellationToken)
-    {
-        const string sql = """
-            SELECT TOP (5000)
-                m.id,m.CMSIPN,m.CMHKOD,
-                CONVERT(int,CASE WHEN m.CMIRST BETWEEN @startDate AND @endDate THEN m.CMIRST ELSE m.CMTEST END),
-                m.CMFIRM,f.CMMUNV,m.CMDEPO,CONVERT(int,m.CMSTAT),
-                COUNT(g.CSID),COALESCE(SUM(CASE WHEN g.CSAMIK>0 THEN g.CSAMIK ELSE g.CSSIPMIK END),0),m.CMIRSN
-            FROM dbo.GSIPMST m
-            LEFT JOIN dbo.GSIPMASTER g
-              ON g.CSSKOD=m.CMSIRK AND g.CSHARK=m.CMHKOD AND g.CSBNUM=m.CMSIPN
-            LEFT JOIN dbo.FIRMASTER f ON f.CMSKOD=m.CMSIRK AND f.CMMKOD=m.CMFIRM
-            WHERE m.CMSIRK=@company AND m.CMDEPO=@warehouse
-              AND (m.CMIRST BETWEEN @startDate AND @endDate OR m.CMTEST BETWEEN @startDate AND @endDate)
-            GROUP BY m.id,m.CMSIPN,m.CMHKOD,m.CMIRST,m.CMTEST,m.CMFIRM,f.CMMUNV,
-                     m.CMDEPO,m.CMSTAT,m.CMIRSN
-            ORDER BY CASE WHEN m.CMIRST BETWEEN @startDate AND @endDate THEN m.CMIRST ELSE m.CMTEST END DESC,m.id DESC
-            """;
-        var items = new List<AxataWarehouseDocumentListItem>();
-        await using var command = CreateCommand(connection, sql, 60);
-        AddDocumentListParameters(command, startDate, endDate);
-        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-        while (await reader.ReadAsync(cancellationToken))
-        {
-            var id = reader.GetInt64(0);
-            var documentNo = reader.GetString(1).Trim();
-            var documentStatus = reader.GetInt32(7);
-            var flowState = documentStatus switch
-            {
-                4 => "Completed",
-                0 => "Pending",
-                _ => "Processing"
-            };
-            items.Add(new AxataWarehouseDocumentListItem(
-                "Receiving",
-                "Mal kabul",
-                $"Receiving:{id}",
-                documentNo,
-                Text(reader, 2),
-                ParseAxataDate(reader.GetInt32(3)),
-                Text(reader, 4),
-                Text(reader, 5),
-                Text(reader, 6),
-                "Merkez depo",
-                documentStatus,
-                MapInboundStatus(documentStatus),
-                flowState,
-                reader.GetInt32(8),
-                Convert.ToDecimal(reader.GetValue(9), System.Globalization.CultureInfo.InvariantCulture),
-                false,
-                Text(reader, 10)));
-        }
-
-        return items;
-    }
 
     private async Task<IReadOnlyList<AxataTracePickingLogItem>> ReadPickingLogsAsync(SqlConnection connection, string orderNo, CancellationToken ct)
     {
@@ -988,23 +796,6 @@ public sealed class AxataWarehouseOperationsService(
         return result;
     }
 
-    private async Task<(decimal Rate, int Lines, int Full, int Partial, int None)> ReadFillSummary(SqlConnection c, string cte, DateOnly start, DateOnly end, string? store, CancellationToken ct)
-    {
-        var sql = cte + "SELECT COUNT(1),COALESCE(SUM(CASE WHEN FulfilledQty>=SDMIKI THEN 1 ELSE 0 END),0),COALESCE(SUM(CASE WHEN FulfilledQty>0 AND FulfilledQty<SDMIKI THEN 1 ELSE 0 END),0),COALESCE(SUM(CASE WHEN FulfilledQty=0 THEN 1 ELSE 0 END),0),COALESCE(SUM(SDMIKI),0),COALESCE(SUM(FulfilledQty),0) FROM OrderLines";
-        await using var command = CreateCommand(c, sql, 60); AddFillParameters(command, start, end, store); await using var r = await command.ExecuteReaderAsync(ct); await r.ReadAsync(ct); var ordered = r.GetDecimal(4); var fulfilled = r.GetDecimal(5); return (ordered == 0 ? 100 : Math.Round(fulfilled / ordered * 100, 2), r.GetInt32(0), r.GetInt32(1), r.GetInt32(2), r.GetInt32(3));
-    }
-    private async Task<IReadOnlyList<AxataStoreFillRateItem>> ReadStores(SqlConnection c, string cte, DateOnly start, DateOnly end, string? store, int take, CancellationToken ct)
-    {
-        var sql = cte + "SELECT TOP (@take) o.SMBAYK,f.CMMUNV,COUNT(DISTINCT o.SDSIPN),COUNT(1),SUM(o.SDMIKI),SUM(o.FulfilledQty),SUM(o.SDMIKI-o.FulfilledQty) FROM OrderLines o LEFT JOIN dbo.FIRMASTER f ON f.CMSKOD=o.SDSIRK AND f.CMMKOD=o.SMBAYK GROUP BY o.SMBAYK,f.CMMUNV ORDER BY SUM(o.SDMIKI-o.FulfilledQty) DESC,o.SMBAYK";
-        var items = new List<AxataStoreFillRateItem>(); await using var command = CreateCommand(c, sql, 60); AddFillParameters(command, start, end, store); command.Parameters.Add(new("@take", SqlDbType.Int) { Value = take }); await using var r = await command.ExecuteReaderAsync(ct); while (await r.ReadAsync(ct)) { var ordered = r.GetDecimal(4); var fulfilled = r.GetDecimal(5); items.Add(new(r.GetString(0).Trim(), Text(r, 1), r.GetInt32(2), r.GetInt32(3), ordered, fulfilled, r.GetDecimal(6), Percentage(fulfilled, ordered))); }
-        return items;
-    }
-    private async Task<IReadOnlyList<AxataSkuFillRateItem>> ReadMissingSkus(SqlConnection c, string cte, DateOnly start, DateOnly end, string? store, int take, CancellationToken ct)
-    {
-        var sql = cte + "SELECT TOP (@take) o.SDSTKD,sku.MAMADA,COUNT(1),SUM(o.SDMIKI),SUM(o.FulfilledQty),SUM(o.SDMIKI-o.FulfilledQty) FROM OrderLines o LEFT JOIN dbo.SKUMASTER sku ON sku.MSIRKD=o.SDSIRK AND sku.MAMAUA=o.SDSTKD GROUP BY o.SDSTKD,sku.MAMADA HAVING SUM(o.SDMIKI-o.FulfilledQty)>0 ORDER BY SUM(o.SDMIKI-o.FulfilledQty) DESC,o.SDSTKD";
-        var items = new List<AxataSkuFillRateItem>(); await using var command = CreateCommand(c, sql, 60); AddFillParameters(command, start, end, store); command.Parameters.Add(new("@take", SqlDbType.Int) { Value = take }); await using var r = await command.ExecuteReaderAsync(ct); while (await r.ReadAsync(ct)) { var ordered = r.GetDecimal(3); var fulfilled = r.GetDecimal(4); items.Add(new(r.GetString(0).Trim(), Text(r, 1), r.GetInt32(2), ordered, fulfilled, r.GetDecimal(5), Percentage(fulfilled, ordered))); }
-        return items;
-    }
 
     private void AddCommonParameters(SqlCommand c) { c.Parameters.Add(new("@company", SqlDbType.NVarChar, 4) { Value = CompanyCode }); c.Parameters.Add(new("@warehouse", SqlDbType.NVarChar, 4) { Value = AxataWarehouseCode }); }
     private void AddDocumentListParameters(SqlCommand command, int startDate, int endDate)
@@ -1053,8 +844,6 @@ public sealed class AxataWarehouseOperationsService(
         return normalized;
     }
 
-    private static bool ContainsInvariant(string? value, string search) =>
-        value?.Contains(search, StringComparison.OrdinalIgnoreCase) == true;
     private static string MapOrderStatus(int? s) => s switch { 0 => "Açık / toplama bekliyor", 4 => "Sevk edildi / tamamlandı", 9 => "İptal edildi", _ => $"Durum {s}" };
     private static string MapShipmentStatus(int? s) => s switch { 4 => "Rampada / yükleniyor", 6 => "Yüklendi / sevk edildi", _ => $"Durum {s}" };
     private static string MapInboundStatus(int? s) => s switch { 0 => "Kabul bekliyor", 4 => "Kabul tamamlandı", _ => $"Durum {s}" };
