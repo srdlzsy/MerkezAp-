@@ -57,14 +57,17 @@ public sealed class PendingApprovalCompanyOrdersTests
                 sip_tutar float DEFAULT 100, sip_vergi float DEFAULT 20,
                 sip_iskonto1 float DEFAULT 0, sip_iskonto2 float DEFAULT 0, sip_iskonto3 float DEFAULT 0,
                 sip_iskonto4 float DEFAULT 0, sip_iskonto5 float DEFAULT 0, sip_iskonto6 float DEFAULT 0);
-            CREATE TABLE dbo.STOKLAR (sto_kod nvarchar(25), sto_kullanici_kodu nvarchar(25));
+            CREATE TABLE dbo.STOKLAR (sto_kod nvarchar(25), sto_urun_sorkod nvarchar(25));
+            CREATE TABLE dbo.STOK_DEPO_DETAYLARI (
+                sdp_depo_kod nvarchar(25), sdp_depo_no int, sdp_UrunSorumlusuKodu nvarchar(25),
+                PRIMARY KEY (sdp_depo_kod, sdp_depo_no));
             CREATE TABLE dbo.DEPOLAR (dep_no int, dep_adi nvarchar(50));
             CREATE TABLE dbo.CARI_HESAPLAR (cari_kod nvarchar(25), cari_unvan1 nvarchar(50), cari_unvan2 nvarchar(50));
-            CREATE TABLE dbo.USER_DEFINITIONS (user_kod nvarchar(25), user_isim nvarchar(50));
+            CREATE TABLE dbo.CARI_PERSONEL_TANIMLARI (cari_per_kod nvarchar(25), cari_per_adi nvarchar(50), cari_per_soyadi nvarchar(50));
             INSERT INTO dbo.STOKLAR VALUES ('000219', 'P1'), ('OTHER', 'P2');
             INSERT INTO dbo.DEPOLAR VALUES (116, 'Test'), (117, 'Other');
             INSERT INTO dbo.CARI_HESAPLAR VALUES ('32003207', 'Test', '');
-            INSERT INTO dbo.USER_DEFINITIONS VALUES ('P1', 'Buyer'), ('P2', 'Other buyer');
+            INSERT INTO dbo.CARI_PERSONEL_TANIMLARI VALUES ('P1', 'Buyer', 'One'), ('P2', 'Buyer', 'Two');
             INSERT INTO dbo.SIPARISLER
                 (Id, sip_tip, sip_cins, sip_iptal, sip_kapat_fl, sip_cagrilabilir_fl,
                  sip_evrakno_seri, sip_evrakno_sira, sip_depono, sip_tarih, sip_musteri_kod, sip_stok_kod)
@@ -83,7 +86,32 @@ public sealed class PendingApprovalCompanyOrdersTests
         var row = Assert.Single(await service.ExecuteAsync(request, CancellationToken.None));
         Assert.Equal(1, row.LineCount);
         Assert.Equal(120, row.TotalAmount);
+        Assert.Equal("P1", row.PurchasingPersonCode);
+        Assert.Equal("Buyer One", row.PurchasingPersonName);
         Assert.Empty(await service.ExecuteAsync(request with { UserDefPerCode = "P2" }, CancellationToken.None));
+
+        // No dates or person filter is the Angular default request; nullable SQL parameters must be typed.
+        Assert.Equal(2, (await service.ExecuteAsync(
+            new PendingApprovalCompanyOrdersRequest(null, null, null, null, null, 500), CancellationToken.None)).Count);
+        await write.Database.ExecuteSqlRawAsync("""
+            INSERT INTO dbo.STOK_DEPO_DETAYLARI VALUES ('000219', 116, ' P2 '), ('000219', 117, '   ');
+            """);
+        Assert.Empty(await service.ExecuteAsync(request, CancellationToken.None));
+        var overridden = Assert.Single(await service.ExecuteAsync(request with { UserDefPerCode = " P2 " }, CancellationToken.None));
+        Assert.Equal("P2", overridden.PurchasingPersonCode);
+        Assert.Equal("Buyer Two", overridden.PurchasingPersonName);
+        Assert.Equal("P1", Assert.Single(await service.ExecuteAsync(request with { WarehouseNo = 117 }, CancellationToken.None)).PurchasingPersonCode);
+
+        await write.Database.ExecuteSqlRawAsync("""
+            INSERT INTO dbo.SIPARISLER
+                (Id, sip_tip, sip_cins, sip_iptal, sip_kapat_fl, sip_cagrilabilir_fl,
+                 sip_evrakno_seri, sip_evrakno_sira, sip_depono, sip_tarih, sip_musteri_kod, sip_stok_kod)
+            VALUES (8, 1, 0, 0, 0, 0, 'SP', 1, 116, '20261222', '32003207', 'MISSING-STOCK');
+            """);
+        var mixed = Assert.Single(await service.ExecuteAsync(request with { UserDefPerCode = "P2" }, CancellationToken.None));
+        Assert.Equal("KARMA", mixed.PurchasingPersonCode);
+        Assert.Equal(2, mixed.LineCount);
+        Assert.Equal(240, mixed.TotalAmount);
 
         var result = await service.ExecuteAsync(new BatchApproveCompanyOrdersRequest([
             new("SP", 1, 116), new(" SP ", 1, 116), new("SP", 999, 116)
@@ -94,7 +122,7 @@ public sealed class PendingApprovalCompanyOrdersTests
         Assert.Empty(await service.ExecuteAsync(request, CancellationToken.None));
         var approvedIds = await write.Database.SqlQueryRaw<int>(
             "SELECT Id AS Value FROM dbo.SIPARISLER WHERE sip_cagrilabilir_fl = 1 ORDER BY Id").ToArrayAsync();
-        Assert.Equal([1, 7], approvedIds);
+        Assert.Equal([1, 7, 8], approvedIds);
         var repeated = await service.ExecuteAsync(new BatchApproveCompanyOrdersRequest([new("SP", 1, 116)]), CancellationToken.None);
         Assert.Equal(0, repeated.ApprovedCount);
     }

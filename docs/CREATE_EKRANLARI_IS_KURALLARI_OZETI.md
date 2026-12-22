@@ -41,7 +41,8 @@ Yetki, kullaniciya bagli depo ve canli API ayarlari sonucu degistirebilir.
 
 - Verilen Firma Siparisleri listesindeki `Siparis Onay & Takip` aksiyonundan acilir; ayri rol veya gorev gerekmez.
 - Yalniz verilen, normal, iptal edilmemis, acik ve henuz cagrilabilir olmayan siparis satirlari listelenir (`sip_tip=1`, `sip_cins=0`).
-- Listeleme icin mevcut siparis `list`, onaylama icin `update` yetkisi gerekir. Onay yalniz `sip_cagrilabilir_fl=1` ve guncelleme tarihini yazar; stok girisi veya mal kabul olusturmaz.
+- Onay ekranini acmak, bekleyenleri listelemek ve onaylamak icin mevcut siparis `update` yetkisi gerekir. Normal `list` yetkisi onay ekranini acmaz. Onay yalniz `sip_cagrilabilir_fl=1` ve guncelleme tarihini yazar; stok girisi veya mal kabul olusturmaz.
+- Satin almacinin kodu once siparis deposundaki `STOK_DEPO_DETAYLARI.sdp_UrunSorumlusuKodu`, bos ise `STOKLAR.sto_urun_sorkod` alanindan; adi `CARI_PERSONEL_TANIMLARI` tablosundan okunur. Personel filtresi evragi secer; evragin diger satirlari ve toplami eksiltilmez.
 - **Satin alma onayi su an zorunlu degildir.** Siparissiz firma mal kabul devam eder. Siparis baglansa bile onay durumu kabulun on kosulu degildir; mevcut cari/depo/stok ve iptal/kapanma kontrolleri korunur.
 - Akis: siparis olustur -> gerekiyorsa onayla -> urun geldiginde ayri Firma Mal Kabul kaydi olustur.
 

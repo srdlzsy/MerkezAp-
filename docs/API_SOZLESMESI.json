@@ -105535,6 +105535,8 @@
             "name": "UserDefPerCode",
             "in": "query",
             "schema": {
+              "maxLength": 25,
+              "minLength": 0,
               "type": "string"
             }
           },
@@ -105542,6 +105544,8 @@
             "name": "CustomerCode",
             "in": "query",
             "schema": {
+              "maxLength": 25,
+              "minLength": 0,
               "type": "string"
             }
           },
@@ -105677,7 +105681,7 @@
           }
         ],
         "x-permissions": [
-          "siparis-islemleri.verilen-firma-siparisleri.list"
+          "siparis-islemleri.verilen-firma-siparisleri.update"
         ]
       }
     },

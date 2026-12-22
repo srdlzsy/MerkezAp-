@@ -17,6 +17,13 @@ Tum kayitli endpointlerin route, method, request/response ve yetki metadata refe
 Kasa, POS/PAV, banka katalogu ve icmal ekraninin veri kaynaklari icin: [Kasa, POS, Banka ve Icmal Veri Akisi](KASA_POS_BANKA_ICMAL_VERI_AKISI.md).
 Bu kontrol tum endpointlerin uctan uca canli onayi degildir. Yayin oncesi migration, acik riskler ve smoke testleri icin [Canliya Gecis Kontrol Listesi](CANLIYA_GECIS_KONTROL_LISTESI.md) kullanilmalidir.
 
+## Firma Siparisi Onay Listesi
+
+- `GET /api/siparis-islemleri/verilen-firma-siparisleri/onay-bekleyenler` ve `POST .../onayla` mevcut `siparis-islemleri.verilen-firma-siparisleri.update` yetkisini gerektirir. Normal siparis listesi `list` yetkisiyle calismaya devam eder.
+- Angular onay aksiyonu ve dogrudan ekran erisimi ayni `update` yetkisine baglidir; ana siparis sayfasi erisim kurali da korunur. Yeni rol veya migration gerekmez.
+- `userDefPerCode` mevcut query adi olarak korunur. Karsiligi once siparis deposuna ait `sdp_UrunSorumlusuKodu`, bos ise `sto_urun_sorkod` olur; personel adi `CARI_PERSONEL_TANIMLARI` uzerinden okunur. Filtre eslesen evragin tum bekleyen satirlarini ve toplam tutarini korur.
+- Tarih/cari/personel filtreleri istege baglidir. `take` varsayilan 100, en fazla 1000; Angular 500 ister. Satin alma onayi mal kabul icin zorunlu degildir.
+
 ## Anasayfa - Istege Bagli Tarih Araligi
 
 `GET /api/home/depo-oncelikleri` icin `date` davranisi degismez. Isteyen
@@ -26753,7 +26760,7 @@ Bu bolum test hostundaki ApiExplorer ve Swagger metadata'sindan otomatik uretili
 | GET | `/api/siparis-islemleri/verilen-firma-siparisleri/firma-urunleri` | JWT + siparis-islemleri.verilen-firma-siparisleri.create | query: WarehouseNo / integer (int32)<br>query: CustomerCode / string (zorunlu)<br>query: Search / string<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;IssuedCompanyOrderSupplierProductDto&gt;<br>400: ProblemDetails |
 | GET | `/api/siparis-islemleri/verilen-firma-siparisleri/key/{documentKey}` | JWT + siparis-islemleri.verilen-firma-siparisleri.detail | path: documentKey / string (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: CompanyOrderDetailDto<br>400: ProblemDetails<br>404: ProblemDetails |
 | GET | `/api/siparis-islemleri/verilen-firma-siparisleri/offline-sync/{clientRequestId}` | JWT + siparis-islemleri.verilen-firma-siparisleri.create | path: clientRequestId / string (uuid) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: OfflineSyncStatusDto&lt;CreateIssuedCompanyOrderResponse&gt;<br>404: ProblemDetails<br>409: ProblemDetails |
-| GET | `/api/siparis-islemleri/verilen-firma-siparisleri/onay-bekleyenler` | JWT + siparis-islemleri.verilen-firma-siparisleri.list | query: UserDefPerCode / string<br>query: CustomerCode / string<br>query: WarehouseNo / integer (int32)<br>query: StartDate / string (date)<br>query: EndDate / string (date)<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;PendingApprovalCompanyOrderItemDto&gt;<br>400: ProblemDetails |
+| GET | `/api/siparis-islemleri/verilen-firma-siparisleri/onay-bekleyenler` | JWT + siparis-islemleri.verilen-firma-siparisleri.update | query: UserDefPerCode / string<br>query: CustomerCode / string<br>query: WarehouseNo / integer (int32)<br>query: StartDate / string (date)<br>query: EndDate / string (date)<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;PendingApprovalCompanyOrderItemDto&gt;<br>400: ProblemDetails |
 | POST | `/api/siparis-islemleri/verilen-firma-siparisleri/onayla` | JWT + siparis-islemleri.verilen-firma-siparisleri.update | body: request / BatchApproveCompanyOrdersHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: BatchApproveCompanyOrdersResultDto<br>400: ProblemDetails |
 | GET | `/api/siparis-islemleri/verilen-firma-siparisleri/{documentSerie}/{documentOrderNo}` | JWT + siparis-islemleri.verilen-firma-siparisleri.detail | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: CompanyOrderDetailDto<br>400: ProblemDetails<br>404: ProblemDetails |
 | PUT | `/api/siparis-islemleri/verilen-firma-siparisleri/{id}` | JWT + siparis-islemleri.verilen-firma-siparisleri.update | path: id / string (zorunlu)<br>body: request / ModuleActionRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>501: ModuleActionScaffoldResponse |

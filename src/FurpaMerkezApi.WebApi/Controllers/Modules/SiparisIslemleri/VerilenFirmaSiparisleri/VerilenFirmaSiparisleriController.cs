@@ -193,14 +193,14 @@ public sealed class VerilenFirmaSiparisleriController(
         UpdateNotImplemented(UpdatePolicy, id);
 
     [HttpGet("onay-bekleyenler")]
-    [Authorize(Policy = ListPolicy)]
+    [Authorize(Policy = UpdatePolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<PendingApprovalCompanyOrderItemDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyCollection<PendingApprovalCompanyOrderItemDto>>> PendingApproval(
         [FromQuery] PendingApprovalCompanyOrdersHttpRequest request,
         CancellationToken cancellationToken)
     {
-        var resolvedWarehouseNo = User.ResolveWarehouseScopeForPolicy(request.WarehouseNo, ListPolicy);
+        var resolvedWarehouseNo = User.ResolveWarehouseScopeForPolicy(request.WarehouseNo, UpdatePolicy);
 
         return Ok(await listPendingApprovalCompanyOrdersUseCase.ExecuteAsync(
             new PendingApprovalCompanyOrdersRequest(
@@ -238,8 +238,10 @@ public sealed class VerilenFirmaSiparisleriController(
 
 public sealed class PendingApprovalCompanyOrdersHttpRequest
 {
+    [StringLength(25)]
     public string? UserDefPerCode { get; init; }
 
+    [StringLength(25)]
     public string? CustomerCode { get; init; }
 
     [Range(1, int.MaxValue)]

@@ -42,13 +42,13 @@ public sealed class PendingApprovalCompanyOrdersUseCases(
                 COALESCE(c.cari_unvan2, '') AS CustomerTitle,
                 ord.sip_cagrilabilir_fl AS CanBeCalled,
                 CASE
-                    WHEN MIN(COALESCE(s.sto_kullanici_kodu, '')) = MAX(COALESCE(s.sto_kullanici_kodu, ''))
-                        THEN MIN(COALESCE(s.sto_kullanici_kodu, ''))
+                    WHEN MIN(manager.Code) = MAX(manager.Code)
+                        THEN MIN(manager.Code)
                     ELSE 'KARMA'
                 END AS PurchasingPersonCode,
                 CASE
-                    WHEN MIN(COALESCE(u.user_isim, '')) = MAX(COALESCE(u.user_isim, ''))
-                        THEN MIN(COALESCE(u.user_isim, ''))
+                    WHEN MIN(manager.Code) = MAX(manager.Code)
+                        THEN MIN(LTRIM(RTRIM(CONCAT(u.cari_per_adi, ' ', u.cari_per_soyadi))))
                     ELSE 'Karma satin alma sorumlusu'
                 END AS PurchasingPersonName,
                 COUNT(*) AS LineCount,
@@ -56,10 +56,15 @@ public sealed class PendingApprovalCompanyOrdersUseCases(
                   - (COALESCE(ord.sip_iskonto1, 0) + COALESCE(ord.sip_iskonto2, 0) + COALESCE(ord.sip_iskonto3, 0)
                    + COALESCE(ord.sip_iskonto4, 0) + COALESCE(ord.sip_iskonto5, 0) + COALESCE(ord.sip_iskonto6, 0))) AS TotalAmount
             FROM dbo.SIPARISLER AS ord WITH (NOLOCK)
-            INNER JOIN dbo.STOKLAR AS s WITH (NOLOCK) ON s.sto_kod = ord.sip_stok_kod
+            LEFT JOIN dbo.STOKLAR AS s WITH (NOLOCK) ON s.sto_kod = ord.sip_stok_kod
+            LEFT JOIN dbo.STOK_DEPO_DETAYLARI AS detail WITH (NOLOCK)
+                ON detail.sdp_depo_kod = ord.sip_stok_kod AND detail.sdp_depo_no = ord.sip_depono
+            CROSS APPLY (VALUES (COALESCE(
+                NULLIF(LTRIM(RTRIM(detail.sdp_UrunSorumlusuKodu)), ''),
+                NULLIF(LTRIM(RTRIM(s.sto_urun_sorkod)), ''), ''))) AS manager(Code)
             LEFT JOIN dbo.DEPOLAR AS w WITH (NOLOCK) ON w.dep_no = ord.sip_depono
             LEFT JOIN dbo.CARI_HESAPLAR AS c WITH (NOLOCK) ON c.cari_kod = ord.sip_musteri_kod
-            LEFT JOIN dbo.USER_DEFINITIONS AS u WITH (NOLOCK) ON u.user_kod = s.sto_kullanici_kodu
+            LEFT JOIN dbo.CARI_PERSONEL_TANIMLARI AS u WITH (NOLOCK) ON u.cari_per_kod = manager.Code
             WHERE ord.sip_tip = 1
               AND ord.sip_cins = 0
               AND COALESCE(ord.sip_iptal, 0) = 0
@@ -67,24 +72,6 @@ public sealed class PendingApprovalCompanyOrdersUseCases(
               AND COALESCE(ord.sip_kapat_fl, 0) = 0
               AND (@warehouseNo IS NULL OR ord.sip_depono = @warehouseNo)
               AND (@customerCode IS NULL OR ord.sip_musteri_kod = @customerCode)
-              AND (
-                  @userDefPerCode IS NULL
-                  OR EXISTS (
-                      SELECT 1
-                      FROM dbo.SIPARISLER AS personOrder WITH (NOLOCK)
-                      INNER JOIN dbo.STOKLAR AS personStock WITH (NOLOCK)
-                          ON personStock.sto_kod = personOrder.sip_stok_kod
-                      WHERE personOrder.sip_tip = ord.sip_tip
-                        AND personOrder.sip_cins = ord.sip_cins
-                        AND COALESCE(personOrder.sip_iptal, 0) = 0
-                        AND COALESCE(personOrder.sip_kapat_fl, 0) = 0
-                        AND personOrder.sip_cagrilabilir_fl = 0
-                        AND personOrder.sip_evrakno_seri = ord.sip_evrakno_seri
-                        AND personOrder.sip_evrakno_sira = ord.sip_evrakno_sira
-                        AND personOrder.sip_depono = ord.sip_depono
-                        AND personStock.sto_kullanici_kodu = @userDefPerCode
-                  )
-              )
               AND (@startDate IS NULL OR ord.sip_tarih >= @startDate)
               AND (@endDateExclusive IS NULL OR ord.sip_tarih < @endDateExclusive)
             GROUP BY
@@ -97,6 +84,8 @@ public sealed class PendingApprovalCompanyOrdersUseCases(
                 c.cari_unvan1,
                 c.cari_unvan2,
                 ord.sip_cagrilabilir_fl
+            HAVING @userDefPerCode IS NULL
+                OR MAX(CASE WHEN manager.Code = @userDefPerCode THEN 1 ELSE 0 END) = 1
             ORDER BY
                 ord.sip_tarih DESC,
                 ord.sip_evrakno_seri,
@@ -107,12 +96,12 @@ public sealed class PendingApprovalCompanyOrdersUseCases(
             sql,
             command =>
             {
-                AddParameter(command, "@take", take);
-                AddParameter(command, "@warehouseNo", request.WarehouseNo);
-                AddParameter(command, "@customerCode", string.IsNullOrWhiteSpace(request.CustomerCode) ? null : request.CustomerCode);
-                AddParameter(command, "@userDefPerCode", string.IsNullOrWhiteSpace(request.UserDefPerCode) ? null : request.UserDefPerCode);
-                AddParameter(command, "@startDate", startDate);
-                AddParameter(command, "@endDateExclusive", endDateExclusive);
+                AddParameter(command, "@take", take, DbType.Int32);
+                AddParameter(command, "@warehouseNo", request.WarehouseNo, DbType.Int32);
+                AddParameter(command, "@customerCode", string.IsNullOrWhiteSpace(request.CustomerCode) ? null : request.CustomerCode.Trim(), DbType.String, 25);
+                AddParameter(command, "@userDefPerCode", string.IsNullOrWhiteSpace(request.UserDefPerCode) ? null : request.UserDefPerCode.Trim(), DbType.String, 25);
+                AddParameter(command, "@startDate", startDate, DbType.DateTime2);
+                AddParameter(command, "@endDateExclusive", endDateExclusive, DbType.DateTime2);
             },
             reader => new PendingApprovalCompanyOrderItemDto(
                 ReadString(reader, "DocumentSerie"),
@@ -260,10 +249,12 @@ public sealed class PendingApprovalCompanyOrdersUseCases(
         }
     }
 
-    private static void AddParameter(DbCommand command, string name, object? value)
+    private static void AddParameter(DbCommand command, string name, object? value, DbType? type = null, int? size = null)
     {
         var parameter = command.CreateParameter();
         parameter.ParameterName = name;
+        if (type.HasValue) parameter.DbType = type.Value;
+        if (size.HasValue) parameter.Size = size.Value;
         parameter.Value = value ?? DBNull.Value;
         command.Parameters.Add(parameter);
     }
