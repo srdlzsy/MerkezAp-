@@ -10,6 +10,10 @@ public interface IEDespatchService
         GetEDespatchPdfRequest request,
         CancellationToken cancellationToken = default);
 
+    Task<DocumentHtmlResponse> GetHtmlAsync(
+        GetEDespatchPdfRequest request,
+        CancellationToken cancellationToken = default);
+
     Task<GetEDespatchStatusResponse> GetStatusAsync(
         GetEDespatchStatusRequest request,
         CancellationToken cancellationToken = default);

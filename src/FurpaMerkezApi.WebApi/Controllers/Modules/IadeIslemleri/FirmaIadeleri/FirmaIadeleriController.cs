@@ -207,6 +207,28 @@ public sealed class FirmaIadeleriController(
         return File(response.Content, "application/pdf");
     }
 
+    [HttpGet("{documentSerie}/{documentOrderNo:int}/e-irsaliye/html")]
+    [Authorize(Policy = DetailPolicy)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [Produces("application/json")]
+    [ProducesResponseType(typeof(DocumentHtmlResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status504GatewayTimeout)]
+    public async Task<ActionResult<DocumentHtmlResponse>> GetEDespatchHtml(
+        string documentSerie,
+        int documentOrderNo,
+        [FromQuery, Range(1, int.MaxValue)] int? warehouseNo,
+        CancellationToken cancellationToken)
+    {
+        var resolvedWarehouseNo = User.ResolveWarehouseNoForPolicy(warehouseNo, DetailPolicy);
+        return Ok(await eDespatchService.GetHtmlAsync(
+            new GetEDespatchPdfRequest(EDespatchDocumentType.CompanyReturn, resolvedWarehouseNo,
+                documentSerie, documentOrderNo), cancellationToken));
+    }
+
     [HttpPut("{id}")]
     [Authorize(Policy = UpdatePolicy)]
     [ProducesResponseType(typeof(ModuleActionScaffoldResponse), StatusCodes.Status501NotImplemented)]

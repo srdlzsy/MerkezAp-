@@ -6,6 +6,23 @@ olusturma endpointleri bu dokumana dahil edilmemistir.
 
 ## Ortak Bilgiler
 
+### PDF Arizasinda Alternatif Gorunum
+
+- Mevcut PDF endpointleri degismez; HTML hicbir zaman PDF gibi dondurulmez.
+- Alternatif HTML, yalniz kullanici istediginde Uyumsoft View servisinden alinir.
+- Fatura: `GET /api/fatura-islemleri/fatura-goruntuleme/{documentId}/html`.
+- Firma iadesi: `GET /api/iade-islemleri/firma-iadeleri/{documentSerie}/{documentOrderNo}/e-irsaliye/html`.
+- Depo iadesi: `GET /api/iade-islemleri/depo-iadeleri/giden/{documentSerie}/{documentOrderNo}/e-irsaliye/html`.
+- Firma sevki: `GET /api/sevk-islemleri/firma-sevkleri/giden/{documentSerie}/{documentOrderNo}/e-irsaliye/html`.
+- Depolar arasi sevk: `GET /api/sevk-islemleri/depolar-arasi-sevkler/giden/{documentSerie}/{documentOrderNo}/e-irsaliye/html`.
+- Cevap `application/json`: `{ "htmlContent": "<html>...</html>" }`; `Cache-Control: no-store`.
+- PDF ile ayni detail yetkisi ve e-irsaliye depo kapsami uygulanir. Yeni rol/yetki gerekmez.
+- Bu GET'ler belge gondermez veya metadata onarmaz. Angular'da alternatif fatura gorunumu iframe icinde basariyla yuklenince mevcut `PATCH /api/fatura-islemleri/fatura-goruntuleme/{documentId}/printed` cagrisi `isPrinted=true, source=alternative-view` ile yapilir. Bu guncelleme mevcut update yetkisini gerektirir; yetkisizlik/hata kullaniciya bildirilir. Pencereyi yalniz acmak veya HTML isteginin basarisiz olmasi isaretleme yapmaz. E-irsaliyelerde fatura printed guncellemesi yoktur.
+- Angular, tekli PDF acma/yazdirma hatasinda alternatif dugmesini gosterir; 401/403/404/409 hatalarinda alternatifle erisim kurali asilmaya calisilmaz. Toplu PDF yazdirma mevcut hata ozetini korur; basarisiz evrak tekli acilarak alternatif kullanilir.
+- HTML, DOMPurify temizligi + scriptsiz sandbox + kisitli CSP ile izole edilir. Harici resim/fontlar yuklenmez; gomulu resimler ve belge stilleri korunur. Harici logolar gorunmeyebilir.
+- Kullanici alternatif gorunumden tarayici yazdirma/PDF olarak kaydetme islemini yapar. Sunucuya PDF motoru veya yeni tablo eklenmez; mevcut Terminal PDF sozlesmesi degismez.
+- View servisi de hata verirse guvenli 502 (zaman asiminda 504) doner; belgeyi yeniden gondermek bir cozum degildir.
+
 Base URL:
 
 ```text

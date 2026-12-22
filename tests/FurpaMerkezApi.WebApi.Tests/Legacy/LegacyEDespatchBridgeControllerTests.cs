@@ -348,6 +348,10 @@ public sealed class LegacyEDespatchBridgeControllerTests
                 "FRM2026600113344.pdf", [1, 2, 3]));
         }
 
+        public Task<DocumentHtmlResponse> GetHtmlAsync(
+            GetEDespatchPdfRequest request, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new DocumentHtmlResponse("<p>Test</p>"));
+
         public Task<GetEDespatchStatusResponse> GetStatusAsync(
             GetEDespatchStatusRequest request,
             CancellationToken cancellationToken = default)

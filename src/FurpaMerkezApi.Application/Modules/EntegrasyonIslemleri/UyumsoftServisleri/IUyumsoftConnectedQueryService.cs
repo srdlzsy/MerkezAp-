@@ -1,3 +1,5 @@
+using FurpaMerkezApi.Application.Abstractions.Services;
+
 namespace FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.UyumsoftServisleri;
 
 public interface IUyumsoftConnectedQueryService
@@ -20,6 +22,10 @@ public interface IUyumsoftConnectedQueryService
         CancellationToken cancellationToken);
 
     Task<byte[]> GetOutboxInvoicePdfFileAsync(
+        string invoiceId,
+        CancellationToken cancellationToken);
+
+    Task<DocumentHtmlResponse> GetInboxInvoiceHtmlAsync(
         string invoiceId,
         CancellationToken cancellationToken);
 }

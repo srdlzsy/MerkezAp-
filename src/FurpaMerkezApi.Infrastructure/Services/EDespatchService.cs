@@ -1694,6 +1694,44 @@ public sealed class EDespatchService(
         GetEDespatchPdfRequest request,
         CancellationToken cancellationToken = default)
     {
+        var sentDespatch = await ResolveViewDespatchAsync(request, cancellationToken);
+        var pdfTimer = Stopwatch.StartNew();
+        var pdfContent = await GetOutboxDespatchPdfAsync(
+            options.Value, sentDespatch.EDespatchUuid, cancellationToken);
+        logger.LogInformation("Uyumsoft PDF received. DocumentNo={DocumentNo}, ElapsedMs={ElapsedMs}",
+            sentDespatch.EDespatchDocumentNo, pdfTimer.ElapsedMilliseconds);
+        return new GetEDespatchPdfResponse($"{sentDespatch.EDespatchDocumentNo}.pdf", pdfContent);
+    }
+
+    public async Task<DocumentHtmlResponse> GetHtmlAsync(
+        GetEDespatchPdfRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var sentDespatch = await ResolveViewDespatchAsync(request, cancellationToken);
+        var client = UyumsoftWcfClientHelper.CreateDespatchClient(ToEndpointOptions(options.Value));
+        try
+        {
+            var response = await client.GetOutboxDespatchViewAsync(
+                UyumsoftWcfClientHelper.CreateDespatchUserInfo(ToEndpointOptions(options.Value)),
+                sentDespatch.EDespatchUuid).WaitAsync(cancellationToken);
+            return UyumsoftHtmlResponseGuard.Resolve(response.IsSucceded, response.Message,
+                response.Value?.Html, "GetOutboxDespatchView");
+        }
+        catch
+        {
+            UyumsoftWcfClientHelper.Abort(client);
+            throw;
+        }
+        finally
+        {
+            await UyumsoftWcfClientHelper.CloseAsync(client);
+        }
+    }
+
+    private async Task<SentDespatchInfo> ResolveViewDespatchAsync(
+        GetEDespatchPdfRequest request,
+        CancellationToken cancellationToken)
+    {
         Validate(request);
 
         var config = options.Value;
@@ -1704,7 +1742,7 @@ public sealed class EDespatchService(
         var confirmed = IsDirectSubmissionMode(runtimeOptions.CurrentValue)
             ? null
             : await GetTrackedSubmittedDespatchAsync(lookupRequest, cancellationToken);
-        // Uyumsoft owns the PDF; Mikro metadata can legitimately still be pending.
+        // Both views use the same scoped identity, including pending Mikro metadata.
         var sentDespatch = confirmed ?? (request.DocumentType switch
         {
             EDespatchDocumentType.OutgoingCompanyShipment => ExtractSentDespatchInfo(
@@ -1745,17 +1783,7 @@ public sealed class EDespatchService(
                 "Unsupported e-despatch document type.")
         });
 
-        var pdfTimer = Stopwatch.StartNew();
-        var pdfContent = await GetOutboxDespatchPdfAsync(
-            config,
-            sentDespatch.EDespatchUuid,
-            cancellationToken);
-        logger.LogInformation("Uyumsoft PDF received. DocumentNo={DocumentNo}, ElapsedMs={ElapsedMs}",
-            sentDespatch.EDespatchDocumentNo, pdfTimer.ElapsedMilliseconds);
-
-        return new GetEDespatchPdfResponse(
-            $"{sentDespatch.EDespatchDocumentNo}.pdf",
-            pdfContent);
+        return sentDespatch;
     }
 
     public async Task<GetEDespatchStatusResponse> GetStatusAsync(

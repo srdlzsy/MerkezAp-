@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using FurpaMerkezApi.Application.Abstractions.Services;
 using FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.UyumsoftServisleri;
 using Microsoft.Extensions.Options;
 using UyumsoftDespatch = FurpaMerkezApi.Infrastructure.Services.ServiceReferences.Uyumsoft.Despatch;
@@ -85,6 +86,34 @@ public sealed class UyumsoftConnectedQueryService(IOptions<UyumsoftConnectedServ
         string invoiceId,
         CancellationToken cancellationToken) =>
         GetInvoicePdfFileAsync(invoiceId, isInbox: false, cancellationToken);
+
+    public async Task<DocumentHtmlResponse> GetInboxInvoiceHtmlAsync(
+        string invoiceId,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(invoiceId))
+            throw new ArgumentException("Invoice ID is required.", nameof(invoiceId));
+
+        var catalog = UyumsoftConnectedServiceCatalog.GetService(UyumsoftConnectedServiceKind.EInvoice);
+        var config = ResolveServiceOptions(UyumsoftConnectedServiceKind.EInvoice, catalog);
+        var client = UyumsoftWcfClientHelper.CreateInvoiceClient(config);
+        try
+        {
+            var response = await client.GetInboxInvoiceViewAsync(
+                UyumsoftWcfClientHelper.CreateInvoiceUserInfo(config), invoiceId.Trim()).WaitAsync(cancellationToken);
+            return UyumsoftHtmlResponseGuard.Resolve(response.IsSucceded, response.Message,
+                response.Value?.Html, "GetInboxInvoiceView");
+        }
+        catch
+        {
+            UyumsoftWcfClientHelper.Abort(client);
+            throw;
+        }
+        finally
+        {
+            await UyumsoftWcfClientHelper.CloseAsync(client);
+        }
+    }
 
     private UyumsoftServiceEndpointOptions ResolveServiceOptions(
         UyumsoftConnectedServiceKind serviceKind,

@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+using FurpaMerkezApi.Application.Abstractions.Services;
 using FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.UyumsoftServisleri;
 using FurpaMerkezApi.Application.Modules.FaturaIslemleri.Common;
 using FurpaMerkezApi.Application.Modules.FaturaIslemleri.FaturaGoruntuleme;
@@ -128,6 +129,21 @@ public sealed class FaturaGoruntulemeController(
 
         return File(invoicePdfPrintOptimizer.OptimizeForPrinting(pdfBytes), "application/pdf");
     }
+
+    [HttpGet("{documentId}/html")]
+    [Authorize(Policy = DetailPolicy)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [Produces("application/json")]
+    [ProducesResponseType(typeof(DocumentHtmlResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status504GatewayTimeout)]
+    public async Task<ActionResult<DocumentHtmlResponse>> GetHtml(
+        string documentId,
+        CancellationToken cancellationToken) =>
+        Ok(await uyumsoftConnectedQueryService.GetInboxInvoiceHtmlAsync(documentId, cancellationToken));
 
     [HttpGet("{documentId}/detail")]
     [Authorize(Policy = DetailPolicy)]
