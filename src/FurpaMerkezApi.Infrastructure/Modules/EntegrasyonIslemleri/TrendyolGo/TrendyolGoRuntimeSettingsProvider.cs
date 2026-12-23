@@ -6,10 +6,14 @@ namespace FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.TrendyolGo;
 
 internal sealed class TrendyolGoRuntimeSettingsProvider(
     AuthDbContext authDbContext,
-    IOptionsMonitor<TrendyolGoOptions> options)
+    IOptionsMonitor<TrendyolGoOptions> options,
+    TrendyolGoStorageMode? storageMode = null)
 {
+    internal bool StorageEnabled => storageMode?.Enabled ?? options.CurrentValue.ManagementStorageEnabled;
+
     public async Task<bool> GetBranchPosPriceSyncEnabledAsync(CancellationToken cancellationToken)
     {
+        if (!StorageEnabled) return options.CurrentValue.BranchPosPriceSync.Enabled;
         var configured = options.CurrentValue.BranchPosPriceSync.Enabled;
         var databaseValue = await authDbContext.TrendyolGoRuntimeSettings
             .AsNoTracking()
@@ -22,6 +26,14 @@ internal sealed class TrendyolGoRuntimeSettingsProvider(
     public async Task<TrendyolGoRuntimeSettingsSnapshot> GetAsync(CancellationToken cancellationToken)
     {
         var configured = options.CurrentValue;
+        if (!StorageEnabled)
+            return new TrendyolGoRuntimeSettingsSnapshot(
+                configured.PriceListNo, configured.PaymentPlanNo, configured.StockReserveQuantity, configured.BranchPosPriceSync.Enabled,
+                configured.Stores.Where(item => item.StoreId > 0 && item.WarehouseNo > 0)
+                    .Select(item => new TrendyolGoRuntimeStore(item.StoreId, item.WarehouseNo,
+                        item.StoreName, item.StockReserveQuantity, "Configuration"))
+                    .OrderBy(item => item.WarehouseNo).ToArray(),
+                "Configuration", null, null, configured.UseStockSummaryTable);
         var runtime = await authDbContext.TrendyolGoRuntimeSettings
             .AsNoTracking()
             .SingleOrDefaultAsync(item => item.Id == Domain.Entities.TrendyolGoRuntimeSetting.SingletonId, cancellationToken);

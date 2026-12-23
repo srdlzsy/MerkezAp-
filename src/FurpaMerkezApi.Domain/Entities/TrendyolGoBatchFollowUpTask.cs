@@ -79,6 +79,13 @@ public sealed class TrendyolGoBatchFollowUpTask
         CompletedAtUtc = NormalizeUtc(completedAtUtc);
     }
 
+    public void DiscardSucceededPayload()
+    {
+        if (Status != TrendyolGoBatchFollowUpStatus.Succeeded)
+            throw new InvalidOperationException("Only successful batch payloads can be discarded.");
+        PayloadJson = "{}";
+    }
+
     private static string? Trim(string? value, int maximumLength)
     {
         if (string.IsNullOrWhiteSpace(value))

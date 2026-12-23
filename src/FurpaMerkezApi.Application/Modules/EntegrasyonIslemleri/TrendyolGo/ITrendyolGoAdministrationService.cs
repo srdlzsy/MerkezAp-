@@ -5,7 +5,7 @@ public interface ITrendyolGoAdministrationService
     Task<TrendyolGoAdministrationOverview> GetOverviewAsync(string? search, CancellationToken cancellationToken);
     Task<bool> IsBranchPosPriceSyncEnabledAsync(CancellationToken cancellationToken);
     Task<IReadOnlyCollection<TrendyolGoBranchPosSyncTaskDto>> ListBranchPosSyncTasksAsync(
-        int take, CancellationToken cancellationToken);
+        int take, CancellationToken cancellationToken, int historySkip = 0);
     Task<TrendyolGoBranchPosSyncTaskDto> RetryBranchPosSyncTaskAsync(
         Guid taskId, CancellationToken cancellationToken);
     Task<TrendyolGoRuntimeSettingsDto> UpdateRuntimeSettingsAsync(
@@ -40,7 +40,8 @@ public sealed record TrendyolGoAdministrationOverview(
     IReadOnlyCollection<TrendyolGoBranchPosSyncTaskDto> BranchPosSyncTasks,
     int ActiveCategoryCount,
     int ActiveLeafCategoryCount,
-    IReadOnlyCollection<TrendyolGoProductBrandOverrideDto>? ProductBrandOverrides = null);
+    IReadOnlyCollection<TrendyolGoProductBrandOverrideDto>? ProductBrandOverrides = null,
+    bool ManagementStorageEnabled = true);
 
 public sealed record TrendyolGoRuntimeSettingsDto(
     int PriceListNo,

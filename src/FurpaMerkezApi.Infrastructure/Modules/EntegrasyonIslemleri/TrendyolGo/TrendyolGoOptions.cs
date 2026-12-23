@@ -6,6 +6,10 @@ public sealed class TrendyolGoOptions
 
     public bool Enabled { get; init; }
 
+    public bool ManagementStorageEnabled { get; init; } = true;
+
+    public TrendyolGoQueueMaintenanceOptions QueueMaintenance { get; init; } = new();
+
     public string Environment { get; init; } = "Production";
 
     public string BaseUrl { get; init; } = "https://api.tgoapis.com";
@@ -44,7 +48,7 @@ public sealed class TrendyolGoOptions
     public int PreviewRefreshIntervalSeconds { get; init; } = 21600;
 
     // Only frequently used stores should be warmed at startup to avoid unnecessary TGO traffic.
-    public long[] PreviewWarmupStoreIds { get; init; } = [];
+    public long[] PreviewWarmupStoreIds { get; set; } = [];
 
     // Limits all-catalog preview fan-out so a store scan does not overload Trendyol Go.
     public int PreviewPageParallelism { get; init; } = 3;
@@ -61,9 +65,20 @@ public sealed class TrendyolGoOptions
 
     public TrendyolGoBranchPosPriceSyncOptions BranchPosPriceSync { get; init; } = new();
 
+    public bool BulkDispatchOnlineBranchesOnly { get; init; } = true;
+    public int[] BulkDispatchExcludedWarehouseNos { get; set; } = [50];
+
     public TrendyolGoCatalogOptions Catalog { get; init; } = new();
 
     public TrendyolGoStoreMappingOptions[] Stores { get; init; } = [];
+}
+
+public sealed class TrendyolGoQueueMaintenanceOptions
+{
+    public bool Enabled { get; set; } = true;
+    public int HistoryRetentionDays { get; set; } = 30;
+    public int BatchSize { get; set; } = 100;
+    public int IntervalMinutes { get; set; } = 10;
 }
 
 public sealed class TrendyolGoCatalogOptions
@@ -79,6 +94,9 @@ public sealed class TrendyolGoCatalogOptions
 public sealed class TrendyolGoBranchPosPriceSyncOptions
 {
     public bool Enabled { get; init; }
+    public int Parallelism { get; init; } = 2;
+    public bool BranchFailureCooldownEnabled { get; init; } = true;
+    public int BranchFailureCooldownSeconds { get; init; } = 300;
     public string Host { get; init; } = string.Empty;
     public Dictionary<string, string> WarehouseHosts { get; init; } = new(StringComparer.OrdinalIgnoreCase);
     public string Database { get; init; } = "market";

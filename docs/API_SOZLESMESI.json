@@ -94229,6 +94229,93 @@
         ]
       }
     },
+    "/api/entegrasyon-islemleri/trendyol-go/bulk-dispatch-stores": {
+      "get": {
+        "tags": [
+          "TrendyolGo"
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoStoreMappingDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoStoreMappingDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoStoreMappingDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ],
+        "x-permissions": [
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.price-stock-manage"
+        ]
+      }
+    },
     "/api/entegrasyon-islemleri/trendyol-go/management": {
       "get": {
         "tags": [
@@ -95866,6 +95953,17 @@
               "format": "int32",
               "default": 100
             }
+          },
+          {
+            "name": "historySkip",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
           }
         ],
         "responses": {
@@ -95965,6 +96063,17 @@
               "type": "integer",
               "format": "int32",
               "default": 100
+            }
+          },
+          {
+            "name": "historySkip",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
             }
           }
         ],
@@ -126072,6 +126181,9 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoProductBrandOverrideDto"
             },
             "nullable": true
+          },
+          "managementStorageEnabled": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -126617,6 +126729,13 @@
           "checkedAtUtc": {
             "type": "string",
             "format": "date-time"
+          },
+          "managementStorageEnabled": {
+            "type": "boolean"
+          },
+          "storageModeWarning": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -154825,6 +154944,9 @@
             "type": "boolean"
           },
           "syncWebProductStocks": {
+            "type": "boolean"
+          },
+          "enforceBulkStoreEligibility": {
             "type": "boolean"
           }
         },

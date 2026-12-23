@@ -18,7 +18,8 @@ internal sealed class TrendyolGoPriceStockWorkbench(
     TrendyolGoPriceStockSnapshotCoordinator snapshotCoordinator,
     ITrendyolGoCatalogWorkbench catalogWorkbench,
     IOptionsMonitor<TrendyolGoOptions> options,
-    TrendyolGoRuntimeSettingsProvider runtimeSettingsProvider) :
+    TrendyolGoRuntimeSettingsProvider runtimeSettingsProvider,
+    ITrendyolGoBulkDispatchStores? bulkDispatchStores = null) :
     ITrendyolGoPriceStockWorkbench,
     ITrendyolGoPriceStockSnapshotRefresher
 {
@@ -211,6 +212,15 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             })
             .ToArray();
 
+        if (request.AllStores || request.EnforceBulkStoreEligibility)
+        {
+            var eligible = await (bulkDispatchStores ?? throw new InvalidOperationException(
+                "Toplu gonderim sube uygunluk servisi bulunamadi.")).ListAsync(cancellationToken);
+            var eligibleIds = eligible.Select(store => store.StoreId).ToHashSet();
+            configuredStores = configuredStores.Where(store => eligibleIds.Contains(store.StoreId)).ToArray();
+            if (configuredStores.Length == 0)
+                throw new InvalidOperationException("Toplu gonderime uygun online sube bulunamadi. Magaza eslestirmelerini ve online satis iznini kontrol edin.");
+        }
         var targetStores = ResolveDirectTargetStores(configuredStores, request);
 
         var storeResults = new List<TrendyolGoDirectStoreDispatchResult>();

@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace FurpaMerkezApi.Domain.Entities;
 
 public sealed class TrendyolGoBranchPosPriceSyncTask
@@ -47,6 +49,15 @@ public sealed class TrendyolGoBranchPosPriceSyncTask
         NextAttemptAtUtc = NormalizeUtc(leaseExpiresAtUtc);
     }
 
+    public void CompactSucceededPayload(int itemCount, int blockedItemCount)
+    {
+        if (Status != TrendyolGoBranchPosPriceSyncStatus.Succeeded)
+            throw new InvalidOperationException("Only successful POS payloads can be compacted.");
+        if (itemCount < 0 || blockedItemCount < 0 || blockedItemCount > itemCount)
+            throw new ArgumentOutOfRangeException(nameof(itemCount));
+        PayloadJson = JsonSerializer.Serialize(new { ItemCount = itemCount, BlockedItemCount = blockedItemCount });
+    }
+
     public void ScheduleRetry(string error, DateTime nextAttemptAtUtc)
     {
         AttemptCount++;
@@ -78,6 +89,13 @@ public sealed class TrendyolGoBranchPosPriceSyncTask
         NextAttemptAtUtc = NormalizeUtc(retryAtUtc);
         LastError = null;
         CompletedAtUtc = null;
+    }
+
+    public void PostponeUntil(DateTime retryAtUtc)
+    {
+        if (Status is not (TrendyolGoBranchPosPriceSyncStatus.Pending or TrendyolGoBranchPosPriceSyncStatus.Failed)) return;
+        var normalized = NormalizeUtc(retryAtUtc);
+        if (normalized > NextAttemptAtUtc) NextAttemptAtUtc = normalized;
     }
 
     private static DateTime NormalizeUtc(DateTime value) => value.Kind == DateTimeKind.Utc ? value : value.ToUniversalTime();

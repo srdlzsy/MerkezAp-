@@ -8,7 +8,8 @@ namespace FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.TrendyolGo;
 
 internal sealed class TrendyolGoProductBarcodeMappingService(
     AuthDbContext authDbContext,
-    IClock clock)
+    IClock clock,
+    TrendyolGoStorageMode? storageMode = null)
 {
     public async Task<TrendyolGoDirectPriceStockItem[]> ApplyAsync(
         long storeId,
@@ -19,6 +20,9 @@ internal sealed class TrendyolGoProductBarcodeMappingService(
         {
             return [];
         }
+
+        if (storageMode?.Enabled == false)
+            return items.DistinctBy(item => item.Barcode, StringComparer.Ordinal).ToArray();
 
         var stockCodes = items.Select(item => item.StockCode).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         var mappings = await authDbContext.TrendyolGoProductBarcodeMappings
@@ -43,7 +47,7 @@ internal sealed class TrendyolGoProductBarcodeMappingService(
         IReadOnlyCollection<LearnedBarcodeMapping> mappings,
         CancellationToken cancellationToken)
     {
-        if (mappings.Count == 0)
+        if (storageMode?.Enabled == false || mappings.Count == 0)
         {
             return;
         }

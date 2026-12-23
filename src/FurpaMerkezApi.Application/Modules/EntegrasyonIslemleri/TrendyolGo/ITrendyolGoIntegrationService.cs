@@ -109,7 +109,9 @@ public sealed record TrendyolGoConnectionStatusDto(
     bool? Reachable,
     int? UpstreamStatusCode,
     string Message,
-    DateTime CheckedAtUtc);
+    DateTime CheckedAtUtc,
+    bool ManagementStorageEnabled = true,
+    string? StorageModeWarning = null);
 
 public sealed record TrendyolGoStoreMappingDto(
     long StoreId,

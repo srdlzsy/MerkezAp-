@@ -860,7 +860,9 @@ internal sealed class TrendyolGoIntegrationService(
             reachable,
             upstreamStatusCode,
             message,
-            DateTime.UtcNow);
+            DateTime.UtcNow,
+            currentOptions.ManagementStorageEnabled,
+            currentOptions.ManagementStorageEnabled ? null : TrendyolGoStorageMode.DisabledMessage);
 
     private static bool HasCredentials(TrendyolGoOptions currentOptions) =>
         !string.IsNullOrWhiteSpace(currentOptions.AuthorizationToken) ||

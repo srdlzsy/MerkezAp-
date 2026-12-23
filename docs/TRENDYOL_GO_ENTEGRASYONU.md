@@ -1,10 +1,142 @@
 # Trendyol Go Market Entegrasyonu
 
-Son kod/dokuman karsilastirmasi: 10.12.2026. Kapsam Uber Eats Trendyol Go **Market/Grocery** API'sidir; Yemek API'si degildir. Bu belge mevcut kodun yaptigini anlatir, canli sistemde basarili islem yapildigina dair kanit yerine gecmez.
+Son kod/dokuman karsilastirmasi: 23.12.2026. Kapsam Uber Eats Trendyol Go **Market/Grocery** API'sidir; Yemek API'si degildir. Bu belge mevcut kodun yaptigini anlatir, canli sistemde basarili islem yapildigina dair kanit yerine gecmez.
+
+## Zorunlu Kuyruklar ve Opsiyonel Yonetim Tablolari
+
+Kasaya yazimin kaybolmamasi icin iki operasyonel tablo **zorunlu** kalir:
+
+- `trendyol_go_batch_follow_up_tasks`: Trendyol batch sonucunu takip eder.
+- `trendyol_go_branch_pos_price_sync_tasks`: Basarisi dogrulanmis urunleri
+  kasaya yazar; baglanti kesilirse tekrar denemek icin veriyi saklar.
+
+Tamamen tablosuz mod uygulanmaz. Yonetim ayarlarini dosyadan kullanmak
+kasaya yazimi veya otomatik katalog/fiyat-stok devamini kapatmaz.
+Trendyol'a gonderildi cevabi, kasaya yazildi diye kabul edilmez; urun bazli
+Trendyol sonucu ve PostgreSQL transaction basarisi yine kontrol edilir.
+
+`TrendyolGo:ManagementStorageEnabled=true` varsayilandir. `API Ayarlari >
+Trendyol Go Calisma Ayarlari > Trendyol yonetim ayarlarini DB'den kullan`
+kapatilirsa yalniz su sekiz yonetim/eslestirme tablosuna erisim atlanir:
+runtime/store settings, categories, category/brand mappings, product category/
+brand overrides ve product barcode mappings (`trendyol_go_*`).
+
+Bu modda magazalar, fiyat listesi, odeme plani, rezerv esigi ve POS ac/kapat
+degeri sunucu dosyasindan; katalog eslestirmeleri dosya kurallarindan alinir.
+DB'deki ogrenilmis barkodlar ve istisnalar kullanilmaz. Magaza ve gerekli
+kurallar `TrendyolGo:Stores` / `Catalog` altinda tanimli olmadan bu modu acmayin.
+DB'de kapatilmis bir magaza dosyada aciksa dosya kurali gecerli olur.
+Yonetim ayari kaydetme/silme `TRENDYOL_STORAGE_DISABLED` ile engellenir;
+kasa gorevini listeleme ve yeniden deneme engellenmez. Durum ve yonetim
+yaniti `managementStorageEnabled` dondurur; Angular farki gosterir.
+
+Bu ayar kuyruk kayitlarini silmez. Genel Auth DB, kimlik/yetki,
+`api_runtime_settings`, iki aktarim kuyrugu ve Mikro/Furpa kaynaklari gereklidir.
+DB hatasi otomatik dosya moduna gecirmez; istek boyunca mod sabittir.
+Yeni tablo/migration gerekmez. Mevcut migration'lar yonetim tablolarinin
+semasini olusturabilir; istege bagli kullanim semanin silinmesi demek degildir.
+
+## Kuyruk Boyutunu Sinirlama
+
+Liste optimizasyonu yalniz okunan veriyi azaltir; eski urun JSON'larini
+veritabanindan kendiliginden kaldirmaz. `TrendyolGo:QueueMaintenance`
+bu nedenle bagimsiz bir arka plan bakimi saglar:
+
+- `Enabled=true` varsayilandir. Kapatilmasi **yalniz bakimi** durdurur;
+  Trendyol ve kasa aktarimi devam eder.
+- `HistoryRetentionDays=30`: Yalniz `Succeeded` ve tamamlanmasinin uzerinden
+  bu sure gecmis gecmis kayitlari silinir. Gecerli aralik 1-365 gundur.
+- Saklama suresi icindeki basarili batch'in agir payload'i `{}` olur;
+  batch kimligi, durum, hata/sonuc ozeti, tarih ve adet bilgileri korunur.
+- Basarili POS payload'i yalniz `ItemCount` / `BlockedItemCount` ozetine
+  donusur. Liste adetleri kaybolmaz; urun satirlari tekrar tasinmaz.
+- `Pending`, `Processing`, `Failed` ve `PartiallySucceeded` kayitlarin
+  payload'i veya kaydi **otomatik silinmez**. Baglanti sorunu sonrasi tekrar
+  deneme ve sorun incelemesi korunur. Biriken hatali isler ayrica cozulmelidir.
+- `BatchSize=100` her silme/ozetleme paketi icin ust sinirdir (10-500).
+  `IntervalMinutes=10` (1-1440) araligiyla calisir; ilk tur API acilisindan
+  yaklasik bir dakika sonradir. Agir bakim ana aktarim worker'ini bekletmez.
+- IIS instance'lari arasinda ayri bakim application lock'u vardir.
+  Bakim hatasi kasa kuyrugunu durdurmaz. Silinen/ozetlenen kayit sayilari
+  loglanir. Bakim POS veya Trendyol'a yeni urun gondermez.
+
+Bu alanlar API Ayarlari ekranindan kritik ayar yetkisi, surum ve neden
+kaydiyla degistirilir. Canli veri elle silinmez; normal deploy sonrasinda
+bakim kucuk paketlerle ilerler. SQL veri dosyasinin disk boyutu aninda
+kuculmeyebilir; acilan sayfalar yeniden kullanilir. Otomatik SHRINK yoktur.
+
+## Sube Aktarim Kuyrugu ve Toplu Hedefler (23.12.2026)
+
+- Trendyol'a gonderim mevcut 1000 urunluk paketlerle devam eder. Sube
+  PostgreSQL yazimindaki tek tek komutlar ve transaction/version kontrolleri
+  degistirilmemistir; bu surumde paketli PostgreSQL yazimi yoktur.
+- `TrendyolGo:BranchPosPriceSync:Parallelism=2` farkli subeleri paralel isler.
+  `1` eski seri calismaya doner; gecerli aralik 1-4'tur. Her subenin tum isi
+  boyunca Auth DB session application lock tutulur; IIS instance'lari dahil
+  ayni subede ikinci islem acilmaz. SQL baglantisi kaybedilirse islem token'i
+  iptal edilir. Zamanli lease bitmesi tek basina sahipligi kaldirmaz.
+- `BranchFailureCooldownSeconds=300` baglanti/yetkilendirme hatasi alan
+  subenin diger gorevlerini de bekletir. Gorevler silinmez; yeni gorevler de
+  ayni beklemeyi devralir. Diger subeler ilerler. Durdurulmus gorevler manuel
+  yeniden deneme olmadan otomatik acilmaz.
+  `BranchFailureCooldownEnabled=false` sube geneli beklemeyi kapatir ve
+  mevcut gorev bazli tekrar davranisini korur.
+- `GET /api/entegrasyon-islemleri/trendyol-go/bulk-dispatch-stores` toplu
+  fiyat/stok gonderimine uygun magazalari dondurur; fiyat/stok yonetme ve
+  tum depolara erisim yetkisi gerektirir. Aktif magaza eslestirmesi ile
+  `Furpa.dbo.Sube_Kasa_Tanimlari` tablosunda en az bir kasasi
+  `online_satis_yapabilir=1` olan subeler kesisir. Kasa satirlari subeyi
+  cogaltmaz; GSM/PIN/PUK alanlari okunmaz. Bu yerel izin, Trendyol'un anlik
+  acik/kapali durumu degildir.
+- `BulkDispatchOnlineBranchesOnly=true` bu filtreyi acar;
+  `BulkDispatchExcludedWarehouseNos=[50]` merkez test magazasini toplu
+  hedeflerden cikarir. Tekil manuel/test islemleri ve siparis gorunurlugu
+  degismez. Mevcut kuyruktaki gorevler bu filtre yuzunden silinmez.
+- Angular tum subeleri tek tek gonderdigi icin toplu isteklere
+  `enforceBulkStoreEligibility=true` ekler. API bu secimi yeniden dogrular;
+  eski istemcilerin tekil isteklerinde yeni alan zorunlu degildir.
+- `workflow-status` ve `batch-workflows` yanitlari tum aktif isleri korur.
+  `take` (1-500, varsayilan 100) yalniz gecmis sayfa boyutudur;
+  `historySkip` varsayilan 0'dir. Aktif isler gecmis sayfasindan bagimsizdir.
+  Angular gecmis icin onceki/sonraki sayfa sunar.
+  Yeni toplu gonderimde gecmis ilk sayfaya doner; gonderim bitene kadar
+  gecmis sayfalama bekletilir. Gonderime ait gorulmus sonuclar o oturumda
+  korunur; gecmis sayfasindan cikan tamamlanmis islem yeniden bekliyor
+  sayilmaz. Bu gecici bellek yeni gonderimde sifirlanir; kuyruk silinmez.
+- Batch listesi urun payload'ini yuklemez. Sube POS listesinin urun/adet
+  ozetleri SQL'de hesaplanir; urun JSON'u polling yanitina veya API
+  bellegine aktarilmaz.
+- Ekranda `Sira bekliyor`, `Subeye yaziliyor`, `Subeye yazildi` ve
+  `Aktarim durduruldu` ayrilir. Trendyol basarisi kasa basarisi sayilmaz.
+  `pg_hba.conf` hatasindaki merkez kaynak IP'si hedef sube IP'si diye
+  gosterilmez. Yeni hatalar gercek POS hedefiyle saklanir.
+
+Yeni tablo, migration veya indeks gerektirmez. `Ayar Islemleri > API Ayarlari >
+Trendyol Go Calisma Ayarlari` bolumunden paralellik, sube bazli IP adresleri,
+port, veritabani/kullanici adi, zaman asimlari, deneme siniri, ortak bekleme,
+onizleme/batch takip ve toplu hedef davranisi Auth DB override ile degisir.
+Her depo IP'si ayri satirda duzenlenir; JSON girisi gerekmez. Degisiklikler
+kritik ayar yetkisi, surum kontrolu ve neden/audit kaydi ile korunur.
+Bu bolumde PostgreSQL paket boyutu yoktur; Trendyol yazimlari 1000'liktir.
+
+Kalici modda fiyat listesi, odeme plani, rezerv esigi, stok ozet tablosu, kasa aktarimi
+ac/kapat, magaza ve marka/kategori eslestirmeleri mevcut `Trendyol Go >
+Yonetim` ekraninda DB'den yonetilmeye devam eder; ayni ayarin ikinci kopyasi
+olusmaz. API kimlik/anahtar/token bilgileri, PostgreSQL parolasi ve servis
+URL/satici kimligi bu genel ekranda veya audit JSON'unda aciga cikmaz;
+sunucu secret/config katmaninda kalir.
+
+Kayit mevcut instance'a hemen, diger instance'lara normal kosullarda 10 saniye
+icinde uygulanir. Baslamis aktarim kendi baslangic ayarlariyla tamamlanir;
+yeni tur yeni ayarlari kullanir. `Dosya Ayarina Don` DB override'i kaldirir,
+gecmisi silmez. IP eslestirmesini silmek eski dosya kaydini gizlice geri
+getirmez; depo IP listesi DB snapshot'i ile tamamen degistirilir. Dosyaya
+donulurse dosya eslestirmeleri yeniden etkinlesir. Parola ve magaza
+eslestirmeleri yalniz bu operasyonel override yuzunden silinmez.
 
 ## Kisa cevap
 
-Bizim API, TGO Market'in urun, siparis, fatura ve iade servislerine JWT korumali bir kopru sunar. Mikro'daki degisen fiyat/stok satirlari tek veya tum magazalar icin secilebilir. TGO katalogunda olmayan uygun urun once katalog batch'ine, kabul edilince otomatik fiyat/stok batch'ine alinir. Fiyat/stok sonucu urun bazinda kesinlesmeden sube POS veritabanina yazilmaz. TGO siparisleri Mikro'da otomatik satis/fatura evragi olusturmaz; bu kapsam bilerek kapali tutulmustur.
+Bizim API, TGO Market'in urun, siparis, fatura ve iade servislerine JWT korumali bir kopru sunar. Mikro'daki degisen fiyat/stok satirlari tek veya tum magazalar icin secilebilir. TGO katalogunda olmayan uygun urun once katalog batch'ine, kabul edilince otomatik fiyat/stok batch'ine alinir. Fiyat/stok sonucu urun bazinda kesinlesmeden sube POS veritabanina yazilmaz. Bu aktarim kuyruklari zorunludur; yalniz yonetim/eslestirme tablolari istege baglidir. TGO siparisleri Mikro'da otomatik satis/fatura evragi olusturmaz; bu kapsam bilerek kapali tutulmustur.
 
 ## Mimari ve veri akisi
 

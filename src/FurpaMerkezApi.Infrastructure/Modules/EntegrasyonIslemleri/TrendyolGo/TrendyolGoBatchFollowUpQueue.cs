@@ -95,16 +95,28 @@ internal sealed class TrendyolGoBatchFollowUpQueue(
 
     public async Task<IReadOnlyCollection<TrendyolGoBatchWorkflowDto>> ListAsync(
         int take,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int historySkip = 0)
     {
         take = Math.Clamp(take, 1, 500);
-        var items = await authDbContext.TrendyolGoBatchFollowUpTasks
+        var query = authDbContext.TrendyolGoBatchFollowUpTasks
             .AsNoTracking()
-            .OrderByDescending(item => item.CreatedAtUtc)
-            .Take(take)
+            .Select(item => new
+            {
+                item.Id, item.Kind, item.BatchRequestId, item.StoreId, item.WarehouseNo,
+                item.Status, item.AttemptCount, item.NextAttemptAtUtc, item.LastError,
+                item.ResultSummary, item.CreatedAtUtc, item.CompletedAtUtc
+            });
+        var active = await query.Where(item => item.Status == TrendyolGoBatchFollowUpStatus.Pending ||
+                item.Status == TrendyolGoBatchFollowUpStatus.Processing)
+            .ToArrayAsync(cancellationToken);
+        var history = await query.Where(item => item.Status != TrendyolGoBatchFollowUpStatus.Pending &&
+                item.Status != TrendyolGoBatchFollowUpStatus.Processing)
+            .OrderByDescending(item => item.CreatedAtUtc).ThenBy(item => item.Id)
+            .Skip(Math.Max(0, historySkip)).Take(take)
             .ToArrayAsync(cancellationToken);
 
-        return items
+        return history.Concat(active).DistinctBy(item => item.Id).OrderByDescending(item => item.CreatedAtUtc)
             .Select(item =>
             {
                 var summaryText = item.ResultSummary ?? string.Empty;

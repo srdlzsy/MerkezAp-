@@ -16,13 +16,12 @@ internal sealed class TrendyolGoBranchPosPriceSyncWorker(
         {
             try
             {
-                for (var processed = 0; processed < 20; processed++)
+                var parallelism = Math.Clamp(options.CurrentValue.BranchPosPriceSync.Parallelism, 1, 4);
+                for (var processed = 0; processed < 20; processed += parallelism)
                 {
-                    await using var scope = scopeFactory.CreateAsyncScope();
-                    var count = await scope.ServiceProvider
-                        .GetRequiredService<TrendyolGoBranchPosPriceSyncService>()
-                        .ProcessPendingAsync(stoppingToken);
-                    if (count == 0)
+                    var results = await Task.WhenAll(Enumerable.Range(0, Math.Min(parallelism, 20 - processed))
+                        .Select(_ => ProcessOneAsync(stoppingToken)));
+                    if (results.Sum() == 0)
                     {
                         break;
                     }
@@ -46,5 +45,12 @@ internal sealed class TrendyolGoBranchPosPriceSyncWorker(
                 break;
             }
         }
+    }
+
+    private async Task<int> ProcessOneAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopeFactory.CreateAsyncScope();
+        return await scope.ServiceProvider.GetRequiredService<TrendyolGoBranchPosPriceSyncService>()
+            .ProcessPendingAsync(cancellationToken);
     }
 }

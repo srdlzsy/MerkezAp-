@@ -410,6 +410,7 @@ public static class ServiceCollectionExtensions
         });
         services.Configure<AxataSynchronizationOptions>(configuration.GetSection("AxataSynchronization"));
         services.Configure<TrendyolGoOptions>(configuration.GetSection(TrendyolGoOptions.SectionName));
+        services.PostConfigure<TrendyolGoOptions>(value => TrendyolGoOperationalOptions.ApplyOverride(configuration, value));
         ConfigureRuntimeSection<EDespatchRuntimeOptions>(services, configuration, EDespatchRuntimeOptions.SectionName);
         services.AddHttpClient<TrendyolGoApiClient>((serviceProvider, client) =>
         {
@@ -796,7 +797,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAxataSynchronizationService, AxataSynchronizationService>();
         services.AddScoped<IPosMuhasebeAktarimiService, PosMuhasebeAktarimiService>();
         services.AddScoped<ITrendyolGoIntegrationService, TrendyolGoIntegrationService>();
+        services.AddScoped<TrendyolGoStorageMode>();
         services.AddScoped<TrendyolGoRuntimeSettingsProvider>();
+        services.AddScoped<ITrendyolGoBulkDispatchStores, TrendyolGoBulkDispatchStores>();
         services.AddScoped<ITrendyolGoAdministrationService, TrendyolGoAdministrationService>();
         services.AddScoped<TrendyolGoBranchPosPriceSyncService>();
         services.AddScoped<TrendyolGoBatchFollowUpQueue>();
@@ -804,6 +807,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITrendyolGoBatchWorkflowQueries>(serviceProvider =>
             serviceProvider.GetRequiredService<TrendyolGoBatchFollowUpQueue>());
         services.AddScoped<TrendyolGoBatchFollowUpProcessor>();
+        services.AddScoped<TrendyolGoQueueMaintenance>();
+        services.AddHostedService<TrendyolGoQueueMaintenanceWorker>();
         services.AddSingleton<TrendyolGoPriceStockSnapshotCoordinator>();
         services.AddScoped<TrendyolGoPriceStockWorkbench>();
         services.AddScoped<ITrendyolGoPriceStockWorkbench>(serviceProvider =>

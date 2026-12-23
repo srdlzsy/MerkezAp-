@@ -60,8 +60,11 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
     {
         using var persistenceTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         persistenceTimeout.CancelAfter(TimeSpan.FromSeconds(10));
-        authDbContext.TrendyolGoBranchPosPriceSyncTasks.Add(new TrendyolGoBranchPosPriceSyncTask(
-            Guid.NewGuid(), storeId, warehouseNo, JsonSerializer.Serialize(items), clock.UtcNow));
+        var task = new TrendyolGoBranchPosPriceSyncTask(
+            Guid.NewGuid(), storeId, warehouseNo, JsonSerializer.Serialize(items), clock.UtcNow);
+        var cooldown = await GetBranchCooldownAsync(warehouseNo, persistenceTimeout.Token);
+        if (cooldown.HasValue) task.PostponeUntil(cooldown.Value);
+        authDbContext.TrendyolGoBranchPosPriceSyncTasks.Add(task);
         await authDbContext.SaveChangesAsync(persistenceTimeout.Token);
     }
 
@@ -75,22 +78,49 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
         }
 
         var now = clock.UtcNow;
-        var candidate = await authDbContext.TrendyolGoBranchPosPriceSyncTasks
+        var cooldowns = TrendyolGoBranchPosFailure.ConnectionCooldowns(authDbContext.TrendyolGoBranchPosPriceSyncTasks, now)
+            .Where(_ => config.BranchFailureCooldownEnabled);
+        var ready = authDbContext.TrendyolGoBranchPosPriceSyncTasks
             .AsNoTracking()
             .Where(item =>
                 (item.Status == TrendyolGoBranchPosPriceSyncStatus.Pending ||
                  item.Status == TrendyolGoBranchPosPriceSyncStatus.Processing) &&
-                item.NextAttemptAtUtc <= now)
-            .OrderBy(item => item.CreatedAtUtc)
-            .FirstOrDefaultAsync(cancellationToken);
-        if (candidate is null)
+                item.NextAttemptAtUtc <= now &&
+                !cooldowns.Any(other => other.WarehouseNo == item.WarehouseNo));
+        var branches = await ready.GroupBy(item => item.WarehouseNo)
+            .Select(group => new { WarehouseNo = group.Key, CreatedAtUtc = group.Min(item => item.CreatedAtUtc) })
+            .OrderBy(item => item.CreatedAtUtc).ThenBy(item => item.WarehouseNo).Take(20)
+            .ToArrayAsync(cancellationToken);
+        foreach (var branch in branches)
         {
-            return 0;
+            await using var lease = await TrendyolGoBatchProcessingLock.TryAcquireBranchPosAsync(
+                authDbContext, branch.WarehouseNo, cancellationToken);
+            if (lease is null) continue;
+            var cooldown = await GetBranchCooldownAsync(branch.WarehouseNo, lease.Token);
+            if (cooldown > clock.UtcNow) continue;
+            var candidate = await ready.Where(item => item.WarehouseNo == branch.WarehouseNo)
+                .OrderBy(item => item.CreatedAtUtc).ThenBy(item => item.Id)
+                .Select(item => new { item.Id, item.Status }).FirstOrDefaultAsync(lease.Token);
+            if (candidate is null) continue;
+            var processed = await ProcessClaimedAsync(candidate.Id, candidate.Status, config, lease.Token);
+            if (processed != 0) return processed;
         }
+        return 0;
+    }
 
+    private Task<DateTime?> GetBranchCooldownAsync(int warehouseNo, CancellationToken cancellationToken) =>
+        !options.CurrentValue.BranchPosPriceSync.BranchFailureCooldownEnabled ? Task.FromResult<DateTime?>(null) :
+        TrendyolGoBranchPosFailure.ConnectionCooldowns(authDbContext.TrendyolGoBranchPosPriceSyncTasks, clock.UtcNow)
+            .Where(item => item.WarehouseNo == warehouseNo)
+            .MaxAsync(item => (DateTime?)item.NextAttemptAtUtc, cancellationToken);
+
+    private async Task<int> ProcessClaimedAsync(Guid taskId, TrendyolGoBranchPosPriceSyncStatus expectedStatus,
+        TrendyolGoBranchPosPriceSyncOptions config, CancellationToken cancellationToken)
+    {
+        var now = clock.UtcNow;
         var leaseExpiresAtUtc = now.AddSeconds(Math.Clamp(config.CommandTimeoutSeconds, 30, 120) + 60);
         var claimed = await authDbContext.TrendyolGoBranchPosPriceSyncTasks
-            .Where(item => item.Id == candidate.Id && item.Status == candidate.Status && item.NextAttemptAtUtc <= now)
+            .Where(item => item.Id == taskId && item.Status == expectedStatus && item.NextAttemptAtUtc <= now)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(item => item.Status, TrendyolGoBranchPosPriceSyncStatus.Processing)
                 .SetProperty(item => item.NextAttemptAtUtc, leaseExpiresAtUtc), cancellationToken);
@@ -100,8 +130,9 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
         }
 
         var task = await authDbContext.TrendyolGoBranchPosPriceSyncTasks
-            .SingleAsync(item => item.Id == candidate.Id, cancellationToken);
+            .SingleAsync(item => item.Id == taskId, cancellationToken);
 
+        string? endpoint = null;
         try
         {
             var host = await ResolveHostAsync(config, task.WarehouseNo, cancellationToken);
@@ -109,6 +140,7 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
             {
                 throw new InvalidOperationException($"Warehouse {task.WarehouseNo} has no configured PostgreSQL host.");
             }
+            endpoint = $"{host}:{Math.Clamp(config.Port, 1, 65535)}";
 
             var items = JsonSerializer.Deserialize<BranchPosPriceItem[]>(task.PayloadJson)
                 ?? throw new InvalidOperationException("Branch POS price task payload is invalid.");
@@ -166,16 +198,19 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
         catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
         {
             var failureTime = clock.UtcNow;
+            var error = endpoint is null ? exception.Message : $"POS hedefi {endpoint}; {exception.Message}";
             var maxAttempts = Math.Clamp(config.MaxAttempts, 1, 100);
             if (task.AttemptCount + 1 >= maxAttempts)
             {
-                task.MarkFailed(exception.Message, failureTime);
+                task.MarkFailed(error, failureTime);
             }
             else
             {
                 var retryDelay = Math.Clamp(config.RetryDelaySeconds, 30, 3600);
-                task.ScheduleRetry(exception.Message, failureTime.AddSeconds(retryDelay));
+                task.ScheduleRetry(error, failureTime.AddSeconds(retryDelay));
             }
+            if (config.BranchFailureCooldownEnabled && TrendyolGoBranchPosFailure.IsConnectionError(error))
+                task.PostponeUntil(failureTime.AddSeconds(Math.Clamp(config.BranchFailureCooldownSeconds, 30, 3600)));
             await authDbContext.SaveChangesAsync(cancellationToken);
             if (task.Status == TrendyolGoBranchPosPriceSyncStatus.Failed)
             {

@@ -795,9 +795,13 @@ internal sealed class TrendyolGoCatalogWorkbench(
             .ToArray();
     }
 
-    private async Task<ApprovedCategoryRules> LoadApprovedCategoryRulesAsync(
+    internal async Task<ApprovedCategoryRules> LoadApprovedCategoryRulesAsync(
         CancellationToken cancellationToken)
     {
+        if (!runtimeSettingsProvider.StorageEnabled)
+            return new ApprovedCategoryRules(
+                new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase),
+                new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase));
         var mappings = await authDbContext.TrendyolGoCategoryMappings
             .AsNoTracking()
             .Where(item => item.IsActive)
@@ -811,11 +815,12 @@ internal sealed class TrendyolGoCatalogWorkbench(
             overrides.ToDictionary(item => item.StockCode, item => item.CategoryId, StringComparer.OrdinalIgnoreCase));
     }
 
-    private async Task<IReadOnlyDictionary<string, long>> LoadBrandMappingsAsync(
+    internal async Task<IReadOnlyDictionary<string, long>> LoadBrandMappingsAsync(
         IReadOnlyDictionary<string, long> configuredMappings,
         CancellationToken cancellationToken)
     {
         var merged = new Dictionary<string, long>(configuredMappings, StringComparer.OrdinalIgnoreCase);
+        if (!runtimeSettingsProvider.StorageEnabled) return merged;
         var databaseMappings = await authDbContext.TrendyolGoBrandMappings
             .AsNoTracking()
             .Where(item => item.IsActive)
@@ -829,9 +834,11 @@ internal sealed class TrendyolGoCatalogWorkbench(
         return merged;
     }
 
-    private async Task<IReadOnlyDictionary<string, long>> LoadProductBrandOverridesAsync(
+    internal async Task<IReadOnlyDictionary<string, long>> LoadProductBrandOverridesAsync(
         CancellationToken cancellationToken)
     {
+        if (!runtimeSettingsProvider.StorageEnabled)
+            return new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
         var overrides = await authDbContext.TrendyolGoProductBrandOverrides
             .AsNoTracking()
             .Where(item => item.IsActive)

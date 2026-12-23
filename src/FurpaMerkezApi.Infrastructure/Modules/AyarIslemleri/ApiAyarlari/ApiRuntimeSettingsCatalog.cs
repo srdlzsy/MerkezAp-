@@ -16,7 +16,7 @@ using Microsoft.Extensions.Configuration;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.AyarIslemleri.ApiAyarlari;
 
-public sealed class ApiRuntimeSettingsCatalog
+public sealed partial class ApiRuntimeSettingsCatalog
 {
     internal static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -50,6 +50,7 @@ public sealed class ApiRuntimeSettingsCatalog
     {
         var definitions = new List<ApiRuntimeSettingDefinition>
         {
+            BuildTrendyolDefinition(baselineConfiguration),
             Define<HksRuntimeOptions>(
                 HksRuntimeOptions.SectionName,
                 "Hal Kayit Sistemi",

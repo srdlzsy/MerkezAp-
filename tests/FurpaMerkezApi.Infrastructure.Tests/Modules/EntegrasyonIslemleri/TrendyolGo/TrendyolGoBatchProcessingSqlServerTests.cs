@@ -11,6 +11,26 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.EntegrasyonIslemleri.Trend
 public sealed class TrendyolGoBatchProcessingSqlServerTests
 {
     [SqlServerFact]
+    public async Task BranchLock_ExcludesOtherSqlSessions_ButNotOtherBranches()
+    {
+        await using var database = await TemporarySqlServerDatabase.CreateAsync();
+        await using var externalOwner = new SqlConnection(database.ConnectionString);
+        await externalOwner.OpenAsync();
+        await using var command = externalOwner.CreateCommand();
+        command.CommandText = """
+            DECLARE @result int;
+            EXEC @result = sys.sp_getapplock @Resource = N'FurpaMerkezApi:TrendyolBranchPos:103',
+                @LockMode = 'Exclusive', @LockOwner = 'Session', @LockTimeout = 0;
+            SELECT @result;
+            """;
+        Assert.True(Convert.ToInt32(await command.ExecuteScalarAsync()) >= 0);
+        await using var db = new AuthDbContext(new DbContextOptionsBuilder<AuthDbContext>().UseSqlServer(database.ConnectionString).Options);
+        Assert.Null(await TrendyolGoBatchProcessingLock.TryAcquireBranchPosAsync(db, 103, CancellationToken.None));
+        await using var other = await TrendyolGoBatchProcessingLock.TryAcquireBranchPosAsync(db, 116, CancellationToken.None);
+        Assert.NotNull(other);
+    }
+
+    [SqlServerFact]
     public async Task SessionLock_ExcludesAnotherSqlOwner_AndCancelsProcessingWhenConnectionCloses()
     {
         await using var database = await TemporarySqlServerDatabase.CreateAsync();

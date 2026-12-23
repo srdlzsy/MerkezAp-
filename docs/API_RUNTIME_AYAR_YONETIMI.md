@@ -32,8 +32,45 @@ sayilmaz. Worker yenileme hatasini ilk olustugunda loglar.
 - `SuggestedCompanyOrders`
 - `FaturaGoruntuleme:AutomaticSynchronization`
 - `MikroApiWriteAudit`
+- `Hks`
+- `TrendyolGo` (yalniz beyaz listedeki operasyonel alanlar)
 
 Bu liste kod tarafinda beyaz listedir. UI'dan key eklenemez. Her bolum guclu tipe cevrilir ve alan/aralik/iliski dogrulamasindan gecmeden kaydedilemez.
+
+### Trendyol Go Calisma Ayarlari
+
+`Trendyol Go Calisma Ayarlari` kritik ayar yetkisi gerektirir. `BranchPosPriceSync`
+altindaki IP/port, veritabani/kullanici adi, paralellik, baglanti/komut zaman
+asimlari, deneme siniri ve ortak sube beklemesi burada degistirilir. Depo-IP
+eslestirmeleri JSON yerine satir bazli alanlarla girilir. Ayni bolumde API
+etkinligi, onizleme ve batch takip periyotlari ile online sube toplu hedef
+filtresi vardir. Trendyol yazimlari sabit 1000 urunluk paketlerle devam eder.
+
+`managementStorageEnabled` (varsayilan `true`) sekiz yonetim/eslestirme
+tablosunun kullanimini yonetir. Kapatilinca ayarlar dosyadan alinir;
+DB istisnalari ve ogrenilmis barkodlar kullanilmaz. **Batch takip ve kasa
+aktarim kuyruklari kapanmaz**; bu iki tablo operasyon guvencesi icin zorunludur.
+Genel kimlik/yetki ve API ayar tablolari da gereklidir. Gecis oncesi dosyadaki
+`TrendyolGo:Stores`, POS etkinligi ve katalog kurallarini dogrulayin.
+
+`queueMaintenance` yalniz basarili aktarim gecmisini temizler. Varsayilanlar
+`enabled=true`, `historyRetentionDays=30`, `batchSize=100`, `intervalMinutes=10`.
+Basarili urun JSON'lari kucuk ozetlere donusur; eski basarili gecmis sureli
+tutulur. Bekleyen/islenen/hatali/kismi basarili isler silinmez. Bakimi
+kapatmak kasaya yazimi etkilemez. Ayrintilar:
+[Trendyol Go Entegrasyonu](TRENDYOL_GO_ENTEGRASYONU.md).
+
+Kalici modda fiyat listesi, odeme plani, stok esigi/ozet tablosu, kasa aktarimi ac/kapat,
+magaza ve marka/kategori eslestirmeleri zaten `Trendyol Go > Yonetim`
+ekraninda DB'den yonetilir; bu degerler buraya ikinci kez tasinmamistir.
+Parola/API anahtari/token ve upstream URL/satici kimligi bu beyaz listede
+yoktur. Bunlarin JSON ile eklenmesi de reddedilir; audit'e kaydedilmez.
+
+DB override aktifken IP listesi ve baslangic/hedef haric listeleri dosya
+degerleriyle birlestirilmez. Bosaltma/silme gercekten uygulanir. Dosyaya
+donuldugunde eski dosya degerleri yeniden etkinlesir; parolalar ve mevcut
+magaza DB eslestirmeleri korunur. Aktif aktarim yarida kesilmez, yeni tur
+guncel ayarlari kullanir. Yeni tablo veya migration gerekmez.
 
 ### Firma Mal Kabul Kurallari
 
@@ -85,7 +122,7 @@ Asagidaki ayarlar DB ekranina alinmaz:
 
 - Connection stringler
 - JWT secret ve API anahtarlari
-- Kullanici adlari ve sifreler
+- Servis kimlik bilgileri ve sifreler (Trendyol sube PostgreSQL kullanici adi operasyonel istisnadir; parolasi degildir)
 - `Hosting`, `ReverseProxy`, `Cors`, `AllowedHosts`
 - Data Protection ve startup ayarlari
 - Ayni bolumde secret iceren AXATA, Trendyol Go, e-Fatura, e-Irsaliye ve SMTP kimlik bilgileri

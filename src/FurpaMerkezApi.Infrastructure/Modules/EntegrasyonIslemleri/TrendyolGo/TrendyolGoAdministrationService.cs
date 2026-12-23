@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FurpaMerkezApi.Application.Common.Errors;
 using FurpaMerkezApi.Application.Abstractions.Time;
 using FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo;
 using FurpaMerkezApi.Domain.Entities;
@@ -20,25 +21,32 @@ internal sealed class TrendyolGoAdministrationService(
 
     public async Task<IReadOnlyCollection<TrendyolGoBranchPosSyncTaskDto>> ListBranchPosSyncTasksAsync(
         int take,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int historySkip = 0)
     {
         take = Math.Clamp(take, 1, 500);
         var configuredStores = options.CurrentValue.Stores
             .Where(item => item.StoreId > 0)
             .ToDictionary(item => item.StoreId, item => item.StoreName);
-        var databaseStores = await authDbContext.TrendyolGoStoreSettings
+        var databaseStores = runtimeSettingsProvider.StorageEnabled ? await authDbContext.TrendyolGoStoreSettings
             .AsNoTracking()
             .Select(item => new { item.StoreId, item.StoreName })
-            .ToDictionaryAsync(item => item.StoreId, item => item.StoreName, cancellationToken);
-        var tasks = await authDbContext.TrendyolGoBranchPosPriceSyncTasks
-            .AsNoTracking()
-            .OrderByDescending(item => item.CreatedAtUtc)
-            .Take(take)
+            .ToDictionaryAsync(item => item.StoreId, item => item.StoreName, cancellationToken) : new Dictionary<long, string>();
+        var query = BranchPosSummaryQuery();
+        var active = await query.Where(item => item.Status == TrendyolGoBranchPosPriceSyncStatus.Pending ||
+                item.Status == TrendyolGoBranchPosPriceSyncStatus.Processing)
+            .ToArrayAsync(cancellationToken);
+        var history = await query.Where(item => item.Status != TrendyolGoBranchPosPriceSyncStatus.Pending &&
+                item.Status != TrendyolGoBranchPosPriceSyncStatus.Processing)
+            .OrderByDescending(item => item.CreatedAtUtc).ThenBy(item => item.Id)
+            .Skip(Math.Max(0, historySkip)).Take(take)
             .ToArrayAsync(cancellationToken);
 
-        return tasks.Select(item =>
+        return history.Concat(active).DistinctBy(item => item.Id).OrderByDescending(item => item.CreatedAtUtc).Select(item =>
         {
-            var payloadSummary = ReadBranchPosPayloadSummary(item.PayloadJson);
+            var payloadSummary = item.PayloadJson is null
+                ? new BranchPosPayloadSummary(item.ItemCount, item.BlockedItemCount)
+                : ReadBranchPosPayloadSummary(item.PayloadJson);
             var storeName = databaseStores.GetValueOrDefault(item.StoreId)
                 ?? configuredStores.GetValueOrDefault(item.StoreId)
                 ?? $"Magaza {item.StoreId}";
@@ -57,6 +65,17 @@ internal sealed class TrendyolGoAdministrationService(
                 item.CompletedAtUtc);
         }).ToArray();
     }
+
+    private IQueryable<TrendyolGoBranchPosTaskSummary> BranchPosSummaryQuery() =>
+        authDbContext.Database.IsSqlServer()
+            ? authDbContext.Database.SqlQueryRaw<TrendyolGoBranchPosTaskSummary>(TrendyolGoBranchPosTaskSummary.Query)
+            : authDbContext.TrendyolGoBranchPosPriceSyncTasks.AsNoTracking().Select(item => new TrendyolGoBranchPosTaskSummary
+            {
+                Id = item.Id, StoreId = item.StoreId, WarehouseNo = item.WarehouseNo,
+                Status = item.Status, AttemptCount = item.AttemptCount, NextAttemptAtUtc = item.NextAttemptAtUtc,
+                LastError = item.LastError, CreatedAtUtc = item.CreatedAtUtc, CompletedAtUtc = item.CompletedAtUtc,
+                PayloadJson = item.PayloadJson
+            });
 
     public async Task<TrendyolGoBranchPosSyncTaskDto> RetryBranchPosSyncTaskAsync(
         Guid taskId,
@@ -106,6 +125,8 @@ internal sealed class TrendyolGoAdministrationService(
     {
         var runtime = await runtimeSettingsProvider.GetAsync(cancellationToken);
         var configured = options.CurrentValue;
+        if (!runtimeSettingsProvider.StorageEnabled)
+            return ConfigurationOverview(runtime, configured, await ListBranchPosSyncTasksAsync(100, cancellationToken));
         var databaseStores = await authDbContext.TrendyolGoStoreSettings
             .AsNoTracking()
             .ToDictionaryAsync(item => item.StoreId, cancellationToken);
@@ -151,26 +172,7 @@ internal sealed class TrendyolGoAdministrationService(
             .Where(item => item.IsActive)
             .OrderBy(item => item.StockCode)
             .ToArrayAsync(cancellationToken);
-        var branchPosTaskEntities = await authDbContext.TrendyolGoBranchPosPriceSyncTasks
-            .AsNoTracking()
-            .OrderByDescending(item => item.CreatedAtUtc)
-            .Take(100)
-            .ToArrayAsync(cancellationToken);
-        var runtimeStoreNames = runtime.Stores.ToDictionary(item => item.StoreId, item => item.StoreName);
-        var branchPosTasks = branchPosTaskEntities
-            .Select(item =>
-            {
-                var payloadSummary = ReadBranchPosPayloadSummary(item.PayloadJson);
-                var storeName = runtimeStoreNames.GetValueOrDefault(item.StoreId)
-                    ?? databaseStores.GetValueOrDefault(item.StoreId)?.StoreName
-                    ?? configuredStores.GetValueOrDefault(item.StoreId)?.StoreName
-                    ?? $"Magaza {item.StoreId}";
-                return new TrendyolGoBranchPosSyncTaskDto(
-                    item.Id, item.StoreId, item.WarehouseNo, storeName, item.Status.ToString(),
-                    item.AttemptCount, item.NextAttemptAtUtc, payloadSummary.ItemCount,
-                    payloadSummary.BlockedItemCount, item.LastError, item.CreatedAtUtc, item.CompletedAtUtc);
-            })
-            .ToArray();
+        var branchPosTasks = await ListBranchPosSyncTasksAsync(100, cancellationToken);
         var activeCategoryCount = await authDbContext.TrendyolGoCategories.CountAsync(item => item.IsActive, cancellationToken);
         var activeLeafCategoryCount = await authDbContext.TrendyolGoCategories.CountAsync(
             item => item.IsActive && item.IsLeaf, cancellationToken);
@@ -233,6 +235,7 @@ internal sealed class TrendyolGoAdministrationService(
         string actor,
         CancellationToken cancellationToken)
     {
+        RequireStorage();
         var entity = await authDbContext.TrendyolGoRuntimeSettings
             .SingleOrDefaultAsync(item => item.Id == TrendyolGoRuntimeSetting.SingletonId, cancellationToken);
         if (entity is null)
@@ -262,6 +265,7 @@ internal sealed class TrendyolGoAdministrationService(
         string actor,
         CancellationToken cancellationToken)
     {
+        RequireStorage();
         if (request.StoreId <= 0) throw new ArgumentOutOfRangeException(nameof(request.StoreId));
         var runtime = await runtimeSettingsProvider.GetAsync(cancellationToken);
         if (request.IsActive && runtime.Stores.Any(item =>
@@ -298,6 +302,7 @@ internal sealed class TrendyolGoAdministrationService(
 
     public async Task DeleteStoreAsync(long storeId, string actor, CancellationToken cancellationToken)
     {
+        RequireStorage();
         var runtime = await runtimeSettingsProvider.GetAsync(cancellationToken);
         var current = runtime.Stores.SingleOrDefault(item => item.StoreId == storeId)
             ?? throw new KeyNotFoundException($"Trendyol Go magazasi {storeId} bulunamadi.");
@@ -317,6 +322,7 @@ internal sealed class TrendyolGoAdministrationService(
 
     public async Task<TrendyolGoCategorySyncResult> RefreshCategoriesAsync(CancellationToken cancellationToken)
     {
+        RequireStorage();
         var response = await integrationService.ListCategoriesAsync(cancellationToken);
         var parsed = ParseCategories(response);
         if (parsed.Count == 0)
@@ -355,6 +361,7 @@ internal sealed class TrendyolGoAdministrationService(
         string actor,
         CancellationToken cancellationToken)
     {
+        RequireStorage();
         var category = await RequireLeafCategoryAsync(request.CategoryId, cancellationToken);
         var key = TrendyolGoCategoryMapping.BuildKey(request.MikroCategoryCode, request.MikroMainGroupCode);
         TrendyolGoCategoryMapping? entity = null;
@@ -400,6 +407,7 @@ internal sealed class TrendyolGoAdministrationService(
 
     public async Task DeleteCategoryMappingAsync(Guid id, string actor, CancellationToken cancellationToken)
     {
+        RequireStorage();
         var entity = await authDbContext.TrendyolGoCategoryMappings.SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new KeyNotFoundException($"Kategori eslemesi {id} bulunamadi.");
         entity.Deactivate(actor, clock.UtcNow);
@@ -411,6 +419,7 @@ internal sealed class TrendyolGoAdministrationService(
         string actor,
         CancellationToken cancellationToken)
     {
+        RequireStorage();
         var code = request.MikroBrandCode?.Trim();
         if (string.IsNullOrWhiteSpace(code)) throw new ArgumentException("Mikro marka kodu zorunludur.");
         if (request.TrendyolBrandId <= 0) throw new ArgumentOutOfRangeException(nameof(request.TrendyolBrandId));
@@ -456,6 +465,7 @@ internal sealed class TrendyolGoAdministrationService(
 
     public async Task DeleteBrandMappingAsync(Guid id, string actor, CancellationToken cancellationToken)
     {
+        RequireStorage();
         var entity = await authDbContext.TrendyolGoBrandMappings
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new KeyNotFoundException($"Marka eslemesi {id} bulunamadi.");
@@ -468,6 +478,7 @@ internal sealed class TrendyolGoAdministrationService(
         string actor,
         CancellationToken cancellationToken)
     {
+        RequireStorage();
         var category = await RequireLeafCategoryAsync(request.CategoryId, cancellationToken);
         var stockCode = request.StockCode?.Trim();
         if (string.IsNullOrWhiteSpace(stockCode)) throw new ArgumentException("Stok kodu zorunludur.");
@@ -513,6 +524,7 @@ internal sealed class TrendyolGoAdministrationService(
         string actor,
         CancellationToken cancellationToken)
     {
+        RequireStorage();
         var stockCodes = request.StockCodes
             .Select(item => item?.Trim())
             .Where(item => !string.IsNullOrWhiteSpace(item))
@@ -565,6 +577,7 @@ internal sealed class TrendyolGoAdministrationService(
 
     public async Task DeleteProductOverrideAsync(Guid id, string actor, CancellationToken cancellationToken)
     {
+        RequireStorage();
         var entity = await authDbContext.TrendyolGoProductCategoryOverrides.SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new KeyNotFoundException($"Urun kategori istisnasi {id} bulunamadi.");
         entity.Deactivate(actor, clock.UtcNow);
@@ -576,6 +589,7 @@ internal sealed class TrendyolGoAdministrationService(
         string actor,
         CancellationToken cancellationToken)
     {
+        RequireStorage();
         if (request.TrendyolBrandId <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(request), "Trendyol marka id pozitif olmalidir.");
@@ -632,12 +646,30 @@ internal sealed class TrendyolGoAdministrationService(
 
     public async Task DeleteProductBrandOverrideAsync(Guid id, string actor, CancellationToken cancellationToken)
     {
+        RequireStorage();
         var entity = await authDbContext.TrendyolGoProductBrandOverrides
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new KeyNotFoundException($"Urun marka istisnasi {id} bulunamadi.");
         entity.Deactivate(actor, clock.UtcNow);
         await authDbContext.SaveChangesAsync(cancellationToken);
     }
+
+    private void RequireStorage()
+    {
+        if (!runtimeSettingsProvider.StorageEnabled)
+            throw new OperationConflictException("TRENDYOL_STORAGE_DISABLED",
+                "Veritabani yonetim ayarlari kapali. Magaza ve eslestirmeleri kaydetmek icin API Ayarlari ekranindan bu ozelligi etkinlestirin. Aktarim kuyruklari etkilenmez.", false);
+    }
+
+    private static TrendyolGoAdministrationOverview ConfigurationOverview(
+        TrendyolGoRuntimeSettingsSnapshot runtime, TrendyolGoOptions configured,
+        IReadOnlyCollection<TrendyolGoBranchPosSyncTaskDto> posTasks) => new(
+        new TrendyolGoRuntimeSettingsDto(runtime.PriceListNo, runtime.PaymentPlanNo,
+            runtime.StockReserveQuantity, runtime.BranchPosPriceSyncEnabled, configured.Catalog.DefaultBrandId,
+            configured.Catalog.DefaultCategoryId, "Configuration", null, null, runtime.UseStockSummaryTable),
+        runtime.Stores.Select(item => new TrendyolGoStoreSettingDto(item.StoreId, item.WarehouseNo,
+            item.StoreName, item.StockReserveQuantity, true, "Configuration", null, null)).ToArray(),
+        [], [], [], [], posTasks, 0, 0, [], false);
 
     private async Task<TrendyolGoCategory> RequireLeafCategoryAsync(long categoryId, CancellationToken cancellationToken)
     {
@@ -850,6 +882,11 @@ internal sealed class TrendyolGoAdministrationService(
     {
         try
         {
+            using var document = JsonDocument.Parse(payloadJson);
+            if (document.RootElement.ValueKind == JsonValueKind.Object)
+                return new BranchPosPayloadSummary(
+                    document.RootElement.TryGetProperty("ItemCount", out var count) && count.ValueKind == JsonValueKind.Number && count.TryGetInt32(out var itemCount) ? itemCount : 0,
+                    document.RootElement.TryGetProperty("BlockedItemCount", out var blocked) && blocked.ValueKind == JsonValueKind.Number && blocked.TryGetInt32(out var blockedCount) ? blockedCount : 0);
             var items = JsonSerializer.Deserialize<BranchPosPriceItem[]>(payloadJson) ?? [];
             return new BranchPosPayloadSummary(items.Length, items.Count(item => item.SalesBlocked != 0));
         }

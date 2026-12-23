@@ -19654,6 +19654,25 @@ Operasyon modulu notlari:
 
 ### Trendyol Go Market Entegrasyonu
 
+23.12.2026 kuyruk ve ayar guncellemesi:
+
+- `GET /api/entegrasyon-islemleri/trendyol-go/bulk-dispatch-stores` yalniz
+  toplu gonderime uygun online sube + aktif Trendyol eslestirmelerini dondurur;
+  `price-stock-manage` ve `all-warehouses` yetkisi gerekir. Test deposu 50
+  varsayilan olarak harictir. Tekil manuel istek ve siparis listesi degismez.
+- Angular toplu direct-dispatch isteklerine opsiyonel
+  `enforceBulkStoreEligibility=true` ekler; API uygunlugu yeniden kontrol eder.
+- `workflow-status` ve `batch-workflows`: tum Pending/Processing kayitlari
+  + `take` kadar gecmis dondurur. `historySkip=0` varsayilanidir; `take` artik
+  aktif kayitlari kesmez. Aktif sayisi fazlaysa response uzunlugu take'i asar.
+- Trendyol yazimlari 1000'lik kalir. Sube POS yazimi paketlenmemistir;
+  varsayilan iki farkli sube, sube basina tek session kilidi ile islenir.
+- API Ayarlari'nda `Trendyol Go Calisma Ayarlari` kritik yetkiyle operasyonel
+  DB override yonetir. `branchPosPriceSync.warehouseHosts` alan tipi
+  `string-map` olup depo-IP satirlariyla duzenlenir. Sifre/token/API anahtari
+  bu sozlesmede yoktur. Mevcut Trendyol Yonetim DB ayarlari yerinde kalir.
+  Ayrinti: [API runtime ayarlari](API_RUNTIME_AYAR_YONETIMI.md).
+
 Trendyol Go Market baglanti katmani `api.tgoapis.com` adresini kullanir. Asagidaki tablo **bizim API'de kodlanmis route'lari** gosterir; TGO'nun tum Market API'sinin desteklendigi veya bu route'larin canlida dogrulandigi anlamina gelmez. Siparis, urun katalogu, sube bazli fiyat-stok, satis acma/kapama, batch sonucu, bazi paket aksiyonlari, fatura linki ve iade/itiraz icin manuel endpointler vardir. Webhook alicisi ve Mikro satis/fatura evragi olusturma yoktur. Kapsam matrisi, operasyon akislarinin ayrintilari ve resmi kaynaklar: [Trendyol Go Entegrasyonu](TRENDYOL_GO_ENTEGRASYONU.md).
 
 Fiyat/stok onizlemesi yonetim ayarindaki fiyat listesi ve odeme plani degerlerini kullanir; veritabaninda yonetim kaydi yoksa `TrendyolGo` config degerleri ilk kurulum varsayilani olur. Liste `1` veya genel satis fiyati fallback olarak kullanilmaz. TGO'nun HTTP istegini kabul etmesi basari sayilmaz: `batchRequestId` kalici takip tablosuna yazilir, urun bazli sonuc worker tarafindan kesinlestirilir ve yalniz basarili urunler opsiyonel sube POS kuyruguna aktarilir.
@@ -26095,9 +26114,10 @@ Bu bolum test hostundaki ApiExplorer ve Swagger metadata'sindan otomatik uretili
 | POST | `/api/entegrasyon-islemleri/pos-muhasebe-aktarimi/z-raporlari/ice-aktar` | JWT + entegrasyon-islemleri.pos-muhasebe-aktarimi.create | body: request / ImportZReportsHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: PosAccountingImportResultDto<br>400: ProblemDetails |
 | GET | `/api/entegrasyon-islemleri/pos-muhasebe-aktarimi/z-raporlari/{totalId}` | JWT + entegrasyon-islemleri.pos-muhasebe-aktarimi.detail | path: totalId / integer (int32) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: ZReportDetailDto<br>404: ProblemDetails |
 | GET | `/api/entegrasyon-islemleri/trendyol-go` | JWT + entegrasyon-islemleri.trendyol-go.page |  | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoConnectionStatusDto |
-| GET | `/api/entegrasyon-islemleri/trendyol-go/batch-workflows` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.workflows-view | query: take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;TrendyolGoBatchWorkflowDto&gt; |
+| GET | `/api/entegrasyon-islemleri/trendyol-go/batch-workflows` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.workflows-view | query: take / integer (int32)<br>query: historySkip / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;TrendyolGoBatchWorkflowDto&gt; |
 | POST | `/api/entegrasyon-islemleri/trendyol-go/branch-pos-sync-tasks/{taskId}/retry` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.workflows-manage | path: taskId / string (uuid) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoBranchPosSyncTaskDto |
 | GET | `/api/entegrasyon-islemleri/trendyol-go/brands` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.catalog-view | query: page / integer (int32)<br>query: size / integer (int32)<br>query: name / string | 401: ProblemDetails<br>403: ProblemDetails |
+| GET | `/api/entegrasyon-islemleri/trendyol-go/bulk-dispatch-stores` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.price-stock-manage |  | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;TrendyolGoStoreMappingDto&gt; |
 | POST | `/api/entegrasyon-islemleri/trendyol-go/catalog/auto-create` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.catalog-manage | body: request / TrendyolGoAutoCreateCatalogHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoCatalogAutoCreateResult |
 | POST | `/api/entegrasyon-islemleri/trendyol-go/catalog/dispatch` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.catalog-manage | body: request / TrendyolGoCatalogDispatchHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoCatalogDispatch |
 | GET | `/api/entegrasyon-islemleri/trendyol-go/catalog/preview` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.catalog-view | query: storeId / integer (int64)<br>query: view / string<br>query: search / string<br>query: take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoCatalogPreview |
@@ -26151,7 +26171,7 @@ Bu bolum test hostundaki ApiExplorer ve Swagger metadata'sindan otomatik uretili
 | POST | `/api/entegrasyon-islemleri/trendyol-go/products/seller-attributes` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.store-products-manage | body: payload / JsonElement (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails |
 | GET | `/api/entegrasyon-islemleri/trendyol-go/status` | JWT + entegrasyon-islemleri.trendyol-go.page |  | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoConnectionStatusDto |
 | GET | `/api/entegrasyon-islemleri/trendyol-go/stores` | JWT + entegrasyon-islemleri.trendyol-go.page |  | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;TrendyolGoStoreMappingDto&gt; |
-| GET | `/api/entegrasyon-islemleri/trendyol-go/workflow-status` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.workflows-view | query: take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoWorkflowStatusDto |
+| GET | `/api/entegrasyon-islemleri/trendyol-go/workflow-status` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.workflows-view | query: take / integer (int32)<br>query: historySkip / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoWorkflowStatusDto |
 | GET | `/api/entegrasyon-islemleri/uyumsoft/e-fatura` | JWT + entegrasyon-islemleri.uyumsoft-e-fatura.list |  | 401: ProblemDetails<br>403: ProblemDetails<br>200: UyumsoftConnectedServiceOverviewDto |
 | GET | `/api/entegrasyon-islemleri/uyumsoft/e-fatura/get/{operationName}` | JWT + entegrasyon-islemleri.uyumsoft-e-fatura.detail | path: operationName / string (zorunlu)<br>query: parameter / string[] | 401: ProblemDetails<br>403: ProblemDetails<br>200: UyumsoftOperationResponseDto<br>400: ProblemDetails |
 | POST | `/api/entegrasyon-islemleri/uyumsoft/e-fatura/get/{operationName}` | JWT + entegrasyon-islemleri.uyumsoft-e-fatura.detail | path: operationName / string (zorunlu)<br>body: request / UyumsoftOperationHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: UyumsoftOperationResponseDto<br>400: ProblemDetails |
@@ -30688,6 +30708,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `brandMappings` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBrandMappingDto[] | Hayir | nullable |
 | `categories` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoCategoryDto[] | Hayir | nullable |
 | `categoryMappings` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoCategoryMappingDto[] | Hayir | nullable |
+| `managementStorageEnabled` | boolean | Hayir |  |
 | `productBrandOverrides` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoProductBrandOverrideDto[] | Hayir | nullable |
 | `productOverrides` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoProductCategoryOverrideDto[] | Hayir | nullable |
 | `runtimeSettings` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoRuntimeSettingsDto | Hayir |  |
@@ -30864,8 +30885,10 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `enabled` | boolean | Hayir |  |
 | `environment` | string | Hayir | nullable |
 | `integrationReferenceCode` | string | Hayir | nullable |
+| `managementStorageEnabled` | boolean | Hayir |  |
 | `message` | string | Hayir | nullable |
 | `reachable` | boolean | Hayir | nullable |
+| `storageModeWarning` | string | Hayir | nullable |
 | `supplierId` | integer (int64) | Hayir |  |
 | `upstreamStatusCode` | integer (int32) | Hayir | nullable |
 
@@ -39358,6 +39381,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `allStores` | boolean | Hayir |  |
 | `autoCreateMissingCatalog` | boolean | Hayir |  |
 | `barcodes` | string[] | Hayir | nullable |
+| `enforceBulkStoreEligibility` | boolean | Hayir |  |
 | `mode` | string | Hayir | pattern=^(?i:all\|changed)$; nullable |
 | `onlyFlaggedChanged` | boolean | Hayir | nullable |
 | `search` | string | Hayir | maxLength=100; nullable |

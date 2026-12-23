@@ -59,6 +59,14 @@ public sealed class TrendyolGoController(
         CancellationToken cancellationToken) =>
         Ok(await GetAccessibleStoresAsync(cancellationToken));
 
+    [HttpGet("bulk-dispatch-stores")]
+    [Authorize(Policy = PriceStockManagePolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
+    [ProducesResponseType(typeof(IReadOnlyCollection<TrendyolGoStoreMappingDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyCollection<TrendyolGoStoreMappingDto>>> ListBulkDispatchStores(
+        [FromServices] ITrendyolGoBulkDispatchStores bulkStores, CancellationToken cancellationToken) =>
+        Ok(await bulkStores.ListAsync(cancellationToken));
+
     [HttpGet("management")]
     [Authorize(Policy = ManagementViewPolicy)]
     [Authorize(Policy = AllWarehousesPolicy)]
@@ -238,8 +246,9 @@ public sealed class TrendyolGoController(
     [ProducesResponseType(typeof(IReadOnlyCollection<TrendyolGoBatchWorkflowDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyCollection<TrendyolGoBatchWorkflowDto>>> ListBatchWorkflows(
         [FromQuery, Range(1, 500)] int take = 100,
+        [FromQuery, Range(0, int.MaxValue)] int historySkip = 0,
         CancellationToken cancellationToken = default) =>
-        Ok(await batchWorkflowQueries.ListAsync(take, cancellationToken));
+        Ok(await batchWorkflowQueries.ListAsync(take, cancellationToken, historySkip));
 
     [HttpGet("workflow-status")]
     [Authorize(Policy = WorkflowsViewPolicy)]
@@ -247,10 +256,11 @@ public sealed class TrendyolGoController(
     [ProducesResponseType(typeof(TrendyolGoWorkflowStatusDto), StatusCodes.Status200OK)]
     public async Task<ActionResult<TrendyolGoWorkflowStatusDto>> GetWorkflowStatus(
         [FromQuery, Range(1, 500)] int take = 100,
+        [FromQuery, Range(0, int.MaxValue)] int historySkip = 0,
         CancellationToken cancellationToken = default)
     {
-        var workflows = await batchWorkflowQueries.ListAsync(take, cancellationToken);
-        var branchTasks = await administrationService.ListBranchPosSyncTasksAsync(take, cancellationToken);
+        var workflows = await batchWorkflowQueries.ListAsync(take, cancellationToken, historySkip);
+        var branchTasks = await administrationService.ListBranchPosSyncTasksAsync(take, cancellationToken, historySkip);
         var branchPosPriceSyncEnabled = await administrationService.IsBranchPosPriceSyncEnabledAsync(cancellationToken);
         return Ok(new TrendyolGoWorkflowStatusDto(workflows, branchTasks, branchPosPriceSyncEnabled));
     }
@@ -982,6 +992,8 @@ public sealed class TrendyolGoDirectPriceStockDispatchHttpRequest
 
     public bool SyncWebProductStocks { get; init; }
 
+    public bool EnforceBulkStoreEligibility { get; init; }
+
     public TrendyolGoDirectPriceStockDispatchRequest ToApplicationRequest() =>
-        new(StoreIds, AllStores, Mode, SinceDate, OnlyFlaggedChanged, Search, Barcodes, AutoCreateMissingCatalog, SyncWebProductStocks);
+        new(StoreIds, AllStores, Mode, SinceDate, OnlyFlaggedChanged, Search, Barcodes, AutoCreateMissingCatalog, SyncWebProductStocks, EnforceBulkStoreEligibility);
 }

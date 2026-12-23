@@ -11,6 +11,7 @@ public sealed class TrendyolGoPermissionTests
     {
         { nameof(TrendyolGoController.GetStatus), "entegrasyon-islemleri.trendyol-go.page" },
         { nameof(TrendyolGoController.ListStores), "entegrasyon-islemleri.trendyol-go.page" },
+        { nameof(TrendyolGoController.ListBulkDispatchStores), "entegrasyon-islemleri.trendyol-go.price-stock-manage" },
         { nameof(TrendyolGoController.ListOrders), "entegrasyon-islemleri.trendyol-go.orders-view" },
         { nameof(TrendyolGoController.AcceptOrder), "entegrasyon-islemleri.trendyol-go.orders-manage" },
         { nameof(TrendyolGoController.ListClaims), "entegrasyon-islemleri.trendyol-go.claims-view" },
@@ -50,6 +51,7 @@ public sealed class TrendyolGoPermissionTests
 
     [Theory]
     [InlineData(nameof(TrendyolGoController.GetManagementOverview))]
+    [InlineData(nameof(TrendyolGoController.ListBulkDispatchStores))]
     [InlineData(nameof(TrendyolGoController.DispatchPriceStock))]
     [InlineData(nameof(TrendyolGoController.ListClaims))]
     public void CentralAction_AlsoRequiresAllWarehousesPermission(string methodName)

@@ -103,7 +103,8 @@ public sealed record TrendyolGoDirectPriceStockDispatchRequest(
     string? Search = null,
     IReadOnlyCollection<string>? Barcodes = null,
     bool AutoCreateMissingCatalog = true,
-    bool SyncWebProductStocks = false);
+    bool SyncWebProductStocks = false,
+    bool EnforceBulkStoreEligibility = false);
 
 public sealed record TrendyolGoDirectStoreDispatchResult(
     long StoreId,
@@ -132,7 +133,8 @@ public interface ITrendyolGoBatchWorkflowQueries
 {
     Task<IReadOnlyCollection<TrendyolGoBatchWorkflowDto>> ListAsync(
         int take,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        int historySkip = 0);
 }
 
 public sealed record TrendyolGoBatchWorkflowDto(

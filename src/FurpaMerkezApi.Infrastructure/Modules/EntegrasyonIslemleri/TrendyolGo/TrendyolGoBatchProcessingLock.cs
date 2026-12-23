@@ -8,16 +8,27 @@ namespace FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.TrendyolGo;
 internal static class TrendyolGoBatchProcessingLock
 {
     private static readonly SemaphoreSlim[] LocalLocks = Enumerable.Range(0, 256).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
+    private static readonly SemaphoreSlim[] BranchPosLocks = Enumerable.Range(0, 256).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
+    private static readonly SemaphoreSlim[] MaintenanceLocks = [new(1, 1)];
 
-    internal static async Task<Lease?> TryAcquireAsync(AuthDbContext db, Guid taskId, CancellationToken cancellationToken)
+    internal static Task<Lease?> TryAcquireAsync(AuthDbContext db, Guid taskId, CancellationToken cancellationToken) =>
+        TryAcquireCoreAsync(db, $"FurpaMerkezApi:TrendyolBatch:{taskId:N}", taskId.GetHashCode(), LocalLocks, cancellationToken);
+
+    internal static Task<Lease?> TryAcquireBranchPosAsync(AuthDbContext db, int warehouseNo, CancellationToken cancellationToken) =>
+        TryAcquireCoreAsync(db, $"FurpaMerkezApi:TrendyolBranchPos:{warehouseNo}", warehouseNo, BranchPosLocks, cancellationToken);
+
+    internal static Task<Lease?> TryAcquireMaintenanceAsync(AuthDbContext db, CancellationToken cancellationToken) =>
+        TryAcquireCoreAsync(db, "FurpaMerkezApi:TrendyolQueueMaintenance", 0, MaintenanceLocks, cancellationToken);
+
+    private static async Task<Lease?> TryAcquireCoreAsync(AuthDbContext db, string resource, int partitionKey,
+        SemaphoreSlim[] locks, CancellationToken cancellationToken)
     {
-        var local = LocalLocks[(uint)taskId.GetHashCode() % (uint)LocalLocks.Length];
+        var local = locks[(uint)partitionKey % (uint)locks.Length];
         if (!await local.WaitAsync(0, cancellationToken)) return null;
         if (!db.Database.IsSqlServer()) return new Lease(local, null, false, string.Empty, cancellationToken);
 
         var connection = db.Database.GetDbConnection();
         var closeConnection = connection.State != ConnectionState.Open;
-        var resource = $"FurpaMerkezApi:TrendyolBatch:{taskId:N}";
         try
         {
             if (closeConnection) await connection.OpenAsync(cancellationToken);
