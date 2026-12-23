@@ -4,6 +4,9 @@ Bu dokuman, production ortaminda `AxataSynchronization:Tasks` altinda bulunan go
 
 ## Calisma Kosullari
 
+Genel worker sagligi, yeniden baslatma riskleri ve guvenli sorun giderme icin
+[Worker Yonetim ve Mudahale Rehberi](WORKER_YONETIM_VE_MUDAHALE_REHBERI.md) kullanilir.
+
 Bir gorevin otomatik calismasi icin su ayarlarin birlikte acik olmasi gerekir:
 
 - `AxataSynchronization.Enabled=true`

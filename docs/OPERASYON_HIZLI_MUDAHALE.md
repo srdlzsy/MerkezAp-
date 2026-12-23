@@ -2,6 +2,9 @@
 
 Bu dokuman, sistem yavasladiginda veya kullanicilar "ekran acilmiyor / islem yapamiyoruz" dediginde hizli teshis ve gecici rahatlatma icin kullanilir.
 
+Arka plan servislerinin gorevleri, ayarlari ve sorun bazli guvenli adimlar icin
+[Worker Yonetim ve Mudahale Rehberi](WORKER_YONETIM_VE_MUDAHALE_REHBERI.md) kullanilir.
+
 Mikro create istekleri sirada bekliyor veya `MIKRO_WRITE_QUEUE_BUSY` aliyorsa
 once [MIKRO_STOK_HAREKETLERI_KILIT_ANALIZI.md](MIKRO_STOK_HAREKETLERI_KILIT_ANALIZI.md)
 ve [SQL_PERFORMANS_TESPIT_SORGULARI.md](SQL_PERFORMANS_TESPIT_SORGULARI.md)

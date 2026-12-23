@@ -58,6 +58,11 @@ eklenir, sonra ana kataloga idempotent bolum olarak yazilir.
 
 ## Operasyon Ve Tarihsel SQL
 
+Tum arka plan servislerinin gorevi, ayari, hata teshisi ve guvenli mudahalesi:
+[Worker Yonetim ve Mudahale Rehberi](WORKER_YONETIM_VE_MUDAHALE_REHBERI.md).
+Izleme ekraninin kapsami icin
+[Veritabani Izleme ve Worker Sagligi](VERITABANI_IZLEME_VE_WORKER_SAGLIGI.md).
+
 `OPERASYON_HIZLI_MUDAHALE.md` canli sorunlarda ilk bakilacak rehberdir.
 
 Tarih veya konu adi tasiyan `MIGRATE_*`, `DEPLOY_*`, `MIKRO_BIRIM_POINTER_*`

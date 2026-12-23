@@ -1,5 +1,8 @@
 # Veritabani Izleme ve Worker Sagligi
 
+Worker bazinda ayar, sorun teshisi ve guvenli mudahale icin
+[Worker Yonetim ve Mudahale Rehberi](WORKER_YONETIM_VE_MUDAHALE_REHBERI.md) kullanilir.
+
 ## Kapsam
 
 `Ayar Islemleri > Veritabani Izleme` ekranindaki SQL verisi sunucu genelindeki kullanici oturumlarini kapsar. Basliktaki Mikro veritabani baglanti veritabanidir; diger veritabanlarindaki root blocker oturumlari gizlenmez. Aktif istek, blokaj ve transaction sayilari anliktir, gunluk toplam degildir.
