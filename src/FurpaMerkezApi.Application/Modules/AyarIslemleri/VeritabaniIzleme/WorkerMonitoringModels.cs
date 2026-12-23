@@ -35,7 +35,16 @@ public sealed record WorkerMonitoringItemDto(
     WorkerJobMonitoringDto? CurrentJob = null,
     WorkerJobMonitoringDto? LastJob = null,
     int UnresolvedFailureCount = 0,
-    WorkerJobMonitoringDto? LastFailedJob = null);
+    WorkerJobMonitoringDto? LastFailedJob = null,
+    string? Description = null,
+    bool QueueMetricsAvailable = false,
+    DateTime? LastStartedAtUtc = null,
+    DateTime? LastCompletedAtUtc = null,
+    long? LastDurationMilliseconds = null,
+    long CompletedCycleCount = 0,
+    long FailedCycleCount = 0,
+    int? LastAffectedRecordCount = null,
+    int? PollIntervalSeconds = null);
 
 public sealed record WorkerJobMonitoringDto(
     Guid JobId,

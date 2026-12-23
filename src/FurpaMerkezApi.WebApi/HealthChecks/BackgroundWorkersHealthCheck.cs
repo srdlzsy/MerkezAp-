@@ -16,7 +16,14 @@ public sealed class BackgroundWorkersHealthCheck(
         {
             ["overallStatus"] = snapshot.OverallStatus,
             ["workerCount"] = snapshot.Workers.Count,
-            ["workers"] = snapshot.Workers
+            // Readiness is anonymous; detailed activity, errors and job identifiers belong to the authorized monitor.
+            ["workers"] = snapshot.Workers.Select(worker => new
+            {
+                worker.Code,
+                worker.Status,
+                worker.IsEnabled,
+                worker.RequiresAttention
+            }).ToArray()
         };
 
         var result = snapshot.OverallStatus switch

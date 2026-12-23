@@ -3,6 +3,7 @@ using FurpaMerkezApi.Application.Modules.FaturaIslemleri.FaturaGoruntuleme;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using FurpaMerkezApi.Infrastructure.Modules.AyarIslemleri.VeritabaniIzleme;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.FaturaIslemleri.FaturaGoruntuleme;
 
@@ -11,8 +12,10 @@ internal sealed class InvoiceViewingAutomaticSynchronizationScheduler(
     InvoiceViewingSynchronizationProgressStore progressStore,
     IClock clock,
     IOptionsMonitor<InvoiceViewingAutomaticSynchronizationOptions> options,
+    WorkerRuntimeMonitor monitor,
     ILogger<InvoiceViewingAutomaticSynchronizationScheduler> logger) : BackgroundService
 {
+    private const string Code = "invoice-viewing-scheduler";
     private DateOnly? lastAttemptedDate;
     private TimeSpan? lastAttemptedSlot;
     private DateOnly? lastReportedMissedDate;
@@ -22,22 +25,33 @@ internal sealed class InvoiceViewingAutomaticSynchronizationScheduler(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        monitor.Register(Code, "Fatura Senkronizasyon Zamanlayicisi", false, TimeSpan.FromMinutes(3),
+            "Fatura senkronizasyonunu tanimli saatlerde kuyruga alir; aktif senkronizasyon varken ikincisini baslatmaz.");
         while (!stoppingToken.IsCancellationRequested)
         {
             var currentOptions = options.CurrentValue;
 
             try
             {
+                monitor.ReportStarted(Code);
                 ScheduleEligibleJob(currentOptions);
+                if (currentOptions.Enabled)
+                {
+                    if (!string.IsNullOrWhiteSpace(lastInvalidScheduleReason))
+                        monitor.ReportFailure(Code, "Gecersiz fatura zamanlamasi", new InvalidOperationException(lastInvalidScheduleReason));
+                    else monitor.ReportSuccess(Code, "Fatura zamanlamasi kontrol edildi");
+                }
+                else monitor.ReportDisabled(Code, "Otomatik fatura senkronizasyonu kapali");
             }
             catch (Exception exception)
             {
+                monitor.ReportFailure(Code, "Fatura zamanlama kontrolu basarisiz", exception);
                 logger.LogError(exception, "Invoice viewing automatic synchronization scheduler cycle failed.");
             }
 
             try
             {
-                await Task.Delay(ResolvePollInterval(currentOptions), stoppingToken);
+                await monitor.DelayAsync(Code, ResolvePollInterval(currentOptions), stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

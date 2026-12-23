@@ -456,10 +456,10 @@ public sealed partial class DatabaseMonitoringService(
         {
             var operationalWindowStart = clock.UtcNow.AddHours(-OverviewWindowHours);
             query = query.Where(item =>
-                (item.UpdatedAtUtc ?? item.CreatedAtUtc) >= operationalWindowStart &&
-                (item.Status == MobileOfflineSyncRequestStatus.Processing ||
+                item.Status == MobileOfflineSyncRequestStatus.Processing ||
                 (item.Status == MobileOfflineSyncRequestStatus.Failed &&
-                 !ClientResolvedSafeWriteErrorCodes.Contains(item.ErrorCode!))));
+                 (item.UpdatedAtUtc ?? item.CreatedAtUtc) >= operationalWindowStart &&
+                 !ClientResolvedSafeWriteErrorCodes.Contains(item.ErrorCode!)));
         }
 
         if (!string.IsNullOrWhiteSpace(request.OperationCode))
@@ -512,6 +512,21 @@ public sealed partial class DatabaseMonitoringService(
             .OrderBy(item => item.Status == MobileOfflineSyncRequestStatus.Processing ? 0 : 1)
             .ThenByDescending(item => item.UpdatedAtUtc ?? item.CreatedAtUtc)
             .Take(Math.Clamp(request.Take, 1, 500))
+            .Select(item => new
+            {
+                item.Id,
+                item.OperationCode,
+                item.RequestedByUserId,
+                item.WarehouseNo,
+                item.ClientRequestId,
+                item.Status,
+                item.ErrorCode,
+                item.Retryable,
+                item.ErrorMessage,
+                item.CreatedAtUtc,
+                item.UpdatedAtUtc,
+                item.CompletedAtUtc
+            })
             .ToArrayAsync(cancellationToken);
 
         return items.Select(item => new SafeWriteMonitoringItemDto(
@@ -1042,8 +1057,16 @@ public sealed partial class DatabaseMonitoringService(
     private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
     private static string TransactionStateName(int value) => value switch
     {
-        0 => "NotInitialized", 1 => "Initialized", 2 => "Active", 3 => "Ended", 4 => "CommitInitiated",
-        5 => "Prepared", 6 => "Committed", 7 => "RollingBack", 8 => "RolledBack", _ => $"Unknown:{value}"
+        0 => "NotInitialized",
+        1 => "Initialized",
+        2 => "Active",
+        3 => "Ended",
+        4 => "CommitInitiated",
+        5 => "Prepared",
+        6 => "Committed",
+        7 => "RollingBack",
+        8 => "RolledBack",
+        _ => $"Unknown:{value}"
     };
 
     private static int Ordinal(DbDataReader reader, string name) => reader.GetOrdinal(name);

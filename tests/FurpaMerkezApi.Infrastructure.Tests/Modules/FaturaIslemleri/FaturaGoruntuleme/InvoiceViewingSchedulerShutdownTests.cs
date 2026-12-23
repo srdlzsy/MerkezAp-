@@ -1,5 +1,6 @@
 using FurpaMerkezApi.Application.Abstractions.Time;
 using FurpaMerkezApi.Infrastructure.Modules.FaturaIslemleri.FaturaGoruntuleme;
+using FurpaMerkezApi.Infrastructure.Modules.AyarIslemleri.VeritabaniIzleme;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -14,6 +15,7 @@ public sealed class InvoiceViewingSchedulerShutdownTests
         var store = new InvoiceViewingSynchronizationProgressStore();
         using var worker = new InvoiceViewingAutomaticSynchronizationScheduler(
             new InvoiceViewingSynchronizationJobQueue(store), store, new Clock(), new Monitor(),
+            new WorkerRuntimeMonitor(new Clock()),
             NullLogger<InvoiceViewingAutomaticSynchronizationScheduler>.Instance);
 
         await worker.StartAsync(CancellationToken.None);

@@ -24,7 +24,8 @@ internal sealed class AxataSynchronizationScheduler(
             WorkerRuntimeMonitor.AxataSchedulerCode,
             "AXATA Synchronization Scheduler",
             isCritical: false,
-            staleAfter: TimeSpan.FromMinutes(3));
+            staleAfter: TimeSpan.FromMinutes(3),
+            description: "Etkin AXATA gorevlerini zamanlamaya gore kuyruga alir; aktarimi worker gerceklestirir.");
 
         while (!stoppingToken.IsCancellationRequested)
         {
@@ -44,6 +45,7 @@ internal sealed class AxataSynchronizationScheduler(
 
             try
             {
+                runtimeMonitor.ReportStarted(WorkerRuntimeMonitor.AxataSchedulerCode);
                 ScheduleEligibleJobs();
                 if (currentOptions.Enabled && currentOptions.WorkerEnabled && currentOptions.SchedulerEnabled)
                 {

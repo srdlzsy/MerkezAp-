@@ -4,7 +4,7 @@ using FurpaMerkezApi.Application.Modules.AyarIslemleri.VeritabaniIzleme;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.AyarIslemleri.VeritabaniIzleme;
 
-internal sealed class WorkerRuntimeMonitor(IClock clock) : IWorkerMonitoringService
+public sealed class WorkerRuntimeMonitor(IClock clock) : IWorkerMonitoringService
 {
     internal const string AxataWorkerCode = "axata-synchronization-worker";
     internal const string AxataSchedulerCode = "axata-synchronization-scheduler";
@@ -18,7 +18,8 @@ internal sealed class WorkerRuntimeMonitor(IClock clock) : IWorkerMonitoringServ
         string code,
         string name,
         bool isCritical,
-        TimeSpan staleAfter)
+        TimeSpan staleAfter,
+        string? description = null)
     {
         if (string.IsNullOrWhiteSpace(code)) throw new ArgumentException("Worker code is required.", nameof(code));
         if (string.IsNullOrWhiteSpace(name)) throw new ArgumentException("Worker name is required.", nameof(name));
@@ -31,7 +32,79 @@ internal sealed class WorkerRuntimeMonitor(IClock clock) : IWorkerMonitoringServ
                 name.Trim(),
                 isCritical,
                 staleAfter,
-                clock.UtcNow));
+                clock.UtcNow)
+            { Description = description });
+    }
+
+    internal async Task<T> RunAsync<T>(string code, string activity, Func<Task<T>> operation)
+    {
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        Update(code, state =>
+        {
+            state.IsEnabled = true;
+            state.Activity = activity;
+            state.LastHeartbeatAtUtc = state.LastStartedAtUtc = clock.UtcNow;
+            state.RunningCount++;
+        });
+        try
+        {
+            var result = await operation();
+            ReportSuccess(code, activity + " tamamlandi");
+            Update(code, state =>
+            {
+                state.LastAffectedRecordCount = result is int count ? count : null;
+            });
+            return result;
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception error)
+        {
+            ReportFailure(code, activity + " basarisiz", error);
+            throw;
+        }
+        finally
+        {
+            Update(code, state =>
+            {
+                state.RunningCount = Math.Max(0, state.RunningCount - 1);
+                state.LastCompletedAtUtc = clock.UtcNow;
+                state.LastDurationMilliseconds = (long)System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            });
+        }
+    }
+
+    // Only idle waits emit synthetic heartbeats; a stuck operation must still become stale.
+    internal async Task DelayAsync(string code, TimeSpan delay, CancellationToken cancellationToken)
+    {
+        Update(code, state => state.PollIntervalSeconds = (int)delay.TotalSeconds);
+        var remaining = delay;
+        while (remaining > TimeSpan.Zero)
+        {
+            var slice = remaining > TimeSpan.FromSeconds(30) ? TimeSpan.FromSeconds(30) : remaining;
+            Update(code, state => state.LastHeartbeatAtUtc = clock.UtcNow);
+            await Task.Delay(slice, cancellationToken);
+            remaining -= slice;
+        }
+    }
+
+    internal async Task<T> WaitAsync<T>(string code, Func<CancellationToken, ValueTask<T>> dequeue,
+        CancellationToken cancellationToken)
+    {
+        using var heartbeatCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var work = dequeue(cancellationToken).AsTask();
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));
+        try
+        {
+            while (!work.IsCompleted)
+            {
+                var tick = timer.WaitForNextTickAsync(heartbeatCancellation.Token).AsTask();
+                if (await Task.WhenAny(work, tick) == work) break;
+                await tick;
+                Update(code, state => state.LastHeartbeatAtUtc = clock.UtcNow);
+            }
+            return await work;
+        }
+        finally { heartbeatCancellation.Cancel(); }
     }
 
     internal void ReportDisabled(string code, string activity, WorkerBacklogSnapshot? backlog = null) =>
@@ -61,6 +134,8 @@ internal sealed class WorkerRuntimeMonitor(IClock clock) : IWorkerMonitoringServ
             state.LastHeartbeatAtUtc = now;
             state.LastSuccessAtUtc = now;
             state.LastError = null;
+            state.CompletedCycleCount++;
+            state.LastCompletedAtUtc = now;
             ApplyBacklog(state, backlog);
         });
 
@@ -77,6 +152,9 @@ internal sealed class WorkerRuntimeMonitor(IClock clock) : IWorkerMonitoringServ
             state.LastHeartbeatAtUtc = now;
             state.LastFailureAtUtc = now;
             state.LastError = Limit(exception.Message, 2000);
+            state.LastFailureBelongsToInventory = backlog is not null;
+            state.FailedCycleCount++;
+            state.LastCompletedAtUtc = now;
             ApplyBacklog(state, backlog);
         });
 
@@ -92,7 +170,7 @@ internal sealed class WorkerRuntimeMonitor(IClock clock) : IWorkerMonitoringServ
             ? "critical"
             : workers.Any(item => item.Status == "Degraded")
                 ? "warning"
-                : "healthy";
+                : workers.Length == 0 ? "warning" : "healthy";
 
         return new WorkerMonitoringSnapshotDto(now, overallStatus, workers);
     }
@@ -109,6 +187,38 @@ internal sealed class WorkerRuntimeMonitor(IClock clock) : IWorkerMonitoringServ
             update(state);
         }
     }
+
+    internal bool ShouldSampleQueue(string code)
+    {
+        var shouldSample = false;
+        Update(code, state =>
+        {
+            if (state.LastQueueSampleAttemptAtUtc is null || clock.UtcNow - state.LastQueueSampleAttemptAtUtc >= TimeSpan.FromSeconds(30))
+            {
+                state.LastQueueSampleAttemptAtUtc = clock.UtcNow;
+                shouldSample = true;
+            }
+        });
+        return shouldSample;
+    }
+
+    internal void ReportBacklog(string code, WorkerBacklogSnapshot backlog) =>
+        Update(code, state =>
+        {
+            ApplyBacklog(state, backlog);
+            state.QueueReadError = null;
+        });
+
+    internal void ReportQueueReadFailure(string code, Exception exception)
+    {
+        ReportFailure(code, "Kuyruk ozeti okunamadi; onceki sayaclar guncel degil", exception);
+        Update(code, state => state.QueueReadError = Limit(exception.Message, 2000));
+    }
+
+    internal void ReportConfiguredEnabled(string code, bool enabled) =>
+        Update(code, state => state.ConfiguredEnabled = enabled);
+
+    internal void ReportStarted(string code) => Update(code, state => state.LastStartedAtUtc = clock.UtcNow);
 
     private static void ApplyBacklog(WorkerRuntimeState state, WorkerBacklogSnapshot? backlog)
     {
@@ -137,15 +247,14 @@ internal sealed class WorkerRuntimeMonitor(IClock clock) : IWorkerMonitoringServ
             var heartbeatAge = state.LastHeartbeatAtUtc.HasValue
                 ? MaxZero(now - state.LastHeartbeatAtUtc.Value)
                 : (TimeSpan?)null;
-            var hasUnresolvedFailure = state.HasJobFailureInventory
-                ? state.UnresolvedFailureCount > 0
-                : state.LastFailureAtUtc.HasValue &&
-                  (!state.LastSuccessAtUtc.HasValue || state.LastFailureAtUtc > state.LastSuccessAtUtc);
+            var cycleError = state.LastFailureBelongsToInventory ? null : state.LastError;
+            var hasUnresolvedFailure = state.UnresolvedFailureCount > 0 || cycleError is not null || state.QueueReadError is not null;
             var heartbeatIsStale = !heartbeatAge.HasValue || heartbeatAge > state.StaleAfter;
             var backlogIsCritical = state.QueuedCount > 0 && oldestAge >= BacklogCriticalAge;
             var backlogIsWarning = state.QueuedCount > 0 && oldestAge >= BacklogWarningAge;
 
-            var status = !state.IsEnabled
+            var enabled = state.IsEnabled && state.ConfiguredEnabled != false;
+            var status = !enabled
                 ? "Disabled"
                 : heartbeatIsStale || backlogIsCritical
                     ? state.IsCritical ? "Unhealthy" : "Degraded"
@@ -163,7 +272,7 @@ internal sealed class WorkerRuntimeMonitor(IClock clock) : IWorkerMonitoringServ
                 state.Code,
                 state.Name,
                 state.IsCritical,
-                state.IsEnabled,
+                enabled,
                 status,
                 StatusName(status),
                 state.Activity,
@@ -171,8 +280,8 @@ internal sealed class WorkerRuntimeMonitor(IClock clock) : IWorkerMonitoringServ
                 state.LastHeartbeatAtUtc,
                 heartbeatAge.HasValue ? (long)heartbeatAge.Value.TotalSeconds : null,
                 state.LastSuccessAtUtc,
-                state.LastFailedJob?.CompletedAtUtc ?? state.LastFailureAtUtc,
-                state.LastFailedJob?.ErrorMessage ?? state.LastError,
+                state.LastFailureAtUtc > state.LastFailedJob?.CompletedAtUtc ? state.LastFailureAtUtc : state.LastFailedJob?.CompletedAtUtc ?? state.LastFailureAtUtc,
+                state.QueueReadError ?? cycleError ?? state.LastFailedJob?.ErrorMessage,
                 hasUnresolvedFailure,
                 status is "Degraded" or "Unhealthy",
                 recommendation,
@@ -183,8 +292,17 @@ internal sealed class WorkerRuntimeMonitor(IClock clock) : IWorkerMonitoringServ
                 (int)state.StaleAfter.TotalSeconds,
                 ToJobDto(state.CurrentJob, now),
                 ToJobDto(state.LastJob, now),
-                state.UnresolvedFailureCount,
-                ToJobDto(state.LastFailedJob, now));
+                Math.Max(state.UnresolvedFailureCount, cycleError is null && state.QueueReadError is null ? 0 : 1),
+                ToJobDto(state.LastFailedJob, now),
+                state.Description,
+                state.HasJobFailureInventory && state.QueueReadError is null,
+                state.LastStartedAtUtc,
+                state.LastCompletedAtUtc,
+                state.LastDurationMilliseconds,
+                state.CompletedCycleCount,
+                state.FailedCycleCount,
+                state.LastAffectedRecordCount,
+                state.PollIntervalSeconds);
         }
     }
 
@@ -265,11 +383,23 @@ internal sealed class WorkerRuntimeState(
     public TimeSpan StaleAfter { get; } = staleAfter;
     public DateTime RegisteredAtUtc { get; } = registeredAtUtc;
     public bool IsEnabled { get; set; } = true;
+    public bool? ConfiguredEnabled { get; set; }
     public string Activity { get; set; } = "Starting";
     public DateTime? LastHeartbeatAtUtc { get; set; }
     public DateTime? LastSuccessAtUtc { get; set; }
     public DateTime? LastFailureAtUtc { get; set; }
     public string? LastError { get; set; }
+    public bool LastFailureBelongsToInventory { get; set; }
+    public string? QueueReadError { get; set; }
+    public string? Description { get; set; }
+    public DateTime? LastQueueSampleAttemptAtUtc { get; set; }
+    public DateTime? LastStartedAtUtc { get; set; }
+    public DateTime? LastCompletedAtUtc { get; set; }
+    public long? LastDurationMilliseconds { get; set; }
+    public long CompletedCycleCount { get; set; }
+    public long FailedCycleCount { get; set; }
+    public int? LastAffectedRecordCount { get; set; }
+    public int? PollIntervalSeconds { get; set; }
     public int QueuedCount { get; set; }
     public int RunningCount { get; set; }
     public DateTime? OldestQueuedAtUtc { get; set; }

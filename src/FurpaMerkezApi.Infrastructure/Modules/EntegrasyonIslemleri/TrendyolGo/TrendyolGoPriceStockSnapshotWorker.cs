@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using FurpaMerkezApi.Infrastructure.Modules.AyarIslemleri.VeritabaniIzleme;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.TrendyolGo;
 
@@ -14,16 +15,22 @@ internal sealed class TrendyolGoPriceStockSnapshotWorker(
     TrendyolGoPriceStockSnapshotCoordinator coordinator,
     IServiceScopeFactory scopeFactory,
     IOptionsMonitor<TrendyolGoOptions> options,
+    WorkerRuntimeMonitor monitor,
     ILogger<TrendyolGoPriceStockSnapshotWorker> logger) : BackgroundService
 {
+    private const string Code = "trendyol-price-stock-snapshot";
     private static readonly TimeSpan ScheduleCheckInterval = TimeSpan.FromSeconds(15);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        monitor.Register(Code, "Trendyol Fiyat Stok Onbellegi", false, TimeSpan.FromMinutes(30),
+            "Magaza fiyat/stok onizlemesini yeniler; bu islem tek basina kasaya veya Trendyol'a fiyat yazmaz.");
         QueueWarmupStores();
 
         while (!stoppingToken.IsCancellationRequested)
         {
+            if (options.CurrentValue.Enabled) monitor.ReportHeartbeat(Code, "Magaza yenileme istekleri bekleniyor");
+            else monitor.ReportDisabled(Code, "Trendyol entegrasyonu kapali");
             QueueDueSnapshots();
 
             while (coordinator.TryDequeue(out var storeId))
@@ -105,10 +112,14 @@ internal sealed class TrendyolGoPriceStockSnapshotWorker(
         coordinator.MarkRefreshing(storeId);
         try
         {
-            await using var scope = scopeFactory.CreateAsyncScope();
-            await scope.ServiceProvider
-                .GetRequiredService<ITrendyolGoPriceStockSnapshotRefresher>()
-                .RefreshSnapshotAsync(storeId, stoppingToken);
+            await monitor.RunAsync(Code, $"Magaza {storeId} fiyat/stok yenileme", async () =>
+            {
+                await using var scope = scopeFactory.CreateAsyncScope();
+                await scope.ServiceProvider
+                    .GetRequiredService<ITrendyolGoPriceStockSnapshotRefresher>()
+                    .RefreshSnapshotAsync(storeId, stoppingToken);
+                return 1;
+            });
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {

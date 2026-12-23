@@ -21,7 +21,8 @@ internal sealed class AxataSynchronizationWorker(
             WorkerRuntimeMonitor.AxataWorkerCode,
             "AXATA Synchronization Worker",
             isCritical: true,
-            staleAfter: TimeSpan.FromSeconds(60));
+            staleAfter: TimeSpan.FromSeconds(60),
+            description: "AXATA siparis, sevk ve kabul gorevlerini kuyruktan isler. Gorev bazli hata envanteri gosterilir.");
 
         var orderDispatchWorkerCount = Math.Clamp(
             options.CurrentValue.OrderDispatchWorkerCount,
@@ -94,6 +95,7 @@ internal sealed class AxataSynchronizationWorker(
         CancellationToken stoppingToken)
     {
         queue.MarkRunning(workItem.JobId);
+        runtimeMonitor.ReportStarted(WorkerRuntimeMonitor.AxataWorkerCode);
         runtimeMonitor.ReportHeartbeat(
             WorkerRuntimeMonitor.AxataWorkerCode,
             $"{workItem.TaskName} calisiyor (Job: {workItem.JobId})",

@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using FurpaMerkezApi.Infrastructure.Modules.AyarIslemleri.VeritabaniIzleme;
 
 namespace FurpaMerkezApi.Infrastructure.Services;
 
@@ -128,59 +129,70 @@ internal interface IEDespatchMetadataUpdateProcessor
 // The database is the queue. Polling resumes after restarts without an age or total-count cutoff.
 internal sealed class EDespatchMetadataUpdateWorker(
     IServiceScopeFactory scopeFactory,
+    WorkerRuntimeMonitor monitor,
     ILogger<EDespatchMetadataUpdateWorker> logger) : BackgroundService
 {
+    private const string Code = "edespatch-metadata-recovery";
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        monitor.Register(Code, "E-Irsaliye Sonuc Dogrulama", true, TimeSpan.FromMinutes(30),
+            "Uyumsoft sonucu belirsiz evraklari kontrol eder ve e-irsaliye bilgisini Mikro'ya tamamlar.");
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                await using var scope = scopeFactory.CreateAsyncScope();
-                var db = scope.ServiceProvider.GetRequiredService<AuthDbContext>();
-                var now = DateTime.UtcNow;
-                var ids = await db.EDespatchSubmissions.AsNoTracking()
-                    .Where(x =>
-                        ((x.Status == EDespatchSubmissionStatus.Unknown ||
-                          x.Status == EDespatchSubmissionStatus.PendingMetadata) && x.NextAttemptAtUtc <= now) ||
-                        (x.Status == EDespatchSubmissionStatus.NeedsReview &&
-                         x.AttemptCount == 0 &&
-                         x.DocumentKey.StartsWith("CompanyReturn:") &&
-                         (x.LastError == null ||
-                          (!x.LastError.StartsWith(EDespatchService.TrackedUyumsoftDocumentMismatchPrefix) &&
-                           !x.LastError.StartsWith(EDespatchService.UyumsoftLineMismatchPrefix)))))
-                    .OrderBy(x => x.NextAttemptAtUtc).ThenBy(x => x.Id)
-                    .Select(x => x.Id).Take(25).ToArrayAsync(stoppingToken);
-
-                foreach (var id in ids)
+                Exception? itemError = null;
+                await monitor.RunAsync(Code, "E-irsaliye bekleyen islemleri kontrol", async () =>
                 {
-                    try
-                    {
-                        await using var itemScope = scopeFactory.CreateAsyncScope();
-                        await itemScope.ServiceProvider.GetRequiredService<IEDespatchMetadataUpdateProcessor>()
-                            .ProcessPendingAsync(id, stoppingToken);
-                    }
-                    catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { throw; }
-                    catch (Exception exception)
-                    {
-                        logger.LogError(exception, "E-despatch durable work could not be processed. SubmissionId={SubmissionId}", id);
-                    }
-                }
+                    await using var scope = scopeFactory.CreateAsyncScope();
+                    var db = scope.ServiceProvider.GetRequiredService<AuthDbContext>();
+                    var now = DateTime.UtcNow;
+                    var ids = await db.EDespatchSubmissions.AsNoTracking()
+                        .Where(x =>
+                            ((x.Status == EDespatchSubmissionStatus.Unknown ||
+                              x.Status == EDespatchSubmissionStatus.PendingMetadata) && x.NextAttemptAtUtc <= now) ||
+                            (x.Status == EDespatchSubmissionStatus.NeedsReview &&
+                             x.AttemptCount == 0 &&
+                             x.DocumentKey.StartsWith("CompanyReturn:") &&
+                             (x.LastError == null ||
+                              (!x.LastError.StartsWith(EDespatchService.TrackedUyumsoftDocumentMismatchPrefix) &&
+                               !x.LastError.StartsWith(EDespatchService.UyumsoftLineMismatchPrefix)))))
+                        .OrderBy(x => x.NextAttemptAtUtc).ThenBy(x => x.Id)
+                        .Select(x => x.Id).Take(25).ToArrayAsync(stoppingToken);
 
-                // Gradually adopt work accepted by the old in-memory queue before deployment.
-                var legacyCutoff = now.AddDays(-2);
-                var legacyId = await db.DocumentFlows.AsNoTracking()
-                    .Where(x => x.ExternalDocumentNo != null && x.ExternalUuid != null && x.UpdatedAtUtc >= legacyCutoff &&
-                        (x.DocumentType == DocumentFlowType.InterWarehouseShipment || x.DocumentType == DocumentFlowType.WarehouseReturn ||
-                         x.DocumentType == DocumentFlowType.CompanyShipment || x.DocumentType == DocumentFlowType.CompanyReturn) &&
-                        !db.EDespatchSubmissions.Any(s => s.DocumentKey == x.FlowKey))
-                    .OrderByDescending(x => x.UpdatedAtUtc).Select(x => (Guid?)x.Id).FirstOrDefaultAsync(stoppingToken);
-                if (legacyId.HasValue)
-                {
-                    await using var legacyScope = scopeFactory.CreateAsyncScope();
-                    await legacyScope.ServiceProvider.GetRequiredService<IEDespatchMetadataUpdateProcessor>()
-                        .ImportLegacyAsync(legacyId.Value, stoppingToken);
-                }
+                    foreach (var id in ids)
+                    {
+                        try
+                        {
+                            await using var itemScope = scopeFactory.CreateAsyncScope();
+                            await itemScope.ServiceProvider.GetRequiredService<IEDespatchMetadataUpdateProcessor>()
+                                .ProcessPendingAsync(id, stoppingToken);
+                        }
+                        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { throw; }
+                        catch (Exception exception)
+                        {
+                            itemError = exception;
+                            logger.LogError(exception, "E-despatch durable work could not be processed. SubmissionId={SubmissionId}", id);
+                        }
+                    }
+
+                    // Gradually adopt work accepted by the old in-memory queue before deployment.
+                    var legacyCutoff = now.AddDays(-2);
+                    var legacyId = await db.DocumentFlows.AsNoTracking()
+                        .Where(x => x.ExternalDocumentNo != null && x.ExternalUuid != null && x.UpdatedAtUtc >= legacyCutoff &&
+                            (x.DocumentType == DocumentFlowType.InterWarehouseShipment || x.DocumentType == DocumentFlowType.WarehouseReturn ||
+                             x.DocumentType == DocumentFlowType.CompanyShipment || x.DocumentType == DocumentFlowType.CompanyReturn) &&
+                            !db.EDespatchSubmissions.Any(s => s.DocumentKey == x.FlowKey))
+                        .OrderByDescending(x => x.UpdatedAtUtc).Select(x => (Guid?)x.Id).FirstOrDefaultAsync(stoppingToken);
+                    if (legacyId.HasValue)
+                    {
+                        await using var legacyScope = scopeFactory.CreateAsyncScope();
+                        await legacyScope.ServiceProvider.GetRequiredService<IEDespatchMetadataUpdateProcessor>()
+                            .ImportLegacyAsync(legacyId.Value, stoppingToken);
+                    }
+                    return ids.Length + (legacyId.HasValue ? 1 : 0);
+                });
+                if (itemError is not null) monitor.ReportFailure(Code, "Bazi e-irsaliye gorevleri tamamlanamadi", itemError);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception exception)
@@ -188,7 +200,7 @@ internal sealed class EDespatchMetadataUpdateWorker(
                 logger.LogError(exception, "E-despatch pending work could not be read; polling will retry.");
             }
 
-            try { await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken); }
+            try { await monitor.DelayAsync(Code, TimeSpan.FromSeconds(5), stoppingToken); }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
         }
     }

@@ -2,35 +2,49 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using FurpaMerkezApi.Infrastructure.Modules.AyarIslemleri.VeritabaniIzleme;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.TrendyolGo;
 
 internal sealed class TrendyolGoBatchFollowUpWorker(
     IServiceScopeFactory scopeFactory,
     ILogger<TrendyolGoBatchFollowUpWorker> logger,
+    WorkerRuntimeMonitor monitor,
     IOptionsMonitor<TrendyolGoOptions> options) : BackgroundService
 {
+    internal const string Code = "trendyol-batch-follow-up";
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        monitor.Register(Code, "Trendyol Toplu Islem Takibi", true, TimeSpan.FromMinutes(30),
+            "Gonderilen katalog/fiyat/stok paketlerinin sonucunu takip eder ve siradaki aktarimi baslatir.");
         while (!stoppingToken.IsCancellationRequested)
         {
+            var sampling = false;
             try
             {
-                var settings = options.CurrentValue;
-                var parallelism = Math.Clamp(settings.BatchFollowUpParallelism, 1, 16);
-                var cycleSize = Math.Clamp(settings.BatchFollowUpCycleSize, parallelism, 1000);
-
-                for (var processed = 0; processed < cycleSize; processed += parallelism)
+                await monitor.RunAsync(Code, "Trendyol paket sonuclari kontrol ediliyor", async () =>
                 {
-                    var roundSize = Math.Min(parallelism, cycleSize - processed);
-                    var results = await Task.WhenAll(
-                        Enumerable.Range(0, roundSize)
-                            .Select(_ => ProcessOneAsync(stoppingToken)));
-                    if (results.Sum() < roundSize)
+                    var total = 0;
+                    var settings = options.CurrentValue;
+                    var parallelism = Math.Clamp(settings.BatchFollowUpParallelism, 1, 16);
+                    var cycleSize = Math.Clamp(settings.BatchFollowUpCycleSize, parallelism, 1000);
+
+                    for (var processed = 0; processed < cycleSize; processed += parallelism)
                     {
-                        break;
+                        var roundSize = Math.Min(parallelism, cycleSize - processed);
+                        var results = await Task.WhenAll(
+                            Enumerable.Range(0, roundSize)
+                                .Select(_ => ProcessOneAsync(stoppingToken)));
+                        total += results.Sum();
+                        if (results.Sum() < roundSize)
+                        {
+                            break;
+                        }
                     }
-                }
+                    return total;
+                });
+                sampling = true;
+                await TrendyolGoWorkerQueueMonitoring.SampleAsync(scopeFactory, monitor, Code, false, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -38,6 +52,7 @@ internal sealed class TrendyolGoBatchFollowUpWorker(
             }
             catch (Exception exception)
             {
+                if (sampling) monitor.ReportQueueReadFailure(Code, exception);
                 logger.LogError(exception, "Trendyol Go batch follow-up worker failed.");
             }
 
@@ -47,7 +62,7 @@ internal sealed class TrendyolGoBatchFollowUpWorker(
                     options.CurrentValue.BatchFollowUpWorkerIntervalSeconds,
                     1,
                     60);
-                await Task.Delay(TimeSpan.FromSeconds(delaySeconds), stoppingToken);
+                await monitor.DelayAsync(Code, TimeSpan.FromSeconds(delaySeconds), stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {

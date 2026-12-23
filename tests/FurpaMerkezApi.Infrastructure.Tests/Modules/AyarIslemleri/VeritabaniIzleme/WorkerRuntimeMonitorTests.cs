@@ -7,6 +7,121 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.AyarIslemleri.VeritabaniIz
 public sealed class WorkerRuntimeMonitorTests
 {
     [Fact]
+    public void EmptyRegistry_DoesNotClaimHealthy()
+    {
+        Assert.Equal("warning", new WorkerRuntimeMonitor(Clock()).GetSnapshot().OverallStatus);
+    }
+
+    [Fact]
+    public void QueueReadFailure_RemainsVisibleUntilTheNextSuccessfulSample()
+    {
+        var monitor = Monitor(Clock());
+        monitor.ReportBacklog(WorkerRuntimeMonitor.AxataWorkerCode, new WorkerBacklogSnapshot(0, 0, null));
+        monitor.ReportQueueReadFailure(WorkerRuntimeMonitor.AxataWorkerCode, new InvalidOperationException("Queue unavailable"));
+        monitor.ReportSuccess(WorkerRuntimeMonitor.AxataWorkerCode, "Cycle completed");
+        var worker = Assert.Single(monitor.GetSnapshot().Workers);
+        Assert.Equal("Degraded", worker.Status);
+        Assert.False(worker.QueueMetricsAvailable);
+        Assert.Equal("Queue unavailable", worker.LastError);
+        monitor.ReportBacklog(WorkerRuntimeMonitor.AxataWorkerCode, new WorkerBacklogSnapshot(0, 0, null));
+        Assert.Equal("Healthy", Assert.Single(monitor.GetSnapshot().Workers).Status);
+    }
+
+    [Fact]
+    public void ResolvedInventoryFailure_DoesNotRemainAsAWorkerFailure()
+    {
+        var monitor = Monitor(Clock());
+        monitor.ReportFailure(WorkerRuntimeMonitor.AxataWorkerCode, "Job failed", new InvalidOperationException("Failure"),
+            new WorkerBacklogSnapshot(0, 0, null, UnresolvedFailureCount: 1));
+        monitor.ReportHeartbeat(WorkerRuntimeMonitor.AxataWorkerCode, "Waiting", new WorkerBacklogSnapshot(0, 0, null));
+        Assert.Equal("Healthy", Assert.Single(monitor.GetSnapshot().Workers).Status);
+    }
+
+    [Fact]
+    public async Task Cycle_RecordsTimingOutcomeAndKeepsQueueUnknown()
+    {
+        var clock = Clock();
+        var monitor = Monitor(clock);
+        await monitor.RunAsync(WorkerRuntimeMonitor.AxataWorkerCode, "Test", () => Task.FromResult(7));
+        var worker = Assert.Single(monitor.GetSnapshot().Workers);
+        Assert.Equal(1, worker.CompletedCycleCount);
+        Assert.Equal(0, worker.FailedCycleCount);
+        Assert.Equal(7, worker.LastAffectedRecordCount);
+        Assert.NotNull(worker.LastStartedAtUtc);
+        Assert.NotNull(worker.LastCompletedAtUtc);
+        Assert.NotNull(worker.LastDurationMilliseconds);
+        Assert.False(worker.QueueMetricsAvailable);
+        Assert.Equal(0, worker.RunningCount);
+    }
+
+    [Fact]
+    public async Task FailedCycle_IsNotHiddenByAnEmptyQueueOrIdleHeartbeat()
+    {
+        var clock = Clock();
+        var monitor = Monitor(clock);
+        monitor.ReportBacklog(WorkerRuntimeMonitor.AxataWorkerCode, new WorkerBacklogSnapshot(0, 0, null));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => monitor.RunAsync<int>(
+            WorkerRuntimeMonitor.AxataWorkerCode, "Test", () => throw new InvalidOperationException("Failure")));
+        monitor.ReportHeartbeat(WorkerRuntimeMonitor.AxataWorkerCode, "Waiting");
+        var worker = Assert.Single(monitor.GetSnapshot().Workers);
+        Assert.Equal("Degraded", worker.Status);
+        Assert.Equal(1, worker.FailedCycleCount);
+        Assert.Equal("Failure", worker.LastError);
+        Assert.Equal(0, worker.RunningCount);
+    }
+
+    [Fact]
+    public async Task QueueFailures_AreNotClearedByASuccessfulPollingCycle()
+    {
+        var monitor = Monitor(Clock());
+        monitor.ReportBacklog(WorkerRuntimeMonitor.AxataWorkerCode,
+            new WorkerBacklogSnapshot(0, 0, null, UnresolvedFailureCount: 3));
+        await monitor.RunAsync(WorkerRuntimeMonitor.AxataWorkerCode, "Poll", () => Task.FromResult(0));
+        var worker = Assert.Single(monitor.GetSnapshot().Workers);
+        Assert.True(worker.QueueMetricsAvailable);
+        Assert.Equal(3, worker.UnresolvedFailureCount);
+        Assert.Equal("Degraded", worker.Status);
+    }
+
+    [Fact]
+    public async Task Cancellation_IsNotReportedAsFailure()
+    {
+        var monitor = Monitor(Clock());
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => monitor.RunAsync<int>(
+            WorkerRuntimeMonitor.AxataWorkerCode, "Test", () => Task.FromCanceled<int>(new CancellationToken(true))));
+        var worker = Assert.Single(monitor.GetSnapshot().Workers);
+        Assert.Equal(0, worker.FailedCycleCount);
+        Assert.Equal(0, worker.CompletedCycleCount);
+        Assert.Equal(0, worker.RunningCount);
+        Assert.Null(worker.LastError);
+    }
+
+    [Fact]
+    public void QueueSampling_IsThrottledAndConfiguredDisabledSurvivesPolling()
+    {
+        var clock = Clock();
+        var monitor = Monitor(clock);
+        Assert.True(monitor.ShouldSampleQueue(WorkerRuntimeMonitor.AxataWorkerCode));
+        Assert.False(monitor.ShouldSampleQueue(WorkerRuntimeMonitor.AxataWorkerCode));
+        clock.UtcNow = clock.UtcNow.AddSeconds(30);
+        Assert.True(monitor.ShouldSampleQueue(WorkerRuntimeMonitor.AxataWorkerCode));
+        monitor.ReportConfiguredEnabled(WorkerRuntimeMonitor.AxataWorkerCode, false);
+        monitor.ReportSuccess(WorkerRuntimeMonitor.AxataWorkerCode, "Poll");
+        Assert.Equal("Disabled", Assert.Single(monitor.GetSnapshot().Workers).Status);
+    }
+
+    [Fact]
+    public void EveryHostedBackgroundService_HasRuntimeMonitoring()
+    {
+        var workers = typeof(WorkerRuntimeMonitor).Assembly.GetTypes()
+            .Where(type => !type.IsAbstract && typeof(Microsoft.Extensions.Hosting.BackgroundService).IsAssignableFrom(type))
+            .ToArray();
+        Assert.True(workers.Length >= 14);
+        foreach (var worker in workers)
+            Assert.Contains(worker.GetConstructors().SelectMany(ctor => ctor.GetParameters()),
+                parameter => parameter.ParameterType == typeof(WorkerRuntimeMonitor));
+    }
+    [Fact]
     public void FreshCriticalWorker_IsHealthy()
     {
         var clock = Clock();

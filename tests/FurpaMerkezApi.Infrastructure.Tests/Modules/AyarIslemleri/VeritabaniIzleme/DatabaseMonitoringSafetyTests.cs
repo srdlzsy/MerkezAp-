@@ -127,6 +127,7 @@ public sealed class DatabaseMonitoringSafetyTests
                 .UseInMemoryDatabase(Guid.NewGuid().ToString())
                 .Options);
         var processing = Request("shipment.create", now.AddMinutes(-5));
+        var oldProcessing = Request("shipment.create", now.AddDays(-3));
         var failed = Request("return.create", now.AddMinutes(-4));
         failed.MarkFailed(
             "Manual review required.",
@@ -146,7 +147,7 @@ public sealed class DatabaseMonitoringSafetyTests
             now.AddMinutes(-1),
             OperationConflictErrorCodes.MikroDocumentIdentityConflict,
             retryable: false);
-        authDb.MobileOfflineSyncRequests.AddRange(processing, failed, completed, cancelled, clientResolved);
+        authDb.MobileOfflineSyncRequests.AddRange(processing, oldProcessing, failed, completed, cancelled, clientResolved);
         await authDb.SaveChangesAsync();
         var service = new DatabaseMonitoringService(
             mikroDb,
@@ -188,7 +189,8 @@ public sealed class DatabaseMonitoringSafetyTests
                 CreatedToUtc: now),
             CancellationToken.None);
 
-        Assert.Equal(2, active.Count);
+        Assert.Equal(3, active.Count);
+        Assert.Contains(active, item => item.Id == oldProcessing.Id);
         Assert.Equal("Processing", active.First().Status);
         Assert.DoesNotContain(active, item => item.Status == "Completed");
         Assert.DoesNotContain(active, item => item.Status == "Cancelled");

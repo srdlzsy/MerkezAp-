@@ -603,6 +603,8 @@ public sealed class EDespatchDurabilityTests
             await db.SaveChangesAsync();
         }
         using var worker = new EDespatchMetadataUpdateWorker(provider.GetRequiredService<IServiceScopeFactory>(),
+            new FurpaMerkezApi.Infrastructure.Modules.AyarIslemleri.VeritabaniIzleme.WorkerRuntimeMonitor(
+                new FurpaMerkezApi.Infrastructure.Services.SystemClock()),
             NullLogger<EDespatchMetadataUpdateWorker>.Instance);
         await worker.StartAsync(CancellationToken.None);
         try { await finished.Task.WaitAsync(TimeSpan.FromSeconds(15)); }
@@ -739,7 +741,12 @@ public sealed class EDespatchDurabilityTests
         .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
     private static STOK_HAREKETLERI Row() => new()
     {
-        sth_Guid = Guid.NewGuid(), sth_satirno = 0, sth_stok_kod = "008368", sth_miktar = 29,
-        sth_birim_pntr = 1, sth_cikis_depo_no = 56, sth_nakliyedeposu = 132
+        sth_Guid = Guid.NewGuid(),
+        sth_satirno = 0,
+        sth_stok_kod = "008368",
+        sth_miktar = 29,
+        sth_birim_pntr = 1,
+        sth_cikis_depo_no = 56,
+        sth_nakliyedeposu = 132
     };
 }

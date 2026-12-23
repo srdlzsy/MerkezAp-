@@ -3,23 +3,29 @@ using FurpaMerkezApi.Domain.Entities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using FurpaMerkezApi.Infrastructure.Modules.AyarIslemleri.VeritabaniIzleme;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.OperasyonIslemleri.Operations;
 
 internal sealed class OperationsJobWorker(
     OperationsJobQueue queue,
     IServiceScopeFactory scopeFactory,
+    WorkerRuntimeMonitor monitor,
     ILogger<OperationsJobWorker> logger) : BackgroundService
 {
+    private const string Code = "operations-file-generation";
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        monitor.Register(Code, "Operasyon Dosya Hazirlama", false, TimeSpan.FromMinutes(30),
+            "Depo operasyon dosyalarini arka planda hazirlar ve belge akisina sonucunu kaydeder.");
         while (!stoppingToken.IsCancellationRequested)
         {
             OperationsJobWorkItem workItem;
 
             try
             {
-                workItem = await queue.DequeueAsync(stoppingToken);
+                monitor.ReportHeartbeat(Code, "Operasyon dosya istekleri bekleniyor");
+                workItem = await monitor.WaitAsync(Code, queue.DequeueAsync, stoppingToken);
             }
             catch (OperationCanceledException)
             {
@@ -30,26 +36,30 @@ internal sealed class OperationsJobWorker(
 
             try
             {
-                await using var scope = scopeFactory.CreateAsyncScope();
-                var generationService = scope.ServiceProvider.GetRequiredService<OperationsFileGenerationService>();
-                var result = await generationService.GenerateAsync(
-                    workItem.Kind,
-                    workItem.WarehouseNo,
-                    workItem.JobId,
-                    stoppingToken);
-
-                queue.MarkSucceeded(workItem.JobId, result.Message, result.Files);
-                await TryRecordDocumentFlowAsync(
-                    scope.ServiceProvider,
-                    OperationsDocumentFlowHelper.CreateFileJobRecord(
+                await monitor.RunAsync(Code, $"Depo {workItem.WarehouseNo}: {workItem.Kind} ({workItem.JobId})", async () =>
+                {
+                    await using var scope = scopeFactory.CreateAsyncScope();
+                    var generationService = scope.ServiceProvider.GetRequiredService<OperationsFileGenerationService>();
+                    var result = await generationService.GenerateAsync(
                         workItem.Kind,
                         workItem.WarehouseNo,
                         workItem.JobId,
-                        workItem.RequestedByUserId,
-                        DocumentFlowStatus.Succeeded,
-                        result.Message,
-                        result.Files),
-                    stoppingToken);
+                        stoppingToken);
+
+                    queue.MarkSucceeded(workItem.JobId, result.Message, result.Files);
+                    await TryRecordDocumentFlowAsync(
+                        scope.ServiceProvider,
+                        OperationsDocumentFlowHelper.CreateFileJobRecord(
+                            workItem.Kind,
+                            workItem.WarehouseNo,
+                            workItem.JobId,
+                            workItem.RequestedByUserId,
+                            DocumentFlowStatus.Succeeded,
+                            result.Message,
+                            result.Files),
+                        stoppingToken);
+                    return result.Files.Count;
+                });
             }
             catch (OperationCanceledException exception) when (stoppingToken.IsCancellationRequested)
             {

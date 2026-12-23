@@ -7,6 +7,25 @@ namespace FurpaMerkezApi.WebApi.Tests.HealthChecks;
 
 public sealed class BackgroundWorkersHealthCheckTests
 {
+    [Fact]
+    public async Task AnonymousReadiness_DoesNotExposeWorkerErrorsOrJobDetails()
+    {
+        var worker = new WorkerMonitoringItemDto(
+            Code: "test", Name: "Test", IsCritical: false, IsEnabled: true,
+            Status: "Degraded", StatusName: "Dikkat", Activity: "private-activity",
+            RegisteredAtUtc: DateTime.UtcNow, LastHeartbeatAtUtc: DateTime.UtcNow,
+            HeartbeatAgeSeconds: 0, LastSuccessAtUtc: null, LastFailureAtUtc: DateTime.UtcNow,
+            LastError: "private-error", HasUnresolvedFailure: true, RequiresAttention: true,
+            Recommendation: "private-recommendation", QueuedCount: 1, RunningCount: 0,
+            OldestQueuedAtUtc: null, OldestQueuedAgeSeconds: null, StaleAfterSeconds: 60);
+        var check = new BackgroundWorkersHealthCheck(new StubWorkerMonitoringService(
+            new WorkerMonitoringSnapshotDto(DateTime.UtcNow, "warning", new[] { worker })));
+        var result = await check.CheckHealthAsync(new HealthCheckContext());
+        var json = System.Text.Json.JsonSerializer.Serialize(result.Data);
+        Assert.DoesNotContain("private-", json, StringComparison.Ordinal);
+        Assert.Contains("Degraded", json, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("healthy", HealthStatus.Healthy)]
     [InlineData("warning", HealthStatus.Degraded)]

@@ -60,12 +60,17 @@ public sealed class TrendyolGoController(
         Ok(await GetAccessibleStoresAsync(cancellationToken));
 
     [HttpGet("bulk-dispatch-stores")]
-    [Authorize(Policy = PriceStockManagePolicy)]
-    [Authorize(Policy = AllWarehousesPolicy)]
+    [Authorize(Policy = PagePolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<TrendyolGoStoreMappingDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyCollection<TrendyolGoStoreMappingDto>>> ListBulkDispatchStores(
-        [FromServices] ITrendyolGoBulkDispatchStores bulkStores, CancellationToken cancellationToken) =>
-        Ok(await bulkStores.ListAsync(cancellationToken));
+        [FromServices] ITrendyolGoBulkDispatchStores bulkStores, CancellationToken cancellationToken)
+    {
+        var stores = await bulkStores.ListAsync(cancellationToken);
+        if (User.CanAccessAllWarehouses(AllWarehousesPolicy)) return Ok(stores);
+
+        var warehouseNo = User.GetRequiredWarehouseNo();
+        return Ok(stores.Where(store => store.WarehouseNo == warehouseNo).ToArray());
+    }
 
     [HttpGet("management")]
     [Authorize(Policy = ManagementViewPolicy)]

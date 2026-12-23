@@ -82,8 +82,10 @@ kuculmeyebilir; acilan sayfalar yeniden kullanilir. Otomatik SHRINK yoktur.
   `BranchFailureCooldownEnabled=false` sube geneli beklemeyi kapatir ve
   mevcut gorev bazli tekrar davranisini korur.
 - `GET /api/entegrasyon-islemleri/trendyol-go/bulk-dispatch-stores` toplu
-  fiyat/stok gonderimine uygun magazalari dondurur; fiyat/stok yonetme ve
-  tum depolara erisim yetkisi gerektirir. Aktif magaza eslestirmesi ile
+  fiyat/stok gonderimine uygun magazalari kullanicinin depo kapsaminda
+  dondurur. Okuma icin Trendyol Go sayfa erisimi yeterlidir; `all-warehouses`
+  yoksa yalniz kullanicinin kendi subesi gorunur. Fiyat/stok gonderim
+  endpointlerinde yonetme ve tum depolara erisim yetkileri korunur. Aktif magaza eslestirmesi ile
   `Furpa.dbo.Sube_Kasa_Tanimlari` tablosunda en az bir kasasi
   `online_satis_yapabilir=1` olan subeler kesisir. Kasa satirlari subeyi
   cogaltmaz; GSM/PIN/PUK alanlari okunmaz. Bu yerel izin, Trendyol'un anlik
@@ -92,6 +94,14 @@ kuculmeyebilir; acilan sayfalar yeniden kullanilir. Otomatik SHRINK yoktur.
   `BulkDispatchExcludedWarehouseNos=[50]` merkez test magazasini toplu
   hedeflerden cikarir. Tekil manuel/test islemleri ve siparis gorunurlugu
   degismez. Mevcut kuyruktaki gorevler bu filtre yuzunden silinmez.
+- Angular Trendyol Go ekranindaki tum depo secicileri (ust magaza secimi,
+  coklu hedef secimi ve gelismis urun sorgusu) artik yalniz
+  `bulk-dispatch-stores` listesini kullanir; eski `/stores` listesine fallback
+  yapilmaz. Bu nedenle bu secicilerde toplu aktarima uygun olmayan depolar
+  gorunmez. Magazaci yalniz kendi uygun subesini, `all-warehouses` yetkilisi
+  tum uygun subeleri gorur. Liste okumak fiyat/stok yazma yetkisi vermez.
+  Yetkisiz veya hatali cevapta UI hata gosterir, daha genis liste acmaz.
+  API adresi ortamin mevcut base URL ayarindan gelir; sabit IP yazilmaz.
 - Angular tum subeleri tek tek gonderdigi icin toplu isteklere
   `enforceBulkStoreEligibility=true` ekler. API bu secimi yeniden dogrular;
   eski istemcilerin tekil isteklerinde yeni alan zorunlu degildir.

@@ -94311,8 +94311,7 @@
           }
         ],
         "x-permissions": [
-          "entegrasyon-islemleri.trendyol-go.all-warehouses",
-          "entegrasyon-islemleri.trendyol-go.price-stock-manage"
+          "entegrasyon-islemleri.trendyol-go.page"
         ]
       }
     },
@@ -117413,6 +117412,46 @@
           },
           "lastFailedJob": {
             "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.AyarIslemleri.VeritabaniIzleme.WorkerJobMonitoringDto"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "queueMetricsAvailable": {
+            "type": "boolean"
+          },
+          "lastStartedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastCompletedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lastDurationMilliseconds": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "completedCycleCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "failedCycleCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lastAffectedRecordCount": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "pollIntervalSeconds": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false
