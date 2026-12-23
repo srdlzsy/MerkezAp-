@@ -18,7 +18,7 @@ public sealed class CompanyOrderDetailQueryExecutor(MikroDbContext mikroDbContex
             throw new ArgumentException("Warehouse no must be greater than zero.", nameof(request.WarehouseNo));
         }
 
-        if (string.IsNullOrWhiteSpace(request.DocumentSerie))
+        if (!CompanyOrderDocumentKey.IsSupportedSerie(request.DocumentSerie))
         {
             throw new ArgumentException("Document serie is required.", nameof(request.DocumentSerie));
         }

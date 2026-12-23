@@ -18,6 +18,30 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.EntegrasyonIslemleri.Axata
 
 public sealed class AxataG01InboundAtfImportServiceTests
 {
+    [Theory]
+    [InlineData(".974")]
+    [InlineData("   .974")]
+    [InlineData("974")]
+    [InlineData("F50.")]
+    public void ParseDocumentNo_RejectsMissingSerieOrOrderNo(string documentNo)
+    {
+        var parsed = AxataG01InboundAtfImportService.ParseDocumentNo(documentNo);
+
+        Assert.Null(parsed.OrderNo);
+    }
+
+    [Theory]
+    [InlineData("F50.974", "F50")]
+    [InlineData(" F50 .974 ", "F50")]
+    [InlineData("F.50.974", "F.50")]
+    public void ParseDocumentNo_PreservesSupportedSeries(string documentNo, string expectedSerie)
+    {
+        var parsed = AxataG01InboundAtfImportService.ParseDocumentNo(documentNo);
+
+        Assert.Equal(expectedSerie, parsed.Serie);
+        Assert.Equal(974, parsed.OrderNo);
+    }
+
     [Fact]
     public void GroupDocuments_SplitsSameOrderByDespatchNoInSequenceOrder()
     {

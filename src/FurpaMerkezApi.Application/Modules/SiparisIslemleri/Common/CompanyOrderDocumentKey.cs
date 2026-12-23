@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 
@@ -5,12 +6,15 @@ namespace FurpaMerkezApi.Application.Modules.SiparisIslemleri.Common;
 
 public static class CompanyOrderDocumentKey
 {
+    public static bool IsSupportedSerie([NotNullWhen(true)] string? documentSerie) =>
+        !string.IsNullOrWhiteSpace(documentSerie);
+
     public static string? CreateOrNull(
         int warehouseNo,
         string? documentSerie,
         int documentOrderNo)
     {
-        if (warehouseNo <= 0 || string.IsNullOrWhiteSpace(documentSerie) || documentOrderNo < 0)
+        if (warehouseNo <= 0 || !IsSupportedSerie(documentSerie) || documentOrderNo < 0)
         {
             return null;
         }
@@ -28,7 +32,7 @@ public static class CompanyOrderDocumentKey
             throw new ArgumentException("Warehouse no must be greater than zero.", nameof(warehouseNo));
         }
 
-        if (string.IsNullOrWhiteSpace(documentSerie))
+        if (!IsSupportedSerie(documentSerie))
         {
             throw new ArgumentException("Document serie is required.", nameof(documentSerie));
         }
@@ -60,6 +64,7 @@ public static class CompanyOrderDocumentKey
             var parts = rawValue.Split('|');
 
             if (parts.Length != 3 ||
+                !IsSupportedSerie(parts[1]) ||
                 !int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out var warehouseNo) ||
                 !int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var documentOrderNo))
             {

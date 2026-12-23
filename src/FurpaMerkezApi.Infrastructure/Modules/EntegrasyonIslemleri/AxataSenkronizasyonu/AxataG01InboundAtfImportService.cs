@@ -2,6 +2,7 @@ using System.Globalization;
 using System.ServiceModel;
 using FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.AxataSenkronizasyonu;
 using FurpaMerkezApi.Application.Modules.MalKabulIslemleri.MalKabuller.CompanyReceiving;
+using FurpaMerkezApi.Application.Modules.SiparisIslemleri.Common;
 using FurpaMerkezApi.Domain.Entities;
 using FurpaMerkezApi.Infrastructure.Modules.Common;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
@@ -692,7 +693,7 @@ internal sealed class AxataG01InboundAtfImportService(
         IReadOnlyCollection<string> rowKeys,
         CancellationToken cancellationToken)
     {
-        if (rowKeys.Count == 0 || string.IsNullOrWhiteSpace(documentSerie))
+        if (rowKeys.Count == 0 || !CompanyOrderDocumentKey.IsSupportedSerie(documentSerie))
         {
             return null;
         }
@@ -746,7 +747,7 @@ internal sealed class AxataG01InboundAtfImportService(
         G01InboundAtfAnalysis analysis,
         CancellationToken cancellationToken)
     {
-        if (analysis.Lines.Count == 0 || string.IsNullOrWhiteSpace(analysis.Dto.DocumentSerie))
+        if (analysis.Lines.Count == 0 || !CompanyOrderDocumentKey.IsSupportedSerie(analysis.Dto.DocumentSerie))
         {
             return false;
         }
@@ -870,7 +871,7 @@ internal sealed class AxataG01InboundAtfImportService(
         int warehouseNo)
     {
         if (string.IsNullOrWhiteSpace(document.OrderDocumentNo) ||
-            string.IsNullOrWhiteSpace(documentSerie) ||
+            !CompanyOrderDocumentKey.IsSupportedSerie(documentSerie) ||
             !documentOrderNo.HasValue)
         {
             return "AXATA S16SIPN seri.sira formatinda degil.";
@@ -1245,18 +1246,19 @@ internal sealed class AxataG01InboundAtfImportService(
         return Math.Min(value.Value, MaxTake);
     }
 
-    private static (string Serie, int? OrderNo) ParseDocumentNo(string value)
+    internal static (string Serie, int? OrderNo) ParseDocumentNo(string value)
     {
         var trimmed = value.Trim();
         var separatorIndex = trimmed.LastIndexOf('.');
-        if (separatorIndex <= 0 || separatorIndex >= trimmed.Length - 1)
+        if (separatorIndex < 0 || separatorIndex >= trimmed.Length - 1)
         {
             return (trimmed, null);
         }
 
         var serie = trimmed[..separatorIndex].Trim();
         var orderNoText = trimmed[(separatorIndex + 1)..].Trim();
-        return int.TryParse(orderNoText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var orderNo)
+        return CompanyOrderDocumentKey.IsSupportedSerie(serie) &&
+               int.TryParse(orderNoText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var orderNo)
             ? (serie, orderNo)
             : (serie, null);
     }

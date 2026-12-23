@@ -9,6 +9,20 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.SiparisIslemleri.Common;
 
 public sealed class CompanyOrderDetailQueryExecutorTests
 {
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task ExecuteAsync_RejectsUnsupportedSerieBeforeReadingDetails(string? serie)
+    {
+        var executor = new CompanyOrderDetailQueryExecutor(null!);
+
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => executor.ExecuteAsync(
+            new CompanyOrderDetailRequest(50, serie!, 974), CompanyOrderListDirection.Issued, CancellationToken.None));
+
+        Assert.Equal("DocumentSerie", exception.ParamName);
+    }
+
     [Fact]
     public async Task ExecuteAsync_SelectsBarcodeMatchingOrderUnitPointer()
     {

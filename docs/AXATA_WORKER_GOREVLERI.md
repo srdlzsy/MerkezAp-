@@ -31,6 +31,16 @@ Siparis AXATA'ya basariyla ulastiginda Mikro kaynak satirlari gonderildi olarak 
 
 Basarili C01, C02, G01 ve G02 siparis gonderimleri Belge Akis Takibine `AXATA Siparisi Gonderildi` adimiyla yazilir. Kaynak ve hedef depolar fiziksel hareket yonunde kaydedilir.
 
+### G01 Siparislerinde Seri Kontrolu
+
+- Firma siparisi liste anahtari, detay sorgusu ve AXATA G01 mal kabul donusu ayni seri kuralini kullanir: `null`, bos veya yalniz bosluk olan seri desteklenmez.
+- Mikro'daki serisiz siparis listeden gizlenmez. G01 onizlemesi depo, cari ve sira bilgisiyle acik uyari gosterir; diger siparislerin onizlemesi devam eder.
+- Canli G01 worker bu belgeyi AXATA'ya gondermez, seri atamaz ve Mikro'da gonderildi isaretlemez. Hata altyapi kesintisi degil, belge verisi sorunu olarak mevcut retry tablosuna kaydedilir.
+- Yeniden deneme ilk hatada 15 dakika, ikinci hatada 1 saat, devaminda 6 saattir. `DocumentRetryState.Enabled` kapatilirsa kalici erteleme uygulanmaz. `ManualReviewAfterFailureCount` sinirinda otomatik deneme durur; varsayilan sinir 12'dir.
+- Seri duzeltildiginde yeni `seri.sira` kimligi eski serisiz bekleme kaydina takilmaz. Eski kayit bir Mikro evraki degildir; siparis silinmez veya yeniden numaralanmaz.
+- `.974` gibi serisiz AXATA donusunden otomatik mal kabul olusturulmaz. Serisiz siparise destek acilacaksa gonderim, anahtar ve donus eslestirmesi birlikte ele alinmalidir; yalniz detay kontrolunu kaldirmak yeterli degildir.
+- Dry-run/onizleme retry kaydi yazmaz. Genel `ArgumentException` siniflandirmasi ve diger AXATA gorevlerinin hata davranisi degistirilmez.
+
 ## AXATA'dan Mikro'ya Gelen Gorevler
 
 | Gorev kodu | Hareket | Ne ise yarar? |

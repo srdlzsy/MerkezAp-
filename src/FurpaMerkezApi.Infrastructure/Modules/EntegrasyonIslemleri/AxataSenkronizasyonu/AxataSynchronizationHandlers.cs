@@ -1102,6 +1102,24 @@ internal sealed class CompanyReceivingSyncTaskHandler(
 
         foreach (var document in selected)
         {
+            var validationWarning = GetDocumentValidationWarning(document);
+            if (validationWarning is not null)
+            {
+                previewItems.Add(new AxataSynchronizationPreviewItemDto(
+                    $"{document.DocumentSerie.Trim()}.{document.DocumentOrderNo}",
+                    validationWarning,
+                    JsonSerializer.Serialize(new
+                    {
+                        document.WarehouseNo,
+                        document.CustomerCode,
+                        document.DocumentSerie,
+                        document.DocumentOrderNo,
+                        canDispatch = false,
+                        warning = validationWarning
+                    }, AxataSynchronizationJson.Options)));
+                continue;
+            }
+
             var detail = await detailQueryExecutor.ExecuteAsync(
                 new CompanyOrderDetailRequest(warehouseNo, document.DocumentSerie, document.DocumentOrderNo),
                 AxataCompanyOrderDirection,
@@ -1109,7 +1127,7 @@ internal sealed class CompanyReceivingSyncTaskHandler(
 
             var payload = AxataSynchronizationPayloadFactory.BuildCompanyOrderDocument(detail);
             previewItems.Add(new AxataSynchronizationPreviewItemDto(
-                $"{document.DocumentSerie}.{document.DocumentOrderNo}",
+                $"{document.DocumentSerie.Trim()}.{document.DocumentOrderNo}",
                 $"{document.CustomerDisplayName} / {document.LineCount} satir / {document.TotalRemainingQuantity:0.##} kalan miktar",
                 JsonSerializer.Serialize(payload, AxataSynchronizationJson.Options)));
         }
@@ -1122,7 +1140,10 @@ internal sealed class CompanyReceivingSyncTaskHandler(
             previewItems.Count,
             DateTime.UtcNow,
             previewItems,
-            [$"Son {Math.Max(1, options.CurrentValue.DefaultLookbackDays)} gun icindeki acik verilen firma/satinalma siparisleri AXATA G01 icin tarandi."]);
+            [
+                $"Son {Math.Max(1, options.CurrentValue.DefaultLookbackDays)} gun icindeki acik verilen firma/satinalma siparisleri AXATA G01 icin tarandi.",
+                "Serisi bos siparisler listede uyariyla gosterilir; AXATA'ya gonderilmez ve canli calismada kontrollu yeniden denemeye alinir."
+            ]);
     }
 
     public async Task<AxataSynchronizationTaskExecutionResult> ExecuteAsync(
@@ -1146,7 +1167,8 @@ internal sealed class CompanyReceivingSyncTaskHandler(
 
         foreach (var document in documents)
         {
-            var documentReference = $"{document.DocumentSerie}.{document.DocumentOrderNo}";
+            // AXATA and persisted retry keys use the same trimmed series.
+            var documentReference = $"{document.DocumentSerie.Trim()}.{document.DocumentOrderNo}";
             if (deferredDocumentKeys.Contains(documentReference))
             {
                 continue;
@@ -1154,6 +1176,12 @@ internal sealed class CompanyReceivingSyncTaskHandler(
 
             try
             {
+                var validationWarning = GetDocumentValidationWarning(document);
+                if (validationWarning is not null)
+                {
+                    throw new AxataOutboundOrderValidationException(validationWarning);
+                }
+
                 var detailRequest = new CompanyOrderDetailRequest(
                     warehouseNo,
                     document.DocumentSerie,
@@ -1276,9 +1304,16 @@ internal sealed class CompanyReceivingSyncTaskHandler(
 
         return new AxataSynchronizationTaskExecutionResult(
             payloadDocuments.Count,
-            $"{payloadDocuments.Count} verilen firma/satinalma siparisi payload'a donusturuldu.",
+            $"{payloadDocuments.Count} verilen firma/satinalma siparisi payload'a donusturuldu. Veri bekleyen={businessFailures.Count}.",
             artifacts);
     }
+
+    internal static string? GetDocumentValidationWarning(CompanyOrderListItemDto document) =>
+        CompanyOrderDocumentKey.IsSupportedSerie(document.DocumentSerie)
+            ? null
+            : $"Siparisin evrak serisi bos; AXATA G01 aktarimi ve mal kabul eslestirmesi icin seri gereklidir. " +
+              $"Depo={document.WarehouseNo}, Cari={document.CustomerCode}, Sira={document.DocumentOrderNo}. " +
+              "Siparisi Mikro'da kontrol edin; otomatik seri atanmaz ve gonderildi isaretlenmez.";
 
     private static CompanyOrderListRequest CreateCompanyOrderListRequest(int lookbackDays, int warehouseNo)
     {
