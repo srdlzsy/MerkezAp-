@@ -19,4 +19,6 @@ public sealed class DatabaseMonitoringOptions
     public bool SafeWriteReconciliationEnabled { get; set; } = true;
     public int SafeWriteReconciliationIntervalSeconds { get; set; } = 30;
     public int SafeWriteReconciliationBatchSize { get; set; } = 10;
+    public bool SafeWriteUnwrittenExpiryEnabled { get; set; } = true;
+    public int SafeWriteUnwrittenExpiryHours { get; set; } = 24;
 }

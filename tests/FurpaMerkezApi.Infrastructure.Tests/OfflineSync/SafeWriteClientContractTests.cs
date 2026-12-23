@@ -11,6 +11,7 @@ public sealed class SafeWriteClientContractTests
     [InlineData(OperationConflictErrorCodes.SafeWriteValidationRejected, "NotStarted", "EditAndRetry")]
     [InlineData(OperationConflictErrorCodes.MikroPosDocumentSequenceConflict, "SequenceMismatch", "NeedsReview")]
     [InlineData(OperationConflictErrorCodes.MikroOfficialDocumentAlreadyReceived, "ExistingDocument", "RefreshList")]
+    [InlineData(OperationConflictErrorCodes.SafeWriteUnwrittenExpired, "Cancelled", "ClearCancelled")]
     public void Resolve_MapsCorrectableDocumentConflictsWithoutRetry(
         string errorCode,
         string expectedRecoveryState,

@@ -29,7 +29,8 @@ public static class SafeWriteClientContract
         }
 
         if (string.Equals(status, "Cancelled", StringComparison.OrdinalIgnoreCase) ||
-            errorCode == OperationConflictErrorCodes.SafeWriteCancelled)
+            errorCode is OperationConflictErrorCodes.SafeWriteCancelled or
+                OperationConflictErrorCodes.SafeWriteUnwrittenExpired)
         {
             return ("Cancelled", "ClearCancelled");
         }

@@ -4,16 +4,19 @@ using FurpaMerkezApi.Application.Abstractions.Time;
 using FurpaMerkezApi.Application.Common.Errors;
 using FurpaMerkezApi.Application.Modules.Common.OfflineSync;
 using FurpaMerkezApi.Domain.Entities;
+using FurpaMerkezApi.Infrastructure.Modules.AyarIslemleri.VeritabaniIzleme;
 using FurpaMerkezApi.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace FurpaMerkezApi.Infrastructure.OfflineSync;
 
 public sealed class MobileOfflineSyncService(
     AuthDbContext authDbContext,
     IClock clock,
-    ILogger<MobileOfflineSyncService>? logger = null)
+    ILogger<MobileOfflineSyncService>? logger = null,
+    IOptionsMonitor<DatabaseMonitoringOptions>? monitoringOptions = null)
 {
     private const int StatusRetryAfterSeconds = 5;
     private const string PreReservationFailureMarker = "pre-reservation-validation";
@@ -372,9 +375,14 @@ public sealed class MobileOfflineSyncService(
                  (record.Status != MobileOfflineSyncRequestStatus.Processing ||
                   IsProcessingLeaseExpired(record)))
         {
+            var expiryCandidate = IsUnwrittenExpiryCandidate(record);
             result = await TryRecoverAsync(record, recoverAsync, cancellationToken);
             if (result is null)
             {
+                if (expiryCandidate)
+                {
+                    await ExpireUnwrittenAfterReadbackAsync(record, cancellationToken);
+                }
                 await MarkExpiredProcessingAsUnconfirmedAsync(record);
                 await ClassifyLegacyUncertainFailureAsync(record);
             }
@@ -507,10 +515,17 @@ public sealed class MobileOfflineSyncService(
 
         ThrowIfReviewRequired(existing);
 
+        var expiryCandidate = IsUnwrittenExpiryCandidate(existing);
         var recovered = await TryRecoverAsync(existing, recoverAsync, cancellationToken);
         if (recovered is not null)
         {
             return MobileOfflineSyncAcquireResult<TResponse>.Completed(recovered);
+        }
+
+        if (expiryCandidate)
+        {
+            await ExpireUnwrittenAfterReadbackAsync(existing, cancellationToken);
+            ThrowIfReviewRequired(existing);
         }
 
         await MarkExpiredProcessingAsUnconfirmedAsync(existing);
@@ -867,6 +882,57 @@ public sealed class MobileOfflineSyncService(
                 "The request changed during readback. Retry with the same clientRequestId.", true);
         }
         return recovered;
+    }
+
+    private bool IsUnwrittenExpiryCandidate(MobileOfflineSyncRequest record)
+    {
+        var options = monitoringOptions?.CurrentValue ?? new DatabaseMonitoringOptions();
+        return options.SafeWriteUnwrittenExpiryEnabled &&
+               options.SafeWriteUnwrittenExpiryHours is >= 1 and <= 720 &&
+               record.Status == MobileOfflineSyncRequestStatus.Failed &&
+               record.Retryable == true &&
+               record.ErrorCode == OperationConflictErrorCodes.SafeWriteRetryAllowed &&
+               !string.IsNullOrWhiteSpace(record.RequestPayload) &&
+               record.CreatedAtUtc <= clock.UtcNow.AddHours(-options.SafeWriteUnwrittenExpiryHours);
+    }
+
+    // Only call after a fresh readback. A failed readback changes the error code,
+    // and the second eligibility check prevents cancelling an uncertain result.
+    private async Task ExpireUnwrittenAfterReadbackAsync(
+        MobileOfflineSyncRequest record,
+        CancellationToken cancellationToken)
+    {
+        if (!IsUnwrittenExpiryCandidate(record)) return;
+
+        var now = clock.UtcNow;
+        var audit = new SafeWriteReviewAudit(
+            Guid.NewGuid(), record.Id, "AutoExpireUnwritten", "Cancelled",
+            "Bekleme suresi doldu; yeni Mikro kontrolunde belge bulunamadi.",
+            record.RequestedByUserId, now, record.Status.ToExternalValue(), record.ErrorCode,
+            "Cancelled", OperationConflictErrorCodes.SafeWriteUnwrittenExpired,
+            OperationConflictMessages.SafeWriteUnwrittenExpired);
+        record.CancelAfterManualReview(
+            OperationConflictErrorCodes.SafeWriteUnwrittenExpired,
+            OperationConflictMessages.SafeWriteUnwrittenExpired, now);
+        authDbContext.SafeWriteReviewAudits.Add(audit);
+
+        try
+        {
+            await authDbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            authDbContext.Entry(audit).State = EntityState.Detached;
+            await authDbContext.Entry(record).ReloadAsync(cancellationToken);
+            throw new OperationConflictException(
+                OperationConflictErrorCodes.MikroWriteInProgress,
+                "Bekleyen istek kontrol sirasinda degisti. Ayni istek kimligiyle durumunu yeniden kontrol edin.",
+                retryable: true);
+        }
+
+        logger?.LogInformation(
+            "Expired unwritten safe create request was cancelled after fresh Mikro readback. OperationCode={OperationCode}, ClientRequestId={ClientRequestId}, CreatedAtUtc={CreatedAtUtc}",
+            record.OperationCode, record.ClientRequestId, record.CreatedAtUtc);
     }
 
     private static void ThrowIfReviewRequired(MobileOfflineSyncRequest record)

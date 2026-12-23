@@ -176,7 +176,9 @@ public sealed class ApiRuntimeSettingsCatalog
                     Number("commandTimeoutSeconds", "Izleme sorgusu zaman asimi", 1, 60, "Izleme sorgusu bu sureyi asarsa veritabanini yormamak icin iptal edilir."),
                     Bool("safeWriteReconciliationEnabled", "Guvenli yazma uzlastirma", description: "Sonucu belirsiz guvenli yazmalari Mikro kayitlariyla uzlastirir."),
                     Number("safeWriteReconciliationIntervalSeconds", "Uzlastirma araligi (sn)", 5, 3600, "Guvenli yazma uzlastirmasinin calisma araligidir."),
-                    Number("safeWriteReconciliationBatchSize", "Uzlastirma paket boyutu", 1, 1000, "Her turda kontrol edilecek guvenli yazma kaydi sayisidir.")
+                    Number("safeWriteReconciliationBatchSize", "Uzlastirma paket boyutu", 1, 1000, "Her turda kontrol edilecek guvenli yazma kaydi sayisidir."),
+                    Bool("safeWriteUnwrittenExpiryEnabled", "Yazilmamis eski istekleri kapat", description: "Yalniz tekrar denemeye uygun basarisiz teknik istekleri, sonraki durum kontrolunde Mikro'da belge bulunmadigi yeniden dogrulanirsa kapatir. Belirsiz islemler ve gonderilmemis taslaklar korunur. SQL izleme anahtarindan bagimsizdir."),
+                    Number("safeWriteUnwrittenExpiryHours", "Yazilmamis istek bekleme suresi (saat)", 1, 720, "Varsayilan 24 saattir; ilk sunucu kaydindan hesaplanir. Tekrar durum sorgulanmasi sureyi uzatmaz. Mikro belgeleri ve takip gecmisi silinmez.")
                 ]),
             Define<DocumentFlowTrackingOptions>(
                 DocumentFlowTrackingOptions.SectionName,
@@ -414,6 +416,7 @@ public sealed class ApiRuntimeSettingsCatalog
         Require(value.RetentionHours is >= 1 and <= 8760, "Saklama suresi 1-8760 saat arasinda olmalidir.");
         Require(value.MaxIncidentCount is >= 100 and <= 1_000_000, "Azami olay sayisi 100-1000000 arasinda olmalidir.");
         Require(value.SafeWriteReconciliationBatchSize is >= 1 and <= 1000, "Uzlastirma paket boyutu 1-1000 arasinda olmalidir.");
+        Require(value.SafeWriteUnwrittenExpiryHours is >= 1 and <= 720, "Yazilmamis istek bekleme suresi 1-720 saat arasinda olmalidir.");
     }
 
     private static void ValidateSuggestedWarehouse(SuggestedWarehouseOrderOptions value) =>

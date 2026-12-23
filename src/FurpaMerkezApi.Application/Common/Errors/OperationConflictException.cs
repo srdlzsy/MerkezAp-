@@ -37,6 +37,7 @@ public static class OperationConflictErrorCodes
     public const string ClientRequestPayloadMismatch = "CLIENT_REQUEST_PAYLOAD_MISMATCH";
     public const string SafeWriteRetryAllowed = "SAFE_WRITE_RETRY_ALLOWED";
     public const string SafeWriteCancelled = "SAFE_WRITE_CANCELLED";
+    public const string SafeWriteUnwrittenExpired = "SAFE_WRITE_UNWRITTEN_EXPIRED";
     public const string SafeWriteReviewChecking = "SAFE_WRITE_REVIEW_CHECKING";
     public const string TrendyolGoCatalogCreatePending = "TRENDYOL_GO_CATALOG_CREATE_PENDING";
     public const string ExpiryShelfBatchChanged = "EXPIRY_SHELF_BATCH_CHANGED";

@@ -19,6 +19,41 @@ public sealed class ApiRuntimeSettingsServiceTests
     private static readonly DateTime Now = new(2026, 12, 1, 6, 0, 0, DateTimeKind.Utc);
 
     [Fact]
+    public async Task UnwrittenExpiry_DefaultsTo24Hours_AndCanBeDisabledOrExtended()
+    {
+        await using var db = CreateDbContext();
+        var service = CreateService(db, CreateConfiguration(), new FakeRefresher());
+        var initial = Assert.Single(await service.ListAsync(CancellationToken.None),
+            section => section.SectionName == "DatabaseMonitoring");
+        Assert.True(initial.EffectiveValue.GetProperty("safeWriteUnwrittenExpiryEnabled").GetBoolean());
+        Assert.Equal(24, initial.EffectiveValue.GetProperty("safeWriteUnwrittenExpiryHours").GetInt32());
+        Assert.Contains(initial.Fields, field => field.Path == "safeWriteUnwrittenExpiryEnabled");
+        Assert.Contains(initial.Fields, field => field.Path == "safeWriteUnwrittenExpiryHours");
+
+        var updated = await service.UpdateAsync("DatabaseMonitoring",
+            new ApiRuntimeSettingUpdateRequest(
+                Json("""{"safeWriteUnwrittenExpiryEnabled":false,"safeWriteUnwrittenExpiryHours":48}"""),
+                null, "Yazilmamis istek kapatma testi."), "admin", CancellationToken.None);
+        Assert.False(updated.EffectiveValue.GetProperty("safeWriteUnwrittenExpiryEnabled").GetBoolean());
+        Assert.Equal(48, updated.EffectiveValue.GetProperty("safeWriteUnwrittenExpiryHours").GetInt32());
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    [InlineData(721)]
+    public async Task UnwrittenExpiry_RejectsInvalidWaitingHours(int hours)
+    {
+        await using var db = CreateDbContext();
+        var service = CreateService(db, CreateConfiguration(), new FakeRefresher());
+        await Assert.ThrowsAsync<ArgumentException>(() => service.UpdateAsync("DatabaseMonitoring",
+            new ApiRuntimeSettingUpdateRequest(
+                Json($$"""{"safeWriteUnwrittenExpiryHours":{{hours}}}"""),
+                null, "Gecersiz bekleme suresi."), "admin", CancellationToken.None));
+        Assert.Empty(await db.ApiRuntimeSettings.ToArrayAsync());
+    }
+
+    [Fact]
     public async Task List_UsesConfiguration_WhenDatabaseOverrideDoesNotExist()
     {
         await using var db = CreateDbContext();

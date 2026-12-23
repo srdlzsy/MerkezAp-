@@ -53,6 +53,32 @@ Terminal 117 ve sonrasi `X-Furpa-Client-Version` basligi gonderir ve firma mal
 kabul kararini yalniz API'nin `isUsableInOperation`, `operationDecisionCode` ve
 `operationDecision` alanlarindan alir.
 
+### Yazilmamis Bekleyen Isteklerin Kapatilmasi
+
+`API Ayarlari > Veritabani Izleme` bolumunde:
+
+| Alan | Varsayilan | Davranis |
+|---|---:|---|
+| `safeWriteUnwrittenExpiryEnabled` | `true` | Mikro'da yazilmadigi dogrulanmis eski teknik istekleri kapatir. Kapatilarak yeni otomatik iptaller durdurulabilir. |
+| `safeWriteUnwrittenExpiryHours` | `24` | Ilk sunucu kaydindan itibaren bekleme suresi; 1-720 saat. Son durum kontrolu sureyi uzatmaz. |
+
+Kural SQL izleme ve arka plan uzlastirma anahtarlarindan bagimsizdir. Yeni
+worker veya tarama yoktur: mevcut durum sorgusu ya da ayni istegin tekrar
+gonderimi sirasinda uygulanir. Yalniz `Failed`, `retryable=true` ve
+`SAFE_WRITE_RETRY_ALLOWED` kayitlari adaydir. Kapatmadan once Mikro'da belge
+olmadigi yeni salt-okuma sorgusuyla tekrar dogrulanir. Belge bulunursa mevcut
+basarili sonuc doner; timeout, baglanti sorunu, kismi belge veya icerik
+uyusmazliginda otomatik iptal yapilmaz. Es zamanli degisiklik revision
+kontroluyle korunur ve tekrar durum kontrolu istenir.
+
+Kapatma `Cancelled / SAFE_WRITE_UNWRITTEN_EXPIRED / ClearCancelled` doner.
+Terminal ve Angular mevcut iptal sozlesmesiyle yalniz teknik bekleyen kaydi
+temizler; normal taslaklar ve henuz gonderilmemis offline islemler kapsama
+girmez. Auth DB kaydi/payload'i ve `AutoExpireUnwritten` inceleme gecmisi
+saklanir; Mikro'dan hicbir evrak silinmez. Iptal edilen ayni istek kimligiyle
+yeniden yazim baslatilmaz. Ayari kapatmak daha once iptal edilen istekleri
+yeniden acmaz. Migration, yeni indeks veya zorunlu istemci guncellemesi yoktur.
+
 ## Sunucuda Kalan Ayarlar
 
 Asagidaki ayarlar DB ekranina alinmaz:

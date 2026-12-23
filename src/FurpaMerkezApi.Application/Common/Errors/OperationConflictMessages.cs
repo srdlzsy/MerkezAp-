@@ -50,6 +50,9 @@ public static class OperationConflictMessages
     public const string SafeWriteCancelled =
         "Bekleyen kayit yetkili incelemesiyle iptal edildi. Bu istek kimligiyle yeniden gonderim yapilmaz; cihazdaki bekleyen kayit temizlenebilir.";
 
+    public const string SafeWriteUnwrittenExpired =
+        "Bekleme suresi dolan basarisiz istegin Mikro'da belge olusturmadigi yeniden kontrol edildi. Yalniz teknik bekleyen kayit kapatildi; mevcut evraklar ve taslaklar silinmedi. Bu istek kimligiyle yeniden gonderim yapilmaz.";
+
     public static string? Resolve(string? errorCode, string? fallbackMessage = null) =>
         errorCode switch
         {
@@ -69,6 +72,7 @@ public static class OperationConflictMessages
             OperationConflictErrorCodes.ClientRequestPayloadMismatch => ClientRequestPayloadMismatch,
             OperationConflictErrorCodes.SafeWriteRetryAllowed => SafeWriteRetryAllowed,
             OperationConflictErrorCodes.SafeWriteCancelled => SafeWriteCancelled,
+            OperationConflictErrorCodes.SafeWriteUnwrittenExpired => SafeWriteUnwrittenExpired,
             _ => fallbackMessage
         };
 }

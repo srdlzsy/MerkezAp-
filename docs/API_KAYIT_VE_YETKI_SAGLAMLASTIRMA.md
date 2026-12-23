@@ -22,6 +22,22 @@ guncellenmeden API yayinlanabilir.
   cari, depo ve diger istek alanlari ayni kalmalidir. Manuel fiyat degisikligi
   ayni istek kimligiyle kabul edilmez.
 
+## Eski Teknik Bekleyen Kayitlar
+
+Varsayilan bekleme suresi 24 saattir ve ilk sunucu kaydindan hesaplanir.
+Yalniz `Failed + retryable=true + SAFE_WRITE_RETRY_ALLOWED` durumundaki
+istekler, sonraki durum kontrolunde Mikro'da belge bulunmadigi tekrar
+dogrulanirsa otomatik kapatilir. Ayni istegin POST tekrari da yeni yazim
+baslatmaz. Basarili, sonucu belirsiz, kismi veya manuel inceleme gerektiren
+kayitlar bu kuralla kapatilmaz.
+
+Yanit `Cancelled`, `SAFE_WRITE_UNWRITTEN_EXPIRED`, `ClearCancelled` olur;
+mevcut Angular/terminal teknik bekleyen kaydi temizler. Normal taslaklar,
+gonderilmemis offline islemler ve Mikro belgeleri silinmez. Auth DB'de istek
+ve `AutoExpireUnwritten` audit gecmisi korunur. Yeni tablo/indeks gerekmez.
+API Ayarlari > Veritabani Izleme uzerinden kapatilabilir veya sure
+degistirilebilir; ayrinti [ayar rehberindedir](API_RUNTIME_AYAR_YONETIMI.md).
+
 ## Kaydetme Kurallari
 
 Firma mal kabul kaydi `sto_malkabul_dursun` / `sdp_malkabuldursun`, firma
