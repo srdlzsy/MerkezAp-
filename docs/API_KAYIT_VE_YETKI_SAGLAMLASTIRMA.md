@@ -69,6 +69,14 @@ garantisi bu acil yol icin gecerli degildir.
 
 ## Trendyol ve Ayarlar
 
+Trendyol siparis fatura tutari sorgusunda sube kullanicisi icin once paket
+sunucudan okunur; paketin hem `orderId` hem `storeId` bilgisi dogrulanir.
+Angular, `/orders/{orderId}/invoice-amount` istegine `packageId` query alani
+ekler. Paket kimligi siparis kimliginden farklidir. Parametre verilmezse
+eski kimlik yalniz ayni siparis ve magaza sunucudan dogrulanabilirse kabul
+edilir. Tum depolara yetkili kullanicinin mevcut yolu degismez. Bu akista
+API ve Angular birlikte yayinlanir; terminal guncellemesi gerekmez.
+
 Trendyol batch takip gorevi islenirken goreve ozel SQL session application
 lock tutulur. `NextAttemptAtUtc` suresi dolsa bile baska instance ayni gorevi
 es zamanli isleyemez. Kilit bir tablo transaction'i degildir; kullanici
@@ -77,3 +85,24 @@ sorgularini veya baska batch gorevlerini veritabani genelinde siraya sokmaz.
 Ayar kaydi DB'ye yazilip calisan instance'a uygulanamazsa API basarili
 uygulama yaniti yerine `API_RUNTIME_SETTING_REFRESH_PENDING` doner.
 [API_RUNTIME_AYAR_YONETIMI.md](API_RUNTIME_AYAR_YONETIMI.md) rehberi izlenir.
+
+## Yeniden Deneme ve Izleme
+
+Virman ve depo iadesi SQL yaziminda commit cevabi kaybolursa, execution
+strategy'nin ikinci denemesi ayni istek izinden belgeyi kontrol eder.
+Bulunan belge geri donulur; ikinci evrak olusturulmaz. Normal ilk denemeye
+ek sorgu eklenmez; mevcut transaction ve icerik uyumu kontrolleri korunur.
+
+Mikro API audit dogrulamasi tarih ve kimlikle sinirli gruplar halinde
+donusumlu tarama yapar. Eslesmeyen eski kayitlar yeni kayitlarin kontrolunu
+engellemez. Tarama sona ulasinca basa doner; API yeniden baslayinca imlec
+sifirlanir. Audit silinmez; yeni tablo veya indeks gerekmez.
+
+Guvenli yazma dogrulamasinda bir kayit hata verirse diger adaylar yine
+kontrol edilir. Tur sonunda hata varsa worker sagligi basarili gosterilmez;
+sonraki tur mevcut zamanlamayla devam eder.
+
+Angular token yeniledikten sonra islem `400/403/409/500` hatasi verirse
+kullanici oturumdan atilmaz. Yenileme sirasindaki ag/sunucu hatalari da
+oturumu temizlemez. Gecersiz yenileme kimligi veya yenilenen token ile
+tekrarlanan `401` durumunda mevcut cikis davranisi korunur.

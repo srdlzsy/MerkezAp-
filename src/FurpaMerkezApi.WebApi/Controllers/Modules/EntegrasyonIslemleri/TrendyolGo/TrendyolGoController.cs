@@ -338,11 +338,20 @@ public sealed class TrendyolGoController(
     public async Task<ActionResult<JsonElement>> GetInvoiceAmountRange(
         string orderId,
         [FromQuery, Range(1, long.MaxValue)] long? storeId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        [FromQuery, StringLength(200)] string? packageId = null)
     {
         if (!User.CanAccessAllWarehouses(AllWarehousesPolicy))
         {
             await ResolveAccessibleStoreIdAsync(storeId, cancellationToken);
+            var package = await service.GetOrdersByPackageIdsAsync(
+                [string.IsNullOrWhiteSpace(packageId) ? orderId : packageId.Trim()], cancellationToken);
+            var order = FindOrder(package, orderId);
+            if (!order.HasValue)
+            {
+                throw new ForbiddenAccessException("Requested order could not be verified against the Trendyol Go package.");
+            }
+            await EnsureJsonStoreAccessAsync(order.Value, cancellationToken);
         }
 
         return Ok(await service.GetInvoiceAmountRangeAsync(orderId, cancellationToken));
@@ -665,6 +674,34 @@ public sealed class TrendyolGoController(
 
         return stores.FirstOrDefault()?.StoreId
             ?? throw new ForbiddenAccessException("Current warehouse has no active Trendyol Go store mapping.");
+    }
+
+    private static JsonElement? FindOrder(JsonElement payload, string orderId)
+    {
+        if (payload.ValueKind == JsonValueKind.Object)
+        {
+            if (payload.TryGetProperty("orderId", out var id) &&
+                id.ValueKind is JsonValueKind.String or JsonValueKind.Number &&
+                string.Equals(id.ToString(), orderId, StringComparison.Ordinal) &&
+                payload.TryGetProperty("storeId", out _))
+            {
+                return payload;
+            }
+
+            foreach (var property in payload.EnumerateObject())
+            {
+                if (FindOrder(property.Value, orderId) is { } order) return order;
+            }
+        }
+        else if (payload.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in payload.EnumerateArray())
+            {
+                if (FindOrder(item, orderId) is { } order) return order;
+            }
+        }
+
+        return null;
     }
 
     private async Task EnsurePackageAccessAsync(string packageId, CancellationToken cancellationToken)

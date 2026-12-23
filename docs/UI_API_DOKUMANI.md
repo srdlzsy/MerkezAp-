@@ -20033,6 +20033,11 @@ Kurallar:
 
 - Siparis kabulunde once `picked`, hazir oldugunda `invoiced` cagrilmalidir. Tedarik edilememe ve alternatif urun adimlari varsa bunlar arada yapilir; degisen `packageId` yeniden okunur.
 - `invoiced` oncesi `invoice-amount` ile izin verilen min/max tutar okunmalidir.
+- `invoice-amount` isteginde path `orderId`, query `packageId` paket kimligidir;
+  bu iki kimlik farkli olabilir. Sube kullanicisinda API paketi TGO'dan okuyup
+  siparis ve magaza yetkisini dogrulamadan tutari dondurmez. `packageId`
+  verilmezse eski kimlik yalniz ayni sahiplik dogrulanabilirse kullanilir.
+  Guncel Angular paketi gonderir; API ve Angular birlikte yayinlanmalidir.
 - `bagCount` en fazla `10` olabilir.
 - Urun, fiyat-stok, satis acma/kapama ve attribute isteklerinde `items` 1-1000 satir olmalidir. Donen `batchRequestId` sonucu en gec 4 saat icinde batch endpointinden izlenmelidir.
 - Fiyat-stok satirinda `barcode` zorunludur. `sellingPrice` ve `quantity` negatif olamaz. Ilk aktarimda ikisi birlikte gonderilmelidir.
@@ -26148,7 +26153,7 @@ Bu bolum test hostundaki ApiExplorer ve Swagger metadata'sindan otomatik uretili
 | DELETE | `/api/entegrasyon-islemleri/trendyol-go/management/stores/{storeId}` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.management-manage | path: storeId / integer (int64) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>204: bildirilmemis |
 | GET | `/api/entegrasyon-islemleri/trendyol-go/orders` | JWT + entegrasyon-islemleri.trendyol-go.orders-view | query: StoreId / integer (int64)<br>query: StartDate / integer (int64)<br>query: EndDate / integer (int64)<br>query: Page / integer (int32)<br>query: Size / integer (int32)<br>query: Status / string[]<br>query: SortDirection / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: JsonElement |
 | GET | `/api/entegrasyon-islemleri/trendyol-go/orders/by-number/{orderNumber}` | JWT + entegrasyon-islemleri.trendyol-go.orders-view | path: orderNumber / string (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: JsonElement |
-| GET | `/api/entegrasyon-islemleri/trendyol-go/orders/{orderId}/invoice-amount` | JWT + entegrasyon-islemleri.trendyol-go.orders-view | path: orderId / string (zorunlu)<br>query: storeId / integer (int64) | 401: ProblemDetails<br>403: ProblemDetails<br>200: JsonElement |
+| GET | `/api/entegrasyon-islemleri/trendyol-go/orders/{orderId}/invoice-amount` | JWT + entegrasyon-islemleri.trendyol-go.orders-view | path: orderId / string (zorunlu)<br>query: storeId / integer (int64)<br>query: packageId / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: JsonElement |
 | GET | `/api/entegrasyon-islemleri/trendyol-go/packages/by-ids` | JWT + entegrasyon-islemleri.trendyol-go.advanced-view + entegrasyon-islemleri.trendyol-go.all-warehouses | query: id / string[] | 401: ProblemDetails<br>403: ProblemDetails |
 | PUT | `/api/entegrasyon-islemleri/trendyol-go/packages/{packageId}/invoiced` | JWT + entegrasyon-islemleri.trendyol-go.orders-manage | path: packageId / string (zorunlu)<br>body: request / TrendyolGoInvoiceHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: JsonElement<br>204: bildirilmemis |
 | PUT | `/api/entegrasyon-islemleri/trendyol-go/packages/{packageId}/items/unsupplied` | JWT + entegrasyon-islemleri.trendyol-go.orders-manage | path: packageId / string (zorunlu)<br>body: payload / JsonElement (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails |

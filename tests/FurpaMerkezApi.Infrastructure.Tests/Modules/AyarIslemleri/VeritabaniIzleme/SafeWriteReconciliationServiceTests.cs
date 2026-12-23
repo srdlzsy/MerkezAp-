@@ -97,6 +97,51 @@ public sealed class SafeWriteReconciliationServiceTests
             updated.ErrorCode);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReconcileAsync_ContinuesOtherRecordsButReportsTheFailedCycle(bool conflict)
+    {
+        await using var db = new AuthDbContext(new DbContextOptionsBuilder<AuthDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        var failing = Request(Now.AddMinutes(-30));
+        var successful = Request(Now.AddMinutes(-20));
+        db.MobileOfflineSyncRequests.AddRange(failing, successful);
+        await db.SaveChangesAsync();
+        Exception failure = conflict
+            ? new FurpaMerkezApi.Application.Common.Errors.OperationConflictException(
+                "MIKRO_WRITE_OUTCOME_UNCONFIRMED", "Outcome unknown", retryable: true)
+            : new IOException("Readback failed");
+        var dispatcher = new FakeDispatcher(async (_, _, _, requestId, token) =>
+        {
+            if (requestId.ToString("D") == failing.ClientRequestId) throw failure;
+            var record = await db.MobileOfflineSyncRequests.SingleAsync(x => x.Id == successful.Id, token);
+            record.MarkCompleted("{}", Now);
+            await db.SaveChangesAsync(token);
+            return new SafeWriteRecoveryResult("Completed", new { });
+        });
+        var service = new SafeWriteReconciliationService(db, dispatcher, new FixedClock(Now),
+            new StaticOptionsMonitor<DatabaseMonitoringOptions>(new DatabaseMonitoringOptions
+            {
+                Enabled = true,
+                SafeWriteReconciliationEnabled = true
+            }), NullLogger<SafeWriteReconciliationService>.Instance);
+        var monitor = new WorkerRuntimeMonitor(new FixedClock(Now));
+        monitor.Register("test", "Test", true, TimeSpan.FromMinutes(30));
+
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            monitor.RunAsync("test", "Safe write", () => service.ReconcileAsync(CancellationToken.None)));
+
+        Assert.Same(failure, error.InnerException);
+        Assert.Contains("1/2", error.Message);
+        Assert.Equal(MobileOfflineSyncRequestStatus.Completed,
+            (await db.MobileOfflineSyncRequests.FindAsync(successful.Id))!.Status);
+        var worker = Assert.Single(monitor.GetSnapshot().Workers);
+        Assert.Equal("Degraded", worker.Status);
+        Assert.Equal(1, worker.FailedCycleCount);
+        Assert.Equal(0, worker.CompletedCycleCount);
+    }
+
     private static MobileOfflineSyncRequest Request(DateTime createdAtUtc) =>
         new(
             Guid.NewGuid(),

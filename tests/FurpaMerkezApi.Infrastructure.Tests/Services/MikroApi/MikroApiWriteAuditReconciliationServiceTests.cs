@@ -54,6 +54,7 @@ public sealed class MikroApiWriteAuditReconciliationServiceTests
         var service = new MikroApiWriteAuditReconciliationService(
             dbContext,
             new FixedClock(Now),
+            new MikroApiWriteAuditReconciliationCursor(),
             new StaticOptionsMonitor<MikroApiWriteAuditOptions>(new MikroApiWriteAuditOptions()),
             NullLogger<MikroApiWriteAuditReconciliationService>.Instance);
 
@@ -82,6 +83,7 @@ public sealed class MikroApiWriteAuditReconciliationServiceTests
         var service = new MikroApiWriteAuditReconciliationService(
             dbContext,
             new FixedClock(Now),
+            new MikroApiWriteAuditReconciliationCursor(),
             new StaticOptionsMonitor<MikroApiWriteAuditOptions>(new MikroApiWriteAuditOptions
             {
                 ReconciliationEnabled = false
@@ -144,6 +146,7 @@ public sealed class MikroApiWriteAuditReconciliationServiceTests
         var service = new MikroApiWriteAuditReconciliationService(
             dbContext,
             new FixedClock(Now),
+            new MikroApiWriteAuditReconciliationCursor(),
             new StaticOptionsMonitor<MikroApiWriteAuditOptions>(new MikroApiWriteAuditOptions()),
             NullLogger<MikroApiWriteAuditReconciliationService>.Instance);
 
@@ -155,14 +158,68 @@ public sealed class MikroApiWriteAuditReconciliationServiceTests
         Assert.Equal("F120/2514", audit.RecoveredDocumentNo);
     }
 
-    private static MikroApiWriteAudit CreateAudit(DateTime createdAtUtc) =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReconcileAsync_RotatesPastUnresolvedAuditsAndRevisitsThem(bool sameCreatedTime)
+    {
+        await using var db = CreateAuthDbContext();
+        var oldRequestId = Guid.NewGuid();
+        var newRequestId = Guid.NewGuid();
+        var old = CreateAudit(Now.AddHours(-2), oldRequestId, Guid.Parse("00000000-0000-0000-0000-000000000001"));
+        var recent = CreateAudit(sameCreatedTime ? old.CreatedAtUtc : Now.AddHours(-1), newRequestId,
+            Guid.Parse("00000000-0000-0000-0000-000000000002"));
+        old.MarkOutcomeUnknown("Not yet matched", Now.AddMinutes(-10));
+        recent.MarkOutcomeUnknown("Not yet matched", Now.AddMinutes(-10));
+        db.MikroApiWriteAudits.AddRange(old, recent);
+        db.MobileOfflineSyncRequests.Add(CompletedRequest(newRequestId));
+        await db.SaveChangesAsync();
+        var cursor = new MikroApiWriteAuditReconciliationCursor();
+        MikroApiWriteAuditReconciliationService Service() => new(db, new FixedClock(Now), cursor,
+            new StaticOptionsMonitor<MikroApiWriteAuditOptions>(new MikroApiWriteAuditOptions { ReconciliationBatchSize = 1 }),
+            NullLogger<MikroApiWriteAuditReconciliationService>.Instance);
+
+        Assert.Equal(0, await Service().ReconcileAsync(CancellationToken.None));
+        Assert.Equal(1, await Service().ReconcileAsync(CancellationToken.None));
+        Assert.Equal(MikroApiWriteAuditStatus.Unknown, old.Status);
+        Assert.Equal(MikroApiWriteAuditStatus.RecoveredAfterUnknown, recent.Status);
+
+        db.MobileOfflineSyncRequests.Add(CompletedRequest(oldRequestId));
+        await db.SaveChangesAsync();
+        Assert.Equal(1, await Service().ReconcileAsync(CancellationToken.None));
+        Assert.Equal(MikroApiWriteAuditStatus.RecoveredAfterUnknown, old.Status);
+        Assert.Equal(2, await db.MikroApiWriteAudits.CountAsync());
+    }
+
+    [Fact]
+    public void UnknownAuditQuery_TranslatesStableKeysetPagingToSqlServer()
+    {
+        using var db = new AuthDbContext(new DbContextOptionsBuilder<AuthDbContext>()
+            .UseSqlServer("Server=localhost;Database=AuditSqlShape;Integrated Security=true;TrustServerCertificate=true").Options);
+        var sql = MikroApiWriteAuditReconciliationService.BuildUnknownAuditQuery(db, (Now, Guid.NewGuid()))
+            .Take(10).ToQueryString();
+        Assert.Contains("ORDER BY", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("created_at_utc", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("OFFSET", sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static MobileOfflineSyncRequest CompletedRequest(Guid requestId)
+    {
+        var request = new MobileOfflineSyncRequest(Guid.NewGuid(), "stok-islemleri.virmanlar.create",
+            Guid.NewGuid(), 116, requestId.ToString("D"), new string('B', 64), "{}", Now.AddHours(-2));
+        request.MarkCompleted("""{"documentSerie":"F116","documentOrderNo":1}""", Now.AddMinutes(-5));
+        return request;
+    }
+
+    private static MikroApiWriteAudit CreateAudit(DateTime createdAtUtc, Guid? requestId = null, Guid? id = null) =>
         new(
-            Guid.NewGuid(),
+            id ?? Guid.NewGuid(),
             Guid.NewGuid(),
             Guid.NewGuid().ToString("N"),
             "/Api/apiMethods/IrsaliyeKaydetV2",
             new string('A', 64),
-            createdAtUtc);
+            createdAtUtc,
+            traceKey: requestId.HasValue ? MobileOfflineSyncService.ToTraceKey(requestId.Value) : null);
 
     private static AuthDbContext CreateAuthDbContext()
     {

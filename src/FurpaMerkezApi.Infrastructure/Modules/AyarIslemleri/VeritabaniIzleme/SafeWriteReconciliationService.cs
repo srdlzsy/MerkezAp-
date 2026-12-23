@@ -56,6 +56,8 @@ internal sealed class SafeWriteReconciliationService(
             .ToArrayAsync(cancellationToken);
 
         var processed = 0;
+        var failureCount = 0;
+        Exception? lastFailure = null;
         foreach (var candidate in candidates)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -110,6 +112,8 @@ internal sealed class SafeWriteReconciliationService(
             }
             catch (OperationConflictException exception)
             {
+                failureCount++;
+                lastFailure = exception;
                 logger.LogInformation(
                     "Stale safe write readback was classified. SafeWriteId={SafeWriteId}, OperationCode={OperationCode}, ClientRequestId={ClientRequestId}, ErrorCode={ErrorCode}, Retryable={Retryable}",
                     candidate.Id,
@@ -120,6 +124,8 @@ internal sealed class SafeWriteReconciliationService(
             }
             catch (Exception exception)
             {
+                failureCount++;
+                lastFailure = exception;
                 logger.LogWarning(
                     exception,
                     "Stale safe write reconciliation failed. SafeWriteId={SafeWriteId}, OperationCode={OperationCode}, ClientRequestId={ClientRequestId}",
@@ -132,6 +138,13 @@ internal sealed class SafeWriteReconciliationService(
                 authDbContext.ChangeTracker.Clear();
                 processed++;
             }
+        }
+
+        if (failureCount > 0)
+        {
+            throw new InvalidOperationException(
+                $"Guvenli yazma dogrulamasi: {failureCount}/{processed} kayit kontrolu tamamlanamadi.",
+                lastFailure);
         }
 
         return processed;

@@ -394,6 +394,7 @@ public static class ServiceCollectionExtensions
             configuration.GetSection(TerminalInstallationOptions.SectionName));
         services.AddSingleton<MikroApiAuthBlockFactory>();
         services.AddSingleton<MikroApiWriteAuditService>();
+        services.AddSingleton<MikroApiWriteAuditReconciliationCursor>();
         services.AddScoped<MikroApiWriteAuditReconciliationService>();
         services.AddHostedService<MikroApiWriteAuditReconciliationWorker>();
         services.AddHttpClient<MikroApiClient>((serviceProvider, client) =>

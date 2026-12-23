@@ -175,6 +175,8 @@ Kod: `safe-write-reconciliation`.
 - **Yapmayin:** Yeni kimlikli create istegiyle tekrar denemeyin. Guvenli yazma kaydini iptal etmenin Mikro evragini iptal ettigini sanmayin.
 
 Worker yeni create gondermez; var olan yazmanin sonucunu okur.
+Tek adayda hata cikmasi kalan adaylarin kontrolunu durdurmaz. Hata bulunan
+tur worker sagliginda basarili sayilmaz; sonraki tur zamanlamasi korunur.
 **`DatabaseMonitoring.Enabled=false`, yalniz SQL olay toplamasini degil, bu
 otomatik dogrulamayi da kapatir.** Genel izlemeyi kapatarak sorun gizlenmemelidir.
 
@@ -187,6 +189,10 @@ Kod: `mikro-write-audit-reconciliation`.
 - **Ayar:** `MikroApiWriteAudit.Enabled`, `ReconciliationEnabled`, `ReconciliationIntervalSeconds` ve eski bekleyen kayit esigi.
 - **Mudahale:** Baglantiyi/veri eslesmesini duzeltip sonraki dogrulamayi izleyin; bilinmeyen sonucu incelemeye yonlendirin.
 - **Yapmayin:** Kaydi SQL ile basarili isaretlemeyin veya audit uyusmazligini gidermek icin evragi tekrar yazmayin.
+
+Audit dogrulamasi eski eslesmeyen kayitlarda takilmaz: tarih ve kimlik
+imleciyle sinirli gruplar taranir, sona gelindiginde basa donulur. Imlec
+bellektedir; restart taramayi bastan baslatir, audit kayitlarini silmez.
 
 ## 13. Fatura Senkronizasyon Workeri
 

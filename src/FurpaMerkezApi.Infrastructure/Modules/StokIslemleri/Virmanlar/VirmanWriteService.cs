@@ -138,10 +138,20 @@ public sealed class VirmanWriteService(
         var lines = request.Lines.ToArray();
         var offlineTraceKey = ResolveOfflineTraceKey(request.ClientRequestId);
         var executionStrategy = mikroWriteDbContext.Database.CreateExecutionStrategy();
+        var executionAttempt = 0;
 
         var writeResult = await executionStrategy.ExecuteAsync(async () =>
         {
             mikroWriteDbContext.ChangeTracker.Clear();
+            if (executionAttempt++ > 0)
+            {
+                var recovered = await TryRecoverOfflineResponseAsync(request, cancellationToken);
+                if (recovered is not null)
+                {
+                    return recovered;
+                }
+            }
+
             await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
                 IsolationLevel.Serializable,
                 cancellationToken);

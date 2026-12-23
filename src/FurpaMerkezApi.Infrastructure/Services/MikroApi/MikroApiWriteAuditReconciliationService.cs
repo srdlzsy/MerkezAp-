@@ -11,6 +11,7 @@ namespace FurpaMerkezApi.Infrastructure.Services.MikroApi;
 internal sealed class MikroApiWriteAuditReconciliationService(
     AuthDbContext dbContext,
     IClock clock,
+    MikroApiWriteAuditReconciliationCursor cursor,
     IOptionsMonitor<MikroApiWriteAuditOptions> options,
     ILogger<MikroApiWriteAuditReconciliationService> logger)
 {
@@ -92,13 +93,23 @@ internal sealed class MikroApiWriteAuditReconciliationService(
         int batchSize,
         CancellationToken cancellationToken)
     {
-        var unknownAudits = await dbContext.MikroApiWriteAudits
-            .Where(audit =>
-                audit.Status == MikroApiWriteAuditStatus.Unknown &&
-                audit.TraceKey != null)
-            .OrderBy(audit => audit.CreatedAtUtc)
+        var unknownAudits = await BuildUnknownAuditQuery(dbContext, cursor.Last)
             .Take(batchSize)
             .ToArrayAsync(cancellationToken);
+        if (unknownAudits.Length == 0 && cursor.Last.HasValue)
+        {
+            cursor.Last = null;
+            unknownAudits = await BuildUnknownAuditQuery(dbContext, null)
+                .Take(batchSize)
+                .ToArrayAsync(cancellationToken);
+        }
+
+        // Advance even when a trace cannot be matched; old unknowns must not starve newer work.
+        if (unknownAudits.Length > 0)
+        {
+            var last = unknownAudits[^1];
+            cursor.Last = (last.CreatedAtUtc, last.Id);
+        }
 
         var auditIdsByClientRequestId = unknownAudits
             .Select(audit => new
@@ -152,6 +163,21 @@ internal sealed class MikroApiWriteAuditReconciliationService(
         }
 
         return reconciled;
+    }
+
+    internal static IQueryable<MikroApiWriteAudit> BuildUnknownAuditQuery(
+        AuthDbContext db,
+        (DateTime CreatedAtUtc, Guid Id)? position)
+    {
+        var query = db.MikroApiWriteAudits.Where(audit =>
+            audit.Status == MikroApiWriteAuditStatus.Unknown && audit.TraceKey != null);
+        if (position is { } last)
+        {
+            query = query.Where(audit => audit.CreatedAtUtc > last.CreatedAtUtc ||
+                (audit.CreatedAtUtc == last.CreatedAtUtc && audit.Id.CompareTo(last.Id) > 0));
+        }
+
+        return query.OrderBy(audit => audit.CreatedAtUtc).ThenBy(audit => audit.Id);
     }
 
     private static bool MatchesAuditContext(

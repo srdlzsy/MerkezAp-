@@ -96652,6 +96652,15 @@
               "type": "integer",
               "format": "int64"
             }
+          },
+          {
+            "name": "packageId",
+            "in": "query",
+            "schema": {
+              "maxLength": 200,
+              "minLength": 0,
+              "type": "string"
+            }
           }
         ],
         "responses": {
