@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.TrendyolGo;
 
@@ -76,7 +77,8 @@ internal static class TrendyolGoBatchResultParser
             successfulBarcodes,
             failedBarcodes,
             failureReasons.Distinct(StringComparer.Ordinal).ToArray(),
-            readonlyByBarcode);
+            readonlyByBarcode,
+            TrendyolGoBatchReporting.FromResponse(response));
     }
 
     private static string? TryReadBarcode(JsonElement item)
@@ -162,4 +164,5 @@ internal sealed record TrendyolGoParsedBatchResult(
     IReadOnlySet<string> SuccessfulBarcodes,
     IReadOnlySet<string> FailedBarcodes,
     IReadOnlyCollection<string> FailureReasons,
-    IReadOnlyDictionary<string, IReadOnlyCollection<string>>? FailureReasonsByBarcode = null);
+    IReadOnlyDictionary<string, IReadOnlyCollection<string>>? FailureReasonsByBarcode = null,
+    TrendyolGoBatchReportingDto? Reporting = null);

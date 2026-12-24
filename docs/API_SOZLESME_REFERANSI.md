@@ -7,7 +7,7 @@ Kapsam: kayitli HTTP method/route ve alias'lar, binding kaynagi, request alanlar
 
 `bildirilmemis` response tipi, runtime cevabinin bos oldugu anlamina gelmez. Anonim endpointler konfigurasyon/ag/servis kontrollerine tabi olabilir. JWT fallback policy, acik Authorize olmasa da uygulanir.
 
-Endpoint sayisi (method + route): 925. Model sayisi: 947.
+Endpoint sayisi (method + route): 927. Model sayisi: 948.
 
 Bunlara ek olarak EndpointDataSource uzerinden dogrulanan iki health route'u vardir: `/health/live`, `/health/ready`. Bu middleware route'larinda method kisiti yoktur; istemci GET kullanmalidir. Anonimdir, JSON dondurur; Healthy/Degraded=200, Unhealthy=503. `live` yalniz prosesi, `ready` core_dependencies, operations_export_path ve background_workers kontrollerini olcer. Alanlar: status (string), durationMilliseconds (number), checks (ad -> status/durationMilliseconds/description/data). Tum runtime route'lari envanterde yer alir; yeni ve ApiExplorer disinda kalan route eklenirse test basarisiz olur.
 
@@ -657,6 +657,8 @@ Ozel response'lar: `/` Hosting:ExposeDiagnosticsOnRoot=false iken yalniz service
 | POST | `/api/mal-kabul-islemleri/depo-mal-kabulleri` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.create | body: request / ModuleActionRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>501: ModuleActionScaffoldResponse |
 | GET | `/api/mal-kabul-islemleri/depo-mal-kabulleri/e-irsaliye/ettn/{ettn}` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.update | path: ettn / string (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: InboundDespatchLookupResponse<br>400: ProblemDetails |
 | GET | `/api/mal-kabul-islemleri/depo-mal-kabulleri/{documentSerie}/{documentOrderNo}` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.detail | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: WarehouseShippingDetailDto<br>400: ProblemDetails<br>404: ProblemDetails<br>409: ProblemDetails |
+| GET | `/api/mal-kabul-islemleri/depo-mal-kabulleri/{documentSerie}/{documentOrderNo}/e-irsaliye/html` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.list | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: DocumentHtmlResponse<br>400: ProblemDetails<br>404: ProblemDetails<br>409: ProblemDetails<br>502: ProblemDetails<br>504: ProblemDetails |
+| GET | `/api/mal-kabul-islemleri/depo-mal-kabulleri/{documentSerie}/{documentOrderNo}/e-irsaliye/pdf` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.list | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: bildirilmemis<br>400: ProblemDetails<br>404: ProblemDetails<br>409: ProblemDetails<br>502: ProblemDetails<br>504: ProblemDetails |
 | POST | `/api/mal-kabul-islemleri/depo-mal-kabulleri/{documentSerie}/{documentOrderNo}/kabul` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.update | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>body: request / AcceptWarehouseReceivingHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: AcceptWarehouseReceivingResponse<br>400: ProblemDetails<br>404: ProblemDetails<br>409: ProblemDetails |
 | PUT | `/api/mal-kabul-islemleri/depo-mal-kabulleri/{id}` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.update | path: id / string (zorunlu)<br>body: request / ModuleActionRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>501: ModuleActionScaffoldResponse |
 | GET | `/api/mal-kabul-islemleri/firma-mal-kabulleri` | JWT + mal-kabul-islemleri.firma-mal-kabulleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;CompanyMovementListItemDto&gt;<br>400: ProblemDetails |
@@ -4815,6 +4817,17 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `productName` | string | Hayir | nullable |
 | `stockCode` | string | Hayir | nullable |
 
+### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBatchReportingDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `failedItemCount` | integer (int32) | Hayir | nullable |
+| `groups` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoWorkflowIssueDto[] | Hayir | nullable |
+| `itemCount` | integer (int32) | Hayir | nullable |
+| `pendingItemCount` | integer (int32) | Hayir | nullable |
+| `source` | string | Hayir | nullable |
+| `succeededItemCount` | integer (int32) | Hayir | nullable |
+
 ### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBatchWorkflowDto
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
@@ -4831,6 +4844,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `kind` | string | Hayir | nullable |
 | `lastError` | string | Hayir | nullable |
 | `nextAttemptAtUtc` | string (date-time) | Hayir |  |
+| `reporting` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBatchReportingDto | Hayir |  |
 | `resultSummary` | string | Hayir | nullable |
 | `status` | string | Hayir | nullable |
 | `storeId` | integer (int64) | Hayir |  |
@@ -5212,7 +5226,10 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `affectedItemCount` | integer (int32) | Hayir |  |
 | `cause` | string | Hayir | nullable |
 | `code` | string | Hayir | nullable |
+| `countIsExact` | boolean | Hayir |  |
 | `impact` | string | Hayir | nullable |
+| `rawMessage` | string | Hayir | nullable |
+| `rawMessages` | string[] | Hayir | nullable |
 | `recommendedAction` | string | Hayir | nullable |
 | `title` | string | Hayir | nullable |
 

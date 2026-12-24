@@ -7978,6 +7978,17 @@ Onemli not:
 - UI `items[].movementGuid` alanini kabul request'ine tasimalidir.
 - A4 depo mal kabul baskisinda satir araligi, hucre boslugu ve imza alani yogun baski profiliyle daraltilmalidir; ekrandaki veri ve satir kimlikleri degistirilmemelidir.
 
+### Depo Mal Kabul Listesinde PDF ve Yazdirma
+
+Kabul yetkisi olmayan ancak listeyi gorebilen kullanici, kendi deposuna gelen bekleyen evragin resmi e-irsaliyesini goruntuleyip yazdirabilir:
+
+- `GET /api/mal-kabul-islemleri/depo-mal-kabulleri/{documentSerie}/{documentOrderNo}/e-irsaliye/pdf?warehouseNo=120`
+- `GET /api/mal-kabul-islemleri/depo-mal-kabulleri/{documentSerie}/{documentOrderNo}/e-irsaliye/html?warehouseNo=120`
+
+Her iki endpoint `mal-kabul-islemleri.depo-mal-kabulleri.list` yetkisini kullanir; kabul/create/update veya giden sevk yetkisi istemez. `warehouseNo` gelen evragin **hedef deposudur**. Ornegin 50 numarali merkezden 120 numarali subeye gelen evrak icin 120 gonderilir. API once gelen belgeyi bu kapsamda dogrular, sonra gercek kaynak depo bilgisiyle resmi gorunumu okur. Baska depoya erisim sadece bu modulun mevcut `all-warehouses` kapsamiyla mumkundur.
+
+PDF yaniti `application/pdf`, alternatif HTML yaniti `{ "htmlContent": "..." }` seklindedir. PDF servisi gecici hata verirse mevcut izole alternatif gorunum kullanilabilir. E-irsaliye numarasi/ETTN bulunan satirlarda PDF ve yazdirma dugmeleri kabul yetkisinden bagimsiz gorunur. Bu okumalar mal kabul yapmaz, belgeyi yeniden gondermez ve kabul yetkilerini degistirmez. Bekleyen listeden cikan/kabul edilmis belge icin bu rotalar `404` doner.
+
 ### Depo Mal Kabul Icin E-Irsaliye ETTN Cozumleme
 
 Kullanici gelen irsaliyenin QR bilgisinden ETTN/UUID elde ettiyse Uyumsoft gelen kutusundan resmi ust bilgi ve kalemleri cekmek icin:
@@ -19665,11 +19676,41 @@ Operasyon modulu notlari:
 
 ### Trendyol Go Market Entegrasyonu
 
+24.12.2026 sonuc raporlama guncellemesi:
+
+- Batch'in ham `status`, `items`, `failureReasons` ve diger TGO alanlari
+  korunur; ek `reporting` bilgisi durum adetleri ve hata gruplarini tasir.
+  Workflow `issues` alanindaki baslik/etki/onerilen islem, detay ve Excel'de
+  ayni sekilde kullanilir. Yeni alanlar eklemelidir; eski istemcilerin
+  kullandigi alanlar kaldirilmaz.
+- `reporting` alanlari `itemCount`, `succeededItemCount`, `failedItemCount`,
+  `pendingItemCount`, `source`, `groups` seklindedir. `source=rows` satir
+  sonuclarini, `upstream_counts` satirsiz servis adetlerini,
+  `stored_summary` mevcut kuyruk ozetini belirtir. Bilinmeyen adetler `null`
+  olabilir; sifir kabul edilmez. Grup `countIsExact` alani, eski bir mesaj
+  sayisinin kesin urun adedi olmadigini ayirt etmek icindir. `rawMessage`
+  ve `rawMessages` mevcut oldugunda orijinal hata ayrintisini korur.
+- Henuz kesinlesmeyen satirlar basarili sayilmaz. Benzersiz urun adedi,
+  katalog/fiyat/stok islem satiri adediyle karistirilmaz. Eski kayitlarda
+  kesinlestirilemeyen sayimlar veya sonradan duzelme varsayimla tamamlanmaz.
+- Gunluk stok kilidi, katalog/barkod eksikligi, stok nedeniyle satis
+  kapanmasi ve baglanti sorunu farkli basliklar ve onerilen islemlerle
+  gosterilir. Ham mesaj inceleme icin korunur. Bir hata grubunun adedi kesin
+  degilse yardimci metadata bunu belirtir.
+- Urun adlari detay acildiginda toplu barkod sorgusuyla tamamlanir; satir
+  basina sorgu yoktur. Excel'de paket okuma hatasi veya eksik sonuc varsa
+  raporun eksik oldugu kullaniciya bildirilir.
+- Gonderim, katalog kurtarma, POS transaction ve tekrar deneme kurallari
+  degismez. Yeni tablo/migration veya terminal APK zorunlulugu yoktur.
+  Ayrinti: [Trendyol Go Entegrasyonu](TRENDYOL_GO_ENTEGRASYONU.md).
+
 23.12.2026 kuyruk ve ayar guncellemesi:
 
 - `GET /api/entegrasyon-islemleri/trendyol-go/bulk-dispatch-stores` yalniz
-  toplu gonderime uygun online sube + aktif Trendyol eslestirmelerini dondurur;
-  `price-stock-manage` ve `all-warehouses` yetkisi gerekir. Test deposu 50
+  kullanicinin depo kapsamindaki toplu gonderime uygun online sube + aktif
+  Trendyol eslestirmelerini dondurur. Liste okumada Trendyol sayfa erisimi
+  yeterlidir; yazma yetkisi vermez. `all-warehouses` yoksa yalniz kullanicinin
+  kendi uygun subesi gelir. Test deposu 50
   varsayilan olarak harictir. Tekil manuel istek ve siparis listesi degismez.
 - Angular toplu direct-dispatch isteklerine opsiyonel
   `enforceBulkStoreEligibility=true` ekler; API uygunlugu yeniden kontrol eder.
@@ -26591,6 +26632,8 @@ Bu bolum test hostundaki ApiExplorer ve Swagger metadata'sindan otomatik uretili
 | POST | `/api/mal-kabul-islemleri/depo-mal-kabulleri` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.create | body: request / ModuleActionRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>501: ModuleActionScaffoldResponse |
 | GET | `/api/mal-kabul-islemleri/depo-mal-kabulleri/e-irsaliye/ettn/{ettn}` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.update | path: ettn / string (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: InboundDespatchLookupResponse<br>400: ProblemDetails |
 | GET | `/api/mal-kabul-islemleri/depo-mal-kabulleri/{documentSerie}/{documentOrderNo}` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.detail | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: WarehouseShippingDetailDto<br>400: ProblemDetails<br>404: ProblemDetails<br>409: ProblemDetails |
+| GET | `/api/mal-kabul-islemleri/depo-mal-kabulleri/{documentSerie}/{documentOrderNo}/e-irsaliye/html` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.list | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: DocumentHtmlResponse<br>400: ProblemDetails<br>404: ProblemDetails<br>409: ProblemDetails<br>502: ProblemDetails<br>504: ProblemDetails |
+| GET | `/api/mal-kabul-islemleri/depo-mal-kabulleri/{documentSerie}/{documentOrderNo}/e-irsaliye/pdf` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.list | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: bildirilmemis<br>400: ProblemDetails<br>404: ProblemDetails<br>409: ProblemDetails<br>502: ProblemDetails<br>504: ProblemDetails |
 | POST | `/api/mal-kabul-islemleri/depo-mal-kabulleri/{documentSerie}/{documentOrderNo}/kabul` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.update | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>body: request / AcceptWarehouseReceivingHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: AcceptWarehouseReceivingResponse<br>400: ProblemDetails<br>404: ProblemDetails<br>409: ProblemDetails |
 | PUT | `/api/mal-kabul-islemleri/depo-mal-kabulleri/{id}` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.update | path: id / string (zorunlu)<br>body: request / ModuleActionRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>501: ModuleActionScaffoldResponse |
 | GET | `/api/mal-kabul-islemleri/firma-mal-kabulleri` | JWT + mal-kabul-islemleri.firma-mal-kabulleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;CompanyMovementListItemDto&gt;<br>400: ProblemDetails |
@@ -30749,6 +30792,17 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `productName` | string | Hayir | nullable |
 | `stockCode` | string | Hayir | nullable |
 
+### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBatchReportingDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `failedItemCount` | integer (int32) | Hayir | nullable |
+| `groups` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoWorkflowIssueDto[] | Hayir | nullable |
+| `itemCount` | integer (int32) | Hayir | nullable |
+| `pendingItemCount` | integer (int32) | Hayir | nullable |
+| `source` | string | Hayir | nullable |
+| `succeededItemCount` | integer (int32) | Hayir | nullable |
+
 ### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBatchWorkflowDto
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
@@ -30765,6 +30819,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `kind` | string | Hayir | nullable |
 | `lastError` | string | Hayir | nullable |
 | `nextAttemptAtUtc` | string (date-time) | Hayir |  |
+| `reporting` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBatchReportingDto | Hayir |  |
 | `resultSummary` | string | Hayir | nullable |
 | `status` | string | Hayir | nullable |
 | `storeId` | integer (int64) | Hayir |  |
@@ -31146,7 +31201,10 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `affectedItemCount` | integer (int32) | Hayir |  |
 | `cause` | string | Hayir | nullable |
 | `code` | string | Hayir | nullable |
+| `countIsExact` | boolean | Hayir |  |
 | `impact` | string | Hayir | nullable |
+| `rawMessage` | string | Hayir | nullable |
+| `rawMessages` | string[] | Hayir | nullable |
 | `recommendedAction` | string | Hayir | nullable |
 | `title` | string | Hayir | nullable |
 

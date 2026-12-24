@@ -1,6 +1,49 @@
 # Trendyol Go Market Entegrasyonu
 
-Son kod/dokuman karsilastirmasi: 23.12.2026. Kapsam Uber Eats Trendyol Go **Market/Grocery** API'sidir; Yemek API'si degildir. Bu belge mevcut kodun yaptigini anlatir, canli sistemde basarili islem yapildigina dair kanit yerine gecmez.
+Son kod/dokuman karsilastirmasi: 24.12.2026. Kapsam Uber Eats Trendyol Go **Market/Grocery** API'sidir; Yemek API'si degildir. Bu belge mevcut kodun yaptigini anlatir, canli sistemde basarili islem yapildigina dair kanit yerine gecmez.
+
+## Gonderim Sonucu ve Kullaniciya Hata Gosterimi
+
+Trendyol'un istegi kabul etmesi, urunun guncellendigi veya sube kasasina
+yazildigi anlamina gelmez. Uc sonuc ayri izlenir: gonderim, Trendyol batch
+satir sonucu ve sube POS transaction sonucu. Basarili POS islemi Trendyol'da
+reddedilen diger urunlerin de guncellendigi anlamina gelmez.
+
+Paket detayinda `SUCCESS`/`COMPLETED`, `FAILED` ve henuz kesinlesmeyen
+satirlar ayrilir. Islenen veya bilinmeyen durumdaki satirlar `toplam - hatali`
+yontemiyle basarili sayilmaz. Hata nedeni adetleri tekillestirilmis mesaj
+sayisindan degil, ilgili urun satirlarindan hesaplanir. Bir satirin birden
+fazla hata nedeni olabilir; hata gruplarinin toplami satir toplamini asabilir.
+
+| Durum | Anlami | Kullanici islemi |
+|---|---|---|
+| Gunluk stok kilidi | Panel/picker stok guncellemesi nedeniyle TGO gun sonuna kadar degisikligi reddetmis | Gun sonrasinda yeniden kontrol edin; ayni istegi surekli tekrarlamayin |
+| Katalog/barkod eksik | Urun ilgili TGO magazasinda bulunamamis veya eslesmemis | Magaza katalogunu ve barkod eslemesini kontrol edin |
+| Stok nedeniyle kapali | TGO stoga bagli satis kapatma kurali uygulamis | Gercek stok ile gonderilen miktari kontrol edin; yapay stok artirmayin |
+| Baglanti/erisim sorunu | Trendyol servisine veya sube kasasina ulasilamamis | Kaynak sistem ve baglanti ayrintisini kontrol edin |
+| Diger ret | Yukaridaki bilinen kurallara girmeyen hata | Orijinal mesaj ve paket kimligiyle inceleyin |
+
+Marka, kategori, fiyat ve kisa surede tekrarlanan istek kurallari da mevcut
+siniflandirmada korunur. Ham Trendyol mesajlari degistirilmez; anlasilir
+baslik, etki ve onerilen islem ayri alanlarda sunulur. Bu alanlar yardimci
+raporlama bilgisidir; kendi basina yeni otomatik gonderim baslatmaz.
+
+Ayni barkodun katalog acilisi, fiyat/stok aktarimi ve sadece stok aktarimi
+ayri islem satirlaridir; toplam islem sayisi benzersiz urun sayisi degildir.
+Ilk ret, yalniz ayni magaza/barkod/islem icin daha sonraki basarili sonuc
+dogrulanabildiginde duzelmis sayilabilir. Toplam sonraki basari adedini ilk
+hata adedinden cikarmak guvenilir bir cozulme kaniti degildir.
+
+Excel ve detay listesi ayni hata basligini/onerilen islemi kullanir. Rapor,
+okunabilen paket sonuclarinin anlik gorunumudur; sorgulanamayan paket varsa
+eksik kapsam kullaniciya bildirilir. Eski bir Excel dosyasi, o urunlerin hala
+hatali oldugunu tek basina kanitlamaz. Yalniz stok paketinde fiyat
+gonderilmediginden fiyat alaninin bos olmasi hata degildir.
+
+Bu duzenleme yeni tablo, migration, indeks veya terminal APK gerektirmez.
+Trendyol'a 1000'lik gonderim, POS yazma transaction'i ve tekrar deneme
+politikasi degismez. Liste gosterimini duzeltmek canli sistemdeki retleri
+kendiliginden kaldirmaz.
 
 ## Zorunlu Kuyruklar ve Opsiyonel Yonetim Tablolari
 

@@ -90,6 +90,41 @@ public sealed class TrendyolGoQueueOptimizationTests
     }
 
     [Fact]
+    public async Task BatchList_ExposesStoredReportingWithoutPayloadReadsOrUpstreamFetches()
+    {
+        await using var db = CreateDb();
+        var completed = BatchTask("complete", Now);
+        completed.MarkPartiallySucceeded("Basarili=3, Hatali=435. Bekleyen=2.",
+            "Trendyol Go batch basarisiz. Basarili=3, Hatali=435. Bekleyen=2. [DAILY_STOCK_LOCK] Gunluk stok kilidi (435 urun):", Now);
+        var pending = BatchTask("pending", Now);
+        pending.ScheduleRetry("connection timed out", Now.AddMinutes(5));
+        var historical = BatchTask("legacy", Now);
+        historical.MarkFailed("Trendyol Go batch basarisiz. Hatali=486. Barkodlu Ürün bulunamadı (1 urun)", Now);
+        db.TrendyolGoBatchFollowUpTasks.AddRange(completed, pending, historical);
+        await db.SaveChangesAsync();
+
+        var result = await new TrendyolGoBatchFollowUpQueue(db, new FixedClock()).ListAsync(10, CancellationToken.None);
+
+        var report = result.Single(item => item.Id == completed.Id).Reporting!;
+        Assert.Equal("stored_summary", report.Source);
+        Assert.Equal(440, report.ItemCount);
+        Assert.Equal(3, report.SucceededItemCount);
+        Assert.Equal(435, report.FailedItemCount);
+        Assert.Equal(2, report.PendingItemCount);
+        Assert.Equal(435, Assert.Single(report.Groups).AffectedItemCount);
+        Assert.True(Assert.Single(report.Groups).CountIsExact);
+        var activeReport = result.Single(item => item.Id == pending.Id).Reporting!;
+        Assert.Null(activeReport.ItemCount);
+        Assert.Null(activeReport.SucceededItemCount);
+        Assert.Null(activeReport.PendingItemCount);
+        Assert.Equal("CONNECTION_ERROR", Assert.Single(activeReport.Groups).Code);
+        Assert.False(Assert.Single(activeReport.Groups).CountIsExact);
+        var legacyReport = result.Single(item => item.Id == historical.Id).Reporting!;
+        Assert.Equal(486, legacyReport.FailedItemCount);
+        Assert.False(Assert.Single(legacyReport.Groups).CountIsExact);
+    }
+
+    [Fact]
     public async Task BranchList_KeepsOldActiveTasksAndPagesHistory_WithCorrectProductCounts()
     {
         await using var db = CreateDb();

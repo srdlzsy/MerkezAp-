@@ -90,6 +90,7 @@ internal sealed class TrendyolGoBatchFollowUpQueue(
 
     private static readonly Regex SucceededCountRegex = new(@"Basarili\s*=\s*(\d+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex FailedCountRegex = new(@"Hatali\s*=\s*(\d+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex PendingCountRegex = new(@"Bekleyen\s*=\s*(\d+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex AlternateRecoveredRegex = new(@"Farkli\s+barkodla\s+kayitli\s+(\d+)\s+urun", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex CatalogCreatedRegex = new(@"Katalogda\s+olmayan\s+(\d+)\s+urun", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
@@ -121,6 +122,10 @@ internal sealed class TrendyolGoBatchFollowUpQueue(
             {
                 var summaryText = item.ResultSummary ?? string.Empty;
                 var errorText = item.LastError ?? string.Empty;
+                var succeeded = TryReadCount(SucceededCountRegex, errorText) ?? TryReadCount(SucceededCountRegex, summaryText);
+                var failed = TryReadCount(FailedCountRegex, errorText) ?? TryReadCount(FailedCountRegex, summaryText);
+                var pending = TryReadCount(PendingCountRegex, errorText) ?? TryReadCount(PendingCountRegex, summaryText);
+                var issues = TrendyolGoWorkflowIssueClassifier.Classify(item.LastError);
                 return new TrendyolGoBatchWorkflowDto(
                     item.Id,
                     item.Kind.ToString(),
@@ -134,11 +139,12 @@ internal sealed class TrendyolGoBatchFollowUpQueue(
                     item.ResultSummary,
                     item.CreatedAtUtc,
                     item.CompletedAtUtc,
-                    TryReadCount(SucceededCountRegex, summaryText),
-                    TryReadCount(FailedCountRegex, summaryText) ?? TryReadCount(FailedCountRegex, errorText),
+                    succeeded,
+                    failed,
                     TryReadCount(AlternateRecoveredRegex, summaryText),
                     TryReadCount(CatalogCreatedRegex, summaryText),
-                    TrendyolGoWorkflowIssueClassifier.Classify(item.LastError));
+                    issues,
+                    TrendyolGoBatchReporting.FromWorkflow(item.Status.ToString(), succeeded, failed, issues, pending));
             })
             .ToArray();
     }

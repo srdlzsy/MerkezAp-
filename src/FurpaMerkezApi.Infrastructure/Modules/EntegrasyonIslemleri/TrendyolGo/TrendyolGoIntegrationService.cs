@@ -396,11 +396,11 @@ internal sealed class TrendyolGoIntegrationService(
         CancellationToken cancellationToken)
     {
         batchRequestId = RequireIdentifier(batchRequestId, nameof(batchRequestId));
-        return ReadRequiredJson(
+        return TrendyolGoBatchReporting.Append(ReadRequiredJson(
             await apiClient.GetAsync(
                 $"{ProductRootPath()}/batch-requests/{Uri.EscapeDataString(batchRequestId)}",
                 cancellationToken),
-            "Product batch result");
+            "Product batch result"));
     }
 
     public async Task<JsonElement> ListProductsAsync(

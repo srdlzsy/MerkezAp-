@@ -154,7 +154,8 @@ public sealed record TrendyolGoBatchWorkflowDto(
     int? FailedItemCount = null,
     int? AlternateBarcodeRecoveredCount = null,
     int? CatalogCreatedCount = null,
-    IReadOnlyCollection<TrendyolGoWorkflowIssueDto>? Issues = null);
+    IReadOnlyCollection<TrendyolGoWorkflowIssueDto>? Issues = null,
+    TrendyolGoBatchReportingDto? Reporting = null);
 
 public sealed record TrendyolGoWorkflowIssueDto(
     string Code,
@@ -162,4 +163,15 @@ public sealed record TrendyolGoWorkflowIssueDto(
     string Cause,
     string Impact,
     string RecommendedAction,
-    int AffectedItemCount = 1);
+    int AffectedItemCount = 1,
+    string? RawMessage = null,
+    IReadOnlyCollection<string>? RawMessages = null,
+    bool CountIsExact = false);
+
+public sealed record TrendyolGoBatchReportingDto(
+    int? ItemCount,
+    int? SucceededItemCount,
+    int? FailedItemCount,
+    int? PendingItemCount,
+    string Source,
+    IReadOnlyCollection<TrendyolGoWorkflowIssueDto> Groups);

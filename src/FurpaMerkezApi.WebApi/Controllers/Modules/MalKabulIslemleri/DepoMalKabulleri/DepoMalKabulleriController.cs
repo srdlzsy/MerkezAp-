@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using FurpaMerkezApi.Application.Abstractions.Services;
 using FurpaMerkezApi.Application.Modules.MalKabulIslemleri.Common.EIrsaliyeLookup;
 using FurpaMerkezApi.Application.Modules.MalKabulIslemleri.DepoMalKabulleri.Detail;
 using FurpaMerkezApi.Application.Modules.MalKabulIslemleri.DepoMalKabulleri.List;
@@ -8,6 +9,7 @@ using FurpaMerkezApi.Application.Modules.SevkIslemleri.Common;
 using FurpaMerkezApi.Domain.Entities;
 using FurpaMerkezApi.WebApi.Controllers.Modules.Common;
 using FurpaMerkezApi.WebApi.Extensions;
+using FurpaMerkezApi.WebApi.Security;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -22,7 +24,8 @@ public sealed class DepoMalKabulleriController(
     IGetPendingWarehouseReceivingDetailUseCase getPendingWarehouseReceivingDetailUseCase,
     IAcceptWarehouseReceivingUseCase acceptWarehouseReceivingUseCase,
     IDocumentFlowService documentFlowService,
-    IGetInboundDespatchLookupUseCase getInboundDespatchLookupUseCase)
+    IGetInboundDespatchLookupUseCase getInboundDespatchLookupUseCase,
+    IEDespatchService eDespatchService)
     : ModuleMenuControllerBase(ModuleCode, ModuleName, MenuCode, MenuName)
 {
     private const string ModuleCode = "mal-kabul-islemleri";
@@ -73,6 +76,72 @@ public sealed class DepoMalKabulleriController(
                 documentSerie,
                 documentOrderNo),
             cancellationToken));
+    }
+
+    [HttpGet("{documentSerie}/{documentOrderNo:int}/e-irsaliye/pdf")]
+    [Authorize(Policy = ListPolicy)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [Produces("application/pdf")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status504GatewayTimeout)]
+    public async Task<IActionResult> GetEDespatchPdf(
+        string documentSerie,
+        int documentOrderNo,
+        [FromQuery, Range(1, int.MaxValue)] int? warehouseNo,
+        CancellationToken cancellationToken)
+    {
+        var request = await ResolveIncomingEDespatchRequestAsync(
+            documentSerie, documentOrderNo, warehouseNo, cancellationToken);
+        var response = await eDespatchService.GetPdfAsync(request, cancellationToken);
+        Response.Headers.ContentDisposition = $"inline; filename=\"{response.FileName}\"";
+        return File(response.Content, "application/pdf");
+    }
+
+    [HttpGet("{documentSerie}/{documentOrderNo:int}/e-irsaliye/html")]
+    [Authorize(Policy = ListPolicy)]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [Produces("application/json")]
+    [ProducesResponseType(typeof(DocumentHtmlResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status504GatewayTimeout)]
+    public async Task<ActionResult<DocumentHtmlResponse>> GetEDespatchHtml(
+        string documentSerie,
+        int documentOrderNo,
+        [FromQuery, Range(1, int.MaxValue)] int? warehouseNo,
+        CancellationToken cancellationToken)
+    {
+        var request = await ResolveIncomingEDespatchRequestAsync(
+            documentSerie, documentOrderNo, warehouseNo, cancellationToken);
+        return Ok(await eDespatchService.GetHtmlAsync(request, cancellationToken));
+    }
+
+    private async Task<GetEDespatchPdfRequest> ResolveIncomingEDespatchRequestAsync(
+        string documentSerie,
+        int documentOrderNo,
+        int? warehouseNo,
+        CancellationToken cancellationToken)
+    {
+        var targetWarehouseNo = User.ResolveWarehouseNoForPolicy(warehouseNo, ListPolicy);
+        var detail = await getPendingWarehouseReceivingDetailUseCase.ExecuteAsync(
+            new WarehouseShippingDetailRequest(targetWarehouseNo, documentSerie, documentOrderNo), cancellationToken);
+        if (detail.Header.TargetWarehouseNo != targetWarehouseNo)
+        {
+            throw new ForbiddenAccessException("The receiving document does not belong to the requested target warehouse.");
+        }
+
+        // The rendition service identifies outgoing documents by source; access is verified against the incoming target above.
+        return new GetEDespatchPdfRequest(
+            detail.Header.IsReturn ? EDespatchDocumentType.WarehouseReturn : EDespatchDocumentType.InterWarehouseShipment,
+            detail.Header.SourceWarehouseNo,
+            detail.Header.DocumentSerie,
+            detail.Header.DocumentOrderNo);
     }
 
     [HttpPost]

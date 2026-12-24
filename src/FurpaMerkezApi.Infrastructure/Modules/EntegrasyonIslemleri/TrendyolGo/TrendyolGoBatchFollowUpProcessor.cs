@@ -178,7 +178,7 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
                 ? "Sube kasa aktarimi kapali."
                 : "Sube POS kuyruguna urun yazilmadi.";
         var summary =
-            $"TGO fiyat/stok batch tamamlandi. Basarili={successfulItems.Length}, Hatali={parsed.FailedItemCount}. " +
+            $"TGO fiyat/stok batch tamamlandi. {BuildCountSummary(parsed, successfulItems.Length)} " +
             posNote +
             (recovery.AlternateBarcodeRecoveredCount > 0
                 ? $" Farkli barkodla kayitli {recovery.AlternateBarcodeRecoveredCount} urun Trendyol barkodu ile otomatik yeniden gonderildi."
@@ -232,7 +232,7 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
 
         var completedAt = clock.UtcNow;
         var summary =
-            $"TGO satis kapatma batch'i tamamlandi. Basarili={successfulItems.Length}, Hatali={parsed.FailedItemCount}. " +
+            $"TGO satis kapatma batch'i tamamlandi. {BuildCountSummary(parsed, successfulItems.Length)} " +
             (posQueued
                 ? "Basarili urunler sube POS kuyruguna yazildi."
                 : successfulItems.Length > 0
@@ -266,7 +266,7 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         var recovery = await RecoverMissingProductsAsync(task, payload, parsed, cancellationToken);
         var completedAt = clock.UtcNow;
         var summary =
-            $"TGO stok senkron batch'i tamamlandi. Basarili={successfulItems.Length}, Hatali={parsed.FailedItemCount}. " +
+            $"TGO stok senkron batch'i tamamlandi. {BuildCountSummary(parsed, successfulItems.Length)} " +
             "Sube POS kuyruguna yazilmadi (sadece stok guncellemesi)." +
             (recovery.AlternateBarcodeRecoveredCount > 0
                 ? $" Farkli barkodla kayitli {recovery.AlternateBarcodeRecoveredCount} urun dogru Trendyol barkoduyla yeniden kuyruga alindi ve esleme kaydedildi."
@@ -848,7 +848,8 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         var completedAt = clock.UtcNow;
         var nextOperation = IsStockOnlyFlow(task.Kind) ? "stok" : "fiyat/stok";
         var summary =
-            $"Katalog batch tamamlandi. {eligibleItems.Length} urun icin {queuedPriceBatches} {nextOperation} batch'i otomatik kuyruga alindi.";
+            $"Katalog batch tamamlandi. {eligibleItems.Length} urun icin {queuedPriceBatches} {nextOperation} batch'i otomatik kuyruga alindi. " +
+            BuildCountSummary(parsed, expectedCatalogBarcodes.Count);
         if (parsed.FailedItemCount > 0)
         {
             task.MarkPartiallySucceeded(summary, BuildFailureMessage(parsed), completedAt);
@@ -923,53 +924,27 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         throw new InvalidOperationException($"Trendyol Go {operation} was accepted without a batchRequestId.");
     }
 
-    private static string BuildFailureMessage(TrendyolGoParsedBatchResult parsed)
+    private static string BuildCountSummary(TrendyolGoParsedBatchResult parsed, int fallbackSucceeded) =>
+        $"Basarili={parsed.Reporting?.SucceededItemCount ?? fallbackSucceeded}, " +
+        $"Hatali={parsed.Reporting?.FailedItemCount ?? parsed.FailedItemCount}." +
+        (parsed.Reporting?.PendingItemCount is { } pending ? $" Bekleyen={pending}." : string.Empty);
+
+    internal static string BuildFailureMessage(TrendyolGoParsedBatchResult parsed)
     {
+        if (parsed.Reporting is { Source: "rows", Groups.Count: > 0 } reporting)
+        {
+            // Keep every category count inside LastError's 2000-character limit; raw messages remain in the batch response.
+            var summaries = reporting.Groups.Select(issue =>
+                $"[{issue.Code}] {issue.Title} ({issue.AffectedItemCount} urun):");
+            return $"Trendyol Go batch basarisiz. {BuildCountSummary(parsed, parsed.SuccessfulBarcodes.Count)} {string.Join(" | ", summaries)}";
+        }
+
         if (parsed.FailureReasons.Count == 0)
         {
             return $"Trendyol Go batch basarisiz. Hatali={parsed.FailedItemCount}. TGO hata ayrintisi dondurmedi.";
         }
 
-        var groupedReasons = parsed.FailureReasons
-            .Select(NormalizeFailureReasonCategory)
-            .Where(reason => !string.IsNullOrWhiteSpace(reason))
-            .GroupBy(reason => reason, StringComparer.OrdinalIgnoreCase)
-            .OrderByDescending(group => group.Count())
-            .Take(8)
-            .Select(group => group.Count() > 1 ? $"{group.Key} ({group.Count()} urun)" : group.Key)
-            .ToArray();
-
-        var reasons = groupedReasons.Length > 0
-            ? string.Join(" | ", groupedReasons)
-            : string.Join(" | ", parsed.FailureReasons.Take(5));
+        var reasons = string.Join(" | ", parsed.FailureReasons.Take(5));
         return $"Trendyol Go batch basarisiz. Hatali={parsed.FailedItemCount}. {reasons}";
-    }
-
-    private static string NormalizeFailureReasonCategory(string rawReason)
-    {
-        var trimmed = rawReason?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(trimmed))
-        {
-            return string.Empty;
-        }
-
-        // Strip leading store/barcode numbers so identical errors across hundreds of items group cleanly.
-        var normalized = System.Text.RegularExpressions.Regex.Replace(
-            trimmed,
-            @"^\d{6,18}\s*(?:barkodlu\s*)?",
-            string.Empty,
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        normalized = System.Text.RegularExpressions.Regex.Replace(
-            normalized,
-            @"\b\d{8,18}\s*barkodlu\b",
-            "Barkodlu",
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        normalized = System.Text.RegularExpressions.Regex.Replace(
-            normalized,
-            @"\bstoreId\s*:\s*\d+\b",
-            string.Empty,
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim(' ', ',', '-', ':');
-
-        return string.IsNullOrWhiteSpace(normalized) ? trimmed : normalized;
     }
 }

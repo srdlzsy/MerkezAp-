@@ -13,6 +13,38 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.EntegrasyonIslemleri.Trend
 public sealed class TrendyolGoIntegrationServiceTests
 {
     [Fact]
+    public async Task GetProductBatchResult_AppendsReportingAndPreservesEveryUpstreamField()
+    {
+        const string raw = """
+            {"status":"COMPLETED","itemCount":3,"failedItemCount":1,"custom":{"value":42},
+             "items":[{"status":"SUCCESS","barcode":"A"},
+                      {"status":"FAILED","failureReasons":[{"message":"Product not found","code":"original-code"}]},
+                      {"status":"PENDING"}]}
+            """;
+        var handler = new CapturingHandler(raw);
+        var service = CreateService(handler);
+
+        var response = await service.GetProductBatchResultAsync("batch-1", CancellationToken.None);
+
+        using var original = JsonDocument.Parse(raw);
+        foreach (var property in original.RootElement.EnumerateObject())
+        {
+            Assert.Equal(JsonSerializer.Serialize(property.Value), JsonSerializer.Serialize(response.GetProperty(property.Name)));
+        }
+        Assert.Equal(HttpMethod.Get, handler.Request!.Method);
+        Assert.EndsWith("/products/batch-requests/batch-1", handler.Request.PathAndQuery);
+        var report = response.GetProperty("reporting");
+        Assert.Equal(1, report.GetProperty("succeededItemCount").GetInt32());
+        Assert.Equal(1, report.GetProperty("failedItemCount").GetInt32());
+        Assert.Equal(1, report.GetProperty("pendingItemCount").GetInt32());
+        var group = Assert.Single(report.GetProperty("groups").EnumerateArray());
+        Assert.Equal("CATALOG_PRODUCT_NOT_FOUND", group.GetProperty("code").GetString());
+        Assert.Equal("Product not found", group.GetProperty("rawMessage").GetString());
+        Assert.True(group.GetProperty("countIsExact").GetBoolean());
+        Assert.False(response.GetProperty("items")[0].TryGetProperty("reporting", out _));
+    }
+
+    [Fact]
     public async Task ListOrders_UsesSupplierStoreFiltersAndBasicToken()
     {
         var handler = new CapturingHandler("{\"content\":[]}");
