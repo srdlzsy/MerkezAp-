@@ -290,7 +290,7 @@ public sealed class StokRaporlariController(IStockReportsUseCase stockReportsUse
     [ProducesResponseType(typeof(IReadOnlyCollection<YearSalesComparisonItemDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<IReadOnlyCollection<YearSalesComparisonItemDto>>> YearSalesComparison(
-        [FromQuery] FilteredDateRangeReportHttpRequest request,
+        [FromQuery] PeriodComparisonHttpRequest request,
         CancellationToken cancellationToken) =>
         Ok(await stockReportsUseCase.GetYearSalesComparisonAsync(
             new YearSalesComparisonRequest(
@@ -299,7 +299,12 @@ public sealed class StokRaporlariController(IStockReportsUseCase stockReportsUse
                 request.EndDate!.Value,
                 request.FilterType,
                 request.FilterValue,
-                request.Take),
+                request.Take,
+                request.PreviousStartDate,
+                request.PreviousEndDate,
+                request.GroupBy,
+                request.Search,
+                request.ModelCode),
             cancellationToken));
 
     [HttpGet("iadeler/subeler")]
@@ -364,7 +369,9 @@ public sealed class StokRaporlariController(IStockReportsUseCase stockReportsUse
                 request.StartDate!.Value,
                 request.EndDate!.Value,
                 request.CategoryCode,
-                request.Take),
+                request.Take,
+                request.Search,
+                request.ModelCode),
             cancellationToken));
 
     [HttpGet("sube-fiyat-farklari")]
@@ -438,7 +445,8 @@ public sealed class StokRaporlariController(IStockReportsUseCase stockReportsUse
         Ok(await stockReportsUseCase.GetBranchOutageAnalysisAsync(
             new BranchOutageAnalysisRequest(
                 DateOnly.FromDateTime(request.StartDate!.Value),
-                DateOnly.FromDateTime(request.EndDate!.Value)),
+                DateOnly.FromDateTime(request.EndDate!.Value),
+                User.ResolveWarehouseScope(request.WarehouseNo, AllWarehousesPolicy)),
             cancellationToken));
 
     [HttpGet("anlik-fiyat-stok")]
@@ -471,6 +479,9 @@ public sealed class SupplierBranchStockMatrixHttpRequest
 
 public sealed class BranchOutageAnalysisHttpRequest
 {
+    [Range(1, int.MaxValue)]
+    public int? WarehouseNo { get; init; }
+
     [Required]
     public DateTime? StartDate { get; init; }
 
@@ -711,7 +722,7 @@ public sealed class StockMovementReportHttpRequest
     public int Take { get; init; } = 250;
 }
 
-public sealed class FilteredDateRangeReportHttpRequest
+public class FilteredDateRangeReportHttpRequest
 {
     [Range(1, int.MaxValue)]
     public int? WarehouseNo { get; init; }
@@ -730,6 +741,20 @@ public sealed class FilteredDateRangeReportHttpRequest
 
     [Range(1, 1000)]
     public int Take { get; init; } = 250;
+}
+
+public sealed class PeriodComparisonHttpRequest : FilteredDateRangeReportHttpRequest
+{
+    [StringLength(100)]
+    public string? Search { get; init; }
+    [StringLength(25)]
+    public string? ModelCode { get; init; }
+
+    public DateTime? PreviousStartDate { get; init; }
+    public DateTime? PreviousEndDate { get; init; }
+
+    [RegularExpression("^(stock|category|subcategory|segment|subsegment)$")]
+    public string? GroupBy { get; init; }
 }
 
 public sealed class ReturnBranchReportHttpRequest
@@ -794,6 +819,12 @@ public sealed class ProfitabilityReportHttpRequest
 
 public sealed class CategorySalesAnalysisHttpRequest
 {
+    [StringLength(100)]
+    public string? Search { get; init; }
+
+    [StringLength(25)]
+    public string? ModelCode { get; init; }
+
     [Range(1, int.MaxValue)]
     public int? WarehouseNo { get; init; }
 

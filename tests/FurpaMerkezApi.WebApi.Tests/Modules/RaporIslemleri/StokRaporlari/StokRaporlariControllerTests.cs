@@ -11,6 +11,44 @@ namespace FurpaMerkezApi.WebApi.Tests.Modules.RaporIslemleri.StokRaporlari;
 public sealed class StokRaporlariControllerTests
 {
     [Fact]
+    public async Task FireReport_UsesOwnWarehouseAndRejectsOtherWarehouses()
+    {
+        var useCase=new CapturingStockReportsUseCase();
+        var controller=CreateController(useCase,116);
+        var request=new BranchOutageAnalysisHttpRequest {StartDate=new(2026,12,24),EndDate=new(2026,12,24)};
+        await controller.BranchOutageAnalysis(request,CancellationToken.None);
+        Assert.Equal(116,useCase.LastOutageRequest!.WarehouseNo);
+        await Assert.ThrowsAsync<ForbiddenAccessException>(()=>controller.BranchOutageAnalysis(
+            new BranchOutageAnalysisHttpRequest {StartDate=request.StartDate,EndDate=request.EndDate,WarehouseNo=117},CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task FireReport_AllWarehousesPermissionAllowsUnrestrictedScope()
+    {
+        var useCase=new CapturingStockReportsUseCase();
+        var controller=CreateController(useCase,116,permissions:["rapor-islemleri.stok-raporlari.all-warehouses"]);
+        await controller.BranchOutageAnalysis(new BranchOutageAnalysisHttpRequest
+            {StartDate=new(2026,12,24),EndDate=new(2026,12,24)},CancellationToken.None);
+        Assert.Null(useCase.LastOutageRequest!.WarehouseNo);
+    }
+
+    [Fact]
+    public async Task PeriodAndCategoryReports_ForwardAllFiltersAndPreserveWarehouseScope()
+    {
+        var useCase=new CapturingStockReportsUseCase();
+        var controller=CreateController(useCase,116);
+        await controller.YearSalesComparison(new PeriodComparisonHttpRequest {StartDate=new(2026,12,18),EndDate=new(2026,12,24),
+            PreviousStartDate=new(2026,12,1),PreviousEndDate=new(2026,12,7),GroupBy="segment",FilterType="category",FilterValue="01.02"},CancellationToken.None);
+        Assert.Equal(116,useCase.LastPeriodRequest!.WarehouseNo);
+        Assert.Equal(new DateTime(2026,12,1),useCase.LastPeriodRequest.PreviousStartDate);
+        Assert.Equal("segment",useCase.LastPeriodRequest.GroupBy);
+        await controller.CategorySalesAnalysis(new CategorySalesAnalysisHttpRequest {StartDate=new(2026,12,18),EndDate=new(2026,12,24),
+            CategoryCode="01.02",Search="ELMA",ModelCode="99"},CancellationToken.None);
+        Assert.Equal("ELMA",useCase.LastCategoryRequest!.Search);
+        Assert.Equal("99",useCase.LastCategoryRequest.ModelCode);
+    }
+
+    [Fact]
     public async Task StockOnHand_UsesCurrentWarehouseForRegularUser()
     {
         var useCase = new CapturingStockReportsUseCase();
@@ -153,6 +191,9 @@ public sealed class StokRaporlariControllerTests
 
     private sealed class CapturingStockReportsUseCase : IStockReportsUseCase
     {
+        public BranchOutageAnalysisRequest? LastOutageRequest { get; private set; }
+        public YearSalesComparisonRequest? LastPeriodRequest { get; private set; }
+        public CategorySalesAnalysisRequest? LastCategoryRequest { get; private set; }
         public StockOnHandReportRequest? LastStockOnHandRequest { get; private set; }
         public ProductWarehouseStockRequest? LastProductWarehouseStockRequest { get; private set; }
         public ProductShipmentDistributionRequest? LastProductShipmentDistributionRequest { get; private set; }
@@ -226,8 +267,11 @@ public sealed class StokRaporlariControllerTests
 
         public Task<IReadOnlyCollection<YearSalesComparisonItemDto>> GetYearSalesComparisonAsync(
             YearSalesComparisonRequest request,
-            CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyCollection<YearSalesComparisonItemDto>>([]);
+            CancellationToken cancellationToken)
+        {
+            LastPeriodRequest=request;
+            return Task.FromResult<IReadOnlyCollection<YearSalesComparisonItemDto>>([]);
+        }
 
         public Task<IReadOnlyCollection<ReturnBranchReportItemDto>> GetReturnBranchesAsync(
             ReturnBranchReportRequest request,
@@ -246,8 +290,11 @@ public sealed class StokRaporlariControllerTests
 
         public Task<IReadOnlyCollection<CategorySalesAnalysisItemDto>> GetCategorySalesAnalysisAsync(
             CategorySalesAnalysisRequest request,
-            CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyCollection<CategorySalesAnalysisItemDto>>([]);
+            CancellationToken cancellationToken)
+        {
+            LastCategoryRequest=request;
+            return Task.FromResult<IReadOnlyCollection<CategorySalesAnalysisItemDto>>([]);
+        }
 
         public Task<IReadOnlyCollection<BranchPriceDifferenceItemDto>> GetBranchPriceDifferencesAsync(
             BranchPriceDifferenceRequest request,
@@ -271,8 +318,11 @@ public sealed class StokRaporlariControllerTests
 
         public Task<IReadOnlyCollection<BranchOutageAnalysisItemDto>> GetBranchOutageAnalysisAsync(
             BranchOutageAnalysisRequest request,
-            CancellationToken cancellationToken) =>
-            Task.FromResult<IReadOnlyCollection<BranchOutageAnalysisItemDto>>([]);
+            CancellationToken cancellationToken)
+        {
+            LastOutageRequest=request;
+            return Task.FromResult<IReadOnlyCollection<BranchOutageAnalysisItemDto>>([]);
+        }
 
         public Task<LiveStockAndPriceDto> GetLiveStockAndPriceAsync(
             LiveStockAndPriceRequest request,

@@ -44,7 +44,8 @@ eklenir, sonra ana kataloga idempotent bolum olarak yazilir.
 - Trendyol Go: `TRENDYOL_GO_ENTEGRASYONU.md`
 - Operasyon ve stok: `OPERASYON_ISLEMLERI_DETAYLI_API_DOKUMANI.md`,
   `DEPO_OPERASYON_PANELI_VERI_KAYNAKLARI.md`, `STOK_ANOMALI_MERKEZI.md`
-- Raporlama: `rapor-modulu-envanter.md`
+- Raporlama: `rapor-modulu-envanter.md`,
+  [Stok Raporlari ve Donem Karsilastirma](STOK_RAPORLARI_KONTROL_VE_DONEM_KARSILASTIRMA.md)
 
 ## Teknik Referanslar
 

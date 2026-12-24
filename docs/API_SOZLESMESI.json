@@ -90987,6 +90987,48 @@
         ],
         "parameters": [
           {
+            "name": "Search",
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "ModelCode",
+            "in": "query",
+            "schema": {
+              "maxLength": 25,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "PreviousStartDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "PreviousEndDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "GroupBy",
+            "in": "query",
+            "schema": {
+              "pattern": "^(stock|category|subcategory|segment|subsegment)$",
+              "type": "string"
+            }
+          },
+          {
             "name": "WarehouseNo",
             "in": "query",
             "schema": {
@@ -91632,6 +91674,24 @@
           "StokRaporlari"
         ],
         "parameters": [
+          {
+            "name": "Search",
+            "in": "query",
+            "schema": {
+              "maxLength": 100,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "ModelCode",
+            "in": "query",
+            "schema": {
+              "maxLength": 25,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
           {
             "name": "WarehouseNo",
             "in": "query",
@@ -92298,6 +92358,16 @@
           "StokRaporlari"
         ],
         "parameters": [
+          {
+            "name": "WarehouseNo",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
           {
             "name": "StartDate",
             "in": "query",
@@ -144539,6 +144609,22 @@
           "differencePercent": {
             "type": "number",
             "format": "double"
+          },
+          "priceListNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitPointer": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "paymentPlanNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "currencyNo": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false

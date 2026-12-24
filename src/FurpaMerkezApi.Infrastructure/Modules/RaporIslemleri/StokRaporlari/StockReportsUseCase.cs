@@ -901,78 +901,20 @@ public sealed class StockReportsUseCase(MikroDbContext mikroDbContext) : IStockR
         CancellationToken cancellationToken)
     {
         var (startDate, endDateExclusive) = NormalizeDateRange(request.StartDate, request.EndDate);
-        var previousStartDate = startDate.AddYears(-1);
-        var previousEndDateExclusive = endDateExclusive.AddYears(-1);
+        if (request.PreviousStartDate.HasValue != request.PreviousEndDate.HasValue)
+            throw new ArgumentException("Both comparison dates must be provided.");
+        var (previousStartDate, previousEndDateExclusive) = NormalizeDateRange(
+            request.PreviousStartDate ?? startDate.AddYears(-1),
+            request.PreviousEndDate ?? request.EndDate.Date.AddYears(-1));
+        var groupBy = NormalizeLookupKey(request.GroupBy) ?? "stock";
+        if (groupBy is not ("stock" or "category" or "subcategory" or "segment" or "subsegment"))
+            throw new ArgumentException("Unsupported comparison grouping.");
         var filterType = NormalizeFilterType(request.FilterType);
         var filterValue = NormalizeOrNull(request.FilterValue);
         ValidateFilterPair(filterType, filterValue);
 
-        const string sql = """
-            ;WITH SalesRows AS (
-                SELECT
-                    stock.sto_kod AS StockCode,
-                    COALESCE(stock.sto_isim, '') AS StockName,
-                    CASE
-                        WHEN movement.sth_tarih >= @startDate AND movement.sth_tarih < @endDateExclusive THEN 'current'
-                        ELSE 'previous'
-                    END AS Period,
-                    SUM(COALESCE(movement.sth_miktar, 0)) AS Quantity,
-                    SUM(COALESCE(movement.sth_tutar, 0)) AS Amount
-                FROM dbo.STOK_HAREKETLERI AS movement WITH (NOLOCK)
-                INNER JOIN dbo.STOKLAR AS stock WITH (NOLOCK)
-                    ON stock.sto_kod = movement.sth_stok_kod
-                LEFT JOIN dbo.STOK_DEPO_DETAYLARI AS detail WITH (NOLOCK)
-                    ON detail.sdp_depo_kod = stock.sto_kod
-                   AND detail.sdp_depo_no = movement.sth_cikis_depo_no
-                WHERE COALESCE(movement.sth_iptal, 0) = 0
-                  AND (
-                        (movement.sth_tarih >= @startDate AND movement.sth_tarih < @endDateExclusive)
-                        OR (movement.sth_tarih >= @previousStartDate AND movement.sth_tarih < @previousEndDateExclusive)
-                  )
-                  AND movement.sth_tip = 1
-                  AND movement.sth_cins = 1
-                  AND COALESCE(movement.sth_normal_iade, 0) = 0
-                  AND movement.sth_evraktip IN (1, 4)
-                  AND (@warehouseNo IS NULL OR movement.sth_cikis_depo_no = @warehouseNo)
-                  AND (
-                        @filterType IS NULL
-                        OR (@filterType = 'stock' AND stock.sto_kod = @filterValue)
-                        OR (@filterType = 'category' AND stock.sto_kategori_kodu = @filterValue)
-                        OR (@filterType = 'producer' AND stock.sto_uretici_kodu = @filterValue)
-                        OR (@filterType = 'supplier' AND COALESCE(NULLIF(LTRIM(RTRIM(detail.sdp_sat_cari_kod)), ''), NULLIF(LTRIM(RTRIM(stock.sto_sat_cari_kod)), '')) = @filterValue)
-                        OR (@filterType = 'product-manager' AND COALESCE(NULLIF(LTRIM(RTRIM(detail.sdp_UrunSorumlusuKodu)), ''), NULLIF(LTRIM(RTRIM(stock.sto_urun_sorkod)), '')) = @filterValue)
-                        OR (@filterType = 'model' AND stock.sto_model_kodu = @filterValue)
-                  )
-                GROUP BY
-                    stock.sto_kod,
-                    stock.sto_isim,
-                    CASE
-                        WHEN movement.sth_tarih >= @startDate AND movement.sth_tarih < @endDateExclusive THEN 'current'
-                        ELSE 'previous'
-                    END
-            )
-            SELECT TOP (@take)
-                rows.StockCode,
-                rows.StockName,
-                COALESCE(barcode.bar_kodu, '') AS Barcode,
-                SUM(CASE WHEN rows.Period = 'current' THEN rows.Quantity ELSE 0 END) AS CurrentQuantity,
-                SUM(CASE WHEN rows.Period = 'current' THEN rows.Amount ELSE 0 END) AS CurrentAmount,
-                SUM(CASE WHEN rows.Period = 'previous' THEN rows.Quantity ELSE 0 END) AS PreviousQuantity,
-                SUM(CASE WHEN rows.Period = 'previous' THEN rows.Amount ELSE 0 END) AS PreviousAmount
-            FROM SalesRows AS rows
-            OUTER APPLY (
-                SELECT TOP (1) bar.bar_kodu
-                FROM dbo.BARKOD_TANIMLARI AS bar WITH (NOLOCK)
-                WHERE bar.bar_stokkodu = rows.StockCode
-                  AND COALESCE(bar.bar_iptal, 0) = 0
-                ORDER BY COALESCE(bar.bar_master, 0) DESC, bar.bar_create_date DESC
-            ) AS barcode
-            GROUP BY rows.StockCode, rows.StockName, barcode.bar_kodu
-            ORDER BY CurrentAmount DESC, PreviousAmount DESC;
-            """;
-
         return await ExecuteReaderAsync(
-            sql,
+            StockPeriodComparisonQuery.Sql,
             command =>
             {
                 AddParameter(command, "@warehouseNo", request.WarehouseNo, DbType.Int32);
@@ -982,6 +924,10 @@ public sealed class StockReportsUseCase(MikroDbContext mikroDbContext) : IStockR
                 AddParameter(command, "@previousEndDateExclusive", previousEndDateExclusive, DbType.DateTime);
                 AddParameter(command, "@filterType", filterType, DbType.String);
                 AddParameter(command, "@filterValue", filterValue, DbType.String);
+                AddParameter(command, "@groupBy", groupBy, DbType.String);
+                AddParameter(command, "@filterPrefix", ToLiteralPrefixPattern(filterValue), DbType.String);
+                AddParameter(command, "@search", NormalizeOrNull(request.Search), DbType.String);
+                AddParameter(command, "@modelCode", NormalizeOrNull(request.ModelCode), DbType.String);
                 AddParameter(command, "@take", NormalizeTake(request.Take), DbType.Int32);
             },
             ReadYearSalesComparison,
@@ -1288,9 +1234,15 @@ public sealed class StockReportsUseCase(MikroDbContext mikroDbContext) : IStockR
             LEFT JOIN dbo.STOK_URETICILERI AS manufacturer WITH (NOLOCK) ON manufacturer.urt_kod = stock.sto_uretici_kodu
             WHERE COALESCE(movement.sth_iptal, 0) = 0
               AND movement.sth_tarih >= @startDate AND movement.sth_tarih < @endDateExclusive
-              AND movement.sth_tip = 1 AND movement.sth_cins = 1
-              AND (@warehouseNo IS NULL OR movement.sth_cikis_depo_no = @warehouseNo)
-              AND (@categoryCode IS NULL OR stock.sto_kategori_kodu LIKE @categoryCode + '%')
+              AND movement.sth_cins = 1
+              AND (movement.sth_tip = 1 OR (movement.sth_tip = 0 AND movement.sth_normal_iade = 1))
+              AND (@warehouseNo IS NULL OR @warehouseNo = CASE WHEN movement.sth_tip = 0
+                    THEN movement.sth_giris_depo_no ELSE movement.sth_cikis_depo_no END)
+              AND stock.sto_kategori_kodu LIKE @categoryCode ESCAPE '~'
+              AND (@modelCode IS NULL OR stock.sto_model_kodu = @modelCode)
+              AND (@search IS NULL OR CHARINDEX(@search,stock.sto_kod)>0 OR CHARINDEX(@search,stock.sto_isim)>0
+                   OR EXISTS (SELECT 1 FROM dbo.BARKOD_TANIMLARI b WITH (NOLOCK)
+                       WHERE b.bar_stokkodu=stock.sto_kod AND COALESCE(b.bar_iptal,0)=0 AND CHARINDEX(@search,b.bar_kodu)>0))
             GROUP BY stock.sto_kod, stock.sto_isim, stock.sto_kategori_kodu, category.ktg_isim,
                      stock.sto_marka_kodu, stock.sto_uretici_kodu, manufacturer.urt_ismi
             ORDER BY ManufacturerName, StockName
@@ -1302,7 +1254,9 @@ public sealed class StockReportsUseCase(MikroDbContext mikroDbContext) : IStockR
             AddParameter(command, "@warehouseNo", request.WarehouseNo, DbType.Int32);
             AddParameter(command, "@startDate", startDate, DbType.DateTime);
             AddParameter(command, "@endDateExclusive", endDateExclusive, DbType.DateTime);
-            AddParameter(command, "@categoryCode", categoryCode, DbType.String);
+            AddParameter(command, "@categoryCode", ToLiteralPrefixPattern(categoryCode), DbType.String);
+            AddParameter(command, "@search", NormalizeOrNull(request.Search), DbType.String);
+            AddParameter(command, "@modelCode", NormalizeOrNull(request.ModelCode), DbType.String);
             AddParameter(command, "@take", NormalizeTake(request.Take), DbType.Int32);
         }, ReadCategorySalesAnalysis, cancellationToken);
     }
@@ -1313,25 +1267,38 @@ public sealed class StockReportsUseCase(MikroDbContext mikroDbContext) : IStockR
     {
         var search = ToLike(NormalizeOrNull(request.Search));
         const string sql = """
+            ;WITH Prices AS (
+                SELECT p.*,ROW_NUMBER() OVER (
+                    PARTITION BY p.sfiyat_stokkod,p.sfiyat_deposirano,COALESCE(p.sfiyat_listesirano,0),
+                        COALESCE(p.sfiyat_birim_pntr,1),COALESCE(p.sfiyat_odemeplan,0),COALESCE(p.sfiyat_doviz,0)
+                    ORDER BY COALESCE(p.sfiyat_lastup_date,p.sfiyat_create_date) DESC,p.sfiyat_Guid DESC) AS RowNo
+                FROM dbo.STOK_SATIS_FIYAT_LISTELERI p WITH (NOLOCK)
+                WHERE p.sfiyat_deposirano=0 OR (p.sfiyat_deposirano BETWEEN 100 AND 300
+                    AND (@warehouseNo IS NULL OR p.sfiyat_deposirano=@warehouseNo))
+            )
             SELECT TOP (@take)
                 branchPrice.sfiyat_deposirano AS WarehouseNo,
                 COALESCE(warehouse.dep_adi, '') AS WarehouseName,
                 stock.sto_kod AS StockCode,
                 COALESCE(stock.sto_isim, '') AS StockName,
                 COALESCE(branchPrice.sfiyat_fiyati, 0) AS BranchPrice,
-                COALESCE(mainPrice.sfiyat_fiyati, 0) AS MainWarehousePrice
-            FROM dbo.STOK_SATIS_FIYAT_LISTELERI AS branchPrice WITH (NOLOCK)
+                COALESCE(mainPrice.sfiyat_fiyati, 0) AS MainWarehousePrice,
+                COALESCE(branchPrice.sfiyat_listesirano,0) AS PriceListNo,
+                COALESCE(branchPrice.sfiyat_birim_pntr,1) AS UnitPointer,
+                COALESCE(branchPrice.sfiyat_odemeplan,0) AS PaymentPlanNo,
+                COALESCE(branchPrice.sfiyat_doviz,0) AS CurrencyNo
+            FROM Prices AS branchPrice
             INNER JOIN dbo.STOKLAR AS stock WITH (NOLOCK) ON stock.sto_kod = branchPrice.sfiyat_stokkod
             INNER JOIN dbo.DEPOLAR AS warehouse WITH (NOLOCK) ON warehouse.dep_no = branchPrice.sfiyat_deposirano
-            INNER JOIN dbo.STOK_SATIS_FIYAT_LISTELERI AS mainPrice WITH (NOLOCK)
+            INNER JOIN Prices AS mainPrice
                 ON mainPrice.sfiyat_stokkod = branchPrice.sfiyat_stokkod
                AND mainPrice.sfiyat_deposirano = 0
                AND COALESCE(mainPrice.sfiyat_listesirano, 0) = COALESCE(branchPrice.sfiyat_listesirano, 0)
                AND COALESCE(mainPrice.sfiyat_birim_pntr, 1) = COALESCE(branchPrice.sfiyat_birim_pntr, 1)
                AND COALESCE(mainPrice.sfiyat_odemeplan, 0) = COALESCE(branchPrice.sfiyat_odemeplan, 0)
                AND COALESCE(mainPrice.sfiyat_doviz, 0) = COALESCE(branchPrice.sfiyat_doviz, 0)
-               AND COALESCE(mainPrice.sfiyat_iptal, 0) = 0
-            WHERE COALESCE(branchPrice.sfiyat_iptal, 0) = 0
+               AND COALESCE(mainPrice.sfiyat_iptal, 0) = 0 AND mainPrice.RowNo=1
+            WHERE COALESCE(branchPrice.sfiyat_iptal, 0) = 0 AND branchPrice.RowNo=1
               AND branchPrice.sfiyat_deposirano BETWEEN 100 AND 300
               AND (@warehouseNo IS NULL OR branchPrice.sfiyat_deposirano = @warehouseNo)
               AND (@search IS NULL OR stock.sto_kod LIKE @search OR stock.sto_isim LIKE @search)
@@ -1902,6 +1869,9 @@ public sealed class StockReportsUseCase(MikroDbContext mikroDbContext) : IStockR
     private static string? ToLike(string? value) =>
         value is null ? null : $"%{value}%";
 
+    private static string? ToLiteralPrefixPattern(string? value) => value is null ? null :
+        value.Replace("~","~~").Replace("%","~%").Replace("_","~_").Replace("[","~[") + "%";
+
     private static string? NormalizeFilterType(string? value)
     {
         var normalized = NormalizeLookupKey(value);
@@ -2257,7 +2227,9 @@ public sealed class StockReportsUseCase(MikroDbContext mikroDbContext) : IStockR
             branchPrice,
             mainPrice,
             difference,
-            Percent(difference, mainPrice));
+            Percent(difference, mainPrice),
+            ReadInt(reader,"PriceListNo"),ReadInt(reader,"UnitPointer"),
+            ReadInt(reader,"PaymentPlanNo"),ReadInt(reader,"CurrencyNo"));
     }
 
     private static ManufacturerSeasonalSalesItemDto ReadManufacturerSeasonalSales(DbDataReader reader)
@@ -2439,8 +2411,8 @@ public sealed class StockReportsUseCase(MikroDbContext mikroDbContext) : IStockR
         BranchOutageAnalysisRequest request,
         CancellationToken cancellationToken)
     {
-        var startDate = request.StartDate.ToDateTime(TimeOnly.MinValue);
-        var endDateExclusive = request.EndDate.ToDateTime(TimeOnly.MinValue).AddDays(1);
+        var (startDate,endDateExclusive) = NormalizeDateRange(
+            request.StartDate.ToDateTime(TimeOnly.MinValue),request.EndDate.ToDateTime(TimeOnly.MinValue));
 
         const string sql = """
             WITH FIRE AS (
@@ -2452,6 +2424,7 @@ public sealed class StockReportsUseCase(MikroDbContext mikroDbContext) : IStockR
                 INNER JOIN dbo.STOKLAR WITH (NOLOCK) ON STOK_HAREKETLERI.sth_stok_kod = STOKLAR.sto_kod
                 INNER JOIN dbo.DEPOLAR WITH (NOLOCK) ON STOK_HAREKETLERI.sth_cikis_depo_no = DEPOLAR.dep_no
                 WHERE STOK_HAREKETLERI.sth_tip = 1 AND STOK_HAREKETLERI.sth_cins = 4 AND STOK_HAREKETLERI.sth_evraktip = 0 AND DEPOLAR.dep_tipi = 1
+                  AND COALESCE(STOK_HAREKETLERI.sth_iptal,0)=0 AND (@warehouseNo IS NULL OR DEPOLAR.dep_no=@warehouseNo)
                   AND STOK_HAREKETLERI.sth_tarih >= @startDate AND STOK_HAREKETLERI.sth_tarih < @endDateExclusive
                   AND STOKLAR.sto_altgrup_kod = '03.02'
                 GROUP BY DEPOLAR.dep_adi, DEPOLAR.dep_bolge_kodu
@@ -2464,6 +2437,7 @@ public sealed class StockReportsUseCase(MikroDbContext mikroDbContext) : IStockR
                 INNER JOIN dbo.STOKLAR WITH (NOLOCK) ON STOK_HAREKETLERI.sth_stok_kod = STOKLAR.sto_kod
                 INNER JOIN dbo.DEPOLAR WITH (NOLOCK) ON STOK_HAREKETLERI.sth_cikis_depo_no = DEPOLAR.dep_no
                 WHERE STOK_HAREKETLERI.sth_tip = 1 AND STOK_HAREKETLERI.sth_normal_iade = 0
+                  AND COALESCE(STOK_HAREKETLERI.sth_iptal,0)=0 AND (@warehouseNo IS NULL OR DEPOLAR.dep_no=@warehouseNo)
                   AND STOK_HAREKETLERI.sth_tarih >= @startDate AND STOK_HAREKETLERI.sth_tarih < @endDateExclusive
                   AND STOKLAR.sto_isim LIKE N'%MNVSF%'
                   AND STOK_HAREKETLERI.sth_cins = 1
@@ -2491,6 +2465,7 @@ public sealed class StockReportsUseCase(MikroDbContext mikroDbContext) : IStockR
                 INNER JOIN dbo.STOKLAR WITH (NOLOCK) ON STOK_HAREKETLERI.sth_stok_kod = STOKLAR.sto_kod
                 INNER JOIN dbo.DEPOLAR WITH (NOLOCK) ON STOK_HAREKETLERI.sth_cikis_depo_no = DEPOLAR.dep_no
                 WHERE STOK_HAREKETLERI.sth_pos_satis = 1
+                  AND COALESCE(STOK_HAREKETLERI.sth_iptal,0)=0 AND (@warehouseNo IS NULL OR DEPOLAR.dep_no=@warehouseNo)
                   AND STOK_HAREKETLERI.sth_tarih >= @startDate AND STOK_HAREKETLERI.sth_tarih < @endDateExclusive
                   AND STOKLAR.sto_altgrup_kod = '03.02'
                   AND DEPOLAR.dep_tipi = 1
@@ -2520,6 +2495,7 @@ public sealed class StockReportsUseCase(MikroDbContext mikroDbContext) : IStockR
             {
                 AddParameter(command, "@startDate", startDate, DbType.DateTime);
                 AddParameter(command, "@endDateExclusive", endDateExclusive, DbType.DateTime);
+                AddParameter(command, "@warehouseNo", request.WarehouseNo, DbType.Int32);
             },
             reader => new BranchOutageAnalysisItemDto(
                 ReadString(reader, "RegionCode"),
@@ -2542,9 +2518,11 @@ public sealed class StockReportsUseCase(MikroDbContext mikroDbContext) : IStockR
             SELECT TOP (1)
                 s.sto_kod AS StockCode,
                 COALESCE(s.sto_isim, '') AS ProductName
-            FROM dbo.BARKOD_TANIMLARI AS b WITH (NOLOCK)
-            INNER JOIN dbo.STOKLAR AS s WITH (NOLOCK) ON s.sto_kod = b.bar_stokkodu
-            WHERE b.bar_kodu = @barcode;
+            FROM dbo.STOKLAR AS s WITH (NOLOCK)
+            WHERE COALESCE(s.sto_iptal,0)=0 AND (s.sto_kod=@barcode OR EXISTS (
+                SELECT 1 FROM dbo.BARKOD_TANIMLARI b WITH (NOLOCK)
+                WHERE b.bar_stokkodu=s.sto_kod AND b.bar_kodu=@barcode AND COALESCE(b.bar_iptal,0)=0))
+            ORDER BY CASE WHEN s.sto_kod=@barcode THEN 0 ELSE 1 END,s.sto_kod;
             """;
 
         var stockCode = string.Empty;
@@ -2588,7 +2566,7 @@ public sealed class StockReportsUseCase(MikroDbContext mikroDbContext) : IStockR
                 d.dep_no AS WarehouseNo,
                 COALESCE(d.dep_adi, '') AS BranchName,
                 dbo.fn_depodakiMiktar(@stockCode, d.dep_no, GETDATE()) AS CurrentQuantity,
-                ROUND(ISNULL(sf.sfiyat_fiyati, 0), 2) AS SalesPrice,
+                ROUND(CASE WHEN COALESCE(sf.sfiyat_iptal,0)=1 THEN 0 ELSE COALESCE(sf.sfiyat_fiyati,0) END, 2) AS SalesPrice,
                 ROUND(ISNULL((
                     SELECT TOP (1)
                         CASE WHEN COALESCE(h.sth_miktar, 0) > 0
@@ -2605,8 +2583,15 @@ public sealed class StockReportsUseCase(MikroDbContext mikroDbContext) : IStockR
                     ORDER BY h.sth_tarih DESC, h.sth_create_date DESC, h.sth_satirno DESC
                 ), 0), 2) AS LatestPurchasePrice
             FROM dbo.DEPOLAR AS d WITH (NOLOCK)
-            LEFT JOIN dbo.STOK_SATIS_FIYATLARI_F1_D0_VIEW AS sf WITH (NOLOCK)
-                ON sf.sfiyat_stokkod = @stockCode AND sf.sfiyat_satirno = 1
+            OUTER APPLY (
+                SELECT TOP (1) p.sfiyat_fiyati,p.sfiyat_iptal
+                FROM dbo.STOK_SATIS_FIYAT_LISTELERI p WITH (NOLOCK)
+                WHERE p.sfiyat_stokkod=@stockCode AND p.sfiyat_deposirano IN (d.dep_no,0)
+                  AND p.sfiyat_listesirano=1 AND COALESCE(p.sfiyat_birim_pntr,1)=1
+                  AND COALESCE(p.sfiyat_odemeplan,0)=0 AND COALESCE(p.sfiyat_doviz,0)=0
+                ORDER BY CASE WHEN p.sfiyat_deposirano=d.dep_no THEN 0 ELSE 1 END,
+                    COALESCE(p.sfiyat_lastup_date,p.sfiyat_create_date) DESC,p.sfiyat_Guid DESC
+            ) sf
             WHERE d.dep_no > 100
               AND (@warehouseNo IS NULL OR d.dep_no = @warehouseNo)
             ORDER BY d.dep_adi;

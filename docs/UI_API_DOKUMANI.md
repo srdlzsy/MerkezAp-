@@ -14473,6 +14473,16 @@ items[].signals[].severity  Info, Healthy, Warning, Critical
 
 WinForms `Depo Stok Listeleme` envanterinden bu projeye read-only ve Mikro kaynaklariyla guvenle entegre edilebilen stok, hareket, satis, iade, karlilik ve sayim raporlari bu modul altinda toplandi. Bu modul yeni evrak olusturmaz, Mikro verisini degistirmez; UI tarafinda rapor/grid/ozet ekranlari icin kullanilir.
 
+Guncel kullanim ve kontrol rehberi: `STOK_RAPORLARI_KONTROL_VE_DONEM_KARSILASTIRMA.md`.
+Fire/Zayiat dahil raporlar kullanicinin depo kapsamiyla sinirlanir. Kategori Analizi
+`search` ve `modelCode` filtrelerini uygular, giris yonlu musteri iadelerini giris
+deposundan dusurur. Donem karsilastirma mevcut yil-karsilastirma endpointini korur;
+opsiyonel `previousStartDate` ve `previousEndDate` birlikte verilirse iki bagimsiz
+donem hesaplanir. Verilmezse gecen yilin ayni araligi kullanilir. `groupBy` stock,
+category, subcategory, segment veya subsegment olabilir. Kategori ust kodu alt
+kategorileri kapsar. Fiyat raporlari liste/birim/odeme plani/doviz anahtarinda
+tek fiyat secer; anlik rapor once sube, kayit yoksa genel fiyat kullanir.
+
 Temel route:
 
 - `api/rapor-islemleri/stok-raporlari`
@@ -14487,7 +14497,7 @@ Veri kaynaklari:
 - Mikro tablolar: `STOKLAR`, `STOK_DEPO_DETAYLARI`, `DEPOLAR`, `BARKOD_TANIMLARI`, `CARI_HESAPLAR`, `CARI_PERSONEL_TANIMLARI`, `STOK_HAREKETLERI`, `SAYIM_SONUCLARI`, `SATINALMA_SARTLARI`
 - Mikro fonksiyonlari: `dbo.fn_DepodakiMiktar`, `dbo.fn_StokSatisFiyati`
 - `SATINALMA_SARTLARI` yalniz tedarikci stok filtresinde yardimci eslestirme olarak okunur.
-- Karlilik raporu maliyet icin `STOK_HAREKETLERI.sth_maliyet_ana` alanini kullanir; SAS fiyat/maliyet modu bu fazda yoktur.
+- Karlilik raporu once satis tarihine uygun satin alma sarti fiyatini, sonra son alis birim fiyatini ve bunlar yoksa `sth_maliyet_ana` alanini kullanir.
 
 Endpoint ozeti:
 
@@ -14509,7 +14519,7 @@ Endpoint ozeti:
 | `GET /api/rapor-islemleri/stok-raporlari/hareketler` | query | `StockMovementReportHttpRequest` | `StockMovementReportItemDto[]` | `list` |
 | `GET /api/rapor-islemleri/stok-raporlari/giris-cikis-karsilastirma` | query | `FilteredDateRangeReportHttpRequest` | `MovementInOutComparisonDto[]` | `list` |
 | `GET /api/rapor-islemleri/stok-raporlari/satislar/sube-detay` | query | `FilteredDateRangeReportHttpRequest` | `BranchSalesReportItemDto[]` | `list` |
-| `GET /api/rapor-islemleri/stok-raporlari/satislar/yil-karsilastirma` | query | `FilteredDateRangeReportHttpRequest` | `YearSalesComparisonItemDto[]` | `list` |
+| `GET /api/rapor-islemleri/stok-raporlari/satislar/yil-karsilastirma` | query | `PeriodComparisonHttpRequest` | `YearSalesComparisonItemDto[]` | `list` |
 | `GET /api/rapor-islemleri/stok-raporlari/iadeler/subeler` | query | `ReturnBranchReportHttpRequest` | `ReturnBranchReportItemDto[]` | `list` |
 | `GET /api/rapor-islemleri/stok-raporlari/satislar/satmayan-urunler` | query | `NotSoldProductReportHttpRequest` | `NotSoldProductReportItemDto[]` | `list` |
 | `GET /api/rapor-islemleri/stok-raporlari/karlilik` | query | `ProfitabilityReportHttpRequest` | `ProfitabilityReportItemDto[]` | `list` |
@@ -26713,17 +26723,17 @@ Bu bolum test hostundaki ApiExplorer ve Swagger metadata'sindan otomatik uretili
 | GET | `/api/rapor-islemleri/stok-raporlari/hareketler` | JWT + rapor-islemleri.stok-raporlari.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: StockCode / string<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;StockMovementReportItemDto&gt;<br>400: ProblemDetails |
 | GET | `/api/rapor-islemleri/stok-raporlari/iadeler/subeler` | JWT + rapor-islemleri.stok-raporlari.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: StockCode / string (zorunlu)<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;ReturnBranchReportItemDto&gt;<br>400: ProblemDetails |
 | GET | `/api/rapor-islemleri/stok-raporlari/karlilik` | JWT + rapor-islemleri.stok-raporlari.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: Scope / string<br>query: FilterValue / string<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;ProfitabilityReportItemDto&gt;<br>400: ProblemDetails |
-| GET | `/api/rapor-islemleri/stok-raporlari/kategori-satis-analizi` | JWT + rapor-islemleri.stok-raporlari.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CategoryCode / string (zorunlu)<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;CategorySalesAnalysisItemDto&gt; |
+| GET | `/api/rapor-islemleri/stok-raporlari/kategori-satis-analizi` | JWT + rapor-islemleri.stok-raporlari.list | query: Search / string<br>query: ModelCode / string<br>query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CategoryCode / string (zorunlu)<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;CategorySalesAnalysisItemDto&gt; |
 | GET | `/api/rapor-islemleri/stok-raporlari/kategori-secenekleri` | JWT + rapor-islemleri.stok-raporlari.list | query: Search / string<br>query: OnlyActive / boolean<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;StockCategoryOptionDto&gt;<br>400: ProblemDetails |
 | GET | `/api/rapor-islemleri/stok-raporlari/kategori-son-stok` | JWT + rapor-islemleri.stok-raporlari.list | query: WarehouseNo / integer (int32)<br>query: ReportDate / string (date-time)<br>query: CategoryCode / string (zorunlu)<br>query: Search / string<br>query: OnlyWithStock / boolean<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: StockOnHandReportDto<br>400: ProblemDetails |
 | GET | `/api/rapor-islemleri/stok-raporlari/satislar/satmayan-urunler` | JWT + rapor-islemleri.stok-raporlari.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: ProductManagerCode / string<br>query: IncludeDls / boolean<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;NotSoldProductReportItemDto&gt;<br>400: ProblemDetails |
 | GET | `/api/rapor-islemleri/stok-raporlari/satislar/sube-detay` | JWT + rapor-islemleri.stok-raporlari.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: FilterType / string<br>query: FilterValue / string<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;BranchSalesReportItemDto&gt;<br>400: ProblemDetails |
-| GET | `/api/rapor-islemleri/stok-raporlari/satislar/yil-karsilastirma` | JWT + rapor-islemleri.stok-raporlari.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: FilterType / string<br>query: FilterValue / string<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;YearSalesComparisonItemDto&gt;<br>400: ProblemDetails |
+| GET | `/api/rapor-islemleri/stok-raporlari/satislar/yil-karsilastirma` | JWT + rapor-islemleri.stok-raporlari.list | query: Search / string<br>query: ModelCode / string<br>query: PreviousStartDate / string (date-time)<br>query: PreviousEndDate / string (date-time)<br>query: GroupBy / string<br>query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: FilterType / string<br>query: FilterValue / string<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;YearSalesComparisonItemDto&gt;<br>400: ProblemDetails |
 | GET | `/api/rapor-islemleri/stok-raporlari/sayim-karsilastirma` | JWT + rapor-islemleri.stok-raporlari.list | query: WarehouseNo / integer (int32)<br>query: CountDate / string (date-time) (zorunlu)<br>query: DocumentNo / integer (int32)<br>query: PackageCode / string<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;CountingComparisonReportItemDto&gt;<br>400: ProblemDetails |
 | GET | `/api/rapor-islemleri/stok-raporlari/son-stok` | JWT + rapor-islemleri.stok-raporlari.list | query: WarehouseNo / integer (int32)<br>query: ReportDate / string (date-time)<br>query: Search / string<br>query: SupplierCode / string<br>query: CategoryCode / string<br>query: ProducerCode / string<br>query: ProductManagerCode / string<br>query: ModelCode / string<br>query: OnlyWithStock / boolean<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: StockOnHandReportDto<br>400: ProblemDetails |
 | GET | `/api/rapor-islemleri/stok-raporlari/stok-kartlari` | JWT + rapor-islemleri.stok-raporlari.list | query: WarehouseNo / integer (int32)<br>query: Barcode / string<br>query: StockCode / string<br>query: StockName / string<br>query: SupplierCode / string<br>query: ProductManagerCode / string<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;StockCardDetailDto&gt;<br>400: ProblemDetails |
 | GET | `/api/rapor-islemleri/stok-raporlari/sube-fiyat-farklari` | JWT + rapor-islemleri.stok-raporlari.list | query: WarehouseNo / integer (int32)<br>query: Search / string<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;BranchPriceDifferenceItemDto&gt; |
-| GET | `/api/rapor-islemleri/stok-raporlari/sube-zayiat-fire-analizi` | JWT + rapor-islemleri.stok-raporlari.list | query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;BranchOutageAnalysisItemDto&gt;<br>400: ProblemDetails |
+| GET | `/api/rapor-islemleri/stok-raporlari/sube-zayiat-fire-analizi` | JWT + rapor-islemleri.stok-raporlari.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;BranchOutageAnalysisItemDto&gt;<br>400: ProblemDetails |
 | GET | `/api/rapor-islemleri/stok-raporlari/tedarikci-son-stok` | JWT + rapor-islemleri.stok-raporlari.list | query: WarehouseNo / integer (int32)<br>query: ReportDate / string (date-time)<br>query: SupplierCode / string (zorunlu)<br>query: Search / string<br>query: OnlyWithStock / boolean<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: StockOnHandReportDto<br>400: ProblemDetails |
 | GET | `/api/rapor-islemleri/stok-raporlari/tedarikci-sube-matrisi` | JWT + rapor-islemleri.stok-raporlari.list | query: CustomerCode / string (zorunlu)<br>query: WarehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: SupplierBranchStockMatrixDto<br>400: ProblemDetails |
 | GET | `/api/rapor-islemleri/stok-raporlari/uretici-sezonsal-satis` | JWT + rapor-islemleri.stok-raporlari.list | query: WarehouseNo / integer (int32)<br>query: PastYear / integer (int32)<br>query: PresentYear / integer (int32)<br>query: ManufacturerCode / string (zorunlu)<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;ManufacturerSeasonalSalesItemDto&gt; |
@@ -36485,11 +36495,15 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
 | `branchPrice` | number (double) | Hayir |  |
+| `currencyNo` | integer (int32) | Hayir |  |
 | `differenceAmount` | number (double) | Hayir |  |
 | `differencePercent` | number (double) | Hayir |  |
 | `mainWarehousePrice` | number (double) | Hayir |  |
+| `paymentPlanNo` | integer (int32) | Hayir |  |
+| `priceListNo` | integer (int32) | Hayir |  |
 | `stockCode` | string | Hayir | nullable |
 | `stockName` | string | Hayir | nullable |
+| `unitPointer` | integer (int32) | Hayir |  |
 | `warehouseName` | string | Hayir | nullable |
 | `warehouseNo` | integer (int32) | Hayir |  |
 

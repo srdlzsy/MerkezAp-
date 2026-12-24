@@ -76,7 +76,12 @@ public sealed record YearSalesComparisonRequest(
     DateTime EndDate,
     string? FilterType,
     string? FilterValue,
-    int Take);
+    int Take,
+    DateTime? PreviousStartDate = null,
+    DateTime? PreviousEndDate = null,
+    string? GroupBy = null,
+    string? Search = null,
+    string? ModelCode = null);
 
 public sealed record ReturnBranchReportRequest(
     int? WarehouseNo,
@@ -106,7 +111,9 @@ public sealed record CategorySalesAnalysisRequest(
     DateTime StartDate,
     DateTime EndDate,
     string? CategoryCode,
-    int Take);
+    int Take,
+    string? Search = null,
+    string? ModelCode = null);
 
 public sealed record BranchPriceDifferenceRequest(
     int? WarehouseNo,
@@ -355,7 +362,11 @@ public sealed record BranchPriceDifferenceItemDto(
     double BranchPrice,
     double MainWarehousePrice,
     double DifferenceAmount,
-    double DifferencePercent);
+    double DifferencePercent,
+    int PriceListNo = 1,
+    int UnitPointer = 1,
+    int PaymentPlanNo = 0,
+    int CurrencyNo = 0);
 
 public sealed record ManufacturerSeasonalSalesItemDto(
     string StockCode,
@@ -427,7 +438,8 @@ public sealed record SupplierBranchStockMatrixDto(
 
 public sealed record BranchOutageAnalysisRequest(
     DateOnly StartDate,
-    DateOnly EndDate);
+    DateOnly EndDate,
+    int? WarehouseNo = null);
 
 public sealed record BranchOutageAnalysisItemDto(
     string RegionCode,
