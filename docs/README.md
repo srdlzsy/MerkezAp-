@@ -65,6 +65,9 @@ Izleme ekraninin kapsami icin
 
 `OPERASYON_HIZLI_MUDAHALE.md` canli sorunlarda ilk bakilacak rehberdir.
 
+SQL Server'da yedek alma, kontrol ve geri yukleme adimlari:
+[Veritabani Yedek Alma ve Geri Donus Rehberi](VERITABANI_YEDEK_ALMA_VE_GERI_DONUS_REHBERI.md).
+
 Tarih veya konu adi tasiyan `MIGRATE_*`, `DEPLOY_*`, `MIKRO_BIRIM_POINTER_*`
 ve `MUHASEBE_FISLERI_*` SQL dosyalari kalici index katalogu degildir. Bunlar
 uygulanmis veri/schema duzeltmelerinin denetlenebilir gecmisidir; otomatik veya
