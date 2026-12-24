@@ -256,7 +256,8 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                     runtime.PaymentPlanNo,
                     stockReserveQuantity,
                     runtime.UseStockSummaryTable,
-                    cancellationToken);
+                    cancellationToken,
+                    includeChangedSaleOffProducts: true);
 
                 if (items.Count == 0 && !request.SyncWebProductStocks)
                 {
@@ -639,7 +640,8 @@ internal sealed class TrendyolGoPriceStockWorkbench(
         int paymentPlanNo,
         int stockReserveQuantity,
         bool useStockSummaryTable,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken,
+        bool includeChangedSaleOffProducts = false) =>
         await QueryDirectMikroProductsCoreAsync(
             warehouseNo,
             mode,
@@ -653,7 +655,8 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             stockReserveQuantity,
             useStockSummaryTable,
             onlyActiveWebProducts: false,
-            cancellationToken);
+            cancellationToken,
+            includeChangedSaleOffProducts);
 
     private async Task<IReadOnlyList<TrendyolGoDirectPriceStockItem>> QueryDirectMikroProductsCoreAsync(
         int warehouseNo,
@@ -668,7 +671,8 @@ internal sealed class TrendyolGoPriceStockWorkbench(
         int stockReserveQuantity,
         bool useStockSummaryTable,
         bool onlyActiveWebProducts,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool includeChangedSaleOffProducts = false)
     {
         var isAllMode = string.Equals(mode?.Trim(), "all", StringComparison.OrdinalIgnoreCase);
         var flaggedOnly = onlyFlaggedChanged == true;
@@ -697,24 +701,11 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                 }
                 else if (!isAllMode)
                 {
-                    if (flaggedOnly)
+                    whereClauses.Add(BuildDirectChangedFilter(
+                        sinceDate.HasValue, flaggedOnly, includeChangedSaleOffProducts));
+                    if (sinceDate.HasValue)
                     {
-                        whereClauses.Add($"""
-                            (COALESCE(priceRow.sfiyat_degisti, 0) = 1
-                             OR ({DirectSaleBlockedExpression}
-                                 AND (COALESCE(detail.sdp_lastup_date, '19000101') >= CAST(GETDATE() AS date)
-                                      OR COALESCE(stock.sto_lastup_date, '19000101') >= CAST(GETDATE() AS date)
-                                      OR COALESCE(priceRow.sfiyat_lastup_date, priceRow.sfiyat_create_date, '19000101') >= CAST(GETDATE() AS date))))
-                            """);
-                    }
-                    else if (sinceDate.HasValue)
-                    {
-                        whereClauses.Add("(priceRow.sfiyat_lastup_date >= @sinceDate OR priceRow.sfiyat_create_date >= @sinceDate OR detail.sdp_lastup_date >= @sinceDate OR stock.sto_lastup_date >= @sinceDate OR COALESCE(priceRow.sfiyat_degisti, 0) = 1)");
-                        AddParameter(command, "@sinceDate", sinceDate.Value);
-                    }
-                    else
-                    {
-                        whereClauses.Add("(COALESCE(priceRow.sfiyat_degisti, 0) = 1 OR priceRow.sfiyat_lastup_date >= CAST(GETDATE() AS date) OR detail.sdp_lastup_date >= CAST(GETDATE() AS date) OR stock.sto_lastup_date >= CAST(GETDATE() AS date))");
+                        AddParameter(command, "@sinceDate", sinceDate.Value.Date);
                     }
                 }
 
@@ -740,61 +731,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                     }
                 }
 
-                var topClause = take > 0 ? $"TOP ({take})" : "";
-
-                var rankedBarcodesCte = TrendyolGoBarcodeRule.SqlRankedBarcodesCte();
-                var cteBlock = useStockSummaryTable
-                    ? $"{rankedBarcodesCte},\n{DirectStockSummaryCte}"
-                    : rankedBarcodesCte;
-                var quantitySelect = useStockSummaryTable
-                    ? "CASE WHEN ABS(COALESCE(stockSummary.Quantity, 0)) <= 1E-8 THEN 0 ELSE ROUND(COALESCE(stockSummary.Quantity, 0), 8) END AS Quantity"
-                    : "CASE WHEN stock.sto_kod IS NULL THEN 0 ELSE dbo.fn_DepodakiMiktar(stock.sto_kod, @warehouseNo, CONVERT(date, GETDATE())) END AS Quantity";
-                var stockSummaryJoin = useStockSummaryTable
-                    ? "LEFT JOIN StockSummary AS stockSummary ON stockSummary.StockCode = stock.sto_kod"
-                    : string.Empty;
-
-                command.CommandText = $"""
-                    SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
-
-                    WITH {cteBlock}
-                    SELECT {topClause}
-                        {barcodeExpression} AS Barcode,
-                        stock.sto_kod AS StockCode,
-                        stock.sto_isim AS ProductName,
-                        COALESCE(unitDefinition.sto_birim_ad, stock.sto_birim1_ad, '') AS UnitName,
-                        COALESCE(barcode.UnitPointer, 1) AS UnitPointer,
-                        COALESCE(priceRow.sfiyat_fiyati, 0) AS SellingPrice,
-                        COALESCE(priceRow.sfiyat_degisti, 0) AS PriceChanged,
-                        COALESCE(priceRow.sfiyat_lastup_date, priceRow.sfiyat_create_date) AS PriceLastUpDate,
-                        CASE WHEN {DirectSaleBlockedExpression} THEN 1 ELSE 0 END AS SalesBlocked,
-                        COALESCE(detail.sdp_sipdursun, 0) AS OrderBlocked,
-                        COALESCE(detail.sdp_malkabuldursun, 0) AS GoodsAcceptanceBlocked,
-                        (SELECT MAX(changedAt)
-                         FROM (VALUES
-                             (detail.sdp_lastup_date),
-                             (stock.sto_lastup_date),
-                             (COALESCE(priceRow.sfiyat_lastup_date, priceRow.sfiyat_create_date))
-                         ) AS changeDates(changedAt)) AS WarehouseLastUpDate,
-                        {quantitySelect}
-                    FROM dbo.STOKLAR AS stock WITH (NOLOCK)
-                    INNER JOIN RankedBarcodes AS barcode
-                        ON barcode.StockCode = stock.sto_kod AND barcode.RowNo = 1
-                    INNER JOIN dbo.STOK_SATIS_FIYAT_LISTELERI AS priceRow WITH (NOLOCK)
-                        ON priceRow.sfiyat_stokkod = stock.sto_kod
-                       AND priceRow.sfiyat_deposirano = @warehouseNo
-                       AND priceRow.sfiyat_listesirano = @priceListNo
-                       AND priceRow.sfiyat_odemeplan = @paymentPlanNo
-                       AND priceRow.sfiyat_birim_pntr = COALESCE(barcode.UnitPointer, 1)
-                    LEFT JOIN dbo.STOK_DEPO_DETAYLARI AS detail WITH (NOLOCK)
-                        ON detail.sdp_depo_kod = stock.sto_kod
-                       AND detail.sdp_depo_no = @warehouseNo
-                    LEFT JOIN dbo.STOK_BIRIM_TANIMLARI_DIKEY AS unitDefinition WITH (NOLOCK)
-                        ON unitDefinition.sto_kod = stock.sto_kod
-                       AND unitDefinition.sto_birimID = COALESCE(barcode.UnitPointer, 1)
-                    {stockSummaryJoin}
-                    WHERE {(whereClauses.Count == 0 ? "1 = 1" : string.Join(" AND ", whereClauses))}
-                    ORDER BY COALESCE(priceRow.sfiyat_lastup_date, priceRow.sfiyat_create_date) DESC, stock.sto_kod ASC;
-                    """;
+                command.CommandText = BuildDirectProductQuery(whereClauses, take, useStockSummaryTable);
 
                 AddParameter(command, "@warehouseNo", warehouseNo);
                 AddParameter(command, "@priceListNo", priceListNo);
@@ -847,6 +784,94 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             mikroReadGate.Release();
         }
     }
+
+    internal static string BuildDirectChangedFilter(
+        bool hasSinceDate, bool flaggedOnly, bool includeChangedSaleOffProducts = false)
+    {
+        var startDate = hasSinceDate ? "@sinceDate" : "CAST(GETDATE() AS date)";
+        var endDate = $"DATEADD(DAY, 1, {startDate})";
+        var priceDate = "COALESCE(priceRow.sfiyat_lastup_date, priceRow.sfiyat_create_date)";
+        var priceFilter = $"({priceDate} >= {startDate} AND {priceDate} < {endDate})";
+        if (flaggedOnly)
+            priceFilter = $"({priceFilter} AND COALESCE(priceRow.sfiyat_degisti, 0) = 1)";
+
+        if (!includeChangedSaleOffProducts)
+            return priceFilter;
+
+        // Closing a product must not depend on its last price update or price-change flag.
+        return $"""
+            ({priceFilter} OR ({DirectSaleBlockedExpression}
+                AND ((detail.sdp_lastup_date >= {startDate} AND detail.sdp_lastup_date < {endDate})
+                  OR (stock.sto_lastup_date >= {startDate} AND stock.sto_lastup_date < {endDate})
+                  OR ({priceDate} >= {startDate} AND {priceDate} < {endDate}))))
+            """;
+    }
+
+    internal static string BuildDirectProductQuery(
+        IReadOnlyCollection<string> whereClauses, int take, bool useStockSummaryTable)
+    {
+        var topClause = take > 0 ? $"TOP ({take})" : "";
+        var barcodeExpression = TrendyolGoBarcodeRule.SqlBarcodeExpression("barcode.Barcode");
+        var rankedBarcodesCte = TrendyolGoBarcodeRule.SqlRankedBarcodesCte();
+        var cteBlock = useStockSummaryTable
+            ? $"{rankedBarcodesCte},\n{DirectStockSummaryCte}"
+            : rankedBarcodesCte;
+        var quantitySelect = useStockSummaryTable
+            ? "CASE WHEN ABS(COALESCE(stockSummary.Quantity, 0)) <= 1E-8 THEN 0 ELSE ROUND(COALESCE(stockSummary.Quantity, 0), 8) END AS Quantity"
+            : "CASE WHEN stock.sto_kod IS NULL THEN 0 ELSE dbo.fn_DepodakiMiktar(stock.sto_kod, @warehouseNo, CONVERT(date, GETDATE())) END AS Quantity";
+        var stockSummaryJoin = useStockSummaryTable
+            ? "LEFT JOIN StockSummary AS stockSummary ON stockSummary.StockCode = stock.sto_kod"
+            : string.Empty;
+
+        return $"""
+                    SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
+
+                    WITH {cteBlock}
+                    SELECT {topClause}
+                        {barcodeExpression} AS Barcode,
+                        stock.sto_kod AS StockCode,
+                        stock.sto_isim AS ProductName,
+                        COALESCE(unitDefinition.sto_birim_ad, stock.sto_birim1_ad, '') AS UnitName,
+                        COALESCE(barcode.UnitPointer, 1) AS UnitPointer,
+                        COALESCE(priceRow.sfiyat_fiyati, 0) AS SellingPrice,
+                        COALESCE(priceRow.sfiyat_degisti, 0) AS PriceChanged,
+                        COALESCE(priceRow.sfiyat_lastup_date, priceRow.sfiyat_create_date) AS PriceLastUpDate,
+                        CASE WHEN {DirectSaleBlockedExpression} THEN 1 ELSE 0 END AS SalesBlocked,
+                        COALESCE(detail.sdp_sipdursun, 0) AS OrderBlocked,
+                        COALESCE(detail.sdp_malkabuldursun, 0) AS GoodsAcceptanceBlocked,
+                        (SELECT MAX(changedAt)
+                         FROM (VALUES
+                             (detail.sdp_lastup_date),
+                             (stock.sto_lastup_date),
+                             (COALESCE(priceRow.sfiyat_lastup_date, priceRow.sfiyat_create_date))
+                         ) AS changeDates(changedAt)) AS WarehouseLastUpDate,
+                        {quantitySelect}
+                    FROM dbo.STOKLAR AS stock WITH (NOLOCK)
+                    INNER JOIN RankedBarcodes AS barcode
+                        ON barcode.StockCode = stock.sto_kod AND barcode.RowNo = 1
+                    CROSS APPLY (
+                        SELECT TOP (1) candidate.*
+                        FROM dbo.STOK_SATIS_FIYAT_LISTELERI AS candidate WITH (NOLOCK)
+                        WHERE candidate.sfiyat_stokkod = stock.sto_kod
+                          AND candidate.sfiyat_deposirano = @warehouseNo
+                          AND candidate.sfiyat_listesirano = @priceListNo
+                          AND candidate.sfiyat_odemeplan = @paymentPlanNo
+                          AND candidate.sfiyat_birim_pntr = COALESCE(barcode.UnitPointer, 1)
+                        ORDER BY COALESCE(candidate.sfiyat_lastup_date, candidate.sfiyat_create_date) DESC,
+                                 candidate.sfiyat_Guid DESC
+                    ) AS priceRow
+                    LEFT JOIN dbo.STOK_DEPO_DETAYLARI AS detail WITH (NOLOCK)
+                        ON detail.sdp_depo_kod = stock.sto_kod
+                       AND detail.sdp_depo_no = @warehouseNo
+                    LEFT JOIN dbo.STOK_BIRIM_TANIMLARI_DIKEY AS unitDefinition WITH (NOLOCK)
+                        ON unitDefinition.sto_kod = stock.sto_kod
+                       AND unitDefinition.sto_birimID = COALESCE(barcode.UnitPointer, 1)
+                    {stockSummaryJoin}
+                    WHERE {(whereClauses.Count == 0 ? "1 = 1" : string.Join(" AND ", whereClauses))}
+                    ORDER BY COALESCE(priceRow.sfiyat_lastup_date, priceRow.sfiyat_create_date) DESC, stock.sto_kod ASC;
+                    """;
+    }
+
     private async Task<CatalogPage> LoadCatalogPageAsync(
         long storeId, int page, int size, CancellationToken cancellationToken)
     {

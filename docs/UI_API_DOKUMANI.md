@@ -19745,6 +19745,8 @@ Guvenlik:
 
 Endpointler:
 
+Dogrudan fiyat onizlemesinde `mode=changed`, yalniz secilen gun fiyat kaydi guncellenen urunleri getirir. Mevcut `sinceDate` alani gun secimidir; bosken SQL Server bugunu kullanilir. Gun baslangici dahil, ertesi gun harictir. Eski degisim bayragi ve stok/depo karti tarihi bu fiyat filtresini genisletmez; `onlyFlaggedChanged=true` ayni gun icinde ek daraltma yapar. Her depo/liste/odeme plani/birim icin son fiyat kaydi tek secilir; esit tarihte GUID sirasi kullanilir. Son iptal/sifir fiyat eski pozitif fiyatla degistirilmez. Gonderim, ayni gunun satis kapatmalarini arama/barkod kapsaminda ayrica korur; `syncWebProductStocks` stok senkronunu bagimsiz surdurur. Request/response alanlari degismemistir. Ayrinti: `TRENDYOL_GO_ENTEGRASYONU.md`.
+
 | Endpoint | Request | Response | Yetki |
 |---|---|---|---|
 | `GET /api/entegrasyon-islemleri/trendyol-go/status` | - | `TrendyolGoConnectionStatusDto` | `list` |
