@@ -252,6 +252,7 @@ public partial class MikroDbContext
             entity.Property(item => item.PaymentTypeId).HasColumnName("PaymentTypeID");
             entity.Property(item => item.WarehouseNo).HasColumnName("BranchNo");
             entity.Property(item => item.DocumentSerie).HasMaxLength(15);
+            entity.Property(item => item.ReportNo).HasMaxLength(40);
             entity.Property(item => item.TerminalId).HasMaxLength(20);
             entity.Property(item => item.Description).HasMaxLength(100);
             entity.Property(item => item.SummaryDate).HasColumnType("datetime");

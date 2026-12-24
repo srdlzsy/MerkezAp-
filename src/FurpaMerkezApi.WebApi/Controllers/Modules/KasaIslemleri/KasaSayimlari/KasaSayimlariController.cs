@@ -371,7 +371,8 @@ public sealed class KasaSayimlariController(
                         line.StoreExpensesType!.Value,
                         line.Description ?? string.Empty,
                         line.AmountValue))
-                    .ToArray()),
+                    .ToArray(),
+                request.ReportNo),
             cancellationToken);
 
         await documentFlowService.RecordAsync(
@@ -455,7 +456,8 @@ public sealed class KasaSayimlariController(
                 documentOrderNo,
                 request.ZReportNo!.Value,
                 request.ZTotalValue!.Value,
-                request.SummaryDate!.Value),
+                request.SummaryDate!.Value,
+                request.ReportNo),
             cancellationToken);
 
         await RecordCashSummaryFlowAsync(
@@ -935,6 +937,9 @@ public sealed class ZReportValueHttpRequest
 [ValidateDocumentDateTolerance]
 public sealed class CreateCashSummaryHttpRequest
 {
+    [StringLength(40)]
+    public string? ReportNo { get; init; }
+
     [Range(1, int.MaxValue)]
     public int? WarehouseNo { get; init; }
 
@@ -1054,6 +1059,9 @@ public sealed class UpdateCashSummaryDetailsHttpRequest
 
 public sealed class UpdateCashSummaryHeaderHttpRequest
 {
+    [StringLength(40)]
+    public string? ReportNo { get; init; }
+
     [Range(1, int.MaxValue)]
     public int? WarehouseNo { get; init; }
 

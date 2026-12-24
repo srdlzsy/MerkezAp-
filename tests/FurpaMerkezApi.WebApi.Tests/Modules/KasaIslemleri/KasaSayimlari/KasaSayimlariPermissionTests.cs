@@ -94,6 +94,33 @@ public sealed class KasaSayimlariPermissionTests
     }
 
     [Fact]
+    public async Task Create_ForwardsCompleteReportReference_WithoutChangingNumericField()
+    {
+        var commands = new CapturingCashSummaryCommandsUseCase();
+        var controller = CreateController(new CapturingCashSummaryQueriesUseCase(), commands, currentWarehouseNo: 50);
+        await controller.Create(new CreateCashSummaryHttpRequest
+        {
+            CashNo = 1, CashRegisterNo = "PAV210009468", ZReportNo = 0, ReportNo = "X4XYT0Q9X004",
+            CashierNo = 1001, ManagerNo = 1002, ZTotalValue = 6500, SummaryDate = new DateTime(2026, 12, 24)
+        }, CancellationToken.None);
+        Assert.Equal(0, commands.LastCreateRequest?.ZReportNo);
+        Assert.Equal("X4XYT0Q9X004", commands.LastCreateRequest?.ReportNo);
+    }
+
+    [Fact]
+    public async Task UpdateHeader_ForwardsCompleteReportReference()
+    {
+        var commands = new CapturingCashSummaryCommandsUseCase();
+        var controller = CreateController(new CapturingCashSummaryQueriesUseCase(), commands, currentWarehouseNo: 50);
+        await controller.UpdateHeader("F50.1", 123, new UpdateCashSummaryHeaderHttpRequest
+        {
+            ZReportNo = 0, ReportNo = "X4XYT0Q9X004", ZTotalValue = 6500, SummaryDate = new DateTime(2026, 12, 24)
+        }, CancellationToken.None);
+        Assert.Equal(0, commands.LastUpdateHeaderRequest?.ZReportNo);
+        Assert.Equal("X4XYT0Q9X004", commands.LastUpdateHeaderRequest?.ReportNo);
+    }
+
+    [Fact]
     public async Task Create_UsesSelectedWarehouse_WhenUserCanAccessAllWarehouses()
     {
         var commandsUseCase = new CapturingCashSummaryCommandsUseCase();

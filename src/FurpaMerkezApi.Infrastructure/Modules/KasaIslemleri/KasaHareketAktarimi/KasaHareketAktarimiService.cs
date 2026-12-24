@@ -3654,6 +3654,7 @@ public sealed partial class KasaHareketAktarimiService(
                     s.DocumentOrderNo,
                     s.CashNo,
                     s.ZReportNo,
+                    s.ReportNo,
                     s.CashierNo,
                     s.ManagerNo,
                     s.SummaryDate,
@@ -3672,6 +3673,7 @@ public sealed partial class KasaHareketAktarimiService(
                 ISNULL(DocumentOrderNo, 0) AS DocumentOrderNo,
                 MAX(ISNULL(CashNo, 0)) AS CashNo,
                 MAX(ISNULL(ZReportNo, 0)) AS ZReportNo,
+                MAX(ReportNo) AS ReportNo,
                 MAX(ISNULL(CashierNo, 0)) AS CashierNo,
                 MAX(ISNULL(ManagerNo, 0)) AS ManagerNo,
                 MAX(SummaryDate) AS SummaryDate,
@@ -3715,7 +3717,8 @@ public sealed partial class KasaHareketAktarimiService(
                     ReadDateTime(reader, "SummaryDate"),
                     ReadDecimal(reader, "TotalAmount"),
                     ReadInt(reader, "PaymentLineCount"),
-                    ReadDateTime(reader, "CreateDate"));
+                    ReadDateTime(reader, "CreateDate"),
+                    reader.IsDBNull(reader.GetOrdinal("ReportNo")) ? null : ReadString(reader, "ReportNo"));
             },
             cancellationToken);
     }

@@ -14,6 +14,16 @@ Ana hedef:
 
 ## Kisa Ozet
 
+### Yeni PAV rapor numarasi
+
+- Eski kasalarin sayisal `zReportNo` alani ve `ZRAP{zNo:0000}.{cashNo:000}` dosyasindan tutar okuma degismez.
+- PAV kasalarda `reportNo` en fazla 40 karakterlik harf/rakam referansidir. Nokta, tire, alt cizgi ve egik cizgi kabul edilir; bas/son bosluk temizlenir, harfler ve bastaki sifirlar korunur. Z tutari manuel girilir.
+- Sayisal ve int sinirina sigan PAV referansinda `zReportNo` ayni sayidir; diger referanslarda uyumluluk icin `zReportNo=0` gonderilir. Tam deger `Summaries.ReportNo` alaninda saklanir.
+- Liste, duzenleme, yazdirma ve ilgili raporlar `reportNo` varsa onu, yoksa eski `zReportNo` degerini gosterir. Detaylari yeniden yazmak referansi silmez.
+- Mukerrer kontrolu ayni sube/kasa/gun icinde yapilir. Harfli referanslar kendi aralarinda buyuk/kucuk harften bagimsizdir; sayisal `000123` ve eski `123` ayni rapor sayilir. Farkli harfli raporlarin sayisal alani `0` diye cakisma uretilmez.
+- `cha_special1` yeni/eski kasa isaretidir; `cha_aciklama` icmal baglantisidir. Rapor referansi bu alanlarin yerine yazilmaz.
+- Yayindan once Mikro is veritabaninda [ICMAL_RAPOR_NO_GECIS.sql](ICMAL_RAPOR_NO_GECIS.sql) calistirilir, sonra API ve Angular yayinlanir. AuthDB migration'i degildir. Geri donuste onceki uygulama surumleri kullanilir; yeni referanslari kaybetmemek icin kolon silinmez.
+
 Iki ekran farkli sorumluluk tasir:
 
 ```text

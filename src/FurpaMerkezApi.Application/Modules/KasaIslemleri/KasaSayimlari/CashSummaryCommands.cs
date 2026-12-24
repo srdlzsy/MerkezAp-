@@ -13,7 +13,8 @@ public sealed record CreateCashSummaryRequest(
     IReadOnlyCollection<CreateCashSummaryGiftCheckLineRequest> GiftCheckMovements,
     IReadOnlyCollection<CreateCashSummaryBanknoteLineRequest> BanknoteMovements,
     IReadOnlyCollection<CreateCashSummaryPaymentLineRequest> PaymentTypes,
-    IReadOnlyCollection<CreateCashSummaryStoreExpenseLineRequest> StoreExpenses);
+    IReadOnlyCollection<CreateCashSummaryStoreExpenseLineRequest> StoreExpenses,
+    string? ReportNo = null);
 
 public sealed record CreateCashSummaryGiftCheckLineRequest(
     int GiftCheckType,
@@ -52,7 +53,8 @@ public sealed record UpdateCashSummaryHeaderRequest(
     int DocumentOrderNo,
     int ZReportNo,
     double ZTotalValue,
-    DateTime SummaryDate);
+    DateTime SummaryDate,
+    string? ReportNo = null);
 
 public sealed record UpdateCashSummaryDetailLineRequest(
     string TypeName,
@@ -115,7 +117,8 @@ public sealed record UpdateCashSummaryHeaderResponse(
     DateTime SummaryDate,
     int UpdatedSummaryLineCount,
     int UpdatedBanknoteLineCount,
-    int UpdatedGiftCheckLineCount);
+    int UpdatedGiftCheckLineCount,
+    string? ReportNo = null);
 
 public sealed record UpdateCashSummaryBanknotesResponse(
     string DocumentSerie,

@@ -6677,6 +6677,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `managerName` | string | Hayir | nullable |
 | `managerNo` | integer (int32) | Hayir |  |
 | `paymentLineCount` | integer (int32) | Hayir |  |
+| `reportNo` | string | Hayir | nullable |
 | `summaryDate` | string (date-time) | Hayir |  |
 | `totalAmount` | number (double) | Hayir |  |
 | `zReportNo` | integer (int32) | Hayir |  |
@@ -7022,6 +7023,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `managerName` | string | Hayir | nullable |
 | `managerNo` | integer (int32) | Hayir |  |
 | `paymentTypeId` | integer (int32) | Hayir |  |
+| `reportNo` | string | Hayir | nullable |
 | `summaryDate` | string (date-time) | Hayir |  |
 | `typeName` | string | Hayir | nullable |
 | `zReportNo` | integer (int32) | Hayir |  |
@@ -7483,6 +7485,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `documentOrderNo` | integer (int32) | Hayir |  |
 | `documentSerie` | string | Hayir | nullable |
 | `managerNo` | integer (int32) | Hayir |  |
+| `reportNo` | string | Hayir | nullable |
 | `summaryDate` | string (date-time) | Hayir |  |
 | `total` | number (double) | Hayir |  |
 | `warehouseName` | string | Hayir | nullable |
@@ -7649,6 +7652,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 |---|---|---|---|
 | `documentOrderNo` | integer (int32) | Hayir |  |
 | `documentSerie` | string | Hayir | nullable |
+| `reportNo` | string | Hayir | nullable |
 | `summaryDate` | string (date-time) | Hayir |  |
 | `updatedBanknoteLineCount` | integer (int32) | Hayir |  |
 | `updatedGiftCheckLineCount` | integer (int32) | Hayir |  |
@@ -10304,6 +10308,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `branchNo` | integer (int32) | Hayir |  |
 | `cashRegisterNo` | string | Hayir | nullable |
 | `date` | string (date-time) | Hayir |  |
+| `reportNo` | string | Hayir | nullable |
 | `terminalId` | string | Hayir | nullable |
 | `zNo` | integer (int32) | Hayir |  |
 
@@ -13825,6 +13830,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `giftCheckMovements` | FurpaMerkezApi.WebApi.Controllers.Modules.KasaIslemleri.KasaSayimlari.CreateGiftCheckMovementHttpRequest[] | Hayir | nullable |
 | `managerNo` | integer (int32) | Evet | min=1; max=2147483647 |
 | `paymentTypes` | FurpaMerkezApi.WebApi.Controllers.Modules.KasaIslemleri.KasaSayimlari.CreatePaymentTypeHttpRequest[] | Hayir | nullable |
+| `reportNo` | string | Hayir | minLength=0; maxLength=40; nullable |
 | `storeExpenses` | FurpaMerkezApi.WebApi.Controllers.Modules.KasaIslemleri.KasaSayimlari.CreateStoreExpenseHttpRequest[] | Hayir | nullable |
 | `summaryDate` | string (date-time) | Evet |  |
 | `total` | number (double) | Hayir |  |
@@ -13990,6 +13996,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
+| `reportNo` | string | Hayir | minLength=0; maxLength=40; nullable |
 | `summaryDate` | string (date-time) | Evet |  |
 | `warehouseNo` | integer (int32) | Hayir | min=1; max=2147483647; nullable |
 | `zReportNo` | integer (int32) | Evet | min=0; max=2147483647 |

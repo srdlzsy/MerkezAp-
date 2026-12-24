@@ -3073,6 +3073,7 @@ public sealed partial class KasaHareketAktarimiService
                 DocumentSerie = item.DocumentSerie ?? string.Empty,
                 item.DocumentOrderNo,
                 item.ZReportNo,
+                item.ReportNo,
                 item.CashierNo,
                 item.ManagerNo,
                 item.PaymentTypeId,
@@ -3123,7 +3124,7 @@ public sealed partial class KasaHareketAktarimiService
                     ContainsIgnoreCase(managerName, normalizedSearch, trCulture) ||
                     ContainsIgnoreCase(docLabel, normalizedSearch, trCulture) ||
                     ContainsIgnoreCase(r.WarehouseNo.ToString(CultureInfo.InvariantCulture), normalizedSearch, trCulture) ||
-                    ContainsIgnoreCase(r.ZReportNo.ToString(CultureInfo.InvariantCulture), normalizedSearch, trCulture);
+                    ContainsIgnoreCase(r.ReportNo ?? r.ZReportNo.ToString(CultureInfo.InvariantCulture), normalizedSearch, trCulture);
 
                 if (!matched)
                 {
@@ -3146,7 +3147,8 @@ public sealed partial class KasaHareketAktarimiService
                 r.PaymentTypeId,
                 typeName,
                 description,
-                amount));
+                amount,
+                r.ReportNo));
         }
 
         var orderedRows = mappedRows

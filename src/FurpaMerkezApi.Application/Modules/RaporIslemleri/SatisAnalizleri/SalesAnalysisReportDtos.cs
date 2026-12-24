@@ -19,7 +19,8 @@ public sealed record BankMovementAnalysisItemDto(
     string Bank,
     double BankAmount,
     int BankingNumber,
-    string TerminalId);
+    string TerminalId,
+    string? ReportNo = null);
 
 public sealed record BranchBankMovementSummaryItemDto(
     int BranchNo,

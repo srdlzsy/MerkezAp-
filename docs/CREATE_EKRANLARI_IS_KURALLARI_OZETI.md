@@ -117,6 +117,7 @@ Yetki, kullaniciya bagli depo ve canli API ayarlari sonucu degistirebilir.
 ### Kasa sayimi / icmal
 
 - Gecerli sube, kasa, tarih, kasiyer, yonetici ve en az bir detay gerekir. Z raporu/kasa eslesmesi ve mevcut icmal cakismalari kontrol edilir.
+- Eski kasada sayisal Z No ve otomatik Z tutari okuma korunur. Yeni PAV kasada Z / Rapor No harf-rakam kabul eder; tutar elle girilir. Tam referans `Summaries.ReportNo`, eski sayisal deger `ZReportNo` alaninda tutulur; ayni sube/kasa/gun/rapor tekrar kaydedilemez.
 - Icmal ile kasa hareket aktarimi ayri islemlerdir; icmal kaydi her satisin otomatik Mikro'ya aktarildigi anlamina gelmez.
 
 ### Banknot takibi ve etiket belgesi

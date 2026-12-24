@@ -4,6 +4,13 @@ Bu dokuman; sube ayarlarindaki fiziksel kasa tanimlarinin, POS/PAV terminal sati
 
 ## Kisa Cevap
 
+### Satis raporlari ve rapor numarasi
+
+- Satis analizlerinde tutarlarin kaynagi Mikro `Summaries` olarak kalir. Banka/odeme adlari Furpa `PaymentTypes`, POS/PAV/terminal/merchant eslesmeleri Furpa `CashRegisterDetails` + `CashRegistryDetails` uzerinden okunur. Mikro'daki eski kataloglara sessiz donus yapilmaz.
+- Kataloglar parametreli JSON ile Mikro sorgusuna tasinir; tek bir odeme satiri birden fazla POS satirina cogaltilmaz. Sube/kasa/PAV sahipligi belirsizse terminal/merchant uydurulmaz, bos kalir; tutar kaybolmaz.
+- Eski sayisal `Summaries.ZReportNo` korunur. Yeni PAV kasanin tam rapor referansi `Summaries.ReportNo` (`nvarchar(40) NULL`) alanindadir. Liste/duzenleme/cikti `ReportNo` varsa onu, yoksa sayisal Z numarasini kullanir.
+- Veritabani gecisi ve yayin sirasi: [ICMAL_RAPOR_NO_GECIS.sql](ICMAL_RAPOR_NO_GECIS.sql), sonra API ve Angular. Eski kasanin otomatik Z tutari okuma akisi degismez; yeni PAV tutari manuel girilir.
+
 ### POS/PAV grup duzeltmesi
 
 - `PUT /api/ayar-islemleri/kasa-pos-terminalleri/subeler/{branchNo}/kasalar/{cashNo}/terminal-gruplari/{terminalNo}/yeniden-adlandir`, `newTerminalNo` ile grubun tum banka satirlarini tek transaction'da yeniden adlandirir. Mevcut `update` yetkisi ve depo kapsam kontrolu gecerlidir.

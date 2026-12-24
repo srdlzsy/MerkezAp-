@@ -43,6 +43,8 @@ public sealed class CashSummaryCommandsUseCase(
             request.CashNo,
             request.CashRegisterNo,
             cancellationToken);
+        var reportNumber = CashSummaryReportNumber.Normalize(request.ZReportNo, request.ReportNo, isNewCashRegister);
+        request = request with { ZReportNo = reportNumber.ZReportNo, ReportNo = reportNumber.ReportNo };
         var banknoteLines = request.BanknoteMovements
             .Where(ShouldWriteBanknoteLine)
             .ToArray();
@@ -79,6 +81,8 @@ public sealed class CashSummaryCommandsUseCase(
 
             try
             {
+                await EnsureReportNumberAvailableAsync(
+                    request.WarehouseNo, request.CashNo, summaryDate, reportNumber, null, null, cancellationToken);
                 var documentOrderNo = await GetNextDocumentOrderNoAsync(documentSerie, cancellationToken);
 
                 foreach (var summary in summaryLines)
@@ -190,6 +194,7 @@ public sealed class CashSummaryCommandsUseCase(
                         UpdateDate = now,
                         CashNo = header.CashNo,
                         ZReportNo = header.ZReportNo,
+                        ReportNo = header.ReportNo,
                         CashierNo = header.CashierNo,
                         ManagerNo = header.ManagerNo,
                         SummaryDate = header.SummaryDate,
@@ -264,24 +269,18 @@ public sealed class CashSummaryCommandsUseCase(
 
                 var header = summaries[0];
                 var summaryDate = request.SummaryDate.Date;
-                var nextDate = summaryDate.AddDays(1);
-                var duplicateExists = await mikroWriteDbContext.Summaries
-                    .AsNoTracking()
-                    .AnyAsync(
-                        item =>
-                            item.WarehouseNo == request.WarehouseNo &&
-                            item.CashNo == header.CashNo &&
-                            item.ZReportNo == request.ZReportNo &&
-                            item.SummaryDate >= summaryDate &&
-                            item.SummaryDate < nextDate &&
-                            (item.DocumentSerie != request.DocumentSerie ||
-                             item.DocumentOrderNo != request.DocumentOrderNo),
-                        cancellationToken);
-                if (duplicateExists)
-                {
-                    throw new InvalidOperationException(
-                        $"Kasa {header.CashNo} icin {summaryDate:dd.MM.yyyy} tarihli Z {request.ZReportNo} numarali baska bir icmal zaten var.");
-                }
+                var customerMovements = await GetCustomerMovementsForCashSummaryAsync(
+                    header.DocumentSerie, header.DocumentOrderNo, cancellationToken, header.SummaryDate);
+                var isNewCashRegister = customerMovements.Count > 0
+                    ? customerMovements.Any(item => item.cha_special1 == "1")
+                    : await ResolveIsNewCashRegisterAsync(header.CashNo, null, cancellationToken);
+                var reportNo = string.IsNullOrWhiteSpace(request.ReportNo) && request.ZReportNo == header.ZReportNo
+                    ? header.ReportNo
+                    : request.ReportNo;
+                var reportNumber = CashSummaryReportNumber.Normalize(request.ZReportNo, reportNo, isNewCashRegister);
+                await EnsureReportNumberAvailableAsync(
+                    request.WarehouseNo, header.CashNo, summaryDate, reportNumber,
+                    request.DocumentSerie, request.DocumentOrderNo, cancellationToken);
 
                 var banknotes = await mikroWriteDbContext.BanknoteMovements
                     .Where(item =>
@@ -300,6 +299,7 @@ public sealed class CashSummaryCommandsUseCase(
                 foreach (var summary in summaries)
                 {
                     summary.ZReportNo = request.ZReportNo;
+                    summary.ReportNo = reportNumber.ReportNo;
                     summary.SummaryDate = summaryDate;
                     summary.UpdateUser = MikroUserNo;
                     summary.UpdateDate = now;
@@ -335,7 +335,8 @@ public sealed class CashSummaryCommandsUseCase(
                     summaryDate,
                     summaries.Count,
                     banknotes.Count,
-                    giftChecks.Count);
+                    giftChecks.Count,
+                    reportNumber.ReportNo);
             }
             catch
             {
@@ -587,6 +588,25 @@ public sealed class CashSummaryCommandsUseCase(
         return currentMax.HasValue ? currentMax.Value + 1 : FirstDocumentOrderNo;
     }
 
+    private async Task EnsureReportNumberAvailableAsync(
+        int warehouseNo, int cashNo, DateTime summaryDate, CashSummaryReportNumber reportNumber,
+        string? excludedSerie, int? excludedOrderNo, CancellationToken cancellationToken)
+    {
+        var nextDate = summaryDate.AddDays(1);
+        // Only this cash register's daily report identities are read, never payment amounts or history.
+        var identities = await mikroWriteDbContext.Summaries.AsNoTracking()
+            .Where(item => item.WarehouseNo == warehouseNo && item.CashNo == cashNo &&
+                item.SummaryDate >= summaryDate && item.SummaryDate < nextDate &&
+                (excludedSerie == null || item.DocumentSerie != excludedSerie || item.DocumentOrderNo != excludedOrderNo))
+            .Select(item => new { ZReportNo = (int?)item.ZReportNo, item.ReportNo })
+            .Distinct()
+            .ToArrayAsync(cancellationToken);
+
+        if (identities.Any(item => reportNumber.Matches(item.ZReportNo, item.ReportNo)))
+            throw new InvalidOperationException(
+                $"Kasa {cashNo} icin {summaryDate:dd.MM.yyyy} tarihli {reportNumber.ReportNo ?? reportNumber.ZReportNo.ToString(System.Globalization.CultureInfo.InvariantCulture)} rapor numarali baska bir icmal zaten var.");
+    }
+
     private async Task<int> GetNextCustomerMovementDocumentOrderNoAsync(CancellationToken cancellationToken)
     {
         var currentMax = await mikroWriteDbContext.CARI_HESAP_HAREKETLERIs
@@ -625,7 +645,7 @@ public sealed class CashSummaryCommandsUseCase(
             ? existingCustomerMovements.Any(item => item.cha_special1 == "1")
             : await ResolveIsNewCashRegisterAsync(header.CashNo, null, cancellationToken);
 
-        if (!zTotalValueOverride.HasValue && IsZero(zTotalValue))
+        if (!isNewCashRegister && !zTotalValueOverride.HasValue && IsZero(zTotalValue))
         {
             zTotalValue = await ResolveZReportTotalValueAsync(header, cancellationToken);
         }
@@ -1048,6 +1068,7 @@ public sealed class CashSummaryCommandsUseCase(
             UpdateDate = now,
             CashNo = request.CashNo,
             ZReportNo = request.ZReportNo,
+            ReportNo = request.ReportNo,
             CashierNo = request.CashierNo,
             ManagerNo = request.ManagerNo,
             SummaryDate = request.SummaryDate.Date,
@@ -1096,6 +1117,7 @@ public sealed class CashSummaryCommandsUseCase(
         summary.UpdateDate = now;
         summary.CashNo = header.CashNo;
         summary.ZReportNo = header.ZReportNo;
+        summary.ReportNo = header.ReportNo;
         summary.CashierNo = header.CashierNo;
         summary.ManagerNo = header.ManagerNo;
         summary.SummaryDate = header.SummaryDate;
@@ -1125,6 +1147,7 @@ public sealed class CashSummaryCommandsUseCase(
             UpdateDate = now,
             CashNo = request.CashNo,
             ZReportNo = request.ZReportNo,
+            ReportNo = request.ReportNo,
             CashierNo = request.CashierNo,
             ManagerNo = request.ManagerNo,
             SummaryDate = request.SummaryDate.Date,
@@ -1154,6 +1177,7 @@ public sealed class CashSummaryCommandsUseCase(
             UpdateDate = now,
             CashNo = request.CashNo,
             ZReportNo = request.ZReportNo,
+            ReportNo = request.ReportNo,
             CashierNo = request.CashierNo,
             ManagerNo = request.ManagerNo,
             SummaryDate = request.SummaryDate.Date,

@@ -1032,7 +1032,7 @@ public sealed class KasaHareketAktarimiController(IKasaHareketAktarimiService se
                 .Append(r.CashNo.ToString(CultureInfo.InvariantCulture)).Append(';')
                 .Append(Csv(r.DocumentSerie)).Append(';')
                 .Append(r.DocumentOrderNo.ToString(CultureInfo.InvariantCulture)).Append(';')
-                .Append(r.ZReportNo.ToString(CultureInfo.InvariantCulture)).Append(';')
+                .Append(Csv(r.ReportNo ?? r.ZReportNo.ToString(CultureInfo.InvariantCulture))).Append(';')
                 .Append(r.CashierNo.ToString(CultureInfo.InvariantCulture)).Append(';')
                 .Append(Csv(r.CashierName)).Append(';')
                 .Append(r.ManagerNo.ToString(CultureInfo.InvariantCulture)).Append(';')

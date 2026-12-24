@@ -16333,9 +16333,10 @@ Onemli not:
 - backend `Summaries`, `BanknoteMovements`, `GiftCheckMovements` ve `CARI_HESAP_HAREKETLERI` tarafina yazar
 - `documentSerie` backend tarafinda legacy kasa icmal formatinda `F{islemDepoNo}.{cashNo}` olarak uretilir
 - `documentOrderNo` ayni seri icin mevcut maksimum degerin bir fazlasi olarak uretilir
-- `zReportNo` Z rapor numarasidir; `zTotalValue` Z rapor tutaridir
+- `zReportNo` eski sayisal Z alanidir; `zTotalValue` Z rapor tutaridir. PAV kasalarda opsiyonel `reportNo`, tam harfli/sayisal rapor referansini saklar (en fazla 40 karakter; harf, rakam, `._/-`). Sayisal int32 referansinda `zReportNo` ayni sayidir; diger referanslarda `zReportNo=0` gonderilir. Harfleri silip rakamlarini birlestirmek yasaktir.
+- Eski kasalar `reportNo` olmadan aynen calisir. Liste, detay, duzenleme ve yazdirma `reportNo` varsa onu, yoksa `zReportNo` degerini gosterir. Yeni alan `Summaries.ReportNo` olarak Mikro is veritabanina eklenir; yayindan once `docs/ICMAL_RAPOR_NO_GECIS.sql` calistirilmalidir.
 - UI secilen kasanin detayinda gelen finans/terminal grup numarasini `cashRegisterNo` alaninda gondermelidir. Ornek: `PAV210009468`.
-- Backend `cashRegisterNo` degerini `cashNo` ile Furpa/Mikro kasa tanimlarindan dogrular. Alan eski istemcilerden gelmezse ayni eslemeyi `cashNo` uzerinden kendisi cozer.
+- Backend `cashRegisterNo` degerini `cashNo` ile Furpa kasa tanimlarindan dogrular. Alan eski istemcilerden gelmezse ayni eslemeyi `cashNo` uzerinden kendisi cozer. Satis analizleri de banka/odeme adlarini ve POS eslesmelerini Furpa'dan okur; tutarlarin kaynagi Mikro olarak kalir.
 - Cozulen `cashRegisterNo` `PAV` ile basliyorsa yeni kasa kabul edilir ve olusturulan tum `CARI_HESAP_HAREKETLERI` satirlarina `cha_special1 = "1"` yazilir. Eski kasalarda alan bos kalir. UI `cha_special1` veya ayrica yeni-kasa bayragi gondermez.
 - Icmal detaylari sonradan guncellenip CARI hareketleri yeniden kuruldugunda mevcut yeni/eski kasa isareti korunur.
 - Angular create ekraninda `cashRegisterNo` degeri `PAV` ile baslamayan eski kasalarda `zTotalValue` elle degistirilemez. Kasa veya `zReportNo` degistiginde onceki deger temizlenir; UI `z-rapor-toplam` endpointinden guncel degeri okur ve bu okuma tamamlanmadan create istegi gondermez. `PAV` ile baslayan yeni kasalarda manuel Z toplami girisi acik kalir.
@@ -16439,9 +16440,9 @@ Yetki:
 
 Not:
 
-- baslik update ile `summaryDate`, `zReportNo` ve `zTotalValue` birlikte guncellenir
+- baslik update ile `summaryDate`, `zReportNo`, opsiyonel `reportNo` ve `zTotalValue` birlikte guncellenir. `reportNo` gondermeyen eski istemci ayni sayisal Z degeriyle tutar/tarih duzenlerse mevcut metin referansi korunur.
 - tarih tum `Summaries`, `BanknoteMovements` ve `GiftCheckMovements` satirlarina uygulanir; ilgili cari hareketleri yeni tarih ve Z toplami ile ayni transaction icinde yeniden kurulur
-- ayni sube, fiziksel kasa, tarih ve Z numarasiyla baska bir icmal varsa API `409 Conflict` doner ve mevcut kayit degismez
+- create ve baslik update sirasinda ayni sube, fiziksel kasa, tarih ve Z/rapor numarasiyla baska icmal varsa API `409 Conflict` doner. Harfli farkli raporlar `zReportNo=0` diye cakistirilmaz; sayisal `000123` ve `123` ayni rapor kabul edilir.
 - evrak serisi, sira numarasi, fiziksel kasa ve sube baslik update ile degistirilemez
 - detay update request'inde `details` listesi zorunludur
 - detay update patch degildir; UI belgede kalmasini istedigi tum odeme/masraf detay satirlarini `details` icinde gondermelidir
@@ -25790,7 +25791,7 @@ Bu bolum insan tarafindan okunacak ozet katalogdur. Tam ve surumlenmis alan, tip
 - `BankPaymentTypeHttpRequest`: `CashNo`, `BranchNo`, `CashRegisterNo` (geriye uyum)
 - `ZReportValueHttpRequest`: `WarehouseNo`, `DocumentSerie` (opsiyonel), `ZReportNo`, `CashNo`
 - `CreateBanknoteTrackHttpRequest`: `WarehouseNo`, `BanknoteTrackDate`, `TotalAmount`, `DeliveryTotalAmount`, `Deliverer`, `Receiver`
-- `CreateCashSummaryHttpRequest`: `WarehouseNo`, `CashNo`, `CashRegisterNo`, `ZReportNo`, `CashierNo`, `ManagerNo`, `ZTotalValue`, `Total`, `SummaryDate`, `GiftCheckMovements`, `BanknoteMovements`, `PaymentTypes`, `StoreExpenses`
+- `CreateCashSummaryHttpRequest`: `WarehouseNo`, `CashNo`, `CashRegisterNo`, `ZReportNo`, opsiyonel `ReportNo`, `CashierNo`, `ManagerNo`, `ZTotalValue`, `Total`, `SummaryDate`, `GiftCheckMovements`, `BanknoteMovements`, `PaymentTypes`, `StoreExpenses`
 - `CreateGiftCheckMovementHttpRequest`: `GiftCheckType`, `Quantity`, `Total`, `Value`
 - `CreateBanknoteMovementHttpRequest`: `BanknoteType`, `Quantity`, `Total`, `Value`
 - `CreatePaymentTypeHttpRequest`: `PaymentName`, `PaymentTypeNo`, `AccountCode`, `TerminalId`, `SlipNumber`, `AmountValue`
@@ -32598,6 +32599,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `managerName` | string | Hayir | nullable |
 | `managerNo` | integer (int32) | Hayir |  |
 | `paymentLineCount` | integer (int32) | Hayir |  |
+| `reportNo` | string | Hayir | nullable |
 | `summaryDate` | string (date-time) | Hayir |  |
 | `totalAmount` | number (double) | Hayir |  |
 | `zReportNo` | integer (int32) | Hayir |  |
@@ -32943,6 +32945,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `managerName` | string | Hayir | nullable |
 | `managerNo` | integer (int32) | Hayir |  |
 | `paymentTypeId` | integer (int32) | Hayir |  |
+| `reportNo` | string | Hayir | nullable |
 | `summaryDate` | string (date-time) | Hayir |  |
 | `typeName` | string | Hayir | nullable |
 | `zReportNo` | integer (int32) | Hayir |  |
@@ -33404,6 +33407,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `documentOrderNo` | integer (int32) | Hayir |  |
 | `documentSerie` | string | Hayir | nullable |
 | `managerNo` | integer (int32) | Hayir |  |
+| `reportNo` | string | Hayir | nullable |
 | `summaryDate` | string (date-time) | Hayir |  |
 | `total` | number (double) | Hayir |  |
 | `warehouseName` | string | Hayir | nullable |
@@ -33570,6 +33574,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 |---|---|---|---|
 | `documentOrderNo` | integer (int32) | Hayir |  |
 | `documentSerie` | string | Hayir | nullable |
+| `reportNo` | string | Hayir | nullable |
 | `summaryDate` | string (date-time) | Hayir |  |
 | `updatedBanknoteLineCount` | integer (int32) | Hayir |  |
 | `updatedGiftCheckLineCount` | integer (int32) | Hayir |  |
@@ -36225,6 +36230,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `branchNo` | integer (int32) | Hayir |  |
 | `cashRegisterNo` | string | Hayir | nullable |
 | `date` | string (date-time) | Hayir |  |
+| `reportNo` | string | Hayir | nullable |
 | `terminalId` | string | Hayir | nullable |
 | `zNo` | integer (int32) | Hayir |  |
 
@@ -39746,6 +39752,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `giftCheckMovements` | FurpaMerkezApi.WebApi.Controllers.Modules.KasaIslemleri.KasaSayimlari.CreateGiftCheckMovementHttpRequest[] | Hayir | nullable |
 | `managerNo` | integer (int32) | Evet | min=1; max=2147483647 |
 | `paymentTypes` | FurpaMerkezApi.WebApi.Controllers.Modules.KasaIslemleri.KasaSayimlari.CreatePaymentTypeHttpRequest[] | Hayir | nullable |
+| `reportNo` | string | Hayir | minLength=0; maxLength=40; nullable |
 | `storeExpenses` | FurpaMerkezApi.WebApi.Controllers.Modules.KasaIslemleri.KasaSayimlari.CreateStoreExpenseHttpRequest[] | Hayir | nullable |
 | `summaryDate` | string (date-time) | Evet |  |
 | `total` | number (double) | Hayir |  |
@@ -39911,6 +39918,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
+| `reportNo` | string | Hayir | minLength=0; maxLength=40; nullable |
 | `summaryDate` | string (date-time) | Evet |  |
 | `warehouseNo` | integer (int32) | Hayir | min=1; max=2147483647; nullable |
 | `zReportNo` | integer (int32) | Evet | min=0; max=2147483647 |

@@ -24,27 +24,27 @@ public sealed class SalesAnalysisReportsUseCase(
                 s.BranchNo,
                 COALESCE(w.dep_adi, '') AS BranchName,
                 s.ZReportNo AS ZNo,
+                s.ReportNo,
                 s.SummaryDate AS [Date],
-                COALESCE(crd.CashRegisterNo, CONVERT(nvarchar(40), s.CashNo)) AS CashRegisterNo,
+                COALESCE(NULLIF(crd.CashRegisterNo, ''), CONVERT(nvarchar(40), s.CashNo)) AS CashRegisterNo,
                 COALESCE(pt.PaymentName, '') AS Bank,
                 s.Amount AS BankAmount,
                 s.SlipNumber AS BankingNumber,
                 COALESCE(NULLIF(s.TerminalId, ''), crd.TerminalId, '') AS TerminalId
             FROM Summaries s WITH (NOLOCK)
-            LEFT JOIN PaymentTypes pt WITH (NOLOCK)
+            LEFT JOIN ReportPaymentTypes pt
                 ON s.PaymentTypeID = pt.PaymentTypeNo
             OUTER APPLY (
-                SELECT TOP (1)
-                    detail.CashRegisterNo,
-                    detail.TerminalId
-                FROM CashRegisterDetails detail WITH (NOLOCK)
-                WHERE detail.Bank = pt.PaymentName
-                  AND (NULLIF(LTRIM(RTRIM(s.TerminalId)), '') IS NULL OR detail.TerminalId = s.TerminalId)
-                  AND (detail.CashNo IS NULL OR detail.CashNo = s.CashNo)
-                ORDER BY
-                    CASE WHEN detail.TerminalId = s.TerminalId THEN 0 ELSE 1 END,
-                    CASE WHEN detail.CashNo = s.CashNo THEN 0 ELSE 1 END,
-                    detail.Id
+                SELECT MAX(candidate.CashRegisterNo) AS CashRegisterNo,
+                       MAX(candidate.TerminalId) AS TerminalId
+                FROM (
+                    SELECT DISTINCT detail.CashRegisterNo, detail.TerminalId, detail.MerchantNo
+                    FROM ReportCashRegisterDetails detail
+                    WHERE detail.BranchNo = s.BranchNo AND detail.CashNo = s.CashNo
+                      AND (detail.PaymentTypeNo = s.PaymentTypeID OR (detail.PaymentTypeNo IS NULL AND detail.Bank = pt.PaymentName))
+                      AND (NULLIF(LTRIM(RTRIM(s.TerminalId)), '') IS NULL OR detail.TerminalId = s.TerminalId)
+                ) candidate
+                HAVING COUNT(*) = 1
             ) crd
             LEFT JOIN DEPOLAR w WITH (NOLOCK)
                 ON s.BranchNo = w.dep_no
@@ -59,8 +59,7 @@ public sealed class SalesAnalysisReportsUseCase(
                 COALESCE(pt.PaymentName, '');
             """;
 
-        return await ExecuteReaderAsync(
-            mikroDbContext.Database.GetDbConnection(),
+        return await ExecuteCatalogReaderAsync(
             sql,
             command =>
             {
@@ -77,8 +76,10 @@ public sealed class SalesAnalysisReportsUseCase(
                 ReadString(reader, "Bank"),
                 Round(ReadDouble(reader, "BankAmount")),
                 ReadInt(reader, "BankingNumber"),
-                ReadString(reader, "TerminalId")),
-            cancellationToken);
+                ReadString(reader, "TerminalId"),
+                reader.IsDBNull(reader.GetOrdinal("ReportNo")) ? null : reader.GetString(reader.GetOrdinal("ReportNo"))),
+            cancellationToken,
+            includeTerminals: true);
     }
 
     public async Task<IReadOnlyCollection<BranchBankMovementSummaryItemDto>> GetBankMovementsByBranchAsync(
@@ -95,7 +96,7 @@ public sealed class SalesAnalysisReportsUseCase(
                 SUM(s.Amount) AS BankAmount,
                 SUM(s.SlipNumber) AS BankingNumber
             FROM Summaries s WITH (NOLOCK)
-            LEFT JOIN PaymentTypes pt WITH (NOLOCK)
+            LEFT JOIN ReportPaymentTypes pt
                 ON s.PaymentTypeID = pt.PaymentTypeNo
             LEFT JOIN DEPOLAR w WITH (NOLOCK)
                 ON s.BranchNo = w.dep_no
@@ -113,8 +114,7 @@ public sealed class SalesAnalysisReportsUseCase(
                 COALESCE(pt.PaymentName, '');
             """;
 
-        return await ExecuteReaderAsync(
-            mikroDbContext.Database.GetDbConnection(),
+        return await ExecuteCatalogReaderAsync(
             sql,
             command =>
             {
@@ -143,7 +143,7 @@ public sealed class SalesAnalysisReportsUseCase(
                 SUM(s.Amount) AS Amount,
                 SUM(s.SlipNumber) AS SlipNumber
             FROM Summaries s WITH (NOLOCK)
-            LEFT JOIN PaymentTypes pt WITH (NOLOCK)
+            LEFT JOIN ReportPaymentTypes pt
                 ON s.PaymentTypeID = pt.PaymentTypeNo
             WHERE s.SummaryDate >= @startDate
               AND s.SummaryDate < @endDateExclusive
@@ -153,8 +153,7 @@ public sealed class SalesAnalysisReportsUseCase(
             ORDER BY COALESCE(pt.PaymentName, '');
             """;
 
-        var items = await ExecuteReaderAsync(
-            mikroDbContext.Database.GetDbConnection(),
+        var items = await ExecuteCatalogReaderAsync(
             sql,
             command =>
             {
@@ -187,15 +186,18 @@ public sealed class SalesAnalysisReportsUseCase(
                 SUM(s.Amount) AS Amount,
                 SUM(s.SlipNumber) AS SlipNumber
             FROM Summaries s WITH (NOLOCK)
-            LEFT JOIN PaymentTypes pt WITH (NOLOCK)
+            LEFT JOIN ReportPaymentTypes pt
                 ON s.PaymentTypeID = pt.PaymentTypeNo
             OUTER APPLY (
-                SELECT TOP (1)
-                    detail.MerchantNo
-                FROM CashRegisterDetails detail WITH (NOLOCK)
-                WHERE detail.TerminalId = s.TerminalId
-                  AND detail.Bank = pt.PaymentName
-                ORDER BY detail.Id
+                SELECT MAX(candidate.MerchantNo) AS MerchantNo
+                FROM (
+                    SELECT DISTINCT detail.CashRegisterNo, detail.TerminalId, detail.MerchantNo
+                    FROM ReportCashRegisterDetails detail
+                    WHERE detail.BranchNo = s.BranchNo AND detail.CashNo = s.CashNo
+                      AND detail.TerminalId = s.TerminalId
+                      AND (detail.PaymentTypeNo = s.PaymentTypeID OR (detail.PaymentTypeNo IS NULL AND detail.Bank = pt.PaymentName))
+                ) candidate
+                HAVING COUNT(*) = 1
             ) crd
             WHERE s.SummaryDate >= @startDate
               AND s.SummaryDate < @endDateExclusive
@@ -209,8 +211,7 @@ public sealed class SalesAnalysisReportsUseCase(
                 COALESCE(crd.MerchantNo, '');
             """;
 
-        var items = await ExecuteReaderAsync(
-            mikroDbContext.Database.GetDbConnection(),
+        var items = await ExecuteCatalogReaderAsync(
             sql,
             command =>
             {
@@ -223,7 +224,8 @@ public sealed class SalesAnalysisReportsUseCase(
                 ReadString(reader, "MerchantNo"),
                 Round(ReadDouble(reader, "Amount")),
                 ReadInt(reader, "SlipNumber")),
-            cancellationToken);
+            cancellationToken,
+            includeTerminals: true);
 
         return new MerchantPaymentSummaryReportDto(
             items,
@@ -244,7 +246,7 @@ public sealed class SalesAnalysisReportsUseCase(
                 SUM(s.Amount) AS Amount,
                 SUM(s.SlipNumber) AS SlipNumber
             FROM Summaries s WITH (NOLOCK)
-            INNER JOIN PaymentTypes pt WITH (NOLOCK)
+            INNER JOIN ReportPaymentTypes pt
                 ON s.PaymentTypeID = pt.PaymentTypeNo
             INNER JOIN ZReportValors valor WITH (NOLOCK)
                 ON valor.Bank = pt.PaymentName
@@ -260,8 +262,7 @@ public sealed class SalesAnalysisReportsUseCase(
                 COALESCE(pt.PaymentName, '');
             """;
 
-        var items = await ExecuteReaderAsync(
-            mikroDbContext.Database.GetDbConnection(),
+        var items = await ExecuteCatalogReaderAsync(
             sql,
             command =>
             {
@@ -288,25 +289,15 @@ public sealed class SalesAnalysisReportsUseCase(
     {
         var (startDate, endDateExclusive) = NormalizeDateRange(request);
 
-        const string paymentTypesSql = """
-            SELECT
-                pt.PaymentTypeNo,
-                COALESCE(NULLIF(LTRIM(RTRIM(pt.PaymentName)), ''), CONCAT(N'Ödeme Tipi ', pt.PaymentTypeNo)) AS PaymentName,
-                COALESCE(LTRIM(RTRIM(pt.AccountCode)), '') AS AccountCode
-            FROM PaymentTypes pt WITH (NOLOCK)
-            WHERE pt.PaymentGenus = 2
-            ORDER BY pt.PaymentTypeNo;
-            """;
-
-        var paymentTypeDefinitions = await ExecuteReaderAsync(
-            mikroDbContext.Database.GetDbConnection(),
-            paymentTypesSql,
-            _ => { },
-            reader => new FoodCheckPaymentTypeDefinition(
-                ReadInt(reader, "PaymentTypeNo"),
-                ReadString(reader, "PaymentName"),
-                ReadString(reader, "AccountCode")),
-            cancellationToken);
+        var catalog = await SalesAnalysisCatalog.LoadAsync(furpaDbContext, false, cancellationToken);
+        var paymentTypeDefinitions = catalog.PaymentTypes
+            .Where(item => item.PaymentGenus == 2)
+            .OrderBy(item => item.PaymentTypeNo)
+            .Select(item => new FoodCheckPaymentTypeDefinition(
+                item.PaymentTypeNo,
+                string.IsNullOrWhiteSpace(item.PaymentName) ? $"Ödeme Tipi {item.PaymentTypeNo}" : item.PaymentName.Trim(),
+                item.AccountCode.Trim()))
+            .ToArray();
 
         const string summarySql = """
             SELECT
@@ -315,7 +306,7 @@ public sealed class SalesAnalysisReportsUseCase(
                 s.PaymentTypeID,
                 SUM(s.Amount) AS Amount
             FROM Summaries s WITH (NOLOCK)
-            INNER JOIN PaymentTypes pt WITH (NOLOCK)
+            INNER JOIN ReportPaymentTypes pt
                 ON s.PaymentTypeID = pt.PaymentTypeNo
             LEFT JOIN DEPOLAR w WITH (NOLOCK)
                 ON s.BranchNo = w.dep_no
@@ -333,8 +324,7 @@ public sealed class SalesAnalysisReportsUseCase(
                 s.PaymentTypeID;
             """;
 
-        var summaryRows = await ExecuteReaderAsync(
-            mikroDbContext.Database.GetDbConnection(),
+        var summaryRows = await ExecuteCatalogReaderAsync(
             summarySql,
             command =>
             {
@@ -347,7 +337,8 @@ public sealed class SalesAnalysisReportsUseCase(
                 ReadString(reader, "BranchName"),
                 ReadInt(reader, "PaymentTypeID"),
                 Round(ReadDouble(reader, "Amount"))),
-            cancellationToken);
+            cancellationToken,
+            catalog);
 
         var orderedPaymentTypes = paymentTypeDefinitions
             .GroupBy(definition => definition.PaymentTypeNo)
@@ -671,13 +662,16 @@ public sealed class SalesAnalysisReportsUseCase(
             LEFT JOIN DEPOLAR w WITH (NOLOCK)
                 ON crb.BranchNo = w.dep_no
             OUTER APPLY (
-                SELECT TOP (1)
-                    detail.TerminalId,
-                    detail.MerchantNo
-                FROM CashRegisterDetails detail WITH (NOLOCK)
-                WHERE detail.Bank = bank.Bank
-                  AND detail.CashRegisterNo = total.CashRegisterNo
-                ORDER BY detail.Id
+                SELECT MAX(candidate.TerminalId) AS TerminalId,
+                       MAX(candidate.MerchantNo) AS MerchantNo
+                FROM (
+                    SELECT DISTINCT detail.TerminalId, detail.MerchantNo
+                    FROM ReportCashRegisterDetails detail
+                    WHERE detail.BranchNo = crb.BranchNo
+                      AND detail.Bank = bank.Bank
+                      AND detail.CashRegisterNo = total.CashRegisterNo
+                ) candidate
+                HAVING COUNT(*) = 1
             ) crd
             WHERE total.Date >= @startDate
               AND total.Date < @endDateExclusive
@@ -690,8 +684,7 @@ public sealed class SalesAnalysisReportsUseCase(
                 bank.Bank;
             """;
 
-        return await ExecuteReaderAsync(
-            mikroDbContext.Database.GetDbConnection(),
+        return await ExecuteCatalogReaderAsync(
             sql,
             command =>
             {
@@ -710,7 +703,8 @@ public sealed class SalesAnalysisReportsUseCase(
                 ReadInt(reader, "BankingNumber"),
                 ReadString(reader, "TerminalId"),
                 ReadString(reader, "MerchantNo")),
-            cancellationToken);
+            cancellationToken,
+            includeTerminals: true);
     }
 
     public async Task<IReadOnlyCollection<DiscountCardDetailItemDto>> GetDiscountCardDetailsAsync(
@@ -852,6 +846,32 @@ public sealed class SalesAnalysisReportsUseCase(
                 ReadInt(reader, "BranchNo"),
                 ReadString(reader, "BranchName"),
                 ReadString(reader, "Region")),
+            cancellationToken);
+    }
+
+    private async Task<IReadOnlyCollection<T>> ExecuteCatalogReaderAsync<T>(
+        string sql,
+        Action<DbCommand> configureCommand,
+        Func<DbDataReader, T> map,
+        CancellationToken cancellationToken,
+        SalesAnalysisCatalog? catalog = null,
+        bool includeTerminals = false)
+    {
+        catalog ??= await SalesAnalysisCatalog.LoadAsync(
+            furpaDbContext,
+            includeTerminals,
+            cancellationToken);
+
+        return await ExecuteReaderAsync(
+            mikroDbContext.Database.GetDbConnection(),
+            SalesAnalysisCatalog.Sql + Environment.NewLine + sql,
+            command =>
+            {
+                AddParameter(command, "@reportPaymentTypes", catalog.PaymentTypesJson);
+                AddParameter(command, "@reportTerminals", catalog.TerminalsJson);
+                configureCommand(command);
+            },
+            map,
             cancellationToken);
     }
 

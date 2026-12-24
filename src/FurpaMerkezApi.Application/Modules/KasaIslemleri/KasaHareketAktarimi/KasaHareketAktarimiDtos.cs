@@ -393,7 +393,8 @@ public sealed record KasaHareketCashSummaryDocumentDto(
     DateTime SummaryDate,
     decimal TotalAmount,
     int PaymentLineCount,
-    DateTime CreateDate);
+    DateTime CreateDate,
+    string? ReportNo = null);
 
 public sealed record KasaHareketReceiptDto(
     Guid InvoiceGuid,
@@ -831,4 +832,5 @@ public sealed record KasaHareketMagazaGideriRowDto(
     int PaymentTypeId,
     string TypeName,
     string Description,
-    decimal Amount);
+    decimal Amount,
+    string? ReportNo = null);

@@ -20,6 +20,8 @@ public sealed class SummaryEntity
 
     public int ZReportNo { get; set; }
 
+    public string? ReportNo { get; set; }
+
     public int CashierNo { get; set; }
 
     public int ManagerNo { get; set; }

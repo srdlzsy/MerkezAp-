@@ -48,7 +48,8 @@ public sealed record CashSummaryListItemDto(
     int CashierNo,
     int ManagerNo,
     DateTime SummaryDate,
-    double Total);
+    double Total,
+    string? ReportNo = null);
 
 public sealed record CashSummaryDetailItemDto(
     string TypeName,

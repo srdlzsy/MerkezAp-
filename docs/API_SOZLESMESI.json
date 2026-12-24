@@ -132168,6 +132168,10 @@
           "createDate": {
             "type": "string",
             "format": "date-time"
+          },
+          "reportNo": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -133289,6 +133293,10 @@
           "amount": {
             "type": "number",
             "format": "double"
+          },
+          "reportNo": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -134785,6 +134793,10 @@
           "total": {
             "type": "number",
             "format": "double"
+          },
+          "reportNo": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -135274,6 +135286,10 @@
           "updatedGiftCheckLineCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "reportNo": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -143768,6 +143784,10 @@
             "format": "int32"
           },
           "terminalId": {
+            "type": "string",
+            "nullable": true
+          },
+          "reportNo": {
             "type": "string",
             "nullable": true
           }
@@ -156157,6 +156177,12 @@
         ],
         "type": "object",
         "properties": {
+          "reportNo": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
           "warehouseNo": {
             "maximum": 2147483647,
             "minimum": 1,
@@ -156823,6 +156849,12 @@
         ],
         "type": "object",
         "properties": {
+          "reportNo": {
+            "maxLength": 40,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
           "warehouseNo": {
             "maximum": 2147483647,
             "minimum": 1,

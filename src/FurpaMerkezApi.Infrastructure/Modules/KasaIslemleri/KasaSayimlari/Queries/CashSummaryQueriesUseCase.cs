@@ -129,6 +129,7 @@ public sealed class CashSummaryQueriesUseCase(
                     s.DocumentOrderNo,
                     s.CashNo,
                     s.ZReportNo,
+                    s.ReportNo,
                     s.CashierNo,
                     s.ManagerNo,
                     s.SummaryDate,
@@ -148,6 +149,7 @@ public sealed class CashSummaryQueriesUseCase(
                 ds.DocumentOrderNo,
                 MAX(ds.CashNo) AS CashNo,
                 MAX(ds.ZReportNo) AS ZReportNo,
+                MAX(ds.ReportNo) AS ReportNo,
                 MAX(ds.CashierNo) AS CashierNo,
                 MAX(ds.ManagerNo) AS ManagerNo,
                 MAX(ds.SummaryDate) AS SummaryDate,
@@ -189,7 +191,8 @@ public sealed class CashSummaryQueriesUseCase(
                 ReadInt(reader, "CashierNo"),
                 ReadInt(reader, "ManagerNo"),
                 ReadDateTime(reader, "SummaryDate"),
-                Round(ReadDouble(reader, "Total"))),
+                Round(ReadDouble(reader, "Total")),
+                reader.IsDBNull(reader.GetOrdinal("ReportNo")) ? null : ReadString(reader, "ReportNo")),
             cancellationToken);
     }
 
