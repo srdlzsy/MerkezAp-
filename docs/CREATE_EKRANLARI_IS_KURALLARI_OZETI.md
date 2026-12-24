@@ -74,7 +74,7 @@ Yetki, kullaniciya bagli depo ve canli API ayarlari sonucu degistirebilir.
 ### Depo mal kabul
 
 - Yeni stok girisi yazmak yerine mevcut gelen depo sevki satirlari kabul edilir. Evrak ve her hareket satiri eslestirilmeli; baska evraga ait veya tekrar eden satir kabul edilmez.
-- Fiili miktar negatif olamaz. Sevkten az/fazla kabul kayda ve fark raporuna yansir; `0` kabul de mumkundur. Sevk ile tam kabul ayni miktardir.
+- Kabul miktari negatif olamaz. Angular mevcut manuel miktar girisini korur; barkodlu satir kontrolu terminale ozeldir. Tam sevk girer, eksik fark kadar depo iadesi olusur; 50'ye donuste mevcut otomatik siparis de olusur. `0` kabul tam fark iadesidir; terminalde bos satir otomatik sifir sayilmaz. Fazla miktar bu modda kabul edilmez. Eski istemciler ve gelen depo iadelerinde mevcut fark kaydi davranisi korunur. [Ayrintilar](DEPO_MAL_KABUL_BARKOD_VE_FARK_IADESI.md).
 
 ## Iade islemleri
 

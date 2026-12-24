@@ -21,4 +21,7 @@ public sealed record WarehouseReceivingDifferenceDto(
     double ReceivedQuantity,
     double DifferenceQuantity,
     string DifferenceType,
-    string Description);
+    string Description,
+    string DifferenceResolutionStatus = "open",
+    string? ReturnDocumentSerie = null,
+    int? ReturnDocumentOrderNo = null);

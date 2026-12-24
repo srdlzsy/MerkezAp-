@@ -36,6 +36,7 @@ internal sealed class SafeWriteReconciliationService(
         var batchSize = Math.Clamp(settings.SafeWriteReconciliationBatchSize, 1, 100);
         var candidates = await authDbContext.MobileOfflineSyncRequests
             .AsNoTracking()
+            .Where(item => item.OperationCode != "depo-mal-kabulleri.difference-return")
             .Where(item =>
                 (item.Status == MobileOfflineSyncRequestStatus.Processing &&
                  (item.UpdatedAtUtc ?? item.CreatedAtUtc) < staleBefore) ||

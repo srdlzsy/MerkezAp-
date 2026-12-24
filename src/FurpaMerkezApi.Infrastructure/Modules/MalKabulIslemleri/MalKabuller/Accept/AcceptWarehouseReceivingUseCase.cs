@@ -23,7 +23,8 @@ public sealed class AcceptWarehouseReceivingUseCase(
     IOptionsMonitor<MikroWriteRoutingOptions> mikroWriteRoutingOptions,
     MikroApiClient mikroApiClient,
     ILogger<AcceptWarehouseReceivingUseCase> logger,
-    IOptionsMonitor<MikroWriteBatchingOptions>? mikroWriteBatchingOptions = null)
+    IOptionsMonitor<MikroWriteBatchingOptions>? mikroWriteBatchingOptions = null,
+    WarehouseReceivingDifferenceReturnService? differenceReturnService = null)
     : IAcceptWarehouseReceivingUseCase
 {
     private const byte InterWarehouseShipmentDocumentType = 17;
@@ -45,18 +46,32 @@ public sealed class AcceptWarehouseReceivingUseCase(
         await using var documentLock = await MikroDocumentSequenceLock.AcquireAsync(
             mikroWriteDbContext,
             "WarehouseReceivingAcceptance",
-            $"{request.WarehouseNo}:{documentSerie}:{request.DocumentOrderNo}",
+            $"{request.WarehouseNo}:{documentSerie.ToUpperInvariant()}:{request.DocumentOrderNo}",
             cancellationToken);
 
-        return mikroWriteRoutingOptions.CurrentValue.WarehouseReceivingAcceptance switch
+        if (request.CreateDifferenceReturn)
         {
-            MikroWriteMode.Database => await ExecuteDatabaseAsync(request, cancellationToken),
-            MikroWriteMode.MikroApi => await ExecuteMikroApiAsync(request, cancellationToken),
-            MikroWriteMode.DualShadow => await ExecuteDualShadowAsync(request, cancellationToken),
+            if (differenceReturnService is null)
+            {
+                throw new InvalidOperationException("Depo mal kabul fark iadesi servisi yapilandirilmamis.");
+            }
+            return await differenceReturnService.ExecuteAsync(
+                request, token => ExecuteRoutedAsync(request, token), cancellationToken);
+        }
+
+        return await ExecuteRoutedAsync(request, cancellationToken);
+    }
+
+    private Task<AcceptWarehouseReceivingResponse> ExecuteRoutedAsync(
+        AcceptWarehouseReceivingRequest request, CancellationToken cancellationToken) =>
+        mikroWriteRoutingOptions.CurrentValue.WarehouseReceivingAcceptance switch
+        {
+            MikroWriteMode.Database => ExecuteDatabaseAsync(request, cancellationToken),
+            MikroWriteMode.MikroApi => ExecuteMikroApiAsync(request, cancellationToken),
+            MikroWriteMode.DualShadow => ExecuteDualShadowAsync(request, cancellationToken),
             var mode => throw new InvalidOperationException(
                 $"Unsupported MikroWriteRouting:WarehouseReceivingAcceptance mode '{mode}'.")
         };
-    }
 
     private async Task<AcceptWarehouseReceivingResponse> ExecuteDatabaseAsync(
         AcceptWarehouseReceivingRequest request,
@@ -538,7 +553,7 @@ public sealed class AcceptWarehouseReceivingUseCase(
     internal static bool HasSentEDespatch(STOK_HAREKETLERI movement)
         => EDespatchMovementState.HasSentEDespatch(movement);
 
-    private static IReadOnlyCollection<AcceptWarehouseReceivingLineResultDto> BuildLineResults(
+    internal static IReadOnlyCollection<AcceptWarehouseReceivingLineResultDto> BuildLineResults(
         IReadOnlyCollection<STOK_HAREKETLERI> movements,
         IReadOnlyDictionary<Guid, double> receivedQuantitiesByMovementGuid)
     {

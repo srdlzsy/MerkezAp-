@@ -5,7 +5,9 @@ public sealed record AcceptWarehouseReceivingRequest(
     string DocumentSerie,
     int DocumentOrderNo,
     bool AllowDiscrepancy,
-    IReadOnlyCollection<AcceptWarehouseReceivingLineRequest> Lines);
+    IReadOnlyCollection<AcceptWarehouseReceivingLineRequest> Lines,
+    bool CreateDifferenceReturn = false,
+    Guid? RequestedByUserId = null);
 
 public sealed record AcceptWarehouseReceivingLineRequest(
     Guid MovementGuid,

@@ -2,6 +2,8 @@
 
 Bu dokuman depolar arasi sevklerden ve gelen depo iadelerinden gelen mallarin alici depo tarafinda nasil kabul edilecegini, eksik/fazla durumlarinin nasil yorumlanacagini ve mevcut Mikro stok hareketi alanlarinin hangi anlamda kullanilacagini anlatir.
 
+**24.12.2026 guncellemesi:** Yeni normal sevk kabul ekranlari `createDifferenceReturn=true` ile tam giris + eksik fark kadar depo iadesi akisini kullanir. Angular mevcut manuel miktar girisi ve tasarimini korur; barkodlu kontrol terminale ozeldir. 50'ye donuste mevcut otomatik siparis olusur. Asagidaki ayri duzeltme gerektiren eski davranis, bu alani gondermeyen istemciler ve gelen depo iadeleri icin korunur. Taslak, tekrar deneme ve yeni response alanlari: [Barkodlu Kontrol ve Fark Iadesi](DEPO_MAL_KABUL_BARKOD_VE_FARK_IADESI.md).
+
 ## Temel Kural
 
 Depolar arasi sevkte veya depo iadesinde ana hareketi gonderen depo olusturur. Alici depo mal kabul yaparken yeni ana sevk/iade hareketi olusturmaz; var olan `STOK_HAREKETLERI` satirlarini kabul durumuna getirir.
@@ -16,7 +18,7 @@ sth_FormulMiktar  = alici deponun mal kabulde saydigi fiili miktar
 
 `sth_miktar` mal kabul sirasinda degistirilmez. Cunku bu miktar gonderen deponun sevk ettigi ve e-irsaliye ile bildirdigi resmi miktardir.
 
-Canli Mikro pratiginde eksik/fazla kabul, resmi miktari bozmadan `sth_FormulMiktar` alaninda izlenir. Bu yuzden depo mal kabulde otomatik ayri iade/fire/duzeltme hareketi acilmaz.
+Eski modda eksik/fazla kabul, resmi miktari bozmadan `sth_FormulMiktar` alaninda izlenir; otomatik ayri hareket acilmaz. Yeni normal sevk modunda eksik fark icin ayrica depo iadesi olusturulur; resmi sevk miktari yine degismez.
 
 ## Sevk Olustugunda
 

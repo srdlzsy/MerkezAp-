@@ -7978,6 +7978,12 @@ Onemli not:
 - UI `items[].movementGuid` alanini kabul request'ine tasimalidir.
 - A4 depo mal kabul baskisinda satir araligi, hucre boslugu ve imza alani yogun baski profiliyle daraltilmalidir; ekrandaki veri ve satir kimlikleri degistirilmemelidir.
 
+### Depo Mal Kabul Otomatik Fark Iadesi
+
+Yeni normal sevk kabul akisi: `createDifferenceReturn=true` ile resmi sevk tam kabul edilir, eksik fark mevcut depo iade servisine aktarilir. 50'ye donuste otomatik depo siparisi da olusur. Eski istemciler bu opsiyonel alani gondermeden mevcut davranisla calisir. HTTP 200 icindeki `differenceReturn.status=pending` tam basari degildir; taslak kapatilmamali ve kayitli miktarlarla ayni islem tekrarlanmalidir. Kabul sonrasi fark raporu `differenceResolutionStatus`, `returnDocumentSerie`, `returnDocumentOrderNo` alanlarini gosterir. Hedef depo kapsaminda `.update` yetkisiyle `POST /api/mal-kabul-islemleri/depo-mal-kabulleri/{seri}/{sira}/fark-iadesi/yeniden-dene?warehouseNo=120` kalici plandan kalan adimi tamamlar. [Tam akis](DEPO_MAL_KABUL_BARKOD_VE_FARK_IADESI.md).
+
+Angular'da mevcut manuel miktar girisi ve ekran duzeni korunur; barkodlu kontrol terminale ozeldir.
+
 ### Depo Mal Kabul Listesinde PDF ve Yazdirma
 
 Kabul yetkisi olmayan ancak listeyi gorebilen kullanici, kendi deposuna gelen bekleyen evragin resmi e-irsaliyesini goruntuleyip yazdirabilir:
@@ -26634,6 +26640,7 @@ Bu bolum test hostundaki ApiExplorer ve Swagger metadata'sindan otomatik uretili
 | GET | `/api/mal-kabul-islemleri/depo-mal-kabulleri/{documentSerie}/{documentOrderNo}` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.detail | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: WarehouseShippingDetailDto<br>400: ProblemDetails<br>404: ProblemDetails<br>409: ProblemDetails |
 | GET | `/api/mal-kabul-islemleri/depo-mal-kabulleri/{documentSerie}/{documentOrderNo}/e-irsaliye/html` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.list | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: DocumentHtmlResponse<br>400: ProblemDetails<br>404: ProblemDetails<br>409: ProblemDetails<br>502: ProblemDetails<br>504: ProblemDetails |
 | GET | `/api/mal-kabul-islemleri/depo-mal-kabulleri/{documentSerie}/{documentOrderNo}/e-irsaliye/pdf` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.list | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: bildirilmemis<br>400: ProblemDetails<br>404: ProblemDetails<br>409: ProblemDetails<br>502: ProblemDetails<br>504: ProblemDetails |
+| POST | `/api/mal-kabul-islemleri/depo-mal-kabulleri/{documentSerie}/{documentOrderNo}/fark-iadesi/yeniden-dene` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.update | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: AcceptWarehouseReceivingResponse<br>404: ProblemDetails<br>409: ProblemDetails |
 | POST | `/api/mal-kabul-islemleri/depo-mal-kabulleri/{documentSerie}/{documentOrderNo}/kabul` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.update | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>body: request / AcceptWarehouseReceivingHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: AcceptWarehouseReceivingResponse<br>400: ProblemDetails<br>404: ProblemDetails<br>409: ProblemDetails |
 | PUT | `/api/mal-kabul-islemleri/depo-mal-kabulleri/{id}` | JWT + mal-kabul-islemleri.depo-mal-kabulleri.update | path: id / string (zorunlu)<br>body: request / ModuleActionRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>501: ModuleActionScaffoldResponse |
 | GET | `/api/mal-kabul-islemleri/firma-mal-kabulleri` | JWT + mal-kabul-islemleri.firma-mal-kabulleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;CompanyMovementListItemDto&gt;<br>400: ProblemDetails |
@@ -34249,6 +34256,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 |---|---|---|---|
 | `description` | string | Hayir | nullable |
 | `differenceQuantity` | number (double) | Hayir |  |
+| `differenceResolutionStatus` | string | Hayir | nullable |
 | `differenceType` | string | Hayir | nullable |
 | `documentDate` | string (date-time) | Hayir | nullable |
 | `documentNo` | string | Hayir | nullable |
@@ -34262,6 +34270,8 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `productName` | string | Hayir | nullable |
 | `quantity` | number (double) | Hayir |  |
 | `receivedQuantity` | number (double) | Hayir |  |
+| `returnDocumentOrderNo` | integer (int32) | Hayir | nullable |
+| `returnDocumentSerie` | string | Hayir | nullable |
 | `sourceWarehouse` | string | Hayir | nullable |
 | `sourceWarehouseNo` | integer (int32) | Hayir |  |
 | `targetWarehouse` | string | Hayir | nullable |
@@ -34286,6 +34296,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
 | `differenceResolutionStatus` | string | Hayir | nullable |
+| `differenceReturn` | FurpaMerkezApi.Application.Modules.MalKabulIslemleri.MalKabuller.Accept.WarehouseReceivingDifferenceReturnDto | Hayir |  |
 | `documentOrderNo` | integer (int32) | Hayir |  |
 | `documentSerie` | string | Hayir | nullable |
 | `hasDiscrepancy` | boolean | Hayir |  |
@@ -34301,6 +34312,15 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `transitWarehouseNo` | integer (int32) | Hayir |  |
 | `warehouseNo` | integer (int32) | Hayir |  |
 | `writeConnectionName` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.MalKabulIslemleri.MalKabuller.Accept.WarehouseReceivingDifferenceReturnDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `documentOrderNo` | integer (int32) | Hayir | nullable |
+| `documentSerie` | string | Hayir | nullable |
+| `message` | string | Hayir | nullable |
+| `status` | string | Hayir | nullable |
 
 ### FurpaMerkezApi.Application.Modules.MalKabulIslemleri.MalKabuller.CompanyReceiving.CreateCompanyReceivingLineResultDto
 
@@ -40061,6 +40081,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
 | `allowDiscrepancy` | boolean | Hayir |  |
+| `createDifferenceReturn` | boolean | Hayir |  |
 | `lines` | FurpaMerkezApi.WebApi.Controllers.Modules.MalKabulIslemleri.DepoMalKabulleri.AcceptWarehouseReceivingLineHttpRequest[] | Evet |  |
 | `warehouseNo` | integer (int32) | Hayir | min=1; max=2147483647; nullable |
 

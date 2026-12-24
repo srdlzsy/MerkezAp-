@@ -16,7 +16,14 @@ public sealed record AcceptWarehouseReceivingResponse(
     bool HasDiscrepancy,
     string DifferenceResolutionStatus,
     string WriteConnectionName,
-    IReadOnlyCollection<AcceptWarehouseReceivingLineResultDto> Lines);
+    IReadOnlyCollection<AcceptWarehouseReceivingLineResultDto> Lines,
+    WarehouseReceivingDifferenceReturnDto? DifferenceReturn = null);
+
+public sealed record WarehouseReceivingDifferenceReturnDto(
+    string Status,
+    string? DocumentSerie = null,
+    int? DocumentOrderNo = null,
+    string? Message = null);
 
 public sealed record AcceptWarehouseReceivingLineResultDto(
     Guid MovementGuid,

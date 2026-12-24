@@ -25,7 +25,8 @@ public sealed class DepoMalKabulleriController(
     IAcceptWarehouseReceivingUseCase acceptWarehouseReceivingUseCase,
     IDocumentFlowService documentFlowService,
     IGetInboundDespatchLookupUseCase getInboundDespatchLookupUseCase,
-    IEDespatchService eDespatchService)
+    IEDespatchService eDespatchService,
+    IRetryWarehouseReceivingDifferenceReturnUseCase? retryDifferenceReturnUseCase = null)
     : ModuleMenuControllerBase(ModuleCode, ModuleName, MenuCode, MenuName)
 {
     private const string ModuleCode = "mal-kabul-islemleri";
@@ -175,7 +176,9 @@ public sealed class DepoMalKabulleriController(
                     .Select(line => new AcceptWarehouseReceivingLineRequest(
                         line.MovementGuid,
                 line.ReceivedQuantity))
-                    .ToArray()),
+                    .ToArray(),
+                request.CreateDifferenceReturn,
+                User.GetRequiredUserId()),
             cancellationToken);
 
         var documentType = response.IsReturn
@@ -196,11 +199,29 @@ public sealed class DepoMalKabulleriController(
                 response.DocumentOrderNo,
                 DocumentFlowStep.WarehouseReceivingAccepted,
                 DocumentFlowStatus.Succeeded,
-                "Depo mal kabulu tamamlandi.",
+                response.DifferenceReturn?.Status == "pending"
+                    ? "Depo mal kabulu kaydedildi; fark iadesi bekliyor."
+                    : "Depo mal kabulu tamamlandi.",
                 ChangedByUserId: User.GetRequiredUserId()),
             cancellationToken);
 
         return Ok(response);
+    }
+
+    [HttpPost("{documentSerie}/{documentOrderNo:int}/fark-iadesi/yeniden-dene")]
+    [Authorize(Policy = UpdatePolicy)]
+    [ProducesResponseType(typeof(AcceptWarehouseReceivingResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<AcceptWarehouseReceivingResponse>> RetryDifferenceReturn(
+        string documentSerie, int documentOrderNo,
+        [FromQuery, Range(1, int.MaxValue)] int? warehouseNo, CancellationToken cancellationToken)
+    {
+        var resolvedWarehouseNo = User.ResolveWarehouseNoForPolicy(warehouseNo, UpdatePolicy);
+        if (retryDifferenceReturnUseCase is null)
+            throw new InvalidOperationException("Fark iadesi servisi yapilandirilmamis.");
+        return Ok(await retryDifferenceReturnUseCase.ExecuteAsync(
+            resolvedWarehouseNo, documentSerie, documentOrderNo, cancellationToken));
     }
 
     [HttpGet("e-irsaliye/ettn/{ettn}")]
@@ -235,6 +256,8 @@ public sealed class AcceptWarehouseReceivingHttpRequest
     public int? WarehouseNo { get; init; }
 
     public bool AllowDiscrepancy { get; init; }
+
+    public bool CreateDifferenceReturn { get; init; }
 
     [Required]
     [MinLength(1)]

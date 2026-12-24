@@ -1,16 +1,22 @@
 using FurpaMerkezApi.Application.Modules.MalKabulIslemleri.MalKabulFarklari;
+using FurpaMerkezApi.Application.Modules.MalKabulIslemleri.MalKabuller.Accept;
+using FurpaMerkezApi.Domain.Entities;
+using FurpaMerkezApi.Infrastructure.Modules.MalKabulIslemleri.MalKabuller.Accept;
+using FurpaMerkezApi.Infrastructure.Persistence;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.MalKabulIslemleri.MalKabulFarklari;
 
-public sealed class ListWarehouseReceivingDifferencesUseCase(MikroDbContext mikroDbContext)
+public sealed class ListWarehouseReceivingDifferencesUseCase(MikroDbContext mikroDbContext, AuthDbContext authDbContext)
     : IListWarehouseReceivingDifferencesUseCase
 {
     private const byte InterWarehouseShippingDocumentType = 17;
     private const byte DeliveredToTargetWarehouseState = 1;
     private const byte ReturnMovement = 1;
     private const double QuantityTolerance = 0.000001d;
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<IReadOnlyCollection<WarehouseReceivingDifferenceDto>> ExecuteAsync(
         WarehouseReceivingDifferenceListRequest request,
@@ -85,11 +91,31 @@ public sealed class ListWarehouseReceivingDifferencesUseCase(MikroDbContext mikr
                 movement.sth_aciklama
             }).ToListAsync(cancellationToken);
 
+        var settlementIds = rows.Select(row => WarehouseReceivingDifferenceReturnService.GetSettlementId(
+            row.sth_giris_depo_no ?? 0, row.sth_evrakno_seri ?? string.Empty, row.sth_evrakno_sira ?? 0)).Distinct().ToArray();
+        var settlements = new Dictionary<Guid, (string Status, string? Serie, int? Order)>();
+        foreach (var chunk in settlementIds.Chunk(1000))
+        {
+            var records = await authDbContext.MobileOfflineSyncRequests.AsNoTracking()
+                .Where(item => chunk.Contains(item.Id) && item.OperationCode == WarehouseReceivingDifferenceReturnService.OperationCode)
+                .Select(item => new { item.Id, item.Status, item.ResponsePayload }).ToArrayAsync(cancellationToken);
+            foreach (var record in records)
+            {
+                var response = record.Status == MobileOfflineSyncRequestStatus.Completed && record.ResponsePayload is not null
+                    ? JsonSerializer.Deserialize<AcceptWarehouseReceivingResponse>(record.ResponsePayload, JsonOptions) : null;
+                settlements[record.Id] = (response?.DifferenceReturn?.Status == "completed" ? "return-created" : "return-pending",
+                    response?.DifferenceReturn?.DocumentSerie, response?.DifferenceReturn?.DocumentOrderNo);
+            }
+        }
+
         return rows
             .Select(row =>
             {
                 var unitPointer = NormalizeUnitPointer(row.sth_birim_pntr);
                 var differenceQuantity = row.ReceivedQuantity - row.Quantity;
+                var settlementId = WarehouseReceivingDifferenceReturnService.GetSettlementId(
+                    row.sth_giris_depo_no ?? 0, row.sth_evrakno_seri ?? string.Empty, row.sth_evrakno_sira ?? 0);
+                var resolution = settlements.GetValueOrDefault(settlementId, ("open", null, null));
 
                 return new WarehouseReceivingDifferenceDto(
                     row.sth_belge_tarih,
@@ -112,7 +138,8 @@ public sealed class ListWarehouseReceivingDifferencesUseCase(MikroDbContext mikr
                     row.ReceivedQuantity,
                     differenceQuantity,
                     ResolveDifferenceType(differenceQuantity),
-                    row.sth_aciklama ?? string.Empty);
+                    row.sth_aciklama ?? string.Empty,
+                    resolution.Item1, resolution.Item2, resolution.Item3);
             })
             .ToArray();
     }

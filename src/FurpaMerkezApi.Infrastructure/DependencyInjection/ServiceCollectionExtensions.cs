@@ -704,6 +704,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IGetCompanyReceivingDocumentDetailUseCase, GetCompanyReceivingDocumentDetailUseCase>();
         services.AddScoped<IGetInboundDespatchLookupUseCase, GetInboundDespatchLookupUseCase>();
         services.AddScoped<IAcceptWarehouseReceivingUseCase, AcceptWarehouseReceivingUseCase>();
+        services.AddScoped<WarehouseReceivingDifferenceReturnService>();
+        services.AddScoped<IRetryWarehouseReceivingDifferenceReturnUseCase, RetryWarehouseReceivingDifferenceReturnUseCase>();
         services.AddScoped<IListWarehouseReceivingDifferencesUseCase, ListWarehouseReceivingDifferencesUseCase>();
         services.AddScoped<CreateCompanyReceivingUseCase>();
         services.AddScoped<ICreateCompanyReceivingUseCase>(serviceProvider =>
