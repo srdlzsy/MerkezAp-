@@ -2085,6 +2085,54 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         },
                         new
                         {
+                            Id = new Guid("69fcd82e-ae87-164b-c342-a7d384324ec6"),
+                            Code = "stok-islemleri.et-parcalama.page",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "StokIslemleri > EtParcalama > Sayfa yetkisi.",
+                            Name = "EtParcalama Sayfa"
+                        },
+                        new
+                        {
+                            Id = new Guid("3fb2f938-ec39-3b82-b673-4bb35c4471c9"),
+                            Code = "stok-islemleri.et-parcalama.list",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "StokIslemleri > EtParcalama > Listele yetkisi.",
+                            Name = "EtParcalama Listele"
+                        },
+                        new
+                        {
+                            Id = new Guid("22f82ccb-e75b-4a85-e160-86ec7bf3ae23"),
+                            Code = "stok-islemleri.et-parcalama.detail",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "StokIslemleri > EtParcalama > Detay yetkisi.",
+                            Name = "EtParcalama Detay"
+                        },
+                        new
+                        {
+                            Id = new Guid("3d092371-3ee5-3307-c739-04f657ddd398"),
+                            Code = "stok-islemleri.et-parcalama.create",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "StokIslemleri > EtParcalama > Ekle yetkisi.",
+                            Name = "EtParcalama Ekle"
+                        },
+                        new
+                        {
+                            Id = new Guid("e29cf3fd-87b6-01f2-0d15-388cd66c7ae4"),
+                            Code = "stok-islemleri.et-parcalama.update",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "StokIslemleri > EtParcalama > Guncelle yetkisi.",
+                            Name = "EtParcalama Guncelle"
+                        },
+                        new
+                        {
+                            Id = new Guid("53ad7108-db92-0dd5-d9c8-960602d97031"),
+                            Code = "stok-islemleri.et-parcalama.all-warehouses",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "StokIslemleri > EtParcalama > Tum Depolar yetkisi.",
+                            Name = "EtParcalama Tum Depolar"
+                        },
+                        new
+                        {
                             Id = new Guid("2191161a-ab7c-6eb4-987c-2aef582544f0"),
                             Code = "stok-islemleri.stok-anomali-merkezi.page",
                             CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
@@ -5228,6 +5276,42 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         {
                             RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
                             PermissionId = new Guid("b048ae58-5b9d-5d2f-11f7-45aa0602ba5d"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("69fcd82e-ae87-164b-c342-a7d384324ec6"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("3fb2f938-ec39-3b82-b673-4bb35c4471c9"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("22f82ccb-e75b-4a85-e160-86ec7bf3ae23"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("3d092371-3ee5-3307-c739-04f657ddd398"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("e29cf3fd-87b6-01f2-0d15-388cd66c7ae4"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("53ad7108-db92-0dd5-d9c8-960602d97031"),
                             AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new

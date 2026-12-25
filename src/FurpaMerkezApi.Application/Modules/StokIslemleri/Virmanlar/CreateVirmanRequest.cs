@@ -21,4 +21,5 @@ public sealed record CreateVirmanLineRequest(
     string? Description = null,
     string? PartyCode = null,
     int LotNo = 0,
-    string? ProjectCode = null);
+    string? ProjectCode = null,
+    double Amount = 0d);

@@ -115,7 +115,7 @@ internal static class StockMovementMikroApiPayloadFactory
                     line.Quantity,
                     0d,
                     MikroUnitPointers.Primary,
-                    0d,
+                    line.Amount,
                     0,
                     0d,
                     false,

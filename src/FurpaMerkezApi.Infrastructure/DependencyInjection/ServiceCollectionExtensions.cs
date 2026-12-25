@@ -660,6 +660,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<VirmanDetailQueryExecutor>();
         services.AddScoped<VirmanListQueryExecutor>();
         services.AddScoped<VirmanWriteService>();
+        services.AddScoped<Application.Modules.StokIslemleri.EtParcalama.IMeatBreakdownService, Modules.StokIslemleri.EtParcalama.MeatBreakdownService>();
         services.AddScoped<LabelDocumentQueryExecutor>();
         services.AddScoped<LabelDocumentWriteService>();
         services.AddScoped<ILabelPromotionLookup, ShopigoLabelPromotionLookup>();

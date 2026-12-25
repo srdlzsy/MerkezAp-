@@ -34602,6 +34602,853 @@
         ]
       }
     },
+    "/api/stok-islemleri/et-parcalama/sablonlar": {
+      "get": {
+        "tags": [
+          "EtParcalama"
+        ],
+        "parameters": [
+          {
+            "name": "warehouseNo",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "includeInactive",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownTemplateDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownTemplateDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownTemplateDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ],
+        "x-permissions": [
+          "stok-islemleri.et-parcalama.list"
+        ]
+      },
+      "post": {
+        "tags": [
+          "EtParcalama"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.SaveMeatBreakdownTemplateHttpRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.SaveMeatBreakdownTemplateHttpRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.SaveMeatBreakdownTemplateHttpRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownTemplateDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownTemplateDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownTemplateDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ],
+        "x-permissions": [
+          "stok-islemleri.et-parcalama.update"
+        ]
+      }
+    },
+    "/api/stok-islemleri/et-parcalama/kaynak-ozet": {
+      "get": {
+        "tags": [
+          "EtParcalama"
+        ],
+        "parameters": [
+          {
+            "name": "sourceStockCode",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "maxLength": 25,
+              "type": "string"
+            }
+          },
+          {
+            "name": "warehouseNo",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownSourceSummaryDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownSourceSummaryDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownSourceSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ],
+        "x-permissions": [
+          "stok-islemleri.et-parcalama.create"
+        ]
+      }
+    },
+    "/api/stok-islemleri/et-parcalama/onizleme": {
+      "post": {
+        "tags": [
+          "EtParcalama"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.MeatBreakdownPreviewHttpRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.MeatBreakdownPreviewHttpRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.MeatBreakdownPreviewHttpRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownPreviewDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownPreviewDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownPreviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ],
+        "x-permissions": [
+          "stok-islemleri.et-parcalama.create"
+        ]
+      }
+    },
+    "/api/stok-islemleri/et-parcalama": {
+      "post": {
+        "tags": [
+          "EtParcalama"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.CreateMeatBreakdownHttpRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.CreateMeatBreakdownHttpRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.CreateMeatBreakdownHttpRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownDocumentDetailDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownDocumentDetailDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownDocumentDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ],
+        "x-permissions": [
+          "stok-islemleri.et-parcalama.create"
+        ]
+      },
+      "get": {
+        "tags": [
+          "EtParcalama"
+        ],
+        "parameters": [
+          {
+            "name": "WarehouseNo",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "StartDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "EndDate",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "SourceStockCode",
+            "in": "query",
+            "schema": {
+              "maxLength": 25,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownReportDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownReportDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownReportDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ],
+        "x-permissions": [
+          "stok-islemleri.et-parcalama.list"
+        ]
+      }
+    },
+    "/api/stok-islemleri/et-parcalama/{documentSerie}/{documentOrderNo}": {
+      "get": {
+        "tags": [
+          "EtParcalama"
+        ],
+        "parameters": [
+          {
+            "name": "documentSerie",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "documentOrderNo",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "warehouseNo",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownDocumentDetailDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownDocumentDetailDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownDocumentDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ],
+        "x-permissions": [
+          "stok-islemleri.et-parcalama.detail"
+        ]
+      }
+    },
     "/api/fatura-islemleri/fatura-gonderimi": {
       "get": {
         "tags": [
@@ -148720,6 +149567,716 @@
         },
         "additionalProperties": false
       },
+      "FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownDocumentDetailDto": {
+        "type": "object",
+        "properties": {
+          "documentSerie": {
+            "type": "string",
+            "nullable": true
+          },
+          "documentOrderNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warehouseNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warehouseName": {
+            "type": "string",
+            "nullable": true
+          },
+          "movementDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "documentDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "documentNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceStockCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceStockName": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceQuantityKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "sourceUnitCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "sourceTotalCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalOutputKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "mainMeatOutputKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "byProductOutputKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "cuttingLossKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "yieldPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "mainMeatYieldPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "byProductYieldPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "cuttingLossPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "isLowYieldWarning": {
+            "type": "boolean"
+          },
+          "writeConnectionName": {
+            "type": "string",
+            "nullable": true
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownDocumentLineDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownDocumentLineDto": {
+        "type": "object",
+        "properties": {
+          "lineNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "outputStockCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "outputStockName": {
+            "type": "string",
+            "nullable": true
+          },
+          "lineCategory": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantityKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "ratioPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "allocatedUnitCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "allocatedTotalCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownListItemDto": {
+        "type": "object",
+        "properties": {
+          "documentSerie": {
+            "type": "string",
+            "nullable": true
+          },
+          "documentOrderNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warehouseNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warehouseName": {
+            "type": "string",
+            "nullable": true
+          },
+          "movementDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "documentNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceStockCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceStockName": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceQuantityKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "sourceUnitCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "sourceTotalCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalOutputKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "mainMeatOutputKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "byProductOutputKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "cuttingLossKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "yieldPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "mainMeatYieldPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "cuttingLossPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "outputLineCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isLowYieldWarning": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownPreviewDto": {
+        "type": "object",
+        "properties": {
+          "warehouseNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warehouseName": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceStockCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceStockName": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceStockOnHandKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "sourceQuantityKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "sourceUnitCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "costSource": {
+            "type": "string",
+            "nullable": true
+          },
+          "allocationMethod": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceTotalCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalOutputKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "mainMeatOutputKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "byProductOutputKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "cuttingLossKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "yieldPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "mainMeatYieldPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "byProductYieldPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "cuttingLossPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalSalesValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "estimatedGrossProfit": {
+            "type": "number",
+            "format": "double"
+          },
+          "estimatedGrossMarginPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "minExpectedYieldPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "isLowYieldWarning": {
+            "type": "boolean"
+          },
+          "requiresDescriptionForLowYield": {
+            "type": "boolean"
+          },
+          "isInsufficientStockWarning": {
+            "type": "boolean"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownPreviewLineDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownPreviewLineDto": {
+        "type": "object",
+        "properties": {
+          "outputStockCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "outputStockName": {
+            "type": "string",
+            "nullable": true
+          },
+          "lineCategory": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantityKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "ratioPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "salesUnitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "salesTotalValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "costSharePercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "allocatedUnitCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "allocatedTotalCost": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownReportDto": {
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "warehouseNo": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "totalDocumentCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalSourceKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalOutputKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalMainMeatOutputKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalByProductOutputKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalCuttingLossKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "overallYieldPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "overallMainMeatYieldPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "overallCuttingLossPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalSourceCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "lowYieldDocumentCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "byWarehouse": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownWarehouseYieldSummaryDto"
+            },
+            "nullable": true
+          },
+          "bySourceStock": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownSourceYieldSummaryDto"
+            },
+            "nullable": true
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownListItemDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownSourceSummaryDto": {
+        "type": "object",
+        "properties": {
+          "warehouseNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warehouseName": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceStockCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceStockName": {
+            "type": "string",
+            "nullable": true
+          },
+          "stockOnHandKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "latestPurchaseUnitCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "latestPurchaseDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "costSource": {
+            "type": "string",
+            "nullable": true
+          },
+          "template": {
+            "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownTemplateDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownSourceYieldSummaryDto": {
+        "type": "object",
+        "properties": {
+          "sourceStockCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceStockName": {
+            "type": "string",
+            "nullable": true
+          },
+          "documentCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalSourceKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalOutputKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalCuttingLossKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "averageYieldPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "averageCuttingLossPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalSourceCost": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownTemplateDto": {
+        "type": "object",
+        "properties": {
+          "templateId": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceStockCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceStockName": {
+            "type": "string",
+            "nullable": true
+          },
+          "minExpectedYieldPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxExpectedYieldPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "string",
+            "nullable": true
+          },
+          "sourceStockOnHandKg": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "latestPurchaseUnitCost": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "latestPurchaseDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownTemplateLineDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownTemplateLineDto": {
+        "type": "object",
+        "properties": {
+          "outputStockCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "outputStockName": {
+            "type": "string",
+            "nullable": true
+          },
+          "lineCategory": {
+            "type": "string",
+            "nullable": true
+          },
+          "expectedRatioPercent": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "currentSalesPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownWarehouseYieldSummaryDto": {
+        "type": "object",
+        "properties": {
+          "warehouseNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warehouseName": {
+            "type": "string",
+            "nullable": true
+          },
+          "documentCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalSourceKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalOutputKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "mainMeatOutputKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "byProductOutputKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalCuttingLossKg": {
+            "type": "number",
+            "format": "double"
+          },
+          "averageYieldPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "averageMainMeatYieldPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "averageCuttingLossPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalSourceCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "lowYieldCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "FurpaMerkezApi.Application.Modules.StokIslemleri.SayimSonuclari.CreateInventoryCountResponse": {
         "type": "object",
         "properties": {
@@ -159270,6 +160827,239 @@
             "minLength": 0,
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.CreateMeatBreakdownHttpRequest": {
+        "required": [
+          "outputLines",
+          "sourceQuantityKg",
+          "sourceStockCode"
+        ],
+        "type": "object",
+        "properties": {
+          "warehouseNo": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "movementDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "documentDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "documentNo": {
+            "maxLength": 50,
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "maxLength": 50,
+            "type": "string",
+            "nullable": true
+          },
+          "sourceStockCode": {
+            "maxLength": 25,
+            "minLength": 1,
+            "type": "string"
+          },
+          "sourceQuantityKg": {
+            "maximum": 100000,
+            "minimum": 0.001,
+            "type": "number",
+            "format": "double"
+          },
+          "sourceUnitCostOverride": {
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "outputLines": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.MeatBreakdownInputLineHttpRequest"
+            }
+          },
+          "clientRequestId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "forceCreateNew": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.MeatBreakdownInputLineHttpRequest": {
+        "required": [
+          "outputStockCode",
+          "quantityKg"
+        ],
+        "type": "object",
+        "properties": {
+          "outputStockCode": {
+            "maxLength": 25,
+            "minLength": 1,
+            "type": "string"
+          },
+          "quantityKg": {
+            "maximum": 100000,
+            "minimum": 0.001,
+            "type": "number",
+            "format": "double"
+          },
+          "lineCategory": {
+            "maxLength": 30,
+            "type": "string",
+            "nullable": true
+          },
+          "salesUnitPriceOverride": {
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.MeatBreakdownPreviewHttpRequest": {
+        "required": [
+          "outputLines",
+          "sourceQuantityKg",
+          "sourceStockCode"
+        ],
+        "type": "object",
+        "properties": {
+          "warehouseNo": {
+            "maximum": 2147483647,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "sourceStockCode": {
+            "maxLength": 25,
+            "minLength": 1,
+            "type": "string"
+          },
+          "sourceQuantityKg": {
+            "maximum": 100000,
+            "minimum": 0.001,
+            "type": "number",
+            "format": "double"
+          },
+          "sourceUnitCostOverride": {
+            "maximum": 1000000,
+            "minimum": 0,
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "outputLines": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.MeatBreakdownInputLineHttpRequest"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.SaveMeatBreakdownTemplateHttpRequest": {
+        "required": [
+          "lines",
+          "name",
+          "sourceStockCode"
+        ],
+        "type": "object",
+        "properties": {
+          "templateId": {
+            "maxLength": 64,
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "sourceStockCode": {
+            "maxLength": 25,
+            "minLength": 1,
+            "type": "string"
+          },
+          "minExpectedYieldPercent": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number",
+            "format": "double"
+          },
+          "maxExpectedYieldPercent": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "number",
+            "format": "double"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "notes": {
+            "maxLength": 500,
+            "type": "string",
+            "nullable": true
+          },
+          "lines": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.SaveMeatBreakdownTemplateLineHttpRequest"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.SaveMeatBreakdownTemplateLineHttpRequest": {
+        "required": [
+          "outputStockCode"
+        ],
+        "type": "object",
+        "properties": {
+          "outputStockCode": {
+            "maxLength": 25,
+            "minLength": 1,
+            "type": "string"
+          },
+          "lineCategory": {
+            "maxLength": 30,
+            "type": "string",
+            "nullable": true
+          },
+          "expectedRatioPercent": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

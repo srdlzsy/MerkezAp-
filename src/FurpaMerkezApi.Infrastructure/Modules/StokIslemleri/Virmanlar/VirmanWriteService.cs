@@ -607,7 +607,7 @@ public sealed class VirmanWriteService(
             sth_miktar = line.Quantity,
             sth_miktar2 = 0d,
             sth_birim_pntr = MikroUnitPointers.Primary,
-            sth_tutar = 0d,
+            sth_tutar = line.Amount,
             sth_iskonto1 = 0d,
             sth_iskonto2 = 0d,
             sth_iskonto3 = 0d,

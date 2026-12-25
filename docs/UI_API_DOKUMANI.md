@@ -26872,6 +26872,13 @@ Bu bolum test hostundaki ApiExplorer ve Swagger metadata'sindan otomatik uretili
 | POST | `/api/siparis-islemleri/verilen-firma-siparisleri/onayla` | JWT + siparis-islemleri.verilen-firma-siparisleri.update | body: request / BatchApproveCompanyOrdersHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: BatchApproveCompanyOrdersResultDto<br>400: ProblemDetails |
 | GET | `/api/siparis-islemleri/verilen-firma-siparisleri/{documentSerie}/{documentOrderNo}` | JWT + siparis-islemleri.verilen-firma-siparisleri.detail | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: CompanyOrderDetailDto<br>400: ProblemDetails<br>404: ProblemDetails |
 | PUT | `/api/siparis-islemleri/verilen-firma-siparisleri/{id}` | JWT + siparis-islemleri.verilen-firma-siparisleri.update | path: id / string (zorunlu)<br>body: request / ModuleActionRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>501: ModuleActionScaffoldResponse |
+| GET | `/api/stok-islemleri/et-parcalama` | JWT + stok-islemleri.et-parcalama.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time)<br>query: EndDate / string (date-time)<br>query: SourceStockCode / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: MeatBreakdownReportDto<br>400: ProblemDetails |
+| POST | `/api/stok-islemleri/et-parcalama` | JWT + stok-islemleri.et-parcalama.create | body: request / CreateMeatBreakdownHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>201: MeatBreakdownDocumentDetailDto<br>400: ProblemDetails |
+| GET | `/api/stok-islemleri/et-parcalama/kaynak-ozet` | JWT + stok-islemleri.et-parcalama.create | query: sourceStockCode / string (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: MeatBreakdownSourceSummaryDto<br>400: ProblemDetails<br>404: ProblemDetails |
+| POST | `/api/stok-islemleri/et-parcalama/onizleme` | JWT + stok-islemleri.et-parcalama.create | body: request / MeatBreakdownPreviewHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: MeatBreakdownPreviewDto<br>400: ProblemDetails |
+| GET | `/api/stok-islemleri/et-parcalama/sablonlar` | JWT + stok-islemleri.et-parcalama.list | query: warehouseNo / integer (int32)<br>query: includeInactive / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;MeatBreakdownTemplateDto&gt; |
+| POST | `/api/stok-islemleri/et-parcalama/sablonlar` | JWT + stok-islemleri.et-parcalama.update | body: request / SaveMeatBreakdownTemplateHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: MeatBreakdownTemplateDto<br>400: ProblemDetails |
+| GET | `/api/stok-islemleri/et-parcalama/{documentSerie}/{documentOrderNo}` | JWT + stok-islemleri.et-parcalama.detail | path: documentSerie / string (zorunlu)<br>path: documentOrderNo / integer (int32) (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: MeatBreakdownDocumentDetailDto<br>404: ProblemDetails |
 | GET | `/api/stok-islemleri/masraf-fisleri` | JWT + stok-islemleri.masraf-fisleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;StockReceiptListItemDto&gt;<br>400: ProblemDetails |
 | POST | `/api/stok-islemleri/masraf-fisleri` | JWT + stok-islemleri.masraf-fisleri.create | body: request / CreateStockReceiptHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>201: CreateStockReceiptResponse<br>400: ProblemDetails |
 | GET | `/api/stok-islemleri/masraf-fisleri/offline-sync/{clientRequestId}` | JWT + stok-islemleri.masraf-fisleri.create | path: clientRequestId / string (uuid) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: OfflineSyncStatusDto&lt;CreateStockReceiptResponse&gt;<br>404: ProblemDetails<br>409: ProblemDetails |
@@ -37715,6 +37722,218 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `warehouseNo` | integer (int32) | Hayir |  |
 | `workOrderExpenseCode` | string | Hayir | nullable |
 
+### FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownDocumentDetailDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `byProductOutputKg` | number (double) | Hayir |  |
+| `byProductYieldPercent` | number (double) | Hayir |  |
+| `cuttingLossKg` | number (double) | Hayir |  |
+| `cuttingLossPercent` | number (double) | Hayir |  |
+| `description` | string | Hayir | nullable |
+| `documentDate` | string (date-time) | Hayir |  |
+| `documentNo` | string | Hayir | nullable |
+| `documentOrderNo` | integer (int32) | Hayir |  |
+| `documentSerie` | string | Hayir | nullable |
+| `isLowYieldWarning` | boolean | Hayir |  |
+| `lines` | FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownDocumentLineDto[] | Hayir | nullable |
+| `mainMeatOutputKg` | number (double) | Hayir |  |
+| `mainMeatYieldPercent` | number (double) | Hayir |  |
+| `movementDate` | string (date-time) | Hayir |  |
+| `sourceQuantityKg` | number (double) | Hayir |  |
+| `sourceStockCode` | string | Hayir | nullable |
+| `sourceStockName` | string | Hayir | nullable |
+| `sourceTotalCost` | number (double) | Hayir |  |
+| `sourceUnitCost` | number (double) | Hayir |  |
+| `totalOutputKg` | number (double) | Hayir |  |
+| `warehouseName` | string | Hayir | nullable |
+| `warehouseNo` | integer (int32) | Hayir |  |
+| `writeConnectionName` | string | Hayir | nullable |
+| `yieldPercent` | number (double) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownDocumentLineDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `allocatedTotalCost` | number (double) | Hayir |  |
+| `allocatedUnitCost` | number (double) | Hayir |  |
+| `description` | string | Hayir | nullable |
+| `lineCategory` | string | Hayir | nullable |
+| `lineNo` | integer (int32) | Hayir |  |
+| `outputStockCode` | string | Hayir | nullable |
+| `outputStockName` | string | Hayir | nullable |
+| `quantityKg` | number (double) | Hayir |  |
+| `ratioPercent` | number (double) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownListItemDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `byProductOutputKg` | number (double) | Hayir |  |
+| `cuttingLossKg` | number (double) | Hayir |  |
+| `cuttingLossPercent` | number (double) | Hayir |  |
+| `description` | string | Hayir | nullable |
+| `documentNo` | string | Hayir | nullable |
+| `documentOrderNo` | integer (int32) | Hayir |  |
+| `documentSerie` | string | Hayir | nullable |
+| `isLowYieldWarning` | boolean | Hayir |  |
+| `mainMeatOutputKg` | number (double) | Hayir |  |
+| `mainMeatYieldPercent` | number (double) | Hayir |  |
+| `movementDate` | string (date-time) | Hayir |  |
+| `outputLineCount` | integer (int32) | Hayir |  |
+| `sourceQuantityKg` | number (double) | Hayir |  |
+| `sourceStockCode` | string | Hayir | nullable |
+| `sourceStockName` | string | Hayir | nullable |
+| `sourceTotalCost` | number (double) | Hayir |  |
+| `sourceUnitCost` | number (double) | Hayir |  |
+| `totalOutputKg` | number (double) | Hayir |  |
+| `warehouseName` | string | Hayir | nullable |
+| `warehouseNo` | integer (int32) | Hayir |  |
+| `yieldPercent` | number (double) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownPreviewDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `allocationMethod` | string | Hayir | nullable |
+| `byProductOutputKg` | number (double) | Hayir |  |
+| `byProductYieldPercent` | number (double) | Hayir |  |
+| `costSource` | string | Hayir | nullable |
+| `cuttingLossKg` | number (double) | Hayir |  |
+| `cuttingLossPercent` | number (double) | Hayir |  |
+| `estimatedGrossMarginPercent` | number (double) | Hayir |  |
+| `estimatedGrossProfit` | number (double) | Hayir |  |
+| `isInsufficientStockWarning` | boolean | Hayir |  |
+| `isLowYieldWarning` | boolean | Hayir |  |
+| `lines` | FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownPreviewLineDto[] | Hayir | nullable |
+| `mainMeatOutputKg` | number (double) | Hayir |  |
+| `mainMeatYieldPercent` | number (double) | Hayir |  |
+| `minExpectedYieldPercent` | number (double) | Hayir |  |
+| `requiresDescriptionForLowYield` | boolean | Hayir |  |
+| `sourceQuantityKg` | number (double) | Hayir |  |
+| `sourceStockCode` | string | Hayir | nullable |
+| `sourceStockName` | string | Hayir | nullable |
+| `sourceStockOnHandKg` | number (double) | Hayir |  |
+| `sourceTotalCost` | number (double) | Hayir |  |
+| `sourceUnitCost` | number (double) | Hayir |  |
+| `totalOutputKg` | number (double) | Hayir |  |
+| `totalSalesValue` | number (double) | Hayir |  |
+| `warehouseName` | string | Hayir | nullable |
+| `warehouseNo` | integer (int32) | Hayir |  |
+| `yieldPercent` | number (double) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownPreviewLineDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `allocatedTotalCost` | number (double) | Hayir |  |
+| `allocatedUnitCost` | number (double) | Hayir |  |
+| `costSharePercent` | number (double) | Hayir |  |
+| `lineCategory` | string | Hayir | nullable |
+| `outputStockCode` | string | Hayir | nullable |
+| `outputStockName` | string | Hayir | nullable |
+| `quantityKg` | number (double) | Hayir |  |
+| `ratioPercent` | number (double) | Hayir |  |
+| `salesTotalValue` | number (double) | Hayir |  |
+| `salesUnitPrice` | number (double) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownReportDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `bySourceStock` | FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownSourceYieldSummaryDto[] | Hayir | nullable |
+| `byWarehouse` | FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownWarehouseYieldSummaryDto[] | Hayir | nullable |
+| `endDate` | string (date-time) | Hayir |  |
+| `items` | FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownListItemDto[] | Hayir | nullable |
+| `lowYieldDocumentCount` | integer (int32) | Hayir |  |
+| `overallCuttingLossPercent` | number (double) | Hayir |  |
+| `overallMainMeatYieldPercent` | number (double) | Hayir |  |
+| `overallYieldPercent` | number (double) | Hayir |  |
+| `startDate` | string (date-time) | Hayir |  |
+| `totalByProductOutputKg` | number (double) | Hayir |  |
+| `totalCuttingLossKg` | number (double) | Hayir |  |
+| `totalDocumentCount` | integer (int32) | Hayir |  |
+| `totalMainMeatOutputKg` | number (double) | Hayir |  |
+| `totalOutputKg` | number (double) | Hayir |  |
+| `totalSourceCost` | number (double) | Hayir |  |
+| `totalSourceKg` | number (double) | Hayir |  |
+| `warehouseNo` | integer (int32) | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownSourceSummaryDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `costSource` | string | Hayir | nullable |
+| `latestPurchaseDate` | string (date-time) | Hayir | nullable |
+| `latestPurchaseUnitCost` | number (double) | Hayir |  |
+| `sourceStockCode` | string | Hayir | nullable |
+| `sourceStockName` | string | Hayir | nullable |
+| `stockOnHandKg` | number (double) | Hayir |  |
+| `template` | FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownTemplateDto | Hayir |  |
+| `warehouseName` | string | Hayir | nullable |
+| `warehouseNo` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownSourceYieldSummaryDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `averageCuttingLossPercent` | number (double) | Hayir |  |
+| `averageYieldPercent` | number (double) | Hayir |  |
+| `documentCount` | integer (int32) | Hayir |  |
+| `sourceStockCode` | string | Hayir | nullable |
+| `sourceStockName` | string | Hayir | nullable |
+| `totalCuttingLossKg` | number (double) | Hayir |  |
+| `totalOutputKg` | number (double) | Hayir |  |
+| `totalSourceCost` | number (double) | Hayir |  |
+| `totalSourceKg` | number (double) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownTemplateDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `isActive` | boolean | Hayir |  |
+| `latestPurchaseDate` | string (date-time) | Hayir | nullable |
+| `latestPurchaseUnitCost` | number (double) | Hayir | nullable |
+| `lines` | FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownTemplateLineDto[] | Hayir | nullable |
+| `maxExpectedYieldPercent` | number (double) | Hayir |  |
+| `minExpectedYieldPercent` | number (double) | Hayir |  |
+| `name` | string | Hayir | nullable |
+| `notes` | string | Hayir | nullable |
+| `sourceStockCode` | string | Hayir | nullable |
+| `sourceStockName` | string | Hayir | nullable |
+| `sourceStockOnHandKg` | number (double) | Hayir | nullable |
+| `templateId` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownTemplateLineDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `currentSalesPrice` | number (double) | Hayir |  |
+| `expectedRatioPercent` | number (double) | Hayir | nullable |
+| `isActive` | boolean | Hayir |  |
+| `lineCategory` | string | Hayir | nullable |
+| `outputStockCode` | string | Hayir | nullable |
+| `outputStockName` | string | Hayir | nullable |
+| `sortOrder` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama.MeatBreakdownWarehouseYieldSummaryDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `averageCuttingLossPercent` | number (double) | Hayir |  |
+| `averageMainMeatYieldPercent` | number (double) | Hayir |  |
+| `averageYieldPercent` | number (double) | Hayir |  |
+| `byProductOutputKg` | number (double) | Hayir |  |
+| `documentCount` | integer (int32) | Hayir |  |
+| `lowYieldCount` | integer (int32) | Hayir |  |
+| `mainMeatOutputKg` | number (double) | Hayir |  |
+| `totalCuttingLossKg` | number (double) | Hayir |  |
+| `totalOutputKg` | number (double) | Hayir |  |
+| `totalSourceCost` | number (double) | Hayir |  |
+| `totalSourceKg` | number (double) | Hayir |  |
+| `warehouseName` | string | Hayir | nullable |
+| `warehouseNo` | integer (int32) | Hayir |  |
+
 ### FurpaMerkezApi.Application.Modules.StokIslemleri.SayimSonuclari.CreateInventoryCountResponse
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
@@ -40458,6 +40677,64 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `stockCode` | string | Evet | minLength=0; maxLength=25 |
 | `unitPointer` | integer (int32) | Hayir | min=1; max=255 |
 | `unitPrice` | number (double) | Hayir | min=0 |
+
+### FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.CreateMeatBreakdownHttpRequest
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `clientRequestId` | string (uuid) | Hayir | nullable |
+| `description` | string | Hayir | maxLength=50; nullable |
+| `documentDate` | string (date-time) | Hayir | nullable |
+| `documentNo` | string | Hayir | maxLength=50; nullable |
+| `forceCreateNew` | boolean | Hayir |  |
+| `movementDate` | string (date-time) | Hayir | nullable |
+| `outputLines` | FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.MeatBreakdownInputLineHttpRequest[] | Evet |  |
+| `sourceQuantityKg` | number (double) | Evet | min=0.001; max=100000 |
+| `sourceStockCode` | string | Evet | minLength=1; maxLength=25 |
+| `sourceUnitCostOverride` | number (double) | Hayir | min=0; max=1000000; nullable |
+| `warehouseNo` | integer (int32) | Hayir | min=1; max=2147483647; nullable |
+
+### FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.MeatBreakdownInputLineHttpRequest
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `lineCategory` | string | Hayir | maxLength=30; nullable |
+| `outputStockCode` | string | Evet | minLength=1; maxLength=25 |
+| `quantityKg` | number (double) | Evet | min=0.001; max=100000 |
+| `salesUnitPriceOverride` | number (double) | Hayir | min=0; max=1000000; nullable |
+
+### FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.MeatBreakdownPreviewHttpRequest
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `outputLines` | FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.MeatBreakdownInputLineHttpRequest[] | Evet |  |
+| `sourceQuantityKg` | number (double) | Evet | min=0.001; max=100000 |
+| `sourceStockCode` | string | Evet | minLength=1; maxLength=25 |
+| `sourceUnitCostOverride` | number (double) | Hayir | min=0; max=1000000; nullable |
+| `warehouseNo` | integer (int32) | Hayir | min=1; max=2147483647; nullable |
+
+### FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.SaveMeatBreakdownTemplateHttpRequest
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `isActive` | boolean | Hayir |  |
+| `lines` | FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.SaveMeatBreakdownTemplateLineHttpRequest[] | Evet |  |
+| `maxExpectedYieldPercent` | number (double) | Hayir | min=1; max=100 |
+| `minExpectedYieldPercent` | number (double) | Hayir | min=0; max=100 |
+| `name` | string | Evet | minLength=1; maxLength=120 |
+| `notes` | string | Hayir | maxLength=500; nullable |
+| `sourceStockCode` | string | Evet | minLength=1; maxLength=25 |
+| `templateId` | string | Hayir | maxLength=64; nullable |
+
+### FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.EtParcalama.SaveMeatBreakdownTemplateLineHttpRequest
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `expectedRatioPercent` | number (double) | Hayir | min=0; max=100; nullable |
+| `isActive` | boolean | Hayir |  |
+| `lineCategory` | string | Hayir | maxLength=30; nullable |
+| `outputStockCode` | string | Evet | minLength=1; maxLength=25 |
+| `sortOrder` | integer (int32) | Hayir |  |
 
 ### FurpaMerkezApi.WebApi.Controllers.Modules.StokIslemleri.SktRafKontrolu.ExpiryShelfActionHttpRequest
 
