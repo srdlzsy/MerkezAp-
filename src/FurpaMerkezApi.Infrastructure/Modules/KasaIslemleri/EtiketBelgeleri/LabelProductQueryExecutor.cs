@@ -10,6 +10,8 @@ public sealed class LabelProductQueryExecutor(
     MikroDbContext mikroDbContext,
     ILabelPromotionLookup promotionLookup)
 {
+    private const int RetailSalesPriceListNo = 1;
+
     internal async Task<IReadOnlyCollection<LabelPriceChangedProductDto>> ListPriceChangedProductsAsync(
         int warehouseNo,
         DateTime dateTimeFilter,
@@ -27,6 +29,7 @@ public sealed class LabelProductQueryExecutor(
                 .Where(item =>
                     item.fid_stok_kod == stock.sto_kod &&
                     item.fid_depo_no == warehouseNo &&
+                    item.fid_fiyat_no == RetailSalesPriceListNo &&
                     item.fid_yapildi_fl == 1 &&
                     item.fid_lastup_date > dateTimeFilter)
                 .OrderByDescending(item => item.fid_lastup_date)
@@ -48,9 +51,10 @@ public sealed class LabelProductQueryExecutor(
                 .Where(item =>
                     item.sfiyat_stokkod == stock.sto_kod &&
                     item.sfiyat_deposirano == warehouseNo &&
-                    item.sfiyat_birim_pntr == 1)
-                .OrderBy(item => item.sfiyat_listesirano ?? int.MaxValue)
-                .ThenByDescending(item => item.sfiyat_lastup_date ?? item.sfiyat_create_date)
+                    item.sfiyat_listesirano == RetailSalesPriceListNo &&
+                    item.sfiyat_birim_pntr == 1 &&
+                    item.sfiyat_iptal != true)
+                .OrderByDescending(item => item.sfiyat_lastup_date ?? item.sfiyat_create_date)
                 .Select(item => item.sfiyat_fiyati)
                 .FirstOrDefault()
             let barcode = mikroDbContext.BARKOD_TANIMLARIs
@@ -160,9 +164,10 @@ public sealed class LabelProductQueryExecutor(
                 .Where(item =>
                     item.sfiyat_stokkod == stock.sto_kod &&
                     item.sfiyat_deposirano == warehouseNo &&
-                    item.sfiyat_birim_pntr == 1)
-                .OrderBy(item => item.sfiyat_listesirano ?? int.MaxValue)
-                .ThenByDescending(item => item.sfiyat_lastup_date ?? item.sfiyat_create_date)
+                    item.sfiyat_listesirano == RetailSalesPriceListNo &&
+                    item.sfiyat_birim_pntr == 1 &&
+                    item.sfiyat_iptal != true)
+                .OrderByDescending(item => item.sfiyat_lastup_date ?? item.sfiyat_create_date)
                 .Select(item => item.sfiyat_fiyati)
                 .FirstOrDefault()
             let barcode = mikroDbContext.BARKOD_TANIMLARIs
@@ -323,9 +328,10 @@ public sealed class LabelProductQueryExecutor(
                 .Where(item =>
                     item.sfiyat_stokkod == stock.sto_kod &&
                     item.sfiyat_deposirano == warehouseNo &&
-                    item.sfiyat_birim_pntr == 1)
-                .OrderBy(item => item.sfiyat_listesirano ?? int.MaxValue)
-                .ThenByDescending(item => item.sfiyat_lastup_date ?? item.sfiyat_create_date)
+                    item.sfiyat_listesirano == RetailSalesPriceListNo &&
+                    item.sfiyat_birim_pntr == 1 &&
+                    item.sfiyat_iptal != true)
+                .OrderByDescending(item => item.sfiyat_lastup_date ?? item.sfiyat_create_date)
                 .Select(item => new
                 {
                     item.sfiyat_fiyati,
@@ -337,7 +343,8 @@ public sealed class LabelProductQueryExecutor(
                 .AsNoTracking()
                 .Where(item =>
                     item.fid_stok_kod == stock.sto_kod &&
-                    item.fid_depo_no == warehouseNo)
+                    item.fid_depo_no == warehouseNo &&
+                    item.fid_fiyat_no == RetailSalesPriceListNo)
                 .OrderByDescending(item => item.fid_lastup_date)
                 .ThenByDescending(item => item.fid_lastup_date ?? item.fid_create_date)
                 .Select(item => new

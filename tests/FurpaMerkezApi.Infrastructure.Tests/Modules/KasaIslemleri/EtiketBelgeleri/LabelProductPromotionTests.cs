@@ -101,6 +101,119 @@ public sealed class LabelProductPromotionTests
         Assert.Equal(80d, product.Promotion?.EffectiveUnitPrice);
     }
 
+    [Fact]
+    public async Task PriceChangedProducts_ExcludesTrendyolAndNonRetailPriceListChanges()
+    {
+        await using var dbContext = CreateDbContext();
+        var now = new DateTime(2026, 12, 25, 9, 0, 0);
+
+        // STK001: List 1 changed (should be returned with List 1 prices, even though List 3 changed later).
+        AddProduct(dbContext, "STK001", 101, 100d, now);
+        dbContext.STOK_FIYAT_DEGISIKLIKLERIs.Add(new STOK_FIYAT_DEGISIKLIKLERI
+        {
+            fid_Guid = Guid.NewGuid(),
+            fid_create_date = now.AddMinutes(5),
+            fid_lastup_date = now.AddMinutes(5),
+            fid_stok_kod = "STK001",
+            fid_depo_no = 149,
+            fid_fiyat_no = 3,
+            fid_yapildi_fl = 1,
+            fid_eskifiy_tutar = 135d,
+            fid_yenifiy_tutar = 145d
+        });
+
+        // STK002: Only List 3 (Trendyol) changed (must NOT appear in store shelf label list).
+        dbContext.STOKLARs.Add(new STOKLAR
+        {
+            sto_Guid = Guid.NewGuid(),
+            sto_create_date = now.AddYears(-1),
+            sto_kod = "STK002",
+            sto_isim = "Trendyol Only Changed",
+            sto_plu_no = 102,
+            sto_satis_dursun = 0,
+            sto_birim1_ad = "ADET"
+        });
+        dbContext.STOK_FIYAT_DEGISIKLIKLERIs.Add(new STOK_FIYAT_DEGISIKLIKLERI
+        {
+            fid_Guid = Guid.NewGuid(),
+            fid_create_date = now.AddMinutes(2),
+            fid_lastup_date = now.AddMinutes(2),
+            fid_stok_kod = "STK002",
+            fid_depo_no = 149,
+            fid_fiyat_no = 3,
+            fid_yapildi_fl = 1,
+            fid_eskifiy_tutar = 80d,
+            fid_yenifiy_tutar = 95d
+        });
+        dbContext.STOK_SATIS_FIYAT_LISTELERIs.Add(new STOK_SATIS_FIYAT_LISTELERI
+        {
+            sfiyat_Guid = Guid.NewGuid(),
+            sfiyat_create_date = now,
+            sfiyat_stokkod = "STK002",
+            sfiyat_deposirano = 149,
+            sfiyat_birim_pntr = 1,
+            sfiyat_listesirano = 3,
+            sfiyat_fiyati = 95d
+        });
+        await dbContext.SaveChangesAsync();
+
+        var executor = new LabelProductQueryExecutor(dbContext, new RecordingPromotionLookup());
+        var result = await executor.ListPriceChangedProductsAsync(149, now.AddMinutes(-1), CancellationToken.None);
+
+        var onlyItem = Assert.Single(result);
+        Assert.Equal("STK001", onlyItem.ProductCode);
+        Assert.Equal(110d, onlyItem.OldPrice);
+        Assert.Equal(100d, onlyItem.Price);
+    }
+
+    [Fact]
+    public async Task LabelDocumentProducts_IgnoresNonRetailPriceListsWhenList1IsMissing()
+    {
+        await using var dbContext = CreateDbContext();
+        var now = new DateTime(2026, 12, 25, 9, 0, 0);
+
+        dbContext.STOKLARs.Add(new STOKLAR
+        {
+            sto_Guid = Guid.NewGuid(),
+            sto_create_date = now.AddYears(-1),
+            sto_kod = "STK003",
+            sto_isim = "Only Trendyol Priced",
+            sto_plu_no = 103,
+            sto_satis_dursun = 0,
+            sto_birim1_ad = "ADET"
+        });
+        dbContext.STOK_SATIS_FIYAT_LISTELERIs.Add(new STOK_SATIS_FIYAT_LISTELERI
+        {
+            sfiyat_Guid = Guid.NewGuid(),
+            sfiyat_create_date = now,
+            sfiyat_stokkod = "STK003",
+            sfiyat_deposirano = 149,
+            sfiyat_birim_pntr = 1,
+            sfiyat_listesirano = 3,
+            sfiyat_fiyati = 250d
+        });
+        dbContext.STOK_FIYAT_DEGISIKLIKLERIs.Add(new STOK_FIYAT_DEGISIKLIKLERI
+        {
+            fid_Guid = Guid.NewGuid(),
+            fid_create_date = now,
+            fid_lastup_date = now,
+            fid_stok_kod = "STK003",
+            fid_depo_no = 149,
+            fid_fiyat_no = 3,
+            fid_yapildi_fl = 1,
+            fid_eskifiy_tutar = 200d,
+            fid_yenifiy_tutar = 250d
+        });
+        await dbContext.SaveChangesAsync();
+
+        var executor = new LabelProductQueryExecutor(dbContext, new RecordingPromotionLookup());
+        var result = await executor.ExecuteAsync(149, ["STK003"], 99, CancellationToken.None);
+
+        var product = Assert.Single(result).Value;
+        Assert.Equal(0d, product.Price);
+        Assert.Equal(0d, product.OldPrice);
+    }
+
     private static void AddProduct(
         MikroDbContext dbContext,
         string stockCode,
@@ -125,6 +238,7 @@ public sealed class LabelProductPromotionTests
             fid_lastup_date = now,
             fid_stok_kod = stockCode,
             fid_depo_no = 149,
+            fid_fiyat_no = 1,
             fid_yapildi_fl = 1,
             fid_eskifiy_tutar = price + 10,
             fid_yenifiy_tutar = price
