@@ -346,13 +346,17 @@ public sealed partial class EDespatchService(
         await UyumsoftSubmissionThrottle.WaitAsync(cancellationToken);
         try
         {
+            var queueMs = timer.ElapsedMilliseconds;
+            long lockedAt, numberedAt, preparedAt;
             await using (var numberLock = await AcquireDocumentNumberLockAsync(cancellationToken))
             {
+                lockedAt = timer.ElapsedMilliseconds;
                 var number = await BuildEDespatchDocumentNoAsync(
                     DateTime.Now.Year,
                     options.Value,
                     includeAuthDb: true,
                     cancellationToken: cancellationToken);
+                numberedAt = timer.ElapsedMilliseconds;
                 var uuid = Guid.NewGuid().ToString();
                 despatch = build(number, uuid);
                 await EnsureDocumentMovementSetUnchangedAsync(request, context, movements, cancellationToken);
@@ -365,12 +369,16 @@ public sealed partial class EDespatchService(
                 submission = new EDespatchSubmission(SubmissionKey(request), number, uuid,
                     JsonSerializer.Serialize(work), DateTime.UtcNow);
                 authDbContext.EDespatchSubmissions.Add(submission);
+                preparedAt = timer.ElapsedMilliseconds;
                 // Persist identity before the network call. An interrupted request can only be reconciled, never blindly resent.
                 await authDbContext.SaveChangesAsync(cancellationToken);
             }
 
-            logger.LogInformation("E-despatch reservation completed. Document={Document}, ElapsedMs={ElapsedMs}",
-                submission.DocumentKey, timer.ElapsedMilliseconds);
+            var reservedAt = timer.ElapsedMilliseconds;
+            logger.LogInformation(
+                "E-despatch reservation completed. Document={Document}, ElapsedMs={ElapsedMs}, QueueMs={QueueMs}, NumberLockMs={NumberLockMs}, NumberQueryMs={NumberQueryMs}, PrepareMs={PrepareMs}, PersistAndUnlockMs={PersistAndUnlockMs}",
+                submission.DocumentKey, reservedAt, queueMs, lockedAt - queueMs, numberedAt - lockedAt,
+                preparedAt - numberedAt, reservedAt - preparedAt);
             timer.Restart();
 
             try

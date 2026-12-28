@@ -1,4 +1,6 @@
 using FurpaMerkezApi.WebApi.Logging;
+using FurpaMerkezApi.WebApi.Middleware;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -9,6 +11,56 @@ namespace FurpaMerkezApi.WebApi.Tests.Logging;
 
 public sealed class DailyFileLoggerProviderTests
 {
+    [Fact]
+    public async Task HttpLog_PreservesFailureStatusWithoutSavingQueryParameters()
+    {
+        var root = Directory.CreateTempSubdirectory("http-log-").FullName;
+        try
+        {
+            var options = new StaticOptionsMonitor<FileLoggingOptions>(
+                new() { BasePath = root, FastReadThresholdMs = 10000 });
+            using var provider = new DailyFileLoggerProvider(options, new TestHostEnvironment(root));
+            using var factory = LoggerFactory.Create(builder => builder.AddProvider(provider));
+            var middleware = new RequestLoggingMiddleware(_ => Task.CompletedTask,
+                factory.CreateLogger<RequestLoggingMiddleware>(), options);
+            var context = new DefaultHttpContext();
+            context.Request.Method = "GET";
+            context.Request.Path = "/api/products";
+            context.Request.QueryString = new QueryString("?code=secret-value");
+            await middleware.InvokeAsync(context);
+            Assert.Empty(Directory.GetFiles(root, "*.log", SearchOption.AllDirectories));
+            context.Response.StatusCode = 404;
+            await middleware.InvokeAsync(context);
+            var text = ReadSingleLog(root, "information-*.log");
+            Assert.Contains("/api/products responded 404", text);
+            Assert.DoesNotContain("secret-value", text);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void BufferedLogger_DrainsConcurrentMessagesAndPersistsErrorsImmediately()
+    {
+        var root = Directory.CreateTempSubdirectory("log-queue-").FullName;
+        try
+        {
+            var options = new FileLoggingOptions { BasePath = root, UseBackgroundWriter = true };
+            using (var provider = new DailyFileLoggerProvider(
+                new StaticOptionsMonitor<FileLoggingOptions>(options), new TestHostEnvironment(root)))
+            {
+                var logger = provider.CreateLogger("Test");
+                Parallel.For(0, 512, n => logger.LogInformation("Record {Number}", n));
+                logger.LogError("urgent");
+                Assert.Contains("urgent", ReadSingleLog(root, "errors-*.log"));
+            }
+            var messages = ReadSingleLog(root, "information-*.log").Split(Environment.NewLine)
+                .Where(line => line.StartsWith("Message: Record ")).ToArray();
+            Assert.Equal(512, messages.Length);
+            Assert.Equal(512, messages.Distinct().Count());
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
     [Fact]
     public void Logger_DoesNotBreakCallerWhenDailyFileIsTemporarilyLocked()
     {

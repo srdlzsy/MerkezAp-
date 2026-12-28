@@ -130,19 +130,19 @@ public sealed class DepoMalKabulleriController(
         CancellationToken cancellationToken)
     {
         var targetWarehouseNo = User.ResolveWarehouseNoForPolicy(warehouseNo, ListPolicy);
-        var detail = await getPendingWarehouseReceivingDetailUseCase.ExecuteAsync(
+        var identity = await getPendingWarehouseReceivingDetailUseCase.ResolveEDespatchAsync(
             new WarehouseShippingDetailRequest(targetWarehouseNo, documentSerie, documentOrderNo), cancellationToken);
-        if (detail.Header.TargetWarehouseNo != targetWarehouseNo)
+        if (identity.TargetWarehouseNo != targetWarehouseNo)
         {
             throw new ForbiddenAccessException("The receiving document does not belong to the requested target warehouse.");
         }
 
         // The rendition service identifies outgoing documents by source; access is verified against the incoming target above.
         return new GetEDespatchPdfRequest(
-            detail.Header.IsReturn ? EDespatchDocumentType.WarehouseReturn : EDespatchDocumentType.InterWarehouseShipment,
-            detail.Header.SourceWarehouseNo,
-            detail.Header.DocumentSerie,
-            detail.Header.DocumentOrderNo);
+            identity.IsReturn ? EDespatchDocumentType.WarehouseReturn : EDespatchDocumentType.InterWarehouseShipment,
+            identity.SourceWarehouseNo,
+            identity.DocumentSerie,
+            identity.DocumentOrderNo);
     }
 
     [HttpPost]

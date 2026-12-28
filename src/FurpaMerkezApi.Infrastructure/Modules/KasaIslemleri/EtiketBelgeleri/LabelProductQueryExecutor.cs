@@ -3,12 +3,14 @@ using FurpaMerkezApi.Application.Modules.KasaIslemleri.EtiketBelgeleri;
 using FurpaMerkezApi.Infrastructure.Common;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.KasaIslemleri.EtiketBelgeleri;
 
 public sealed class LabelProductQueryExecutor(
     MikroDbContext mikroDbContext,
-    ILabelPromotionLookup promotionLookup)
+    ILabelPromotionLookup promotionLookup,
+    ILogger<LabelProductQueryExecutor>? logger = null)
 {
     private const int RetailSalesPriceListNo = 1;
 
@@ -307,6 +309,10 @@ public sealed class LabelProductQueryExecutor(
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
+        if (normalizedCodes.Length == 0)
+            return new Dictionary<string, LabelDocumentProductDto>(StringComparer.OrdinalIgnoreCase);
+
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         var rows = await (
             from stock in mikroDbContext.STOKLARs.AsNoTracking()
             where normalizedCodes.Contains(stock.sto_kod)
@@ -394,6 +400,7 @@ public sealed class LabelProductQueryExecutor(
                 LatestPriceChange = latestPriceChange
             }).ToListAsync(cancellationToken);
 
+        var mikroMs = timer.ElapsedMilliseconds;
         var promotionsByStockCode = await promotionLookup.GetActiveProductPromotionsAsync(
             warehouseNo,
             rows
@@ -406,6 +413,11 @@ public sealed class LabelProductQueryExecutor(
                         .First(),
                     StringComparer.OrdinalIgnoreCase),
             cancellationToken);
+
+        if (timer.ElapsedMilliseconds >= 2000)
+            logger?.LogInformation(
+                "Label detail slow read. WarehouseNo={WarehouseNo}, Products={Count}, MikroMs={MikroMs}, PromotionsMs={PromotionsMs}",
+                warehouseNo, normalizedCodes.Length, mikroMs, timer.ElapsedMilliseconds - mikroMs);
 
         var products = new Dictionary<string, LabelDocumentProductDto>(StringComparer.OrdinalIgnoreCase);
 

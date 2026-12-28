@@ -1012,7 +1012,9 @@ internal sealed class AxataOutboundDeliveryImportService(
             }
             catch (Exception exception)
             {
-                LogG02Failure(analysis, exception);
+                // Worker bu iş hatasını belge durumuyla birlikte kaydeder. Manuel işlemde uyarıyı burada tut.
+                LogG02Failure(analysis, exception, request.ExcludedAxataSequenceNos is not null &&
+                    options.CurrentValue.DocumentRetryState.Enabled);
                 failures.Add(new AxataOutboundDeliveryImportFailureDto(
                     analysis.Document.AxataSequenceNo,
                     analysis.Document.AxataDeliveryNo,
@@ -4276,16 +4278,13 @@ internal sealed class AxataOutboundDeliveryImportService(
             analysis.Document.DocumentOrderNo,
             warning);
 
-    private void LogG02Failure(G02DeliveryAnalysis analysis, Exception exception) =>
-        LogG02FailureCore(analysis, exception);
-
-    private void LogG02FailureCore(G02DeliveryAnalysis analysis, Exception exception)
+    private void LogG02Failure(G02DeliveryAnalysis analysis, Exception exception, bool trackedByWorker = false)
     {
         if (AxataImportFailureClassifier.IsOperationConflict(
                 exception,
                 OperationConflictErrorCodes.WarehouseReceivingEDespatchRequired))
         {
-            logger.LogWarning(
+            logger.Log(trackedByWorker ? LogLevel.Debug : LogLevel.Warning,
                 "AXATA G02 belge e-irsaliye gonderimi tamamlanmadigi icin kontrollu olarak bekletildi. SequenceNo={SequenceNo}, AxataDeliveryNo={AxataDeliveryNo}, SourceDocument={SourceDocumentSerie}/{SourceDocumentOrderNo}, ErrorCode={ErrorCode}, Reason={Reason}",
                 analysis.Document.AxataSequenceNo,
                 analysis.Document.AxataDeliveryNo,

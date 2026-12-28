@@ -186,6 +186,9 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
         {
             var failureTime = clock.UtcNow;
             var error = endpoint is null ? exception.Message : $"POS hedefi {endpoint}; {exception.Message}";
+            var repeatedConnectionFailure = task.AttemptCount > 0 &&
+                TrendyolGoBranchPosFailure.IsConnectionError(error) &&
+                string.Equals(task.LastError, error[..Math.Min(error.Length, 2000)], StringComparison.Ordinal);
             var maxAttempts = Math.Clamp(config.MaxAttempts, 1, 100);
             if (task.AttemptCount + 1 >= maxAttempts)
             {
@@ -207,6 +210,11 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
                     task.AttemptCount,
                     task.WarehouseNo,
                     task.Id);
+            }
+            else if (repeatedConnectionFailure)
+            {
+                logger.LogDebug("Branch POS retry deferred for unchanged connection failure. Attempt={AttemptCount}, WarehouseNo={WarehouseNo}, TaskId={TaskId}",
+                    task.AttemptCount, task.WarehouseNo, task.Id);
             }
             else
             {

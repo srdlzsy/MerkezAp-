@@ -14,7 +14,7 @@ public sealed class WorkerRuntimeMonitor(IClock clock) : IWorkerMonitoringServic
     private readonly ConcurrentDictionary<string, WorkerRuntimeState> states =
         new(StringComparer.OrdinalIgnoreCase);
 
-    internal void Register(
+    public void Register(
         string code,
         string name,
         bool isCritical,
@@ -36,7 +36,7 @@ public sealed class WorkerRuntimeMonitor(IClock clock) : IWorkerMonitoringServic
             { Description = description });
     }
 
-    internal async Task<T> RunAsync<T>(string code, string activity, Func<Task<T>> operation)
+    public async Task<T> RunAsync<T>(string code, string activity, Func<Task<T>> operation)
     {
         var started = System.Diagnostics.Stopwatch.GetTimestamp();
         Update(code, state =>
@@ -215,7 +215,7 @@ public sealed class WorkerRuntimeMonitor(IClock clock) : IWorkerMonitoringServic
         Update(code, state => state.QueueReadError = Limit(exception.Message, 2000));
     }
 
-    internal void ReportConfiguredEnabled(string code, bool enabled) =>
+    public void ReportConfiguredEnabled(string code, bool enabled) =>
         Update(code, state => state.ConfiguredEnabled = enabled);
 
     internal void ReportStarted(string code) => Update(code, state => state.LastStartedAtUtc = clock.UtcNow);

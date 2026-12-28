@@ -1,36 +1,43 @@
 using System.Diagnostics;
+using FurpaMerkezApi.WebApi.Logging;
+using Microsoft.Extensions.Options;
 
 namespace FurpaMerkezApi.WebApi.Middleware;
 
-public sealed class RequestLoggingMiddleware(RequestDelegate next, ILogger<RequestLoggingMiddleware> logger)
+public sealed class RequestLoggingMiddleware(RequestDelegate next, ILogger<RequestLoggingMiddleware> logger,
+    IOptionsMonitor<FileLoggingOptions> options)
 {
     public async Task InvokeAsync(HttpContext httpContext)
     {
-        var stopwatch = Stopwatch.StartNew();
-
+        var started = Stopwatch.GetTimestamp();
+        var completed = false;
         try
         {
             await next(httpContext);
+            completed = true;
         }
         finally
         {
-            stopwatch.Stop();
-
-            var logLevel = ResolveLogLevel(httpContext.Response.StatusCode);
-            var queryString = httpContext.Request.QueryString.HasValue
-                ? httpContext.Request.QueryString.Value
-                : string.Empty;
-
-            logger.Log(
-                logLevel,
-                "HTTP {Method} {Path}{QueryString} responded {StatusCode} in {ElapsedMilliseconds} ms",
-                httpContext.Request.Method,
-                httpContext.Request.Path,
-                queryString,
-                httpContext.Response.StatusCode,
-                Math.Round(stopwatch.Elapsed.TotalMilliseconds, 2));
+            var elapsed = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            var status = completed ? httpContext.Response.StatusCode :
+                httpContext.RequestAborted.IsCancellationRequested ? 499 : 500;
+            var method = httpContext.Request.Method;
+            if (ShouldLog(method, status, elapsed, options.CurrentValue.FastReadThresholdMs))
+            {
+                logger.Log(ResolveLogLevel(status),
+                    "HTTP {Method} {Path} responded {StatusCode} in {ElapsedMilliseconds} ms",
+                    method, httpContext.Request.Path, status, Math.Round(elapsed, 2));
+            }
+            else
+            {
+                FileLogDiagnostics.CountSkippedRead();
+            }
         }
     }
+
+    internal static bool ShouldLog(string method, int status, double elapsedMs, int thresholdMs) =>
+        thresholdMs <= 0 || status is < 200 or >= 300 || elapsedMs >= thresholdMs ||
+        !(HttpMethods.IsGet(method) || HttpMethods.IsHead(method) || HttpMethods.IsOptions(method));
 
     internal static LogLevel ResolveLogLevel(int statusCode) =>
         statusCode >= 500

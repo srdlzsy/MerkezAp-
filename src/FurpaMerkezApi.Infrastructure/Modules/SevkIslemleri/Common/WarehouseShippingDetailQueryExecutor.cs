@@ -1,3 +1,4 @@
+using FurpaMerkezApi.Application.Modules.MalKabulIslemleri.DepoMalKabulleri.Detail;
 using FurpaMerkezApi.Application.Modules.SevkIslemleri.Common;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using Microsoft.EntityFrameworkCore;
@@ -33,12 +34,33 @@ public sealed class WarehouseShippingDetailQueryExecutor(MikroDbContext mikroDbC
             true,
             cancellationToken);
 
-    private async Task<WarehouseShippingDetailDto> ExecuteAsyncCore(
-        WarehouseShippingDetailRequest request,
-        WarehouseShippingDirection direction,
-        byte? returnType,
-        bool requirePending,
-        CancellationToken cancellationToken)
+    internal async Task<IncomingEDespatchIdentity> ResolveIncomingEDespatchAsync(
+        WarehouseShippingDetailRequest request, CancellationToken cancellationToken)
+    {
+        var serie = ValidateAndGetSerie(request);
+        // E-irsaliye evrakın tamamını gösterir. Hedefleri farklı satırlardan birine göre yetki verme.
+        var identities = await mikroDbContext.STOK_HAREKETLERIs.AsNoTracking()
+            .Where(m => m.sth_evraktip == InterWarehouseShippingDocumentType &&
+                m.sth_evrakno_seri == serie && m.sth_evrakno_sira == request.DocumentOrderNo &&
+                m.sth_iptal != true)
+            .Select(m => new
+            {
+                Source = m.sth_cikis_depo_no,
+                Target = m.sth_nakliyedurumu == DeliveredToTargetWarehouseState
+                    ? m.sth_giris_depo_no : m.sth_nakliyedeposu,
+                Type = m.sth_normal_iade
+            })
+            .Distinct().Take(2).ToListAsync(cancellationToken);
+
+        if (identities.Count != 1 || identities[0].Target != request.WarehouseNo ||
+            identities[0].Source is not > 0 || identities[0].Type is not (NormalMovement or ReturnMovement))
+            throw new KeyNotFoundException("Receiving document was not found for the requested target warehouse.");
+
+        return new(request.WarehouseNo, identities[0].Source!.Value, serie, request.DocumentOrderNo,
+            identities[0].Type == ReturnMovement);
+    }
+
+    private static string ValidateAndGetSerie(WarehouseShippingDetailRequest request)
     {
         if (request.WarehouseNo <= 0)
         {
@@ -55,7 +77,17 @@ public sealed class WarehouseShippingDetailQueryExecutor(MikroDbContext mikroDbC
             throw new ArgumentException("Document order no can not be negative.", nameof(request.DocumentOrderNo));
         }
 
-        var documentSerie = request.DocumentSerie.Trim();
+        return request.DocumentSerie.Trim();
+    }
+
+    private async Task<WarehouseShippingDetailDto> ExecuteAsyncCore(
+        WarehouseShippingDetailRequest request,
+        WarehouseShippingDirection direction,
+        byte? returnType,
+        bool requirePending,
+        CancellationToken cancellationToken)
+    {
+        var documentSerie = ValidateAndGetSerie(request);
         var isOutgoing = direction == WarehouseShippingDirection.Outgoing;
 
         var rows = await (

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Data;
 using FurpaMerkezApi.Application.Modules.KasaIslemleri.EtiketBelgeleri;
 using Microsoft.Data.SqlClient;
@@ -12,6 +13,7 @@ public sealed class ShopigoLabelPromotionLookup(
     IMemoryCache memoryCache,
     ILogger<ShopigoLabelPromotionLookup> logger) : ILabelPromotionLookup
 {
+    private readonly ConcurrentDictionary<int, Lazy<Task<PromotionCandidate[]>>> pending = new();
     private const int CommandTimeoutSeconds = 30;
     private static readonly TimeSpan CandidateCacheDuration = TimeSpan.FromSeconds(15);
 
@@ -87,19 +89,54 @@ public sealed class ShopigoLabelPromotionLookup(
             return Array.Empty<PromotionCandidate>();
         }
 
+        return await GetOrLoadAsync(warehouseNo,
+            token => QueryCandidatesAsync(connectionString, warehouseNo, token), cancellationToken);
+    }
+
+    internal async Task<PromotionCandidate[]> GetOrLoadAsync(int warehouseNo,
+        Func<CancellationToken, Task<IReadOnlyCollection<PromotionCandidate>>> read,
+        CancellationToken cancellationToken)
+    {
         var cacheKey = $"label-promotions:shopigo:{warehouseNo}";
-        if (memoryCache.TryGetValue(cacheKey, out PromotionCandidate[]? cachedCandidates) &&
-            cachedCandidates is not null)
+        while (true)
         {
-            return cachedCandidates;
+            cancellationToken.ThrowIfCancellationRequested();
+            if (memoryCache.TryGetValue(cacheKey, out PromotionCandidate[]? hit) && hit is not null)
+                return hit;
+
+            var task = pending.GetOrAdd(warehouseNo, _ => new Lazy<Task<PromotionCandidate[]>>(LoadAsync)).Value;
+            try
+            {
+                return await task.WaitAsync(cancellationToken);
+            }
+            catch (OperationCanceledException) when (task.IsCanceled && !cancellationToken.IsCancellationRequested)
+            {
+                // İlk isteğin iptali diğer kullanıcıların sorgusunu iptal etmez.
+            }
         }
 
+        async Task<PromotionCandidate[]> LoadAsync()
+        {
+            try
+            {
+                if (memoryCache.TryGetValue(cacheKey, out PromotionCandidate[]? hit) && hit is not null)
+                    return hit;
+                return await ReadAndCacheAsync(warehouseNo, cacheKey, read, cancellationToken);
+            }
+            finally
+            {
+                pending.TryRemove(warehouseNo, out _);
+            }
+        }
+    }
+
+    private async Task<PromotionCandidate[]> ReadAndCacheAsync(int warehouseNo, string cacheKey,
+        Func<CancellationToken, Task<IReadOnlyCollection<PromotionCandidate>>> read,
+        CancellationToken cancellationToken)
+    {
         try
         {
-            var candidates = (await QueryCandidatesAsync(
-                connectionString,
-                warehouseNo,
-                cancellationToken)).ToArray();
+            var candidates = (await read(cancellationToken)).ToArray();
 
             cancellationToken.ThrowIfCancellationRequested();
             memoryCache.Set(cacheKey, candidates, CandidateCacheDuration);
@@ -303,7 +340,7 @@ public sealed class ShopigoLabelPromotionLookup(
         return reader.IsDBNull(ordinal) ? null : reader.GetDateTime(ordinal);
     }
 
-    private sealed record PromotionCandidate(
+    internal sealed record PromotionCandidate(
         string ProductCode,
         LabelPromotionDto Promotion);
 }

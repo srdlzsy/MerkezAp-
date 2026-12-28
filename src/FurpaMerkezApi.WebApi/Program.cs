@@ -54,6 +54,7 @@ builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 builder.Services.Configure<FileLoggingOptions>(builder.Configuration.GetSection("Logging:File"));
 builder.Logging.Services.AddSingleton<ILoggerProvider, DailyFileLoggerProvider>();
+builder.Services.AddHostedService<FileLogMaintenanceWorker>();
 
 if (builder.Environment.IsDevelopment())
 {
@@ -172,6 +173,7 @@ builder.Services.AddCors(options =>
 
         policy
             .WithOrigins(allowedOrigins)
+            .SetPreflightMaxAge(TimeSpan.FromMinutes(10))
             .AllowAnyHeader()
             .AllowAnyMethod();
 

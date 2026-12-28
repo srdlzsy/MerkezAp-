@@ -164,6 +164,7 @@ public sealed class CreateCompanyReceivingUseCase(
             : string.Empty;
         var totalStopwatch = Stopwatch.StartNew();
         var phaseStartedAt = Stopwatch.GetTimestamp();
+        var attempt = 0;
         var databaseWriteOutcomeMayExist = false;
 
         void LogCreatePhase(string phase, string documentSerie, int? documentOrderNo, int movementCount, int returnMovementCount)
@@ -172,14 +173,14 @@ public sealed class CreateCompanyReceivingUseCase(
             if (elapsed.TotalMilliseconds >= 500d)
             {
                 logger.LogInformation(
-                    "Company receiving create phase {Phase} completed in {ElapsedMs} ms. TotalMs={TotalMs}, DocumentSerie={DocumentSerie}, DocumentOrderNo={DocumentOrderNo}, WarehouseNo={WarehouseNo}, CustomerCode={CustomerCode}, LineCount={LineCount}, MovementCount={MovementCount}, ReturnMovementCount={ReturnMovementCount}, Route=Database",
+                    "Company receiving create phase {Phase} completed in {ElapsedMs} ms. TotalMs={TotalMs}, DocumentSerie={DocumentSerie}, DocumentOrderNo={DocumentOrderNo}, WarehouseNo={WarehouseNo}, Attempt={Attempt}, LineCount={LineCount}, MovementCount={MovementCount}, ReturnMovementCount={ReturnMovementCount}, Route=Database",
                     phase,
                     elapsed.TotalMilliseconds,
                     totalStopwatch.Elapsed.TotalMilliseconds,
                     documentSerie,
                     documentOrderNo,
                     request.WarehouseNo,
-                    customerCode,
+                    attempt,
                     lines.Length,
                     movementCount,
                     returnMovementCount);
@@ -193,8 +194,11 @@ public sealed class CreateCompanyReceivingUseCase(
             await using var createLock = await AcquireDatabaseCreateLockAsync(
                 request.WarehouseNo,
                 cancellationToken);
+            LogCreatePhase("warehouse-create-lock", "-", null, 0, 0);
             var writeResult = await executionStrategy.ExecuteAsync(async () =>
             {
+                attempt++;
+                phaseStartedAt = Stopwatch.GetTimestamp();
                 databaseWriteOutcomeMayExist = false;
                 mikroWriteDbContext.ChangeTracker.Clear();
                 var lineTaxInfos = await LoadLineTaxInfosAsync(lines, cancellationToken);
@@ -202,11 +206,14 @@ public sealed class CreateCompanyReceivingUseCase(
                 await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
                     IsolationLevel.Serializable,
                     cancellationToken);
+                LogCreatePhase("begin-transaction", "-", null, 0, 0);
                 await MikroStockMovementWriteCoordinator.AcquireAsync(
                     mikroWriteDbContext,
                     mikroWriteBatchingOptions.CurrentValue,
                     cancellationToken);
-                LogCreatePhase("begin-transaction", "-", null, 0, 0);
+                LogCreatePhase("stock-movement-lock-wait", "-", null, 0, 0);
+                var writeStarted = Stopwatch.GetTimestamp();
+                var committed = false;
 
                 try
                 {
@@ -485,6 +492,7 @@ public sealed class CreateCompanyReceivingUseCase(
                     // uncertain. Only a successful rollback may make a retry safe again.
                     databaseWriteOutcomeMayExist = true;
                     await transaction.CommitAsync(cancellationToken);
+                    committed = true;
                     LogCreatePhase("commit", documentSerie, documentOrderNo, movements.Count, returnMovements.Count);
 
                     var response = new CreateCompanyReceivingResponse(
@@ -531,6 +539,14 @@ public sealed class CreateCompanyReceivingUseCase(
                     }
 
                     throw;
+                }
+                finally
+                {
+                    var duration = Stopwatch.GetElapsedTime(writeStarted);
+                    if (duration.TotalSeconds >= 2)
+                        logger.LogInformation(
+                            "Company receiving write phase ended. WarehouseNo={WarehouseNo}, Attempt={Attempt}, CommitConfirmed={Committed}, ElapsedMs={ElapsedMs}",
+                            request.WarehouseNo, attempt, committed, (long)duration.TotalMilliseconds);
                 }
             });
 

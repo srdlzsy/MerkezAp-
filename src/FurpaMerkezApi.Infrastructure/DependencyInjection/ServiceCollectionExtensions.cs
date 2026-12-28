@@ -672,7 +672,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<Application.Modules.StokIslemleri.EtParcalama.IMeatBreakdownService, Modules.StokIslemleri.EtParcalama.MeatBreakdownService>();
         services.AddScoped<LabelDocumentQueryExecutor>();
         services.AddScoped<LabelDocumentWriteService>();
-        services.AddScoped<ILabelPromotionLookup, ShopigoLabelPromotionLookup>();
+        services.AddSingleton<ILabelPromotionLookup, ShopigoLabelPromotionLookup>();
         services.AddScoped<LabelProductQueryExecutor>();
         services.AddScoped<LabelTagQueryExecutor>();
         services.AddScoped<IManavMalKabulVeEtiketService, ManavMalKabulVeEtiketService>();

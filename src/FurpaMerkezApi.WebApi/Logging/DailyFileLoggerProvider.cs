@@ -4,20 +4,31 @@ using Microsoft.Extensions.Options;
 
 namespace FurpaMerkezApi.WebApi.Logging;
 
-public sealed class DailyFileLoggerProvider(
-    IOptionsMonitor<FileLoggingOptions> optionsMonitor,
-    IHostEnvironment hostEnvironment) : ILoggerProvider, ISupportExternalScope
+public sealed class DailyFileLoggerProvider : ILoggerProvider, ISupportExternalScope
 {
-    private const int AppendAttemptCount = 3;
-    private static readonly Encoding LogEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+    private readonly LogFileWriter writer = new();
     private readonly ConcurrentDictionary<string, DailyFileLogger> loggers = new(StringComparer.OrdinalIgnoreCase);
-    private readonly object syncRoot = new();
     private IExternalScopeProvider scopeProvider = new LoggerExternalScopeProvider();
+
+    private readonly IOptionsMonitor<FileLoggingOptions> optionsMonitor;
+    private readonly IHostEnvironment hostEnvironment;
+    private readonly Lazy<BufferedLogWriter> buffer;
+
+    public DailyFileLoggerProvider(IOptionsMonitor<FileLoggingOptions> optionsMonitor, IHostEnvironment hostEnvironment)
+    {
+        this.optionsMonitor = optionsMonitor;
+        this.hostEnvironment = hostEnvironment;
+        buffer = new(() => new BufferedLogWriter(writer));
+    }
 
     public ILogger CreateLogger(string categoryName) =>
         loggers.GetOrAdd(categoryName, name => new DailyFileLogger(name, this));
 
-    public void Dispose() => loggers.Clear();
+    public void Dispose()
+    {
+        if (buffer.IsValueCreated) buffer.Value.Dispose();
+        loggers.Clear();
+    }
 
     public void SetScopeProvider(IExternalScopeProvider scopeProvider) =>
         this.scopeProvider = scopeProvider;
@@ -53,13 +64,18 @@ public sealed class DailyFileLoggerProvider(
         var timestamp = DateTimeOffset.Now;
         var scopeText = CollectScopeText();
         var entry = FormatEntry(timestamp, categoryName, logLevel, eventId, message, exception, scopeText);
-        var basePath = ResolveBasePath(options.BasePath);
-        var filePrefix = ResolveFilePrefix(options, logLevel);
-        var logPath = BuildFilePath(basePath, filePrefix, timestamp);
-
-        lock (syncRoot)
+        try
         {
-            TryAppend(logPath, entry);
+            var logPath = BuildFilePath(options.ResolveRoot(hostEnvironment), ResolveFilePrefix(options, logLevel), timestamp);
+            var item = new FileEntry(logPath, Math.Max(1, options.MaxFileSizeMb) * 1024L * 1024, entry);
+            if (options.UseBackgroundWriter && logLevel < LogLevel.Warning)
+                buffer.Value.Enqueue(item);
+            else
+                writer.Write([item]);
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException)
+        {
+            FileLogDiagnostics.Failed(1, ex);
         }
     }
 
@@ -71,62 +87,11 @@ public sealed class DailyFileLoggerProvider(
             _ => options.InformationFilePrefix
         };
 
-    private string ResolveBasePath(string configuredPath) =>
-        Path.IsPathRooted(configuredPath)
-            ? configuredPath
-            : Path.Combine(hostEnvironment.ContentRootPath, configuredPath);
-
     private static string BuildFilePath(string basePath, string filePrefix, DateTimeOffset timestamp)
     {
-        var monthFolder = timestamp.ToString("yyyy-MM");
-        var fileName = $"{filePrefix}-{timestamp:yyyy-MM-dd}.log";
+        var monthFolder = timestamp.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture);
+        var fileName = FormattableString.Invariant($"{filePrefix}-{timestamp:yyyy-MM-dd}.log");
         return Path.Combine(basePath, monthFolder, fileName);
-    }
-
-    private static void TryAppend(string filePath, string contents)
-    {
-        for (var attempt = 1; attempt <= AppendAttemptCount; attempt++)
-        {
-            try
-            {
-                Append(filePath, contents);
-                return;
-            }
-            catch (IOException) when (attempt < AppendAttemptCount)
-            {
-                Thread.Sleep(attempt * 20);
-            }
-            catch (UnauthorizedAccessException) when (attempt < AppendAttemptCount)
-            {
-                Thread.Sleep(attempt * 20);
-            }
-            catch (IOException)
-            {
-                return;
-            }
-            catch (UnauthorizedAccessException)
-            {
-                return;
-            }
-        }
-    }
-
-    private static void Append(string filePath, string contents)
-    {
-        var directory = Path.GetDirectoryName(filePath);
-
-        if (!string.IsNullOrWhiteSpace(directory))
-        {
-            Directory.CreateDirectory(directory);
-        }
-
-        using var stream = new FileStream(
-            filePath,
-            FileMode.Append,
-            FileAccess.Write,
-            FileShare.ReadWrite | FileShare.Delete);
-        using var writer = new StreamWriter(stream, LogEncoding);
-        writer.Write(contents);
     }
 
     private string? CollectScopeText()

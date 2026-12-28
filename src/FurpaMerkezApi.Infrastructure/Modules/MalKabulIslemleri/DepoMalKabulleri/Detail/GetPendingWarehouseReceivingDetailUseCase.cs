@@ -8,6 +8,10 @@ namespace FurpaMerkezApi.Infrastructure.Modules.MalKabulIslemleri.DepoMalKabulle
 public sealed class GetPendingWarehouseReceivingDetailUseCase(WarehouseShippingDetailQueryExecutor queryExecutor)
     : IGetPendingWarehouseReceivingDetailUseCase
 {
+    public Task<IncomingEDespatchIdentity> ResolveEDespatchAsync(
+        WarehouseShippingDetailRequest request, CancellationToken cancellationToken) =>
+        queryExecutor.ResolveIncomingEDespatchAsync(request, cancellationToken);
+
     public async Task<WarehouseShippingDetailDto> ExecuteAsync(
         WarehouseShippingDetailRequest request,
         CancellationToken cancellationToken)

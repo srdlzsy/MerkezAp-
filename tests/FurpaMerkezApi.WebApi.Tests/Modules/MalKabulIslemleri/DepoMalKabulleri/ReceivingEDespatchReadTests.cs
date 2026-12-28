@@ -221,6 +221,13 @@ public sealed class ReceivingEDespatchReadTests
         public List<WarehouseShippingDetailRequest> Requests { get; } = [];
         public bool NotFound { get; set; }
 
+        public async Task<IncomingEDespatchIdentity> ResolveEDespatchAsync(WarehouseShippingDetailRequest request, CancellationToken cancellationToken)
+        {
+            var header = (await ExecuteAsync(request, cancellationToken)).Header;
+            return new(header.TargetWarehouseNo, header.SourceWarehouseNo, header.DocumentSerie,
+                header.DocumentOrderNo, header.IsReturn);
+        }
+
         public Task<WarehouseShippingDetailDto> ExecuteAsync(WarehouseShippingDetailRequest request, CancellationToken cancellationToken)
         {
             Requests.Add(request);

@@ -168,8 +168,10 @@ internal sealed class AxataSynchronizationDocumentStateService(
                     continue;
                 }
 
+                var previousError = state.LastError;
                 state.RegisterFailure(failure.Value, now);
-                LogOutcome(normalizedTaskCode, state);
+                if (RequiresManualReview(state) || !string.Equals(previousError, state.LastError, StringComparison.Ordinal))
+                    LogOutcome(normalizedTaskCode, state);
                 continue;
             }
 

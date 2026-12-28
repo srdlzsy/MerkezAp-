@@ -125,11 +125,6 @@ public sealed partial class KasaHareketAktarimiService
         int? branchNo,
         CancellationToken cancellationToken)
     {
-        var (legacyRegisters, shopigoRegisters, _, _) = await GetActiveRegisterSetsAsync(
-            businessDate,
-            branchNo,
-            cancellationToken);
-
         const string zSql = """
             SELECT
                 TRY_CONVERT(int, movement.cha_kod) AS BranchNo,
@@ -164,6 +159,12 @@ public sealed partial class KasaHareketAktarimiService
             cancellationToken);
 
         var result = new Dictionary<int, decimal>();
+        if (zRows.Count == 0) return result;
+
+        var (legacyRegisters, shopigoRegisters, _, _) = await GetActiveRegisterSetsAsync(
+            businessDate,
+            branchNo,
+            cancellationToken);
         foreach (var row in zRows)
         {
             if (row.BranchNo <= 0)

@@ -9,6 +9,54 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.SevkIslemleri.DepolarArasi
 
 public sealed class WarehouseShippingDetailQueryExecutorTests
 {
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task RenditionRequiresActualTargetBeforeAndAfterAcceptance(bool delivered, bool isReturn)
+    {
+        await using var db = CreateContext();
+        var movement = CreateMovement(0, "FRM2026600132349");
+        movement.sth_normal_iade = (byte)(isReturn ? 1 : 0);
+        if (delivered)
+        {
+            movement.sth_nakliyedurumu = 1;
+            movement.sth_giris_depo_no = 118;
+            movement.sth_nakliyedeposu = 60;
+        }
+        db.STOK_HAREKETLERIs.Add(movement);
+        await db.SaveChangesAsync();
+        var query = new WarehouseShippingDetailQueryExecutor(db);
+        var request = new WarehouseShippingDetailRequest(118, "F56", 88049);
+        var result = await query.ResolveIncomingEDespatchAsync(request, default);
+        Assert.Equal(56, result.SourceWarehouseNo);
+        Assert.Equal(118, result.TargetWarehouseNo);
+        Assert.Equal(isReturn, result.IsReturn);
+        foreach (var other in new[] { 60, 56, 101 })
+            await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+                query.ResolveIncomingEDespatchAsync(new(other, "F56", 88049), default));
+        if (delivered)
+            await Assert.ThrowsAsync<KeyNotFoundException>(() => query.ExecutePendingIncomingAsync(request, default));
+    }
+
+    [Fact]
+    public async Task RenditionRejectsMixedTargetsAndCancelledDocuments()
+    {
+        await using var db = CreateContext();
+        var first = CreateMovement(0, "FRM2026600132349");
+        var second = CreateMovement(1, "FRM2026600132349");
+        second.sth_nakliyedeposu = 119;
+        db.STOK_HAREKETLERIs.AddRange(first, second);
+        await db.SaveChangesAsync();
+        var query = new WarehouseShippingDetailQueryExecutor(db);
+        var request = new WarehouseShippingDetailRequest(118, "F56", 88049);
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => query.ResolveIncomingEDespatchAsync(request, default));
+        first.sth_iptal = second.sth_iptal = true;
+        await db.SaveChangesAsync();
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => query.ResolveIncomingEDespatchAsync(request, default));
+    }
+
     [Fact]
     public async Task ExecuteAsync_AcceptsPartiallyMarkedSingleDocument()
     {

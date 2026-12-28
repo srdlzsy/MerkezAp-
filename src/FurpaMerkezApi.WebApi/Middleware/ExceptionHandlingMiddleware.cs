@@ -24,7 +24,9 @@ public sealed class ExceptionHandlingMiddleware(
         }
         catch (Exception exception) when (httpContext.RequestAborted.IsCancellationRequested)
         {
-            logger.LogInformation(exception, "The client aborted the request before it could be completed.");
+            // Beklenen iptal zaten HTTP 499 olarak kaydediliyor.
+            if (exception is not (OperationCanceledException or ConnectionResetException))
+                logger.LogInformation(exception, "Unexpected error during client disconnect.");
             MarkClientClosedRequest(httpContext);
         }
         catch (Exception exception) when (SqlServerExceptionClassifier.IsConnectivityFailure(exception))
@@ -78,14 +80,14 @@ public sealed class ExceptionHandlingMiddleware(
         }
         catch (UnauthorizedAccessException exception)
         {
-            logger.LogInformation(exception, "An authentication error occurred.");
+            logger.LogInformation("An authentication error occurred.");
             await WriteProblemDetailsAsync(
                 httpContext,
                 ClientErrorMessageResolver.ResolveException(exception));
         }
         catch (ForbiddenAccessException exception)
         {
-            logger.LogInformation(exception, "An authorization error occurred.");
+            logger.LogInformation("An authorization error occurred.");
             await WriteProblemDetailsAsync(
                 httpContext,
                 ClientErrorMessageResolver.ResolveException(exception));
@@ -93,7 +95,6 @@ public sealed class ExceptionHandlingMiddleware(
         catch (OperationConflictException exception)
         {
             logger.LogInformation(
-                exception,
                 "A classified operation conflict occurred. ErrorCode={ErrorCode}, Retryable={Retryable}",
                 exception.ErrorCode,
                 exception.Retryable);
@@ -117,21 +118,21 @@ public sealed class ExceptionHandlingMiddleware(
         }
         catch (KeyNotFoundException exception)
         {
-            logger.LogInformation(exception, "A requested resource was not found.");
+            logger.LogInformation("A requested resource was not found.");
             await WriteProblemDetailsAsync(
                 httpContext,
                 ClientErrorMessageResolver.ResolveException(exception));
         }
         catch (FileNotFoundException exception)
         {
-            logger.LogInformation(exception, "A requested file was not found.");
+            logger.LogInformation("A requested file was not found.");
             await WriteProblemDetailsAsync(
                 httpContext,
                 ClientErrorMessageResolver.ResolveException(exception));
         }
         catch (DirectoryNotFoundException exception)
         {
-            logger.LogInformation(exception, "A requested directory was not found.");
+            logger.LogInformation("A requested directory was not found.");
             await WriteProblemDetailsAsync(
                 httpContext,
                 ClientErrorMessageResolver.ResolveException(exception));

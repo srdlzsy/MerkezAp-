@@ -90,12 +90,9 @@
 
 ## Loglama
 
-- Uygulama console log yaninda dosya log da yazar
-- Varsayilan klasor: `logs`
-- Genel log dosyasi:
-- `logs\\YYYY-MM\\application-YYYY-MM-DD.log`
-- Hata log dosyasi:
-- `logs\\YYYY-MM\\errors-YYYY-MM-DD.log`
+- Varsayılan dosyalar `logs\YYYY-MM\` içinde `information-YYYY-MM-DD.log`, `warnings-YYYY-MM-DD.log` ve `errors-YYYY-MM-DD.log` adlarıyla oluşur.
+- Büyük dosyalar `.001.log` gibi numaralı parçalara ayrılır. Önceki günlerin arşivleri `.log.gz` uzantısı taşır.
+- [Log bakımı, saklama süreleri ve yayın kontrolü](LOG_VE_PERFORMANS_IYILESTIRMELERI.md)
 - Her response icinde `X-Correlation-Id` header'i doner
 - ProblemDetails cevaplarinda `correlationId` alani da olur
 
@@ -104,7 +101,9 @@
 - `Logging__File__Enabled=true`
 - `Logging__File__BasePath=D:\\Furpa\\Logs`
 - `Logging__File__MinimumLevel=Information`
-- `Logging__File__ErrorFileMinimumLevel=Error`
+- `Logging__File__FastReadThresholdMs=1000`
+- `Logging__File__UseBackgroundWriter=true`
+- `Logging__File__MaintenanceEnabled=true` yalnız API log klasörü doğrulandıktan sonra etkinleştirilir.
 
 ## Local override
 

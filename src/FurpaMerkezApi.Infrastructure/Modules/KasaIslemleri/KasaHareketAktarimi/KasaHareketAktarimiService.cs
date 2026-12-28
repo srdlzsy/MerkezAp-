@@ -926,6 +926,7 @@ public sealed partial class KasaHareketAktarimiService(
         var nextDate = businessDate.AddDays(1);
         const decimal tolerance = 0.01m;
 
+        var timer = System.Diagnostics.Stopwatch.StartNew();
         const string mikroSql = """
             WITH StockTotals AS (
                 SELECT
@@ -1017,44 +1018,17 @@ public sealed partial class KasaHareketAktarimiService(
                   AND ISNULL(movement.cha_evrakno_seri, '') NOT LIKE 'PSF%'
                   AND (@branchNo IS NULL OR movement.cha_create_user = @branchNo)
                 GROUP BY movement.cha_create_user
-            ),
-            ZReportTotals AS (
-                SELECT
-                    TRY_CONVERT(int, movement.cha_kod) AS BranchNo,
-                    SUM(ISNULL(movement.cha_meblag, 0)) AS ZReportAmount
-                FROM dbo.CARI_HESAP_HAREKETLERI AS movement WITH (READUNCOMMITTED)
-                WHERE movement.cha_tarihi = @date
-                  AND movement.cha_tip = 1
-                  AND movement.cha_cinsi = 5
-                  AND movement.cha_evrakno_seri = 'X'
-                  AND NULLIF(LTRIM(RTRIM(ISNULL(movement.cha_special1, ''))), '') IS NULL
-                  AND TRY_CONVERT(int, movement.cha_kod) BETWEEN 101 AND 999
-                  AND (@branchNo IS NULL OR TRY_CONVERT(int, movement.cha_kod) = @branchNo)
-                GROUP BY TRY_CONVERT(int, movement.cha_kod)
-            ),
-            Branches AS (
-                SELECT BranchNo FROM StockTotals
-                UNION
-                SELECT BranchNo FROM CurrentTotals
-                UNION
-                SELECT BranchNo FROM ZReportTotals
             )
             SELECT
-                branch.BranchNo,
+                COALESCE(stock.BranchNo, currentTotal.BranchNo) AS BranchNo,
                 ISNULL(stock.RetailStockAmount, 0) AS RetailStockAmount,
                 ISNULL(stock.InvoiceStockAmount, 0) AS InvoiceStockAmount,
                 ISNULL(stock.ExpenseSlipStockAmount, 0) AS ExpenseSlipStockAmount,
                 ISNULL(stock.CurrentComparableStockAmount, 0) AS CurrentComparableStockAmount,
-                ISNULL(currentTotal.CurrentAccountAmount, 0) AS CurrentAccountAmount,
-                ISNULL(zReport.ZReportAmount, 0) AS ZReportAmount
-            FROM Branches AS branch
-            INNER JOIN dbo.DEPOLAR AS warehouse WITH (READUNCOMMITTED)
-                ON warehouse.dep_no = branch.BranchNo
-            LEFT JOIN StockTotals AS stock ON stock.BranchNo = branch.BranchNo
-            LEFT JOIN CurrentTotals AS currentTotal ON currentTotal.BranchNo = branch.BranchNo
-            LEFT JOIN ZReportTotals AS zReport ON zReport.BranchNo = branch.BranchNo
-            WHERE branch.BranchNo BETWEEN 101 AND 999
-            ORDER BY branch.BranchNo
+                ISNULL(currentTotal.CurrentAccountAmount, 0) AS CurrentAccountAmount
+            FROM StockTotals AS stock
+            FULL OUTER JOIN CurrentTotals AS currentTotal ON currentTotal.BranchNo = stock.BranchNo
+            WHERE COALESCE(stock.BranchNo, currentTotal.BranchNo) BETWEEN 101 AND 999
             OPTION (RECOMPILE);
             """;
 
@@ -1072,10 +1046,10 @@ public sealed partial class KasaHareketAktarimiService(
                 ReadDecimal(reader, "InvoiceStockAmount"),
                 ReadDecimal(reader, "ExpenseSlipStockAmount"),
                 ReadDecimal(reader, "CurrentComparableStockAmount"),
-                ReadDecimal(reader, "CurrentAccountAmount"),
-                ReadDecimal(reader, "ZReportAmount")),
+                ReadDecimal(reader, "CurrentAccountAmount")),
             cancellationToken);
 
+        var mikroMs = timer.ElapsedMilliseconds;
         const string furpaSql = """
             WITH MovementTotals AS (
                 SELECT
@@ -1142,16 +1116,9 @@ public sealed partial class KasaHareketAktarimiService(
                   AND TRY_CONVERT(int, payment.OdemeTipi) = 4
                   AND (@branchNo IS NULL OR TRY_CONVERT(int, payment.Sube) = @branchNo)
                 GROUP BY TRY_CONVERT(int, payment.Sube)
-            ),
-            Branches AS (
-                SELECT BranchNo FROM MovementTotals
-                UNION
-                SELECT BranchNo FROM HeaderTotals
-                UNION
-                SELECT BranchNo FROM CheckTotals
             )
             SELECT
-                branch.BranchNo,
+                COALESCE(movement.BranchNo, headerTotal.BranchNo, checkTotal.BranchNo) AS BranchNo,
                 ISNULL(movement.RetailTransferredAmount, 0) AS RetailTransferredAmount,
                 ISNULL(movement.InvoiceTransferredAmount, 0) AS InvoiceTransferredAmount,
                 ISNULL(movement.ExpenseSlipTransferredAmount, 0) AS ExpenseSlipTransferredAmount,
@@ -1159,11 +1126,11 @@ public sealed partial class KasaHareketAktarimiService(
                 ISNULL(headerTotal.InvoiceHeaderAmount, 0) AS InvoiceHeaderAmount,
                 ISNULL(headerTotal.ExpenseSlipHeaderAmount, 0) AS ExpenseSlipHeaderAmount,
                 ISNULL(checkTotal.CheckAmount, 0) AS CheckAmount
-            FROM Branches AS branch
-            LEFT JOIN MovementTotals AS movement ON movement.BranchNo = branch.BranchNo
-            LEFT JOIN HeaderTotals AS headerTotal ON headerTotal.BranchNo = branch.BranchNo
-            LEFT JOIN CheckTotals AS checkTotal ON checkTotal.BranchNo = branch.BranchNo
-            ORDER BY branch.BranchNo;
+            FROM MovementTotals AS movement
+            FULL OUTER JOIN HeaderTotals AS headerTotal ON headerTotal.BranchNo = movement.BranchNo
+            FULL OUTER JOIN CheckTotals AS checkTotal
+                ON checkTotal.BranchNo = COALESCE(movement.BranchNo, headerTotal.BranchNo)
+            OPTION (RECOMPILE);
             """;
 
         var furpaRows = await ExecuteReaderAsync(
@@ -1186,16 +1153,24 @@ public sealed partial class KasaHareketAktarimiService(
                 ReadDecimal(reader, "CheckAmount")),
             cancellationToken);
 
+        var furpaEndMs = timer.ElapsedMilliseconds;
         var legacyZReportByBranch = await GetLegacyZReportTotalsByBranchAsync(businessDate, request.BranchNo, cancellationToken);
+        var zEndMs = timer.ElapsedMilliseconds;
         var mikroByBranch = mikroRows.ToDictionary(item => item.BranchNo);
         var furpaByBranch = furpaRows.ToDictionary(item => item.BranchNo);
         var candidateBranchNos = mikroByBranch.Keys
             .Concat(furpaByBranch.Keys)
+            .Concat(legacyZReportByBranch.Keys)
             .Where(item => item is >= 101 and <= 999)
             .Distinct()
             .OrderBy(item => item)
             .ToArray();
         var branchNames = await GetBranchNamesAsync(candidateBranchNos, cancellationToken);
+        if (timer.ElapsedMilliseconds >= 2000)
+            logger?.LogInformation(
+                "Sales comparison reads. BranchNo={BranchNo}, MikroMs={MikroMs}, FurpaMs={FurpaMs}, LegacyZMs={LegacyZMs}, BranchNamesMs={BranchNamesMs}, BranchCount={Branches}",
+                request.BranchNo, mikroMs, furpaEndMs - mikroMs, zEndMs - furpaEndMs,
+                timer.ElapsedMilliseconds - zEndMs, candidateBranchNos.Length);
         var branchNos = candidateBranchNos
             .Where(branchNo => branchNames.ContainsKey(branchNo) && HasLegacySalesComparisonActivity(branchNo, mikroByBranch, furpaByBranch, legacyZReportByBranch))
             .ToArray();
@@ -6677,8 +6652,7 @@ public sealed partial class KasaHareketAktarimiService(
         decimal InvoiceStockAmount,
         decimal ExpenseSlipStockAmount,
         decimal CurrentComparableStockAmount,
-        decimal CurrentAccountAmount,
-        decimal ZReportAmount);
+        decimal CurrentAccountAmount);
 
     private sealed record SalesComparisonFurpaSqlRow(
         int BranchNo,
