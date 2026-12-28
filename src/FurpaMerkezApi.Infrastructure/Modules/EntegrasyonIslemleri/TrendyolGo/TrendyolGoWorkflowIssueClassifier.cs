@@ -14,14 +14,19 @@ internal static partial class TrendyolGoWorkflowIssueClassifier
             return [];
         }
 
+        var isBatchResponse = error.StartsWith("Trendyol Go batch basarisiz.", StringComparison.OrdinalIgnoreCase);
         var expanded = error.Replace(
             "marka ve kategori eslemesi gerekli",
             "marka eslemesi gerekli; kategori eslemesi gerekli",
             StringComparison.OrdinalIgnoreCase);
         var firstGroup = expanded.IndexOf('[', StringComparison.Ordinal);
-        if (expanded.StartsWith("Trendyol Go batch basarisiz.", StringComparison.Ordinal) && firstGroup >= 0)
+        if (isBatchResponse && firstGroup >= 0)
         {
             expanded = expanded[firstGroup..];
+        }
+        else if (isBatchResponse)
+        {
+            expanded = SummaryPrefixRegex().Replace(expanded, string.Empty);
         }
 
         var parts = expanded.StartsWith('[')
@@ -30,7 +35,15 @@ internal static partial class TrendyolGoWorkflowIssueClassifier
                 : part.Split(['|', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             : expanded.Split(['|', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         return parts
-            .Select(ClassifyOne)
+            .Select(part =>
+            {
+                var issue = ClassifyOne(part);
+                if (issue.Code == "UPSTREAM_REJECTED" && !isBatchResponse && !part.StartsWith('['))
+                    return Issue("RESULT_UNCONFIRMED", "Paket sonucu doğrulanamadı", part,
+                        "İşlemin hangi aşamada kaldığı bilinmiyor.",
+                        "Paketi yeniden göndermeden önce işlem numarasıyla sonucunu kontrol edin.", 1);
+                return issue;
+            })
             .GroupBy(item => item.Code, StringComparer.OrdinalIgnoreCase)
             .Select(group =>
             {
@@ -46,7 +59,8 @@ internal static partial class TrendyolGoWorkflowIssueClassifier
                     AffectedItemCount = group.Sum(item => item.AffectedItemCount),
                     RawMessages = group.SelectMany(item => item.RawMessages ?? [])
                         .Distinct(StringComparer.Ordinal).ToArray(),
-                    CountIsExact = group.All(item => item.CountIsExact)
+                    CountIsExact = group.All(item => item.CountIsExact),
+                    ProductHint = group.Select(item => item.ProductHint).FirstOrDefault(hint => hint != null)
                 };
             })
             .Take(12)
@@ -85,12 +99,16 @@ internal static partial class TrendyolGoWorkflowIssueClassifier
                 "DUPLICATE_REQUEST_WINDOW" => "same request",
                 _ => code
             });
+            var sample = encoded.Groups[3].Value;
+            var barcode = sample.StartsWith("Barkod=", StringComparison.Ordinal) && sample.Length is > 7 and <= 39
+                ? sample[7..] : null;
             return definition with
             {
                 Cause = value.Trim(),
+                ProductHint = barcode,
                 AffectedItemCount = encodedCount,
-                RawMessage = encoded.Groups[3].Value.Length > 0 ? encoded.Groups[3].Value : null,
-                RawMessages = encoded.Groups[3].Value.Length > 0 ? [encoded.Groups[3].Value] : [],
+                RawMessage = barcode is null && sample.Length > 0 ? sample : null,
+                RawMessages = barcode is null && sample.Length > 0 ? [sample] : [],
                 CountIsExact = true
             };
         }
@@ -101,6 +119,21 @@ internal static partial class TrendyolGoWorkflowIssueClassifier
             : 1;
         var normalized = Normalize(value);
 
+        if (ContainsAny(normalized, "dogrulanamadi", "sonuc alinamadi", "result_unconfirmed", "paket sonucu gonderilen barkodlarla uyusmuyor"))
+        {
+            return Issue("RESULT_UNCONFIRMED", "Sonuç doğrulanamadı", value,
+                "Trendyol paketinin son durumu bilinmiyor.",
+                "Tekrar göndermeden önce paket detayını yenileyin ve mağazadaki sonucu kontrol edin.", count);
+        }
+
+        if (ContainsAny(normalized, "mikro stok kart", "mikro fiyati bulunamadi",
+            "depo eslemesi", "magaza eslemesi", "local_validation"))
+        {
+            return Issue("LOCAL_VALIDATION", "Furpa ürün veya mağaza bilgisi eksik", value,
+                "Gönderim için gerekli yerel bilgiler doğrulanamadı.",
+                "Depo ve mağaza eşlemesini, Mikro stok kartını ve satış fiyatını kontrol edin.", count);
+        }
+
         if ((ContainsAny(normalized, "gunluk", "daily", "gun icerisinde", "ayni gun", "bugun", "gun icinde") &&
                 ContainsAny(normalized, "stok", "stog", "stock") &&
                 ContainsAny(normalized, "kilit", "lock", "guncelleneme", "guncelleme yapilamaz", "guncelleme yapamaz", "degistirileme", "cannot", "can not")) ||
@@ -108,7 +141,7 @@ internal static partial class TrendyolGoWorkflowIssueClassifier
         {
             return Issue("DAILY_STOCK_LOCK", "Günlük stok kilidi", value,
                 "Picker veya panel üzerinden gün içinde güncellenen ürünün stoğu gün sonuna kadar entegrasyondan güncellenemiyor.",
-                "Gerçek stoğu ve panel/picker güncellemesini kontrol edin; gün sonundaki kilit bitince yeniden değerlendirin.", count);
+                "Bugün aynı stoğu tekrar göndermeyin. Kilit kalkınca güncel stoğu kontrol edin.", count);
         }
 
         if (ContainsAny(normalized, "stok kapali", "stogu kapali", "stoga kapali", "stok guncellemesine kapali",
@@ -117,8 +150,8 @@ internal static partial class TrendyolGoWorkflowIssueClassifier
             (ContainsAny(normalized, "stok problemi", "stock problem") && ContainsAny(normalized, "kapat", "closed")))
         {
             return Issue("STOCK_CLOSED", "Stok sorunu nedeniyle kapalı", value,
-                "Ürün stok sorunu nedeniyle satışa kapatılmış; ilgili güncelleme kabul edilmedi.",
-                "Fiziksel stoğu doğrulayın ve Mikro/Trendyol stoklarını gerçek stokla uzlaştırın. Gerçek stok artışı varsa doğru miktarı gönderin; ürünü açmak için yapay stok artışı yapmayın.", count);
+                "Trendyol ürünü stok sorunu nedeniyle satışa kapattı.",
+                "Fiziksel stoğu doğrulayın ve Mikro ile karşılaştırın. Ürünü açmak için yapay stok artışı yapmayın.", count);
         }
 
         if (ContainsAny(normalized, "connection", "connect to", "timeout", "timed out", "baglanti",
@@ -126,7 +159,7 @@ internal static partial class TrendyolGoWorkflowIssueClassifier
         {
             return Issue("CONNECTION_ERROR", "Bağlantı hatası", value,
                 "Trendyol işlem sonucu bağlantı nedeniyle doğrulanamadı.",
-                "Trendyol servis erişimini ve ağ bağlantısını kontrol edin.", count);
+                "Ağ bağlantısını kontrol edin. Paketi yeniden göndermeden önce sonucu yenileyin.", count);
         }
 
         if (ContainsAny(normalized, "marka eslemesi gerekli", "brand", "marka bilgisi"))
@@ -135,8 +168,8 @@ internal static partial class TrendyolGoWorkflowIssueClassifier
                 "BRAND_MAPPING_REQUIRED",
                 "Marka eşlemesi eksik",
                 value,
-                "Ürün Trendyol kataloğunda otomatik açılamadı; diğer ürünlerin gönderimi devam etti.",
-                "Yönetim > Marka Eşlemeleri bölümünde Mikro marka kodunu Trendyol markasıyla eşleştirin.",
+                "Ürün otomatik olarak kataloğa eklenemedi.",
+                "Yönetim → Marka Eşlemeleri ekranında Mikro markasını Trendyol markasıyla eşleştirin.",
                 count);
         }
 
@@ -146,8 +179,8 @@ internal static partial class TrendyolGoWorkflowIssueClassifier
                 "CATEGORY_MAPPING_REQUIRED",
                 "Kategori eşlemesi eksik",
                 value,
-                "Ürün Trendyol kataloğunda otomatik açılamadı; diğer ürünlerin gönderimi devam etti.",
-                "Yönetim > Mikro Kategori Kuralları bölümünden seçilebilir son Trendyol kategorisini eşleştirin.",
+                "Ürün otomatik olarak kataloğa eklenemedi.",
+                "Yönetim → Mikro Kategori Kuralları ekranında son seviyedeki Trendyol kategorisini seçin.",
                 count);
         }
 
@@ -160,8 +193,8 @@ internal static partial class TrendyolGoWorkflowIssueClassifier
                 "CATALOG_PRODUCT_NOT_FOUND",
                 "Ürün Trendyol mağaza kataloğunda yok",
                 value,
-                "Bu ürünün fiyatı veya stoğu güncellenemedi; paketteki diğer ürünler işlendi.",
-                "Sistem önce kayıtlı barkod eşlemesini, sonra stok koduna bağlı alternatif barkodu dener; eşleme yoksa marka ve kategori tanımlarını tamamlayın.",
+                "Bu barkod için mağazada güncellenecek ürün bulunamadı.",
+                "Mağazada barkodu arayın. Eksikse marka ve kategori eşlemelerini kontrol edip katalog sonucunu yenileyin.",
                 count);
         }
 
@@ -202,8 +235,8 @@ internal static partial class TrendyolGoWorkflowIssueClassifier
             "UPSTREAM_REJECTED",
             "Trendyol isteği reddetti",
             value,
-            "Yalnız hatalı satırlar güncellenmedi; başarılı satırlar korunur.",
-            "Paket detayını açın. Mesaj iş kuralı belirtmiyorsa işlem numarasıyla Trendyol entegrasyon yanıtını kontrol edin.",
+            "Trendyol bu işlem için ayrıntılı bir hata sınıfı bildirmedi.",
+            "Paket detayındaki hatalı satırları inceleyin. Neden görünmüyorsa paket numarasıyla destek isteyin.",
             count);
     }
 
@@ -215,7 +248,14 @@ internal static partial class TrendyolGoWorkflowIssueClassifier
         string action,
         int count) =>
         new(code, title, cause.Trim(), impact, action, Math.Max(1, count),
-            cause, [cause]);
+            cause, [cause], ProductHint: ProductHintRegex().Match(cause) is { Success: true } match
+                ? match.Value : null);
+
+    [GeneratedRegex(@"(?:FURPA)?\d{6,20}\s*\([^)\r\n]{1,100}\)", RegexOptions.IgnoreCase)]
+    private static partial Regex ProductHintRegex();
+
+    [GeneratedRegex(@"^Trendyol Go batch basarisiz\.\s*(?:(?:Basarili|Hatali|Bekleyen)\s*=\s*\d+[,\.]?\s*)+")]
+    private static partial Regex SummaryPrefixRegex();
 
     private static string Normalize(string value) =>
         new string(value.ToLowerInvariant().Replace('\u0131', 'i')
@@ -229,7 +269,7 @@ internal static partial class TrendyolGoWorkflowIssueClassifier
     [GeneratedRegex(@"\((\d+)\s*(?:urun|ürün|kayit|kayıt)\)", RegexOptions.IgnoreCase)]
     private static partial Regex CountRegex();
 
-    [GeneratedRegex(@"^\[(DAILY_STOCK_LOCK|STOCK_CLOSED|CONNECTION_ERROR|CATALOG_PRODUCT_NOT_FOUND|BARCODE_MISMATCH|BRAND_MAPPING_REQUIRED|CATEGORY_MAPPING_REQUIRED|DUPLICATE_REQUEST_WINDOW|PRICE_VALIDATION_FAILED|UPSTREAM_REJECTED)\]\s+.*?\((\d+)\s+urun\):\s?(.*)$", RegexOptions.Singleline)]
+    [GeneratedRegex(@"^\[(DAILY_STOCK_LOCK|STOCK_CLOSED|CONNECTION_ERROR|CATALOG_PRODUCT_NOT_FOUND|BARCODE_MISMATCH|BRAND_MAPPING_REQUIRED|CATEGORY_MAPPING_REQUIRED|DUPLICATE_REQUEST_WINDOW|PRICE_VALIDATION_FAILED|UPSTREAM_REJECTED|RESULT_UNCONFIRMED|LOCAL_VALIDATION)\]\s+.*?\((\d+)\s+urun\):\s?(.*)$", RegexOptions.Singleline)]
     private static partial Regex EncodedGroupRegex();
 
     [GeneratedRegex(@"\s+\|\s+(?=\[[A-Z_]+\]|Otomatik katalog:)")]

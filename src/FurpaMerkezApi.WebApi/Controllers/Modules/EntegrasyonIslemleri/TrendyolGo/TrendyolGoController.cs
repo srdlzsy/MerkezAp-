@@ -466,9 +466,10 @@ public sealed class TrendyolGoController(
         [FromQuery] bool? onlyFlaggedChanged = null,
         [FromQuery, MaxLength(100)] string? search = null,
         [FromQuery, Range(0, int.MaxValue)] int take = 0,
+        [FromQuery] bool syncWebProductPrices = false,
         CancellationToken cancellationToken = default) =>
         Ok(await priceStockWorkbench.DirectPreviewAsync(
-            new TrendyolGoDirectPriceStockQueryRequest(storeId, mode, sinceDate, onlyFlaggedChanged, search, take),
+            new TrendyolGoDirectPriceStockQueryRequest(storeId, mode, sinceDate, onlyFlaggedChanged, search, take, syncWebProductPrices),
             cancellationToken));
 
     [HttpPost("price-stock/direct-dispatch")]
@@ -1068,8 +1069,10 @@ public sealed class TrendyolGoDirectPriceStockDispatchHttpRequest
 
     public bool SyncWebProductStocks { get; init; }
 
+    public bool SyncWebProductPrices { get; init; }
+
     public bool EnforceBulkStoreEligibility { get; init; }
 
     public TrendyolGoDirectPriceStockDispatchRequest ToApplicationRequest() =>
-        new(StoreIds, AllStores, Mode, SinceDate, OnlyFlaggedChanged, Search, Barcodes, AutoCreateMissingCatalog, SyncWebProductStocks, EnforceBulkStoreEligibility);
+        new(StoreIds, AllStores, Mode, SinceDate, OnlyFlaggedChanged, Search, Barcodes, AutoCreateMissingCatalog, SyncWebProductStocks, EnforceBulkStoreEligibility, SyncWebProductPrices);
 }

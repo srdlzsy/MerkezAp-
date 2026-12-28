@@ -260,7 +260,7 @@ Ozel response'lar: `/` Hosting:ExposeDiagnosticsOnRoot=false iken yalniz service
 | PUT | `/api/entegrasyon-islemleri/trendyol-go/packages/{packageId}/mark-alternative` | JWT + entegrasyon-islemleri.trendyol-go.orders-manage | path: packageId / string (zorunlu)<br>body: payload / JsonElement (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails |
 | PUT | `/api/entegrasyon-islemleri/trendyol-go/packages/{packageId}/picked` | JWT + entegrasyon-islemleri.trendyol-go.orders-manage | path: packageId / string (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: JsonElement<br>204: bildirilmemis |
 | POST | `/api/entegrasyon-islemleri/trendyol-go/price-stock/direct-dispatch` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.price-stock-manage | body: request / TrendyolGoDirectPriceStockDispatchHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoDirectPriceStockDispatchResult |
-| GET | `/api/entegrasyon-islemleri/trendyol-go/price-stock/direct-preview` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.price-stock-view | query: storeId / integer (int64)<br>query: mode / string<br>query: sinceDate / string (date-time)<br>query: onlyFlaggedChanged / boolean<br>query: search / string<br>query: take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoDirectPriceStockPreview |
+| GET | `/api/entegrasyon-islemleri/trendyol-go/price-stock/direct-preview` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.price-stock-view | query: storeId / integer (int64)<br>query: mode / string<br>query: sinceDate / string (date-time)<br>query: onlyFlaggedChanged / boolean<br>query: search / string<br>query: take / integer (int32)<br>query: syncWebProductPrices / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoDirectPriceStockPreview |
 | POST | `/api/entegrasyon-islemleri/trendyol-go/price-stock/dispatch` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.price-stock-manage | body: request / TrendyolGoPriceStockDispatchHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoPriceStockDispatch |
 | GET | `/api/entegrasyon-islemleri/trendyol-go/price-stock/preview` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.price-stock-view | query: storeId / integer (int64)<br>query: view / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoPriceStockPreview |
 | POST | `/api/entegrasyon-islemleri/trendyol-go/price-stock/preview/refresh` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.price-stock-view | query: storeId / integer (int64) | 401: ProblemDetails<br>403: ProblemDetails<br>202: TrendyolGoPriceStockRefreshStatus |
@@ -5534,9 +5534,11 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `code` | string | Hayir | nullable |
 | `countIsExact` | boolean | Hayir |  |
 | `impact` | string | Hayir | nullable |
+| `productHint` | string | Hayir | nullable |
 | `rawMessage` | string | Hayir | nullable |
 | `rawMessages` | string[] | Hayir | nullable |
 | `recommendedAction` | string | Hayir | nullable |
+| `source` | string | Hayir | nullable |
 | `title` | string | Hayir | nullable |
 
 ### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoWorkflowStatusDto
@@ -14066,6 +14068,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `search` | string | Hayir | maxLength=100; nullable |
 | `sinceDate` | string (date-time) | Hayir | nullable |
 | `storeIds` | integer (int64)[] | Hayir | nullable |
+| `syncWebProductPrices` | boolean | Hayir |  |
 | `syncWebProductStocks` | boolean | Hayir |  |
 
 ### FurpaMerkezApi.WebApi.Controllers.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoInvoiceHttpRequest

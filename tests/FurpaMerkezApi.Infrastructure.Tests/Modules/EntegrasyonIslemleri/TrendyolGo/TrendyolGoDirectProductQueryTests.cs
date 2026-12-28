@@ -133,13 +133,38 @@ public sealed class TrendyolGoDirectProductQueryTests
         Assert.Equal("CARD_CLOSED", Assert.Single(selected).Code);
     }
 
+    [SqlServerFact]
+    public async Task FullWebPrices_ExpandsChangedDayOnce_AndKeepsSelectionAndSaleOffRules()
+    {
+        await using var database = await TemporarySqlServerDatabase.CreateAsync();
+        await using var connection = new SqlConnection(database.ConnectionString);
+        await connection.OpenAsync();
+        await CreateSchemaAsync(connection);
+        foreach (var code in new[] { "ACTIVE", "CHANGED", "BLOCKED", "CLOSING", "ZERO_PRICE" })
+        {
+            await SeedProductAsync(connection, code, code == "CLOSING" ? Day : Day.AddDays(-4),
+                blocked: code is "BLOCKED" or "CLOSING");
+            await SeedPriceAsync(connection, code, code == "CHANGED" ? Day : Day.AddDays(-4),
+                code == "ZERO_PRICE" ? 0m : 10m);
+        }
+
+        var normal = await QueryAsync(connection, changed: true, includeSaleOff: true);
+        Assert.Equal(new[] { "CHANGED", "CLOSING" }, normal.Select(row => row.Code).Order());
+        var full = await QueryAsync(connection, changed: true, includeSaleOff: true, syncWebProductPrices: true);
+        Assert.Equal(new[] { "ACTIVE", "CHANGED", "CLOSING" }, full.Select(row => row.Code).Order());
+        Assert.Equal("CLOSING", Assert.Single(full, row => row.Blocked == 1).Code);
+        var selected = await QueryAsync(connection, changed: true, includeSaleOff: true, syncWebProductPrices: true,
+            extraFilter: "stock.sto_kod = N'ACTIVE'");
+        Assert.Equal("ACTIVE", Assert.Single(selected).Code);
+    }
+
     private static async Task<List<Row>> QueryAsync(SqlConnection connection, bool changed,
         bool flaggedOnly = false, bool includeSaleOff = false, bool useSummary = true, int take = 0,
-        string? extraFilter = null)
+        string? extraFilter = null, bool syncWebProductPrices = false)
     {
         var filters = new List<string>();
         if (changed)
-            filters.Add(TrendyolGoPriceStockWorkbench.BuildDirectChangedFilter(true, flaggedOnly, includeSaleOff));
+            filters.Add(TrendyolGoPriceStockWorkbench.BuildDirectChangedFilter(true, flaggedOnly, includeSaleOff, syncWebProductPrices));
         if (extraFilter is not null)
             filters.Add(extraFilter);
         await using var command = connection.CreateCommand();

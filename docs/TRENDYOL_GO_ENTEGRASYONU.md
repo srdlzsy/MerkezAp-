@@ -367,6 +367,25 @@ Onizleme ham depo stokunu, magaza rezerv esigini ve TGO'ya gidecek stogu ayri al
 
 `syncWebProductStocks=true` gonderildiginde secilen fiyat/stok kalemlerine ek olarak Mikro'da web gonderimine acik diger urunlerin stoklari yalniz `barcode + quantity + storeId` ile senkronlanir. Bu satirlar `StockOnly` takip turunde izlenir, fiyat degistirmez ve sube POS fiyat kuyruguna yazilmaz. Fiyat/stok grubunda zaten bulunan barkodlar ikinci kez stok paketine alinmaz. TGO'nun ayni govdeyi 15 dakika icinde tekrar kabul etmedigi paketler basarili sayilmaz; sonuc uyarili olarak kullaniciya doner.
 
+#### Web ürünlerinde fiyat ve stok seçimi
+
+| Seçim | Gönderilecek ürünler | Kasa |
+| --- | --- | --- |
+| İki kutu da kapalı | Mevcut fiyat filtresine uyan ürünler | Onaylanan fiyatlar |
+| Yalnız **Webe Açık Stokları da Güncelle** | Fiyat filtresine ek olarak diğer aktif web ürünlerinin stokları | Ek stok paketleri kasaya yazılmaz |
+| **Tüm Web Ürünlerinin Fiyatını da Güncelle** | Fiyatı değişmeyen aktif web ürünleri de fiyat ve stok paketine girer | Onaylanan fiyatlar |
+
+Kasa aktarımı yönetim ayarına bağlıdır. Tam güncelleme varsayılan olarak kapalıdır. Seçilen şube, arama ve barkod kapsamı tam fiyat güncellemesinde korunur. Şube fiyat listesi, ödeme planı, barkod birimi ve rezerv hesabı değişmez. Satışa kapalı ürünler fiyat paketine alınmaz. Mevcut kapatma kuralları çalışır.
+
+Önizlemede ve gönderimde aynı kapsam için `syncWebProductPrices=true` kullanılır. Bu seçenek açıkken `syncWebProductStocks` ayrıca stok paketi oluşturmaz. Fiyat günü filtresinde mevcut koşul, satışa açık ve geçerli fiyatı olan web ürünlerini de kapsar. Bu işlem şube başına aynı Mikro sorgusuyla yapılır. Fiyat ve stok aynı satırda, en fazla 1.000 satırlık paketlerle gönderilir.
+
+#### Canlı takip ve işlem geçmişi
+
+- **Trendyol** etiketinde mağaza kataloğu, stok kilidi veya ret nedenini kontrol edin. **Furpa** etiketinde ürün, marka ve kategori eşlemelerini inceleyin. Bir satırın birden fazla nedeni olabilir. Hatalı satır sayısı nedenlerin toplamından hesaplanmaz.
+- **Şube kasası** ayrı bir aşamadır. Otomatik deneme sürerken paketi tekrar göndermeyin. Görev durduysa sorunu giderip yetkiniz varsa sadece kasa görevini yeniden deneyin.
+- **Bağlantı** veya **Kontrol gerekli** görünüyorsa önce sonucu yenileyin. İşlem numarasıyla detayına bakın. Kayıt görünmemesi, işlemin gerçekleşmediğini kanıtlamaz.
+- Canlı ekranda kaynak sayıları o sorundan etkilenen şubeleri gösterir. İşlem takibinde tüm açık görevler ve gösterilen geçmiş sayfası filtrelenir. Detayda teknik bilgiler açılabilir. Yeni paketlerde tek hatalı satırın barkodu belirlenebilirse özete eklenir. Geçmişte saklanmamış bilgi için paket detayını kullanın.
+
 Katalog kurallarini gecemeyen urunler sessizce atlanmaz; ilgili batch akisi hata veya kismi hata olarak gorunur. Uygun diger urunler islenmeye devam eder.
 
 ```json

@@ -955,8 +955,12 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         if (parsed.Reporting is { Source: "rows", Groups.Count: > 0 } reporting)
         {
             // Keep every category count inside LastError's 2000-character limit; raw messages remain in the batch response.
-            var summaries = reporting.Groups.Select(issue =>
-                $"[{issue.Code}] {issue.Title} ({issue.AffectedItemCount} urun):");
+            var barcode = reporting.FailedItemCount == 1 && parsed.FailedBarcodes.Count == 1
+                ? parsed.FailedBarcodes.Single() : null;
+            var hint = barcode is { Length: > 0 and <= 32 } && barcode.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_')
+                ? $" Barkod={barcode}" : string.Empty;
+            var summaries = reporting.Groups.Select((issue, index) =>
+                $"[{issue.Code}] {issue.Title} ({issue.AffectedItemCount} urun):{(index == 0 ? hint : string.Empty)}");
             return $"Trendyol Go batch basarisiz. {BuildCountSummary(parsed, parsed.SuccessfulBarcodes.Count)} {string.Join(" | ", summaries)}";
         }
 

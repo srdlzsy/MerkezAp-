@@ -100944,6 +100944,14 @@
               "format": "int32",
               "default": 0
             }
+          },
+          {
+            "name": "syncWebProductPrices",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -131998,6 +132006,15 @@
           },
           "countIsExact": {
             "type": "boolean"
+          },
+          "productHint": {
+            "type": "string",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true
           }
         },
         "additionalProperties": false
@@ -160380,6 +160397,9 @@
             "type": "boolean"
           },
           "syncWebProductStocks": {
+            "type": "boolean"
+          },
+          "syncWebProductPrices": {
             "type": "boolean"
           },
           "enforceBulkStoreEligibility": {

@@ -196,7 +196,9 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             runtime.PaymentPlanNo,
             stockReserveQuantity,
             runtime.UseStockSummaryTable,
-            cancellationToken);
+            cancellationToken,
+            includeChangedSaleOffProducts: request.SyncWebProductPrices,
+            syncWebProductPrices: request.SyncWebProductPrices);
 
         return new TrendyolGoDirectPriceStockPreview(
             store.StoreId,
@@ -273,9 +275,12 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                     stockReserveQuantity,
                     runtime.UseStockSummaryTable,
                     cancellationToken,
-                    includeChangedSaleOffProducts: true);
+                    includeChangedSaleOffProducts: true,
+                    syncWebProductPrices: request.SyncWebProductPrices);
 
-                if (items.Count == 0 && !request.SyncWebProductStocks)
+                // The full price query already includes inventory. Never send the same products as stock-only.
+                var stockOnlySync = request.SyncWebProductStocks && !request.SyncWebProductPrices;
+                if (items.Count == 0 && !stockOnlySync)
                 {
                     storeResults.Add(new TrendyolGoDirectStoreDispatchResult(
                         store.StoreId, store.WarehouseNo, store.StoreName,
@@ -403,7 +408,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                         request.AutoCreateMissingCatalog));
                 }
 
-                if (request.SyncWebProductStocks)
+                if (stockOnlySync)
                 {
                     var webActiveItems = await QueryDirectWebActiveStockItemsAsync(
                         store.WarehouseNo,
@@ -677,7 +682,8 @@ internal sealed class TrendyolGoPriceStockWorkbench(
         int stockReserveQuantity,
         bool useStockSummaryTable,
         CancellationToken cancellationToken,
-        bool includeChangedSaleOffProducts = false) =>
+        bool includeChangedSaleOffProducts = false,
+        bool syncWebProductPrices = false) =>
         await QueryDirectMikroProductsCoreAsync(
             warehouseNo,
             mode,
@@ -692,7 +698,8 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             useStockSummaryTable,
             onlyActiveWebProducts: false,
             cancellationToken,
-            includeChangedSaleOffProducts);
+            includeChangedSaleOffProducts,
+            syncWebProductPrices);
 
     private async Task<IReadOnlyList<TrendyolGoDirectPriceStockItem>> QueryDirectMikroProductsCoreAsync(
         int warehouseNo,
@@ -708,7 +715,8 @@ internal sealed class TrendyolGoPriceStockWorkbench(
         bool useStockSummaryTable,
         bool onlyActiveWebProducts,
         CancellationToken cancellationToken,
-        bool includeChangedSaleOffProducts = false)
+        bool includeChangedSaleOffProducts = false,
+        bool syncWebProductPrices = false)
     {
         var isAllMode = string.Equals(mode?.Trim(), "all", StringComparison.OrdinalIgnoreCase);
         var flaggedOnly = onlyFlaggedChanged == true;
@@ -738,7 +746,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                 else if (!isAllMode)
                 {
                     whereClauses.Add(BuildDirectChangedFilter(
-                        sinceDate.HasValue, flaggedOnly, includeChangedSaleOffProducts));
+                        sinceDate.HasValue, flaggedOnly, includeChangedSaleOffProducts, syncWebProductPrices));
                     if (sinceDate.HasValue)
                     {
                         AddParameter(command, "@sinceDate", sinceDate.Value.Date);
@@ -822,7 +830,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
     }
 
     internal static string BuildDirectChangedFilter(
-        bool hasSinceDate, bool flaggedOnly, bool includeChangedSaleOffProducts = false)
+        bool hasSinceDate, bool flaggedOnly, bool includeChangedSaleOffProducts = false, bool syncWebProductPrices = false)
     {
         var startDate = hasSinceDate ? "@sinceDate" : "CAST(GETDATE() AS date)";
         var endDate = $"DATEADD(DAY, 1, {startDate})";
@@ -830,6 +838,10 @@ internal sealed class TrendyolGoPriceStockWorkbench(
         var priceFilter = $"({priceDate} >= {startDate} AND {priceDate} < {endDate})";
         if (flaggedOnly)
             priceFilter = $"({priceFilter} AND COALESCE(priceRow.sfiyat_degisti, 0) = 1)";
+
+        // Only widen the date predicate. Store, barcode and search filters apply to both branches.
+        if (syncWebProductPrices)
+            priceFilter = $"({priceFilter} OR NOT {DirectSaleBlockedExpression})";
 
         if (!includeChangedSaleOffProducts)
             return priceFilter;

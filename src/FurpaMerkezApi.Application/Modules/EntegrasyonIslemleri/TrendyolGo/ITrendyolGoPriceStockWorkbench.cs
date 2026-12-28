@@ -75,7 +75,8 @@ public sealed record TrendyolGoDirectPriceStockQueryRequest(
     DateTime? SinceDate = null,
     bool? OnlyFlaggedChanged = null,
     string? Search = null,
-    int Take = 0);
+    int Take = 0,
+    bool SyncWebProductPrices = false);
 
 public sealed record TrendyolGoDirectPriceStockItem(
     string Barcode,
@@ -116,7 +117,8 @@ public sealed record TrendyolGoDirectPriceStockDispatchRequest(
     IReadOnlyCollection<string>? Barcodes = null,
     bool AutoCreateMissingCatalog = true,
     bool SyncWebProductStocks = false,
-    bool EnforceBulkStoreEligibility = false);
+    bool EnforceBulkStoreEligibility = false,
+    bool SyncWebProductPrices = false);
 
 public sealed record TrendyolGoDirectStoreDispatchResult(
     long StoreId,
@@ -179,7 +181,21 @@ public sealed record TrendyolGoWorkflowIssueDto(
     int AffectedItemCount = 1,
     string? RawMessage = null,
     IReadOnlyCollection<string>? RawMessages = null,
-    bool CountIsExact = false);
+    bool CountIsExact = false,
+    string? ProductHint = null)
+{
+    // Identifies the stage to investigate, not the party at fault.
+    public string Source => Code switch
+    {
+        "BRAND_MAPPING_REQUIRED" or "CATEGORY_MAPPING_REQUIRED" or "BARCODE_MISMATCH"
+            or "LOCAL_VALIDATION" => "furpa",
+        "CONNECTION_ERROR" => "connection",
+        "RESULT_UNCONFIRMED" => "unknown",
+        "DAILY_STOCK_LOCK" or "STOCK_CLOSED" or "CATALOG_PRODUCT_NOT_FOUND" or
+            "DUPLICATE_REQUEST_WINDOW" or "PRICE_VALIDATION_FAILED" or "UPSTREAM_REJECTED" => "trendyol",
+        _ => "unknown"
+    };
+}
 
 public sealed record TrendyolGoBatchReportingDto(
     int? ItemCount,
