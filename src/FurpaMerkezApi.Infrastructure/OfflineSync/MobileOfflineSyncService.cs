@@ -50,7 +50,7 @@ public sealed class MobileOfflineSyncService(
         var logicalRequestJson = logicalRequestPayload is null
             ? requestJson
             : JsonSerializer.Serialize(logicalRequestPayload, JsonOptions);
-        var requestFingerprint = ComputeLogicalFingerprint(logicalRequestJson);
+        var requestFingerprint = ComputeLogicalFingerprint(logicalRequestJson, operationCode);
 
         await using var logicalRequestLock = await OfflineLogicalRequestLock.AcquireAsync(
             authDbContext,
@@ -1065,11 +1065,11 @@ public sealed class MobileOfflineSyncService(
         string.Equals(record.RequestFingerprint, requestFingerprint, StringComparison.Ordinal) ||
         (!string.IsNullOrWhiteSpace(record.RequestPayload) &&
          string.Equals(
-             ComputeLogicalFingerprint(record.RequestPayload),
+             ComputeLogicalFingerprint(record.RequestPayload, record.OperationCode),
              requestFingerprint,
              StringComparison.Ordinal));
 
-    private static string ComputeLogicalFingerprint(string payload)
+    private static string ComputeLogicalFingerprint(string payload, string? operationCode = null)
     {
         using var document = JsonDocument.Parse(payload);
         using var stream = new MemoryStream();
@@ -1092,7 +1092,30 @@ public sealed class MobileOfflineSyncService(
                         continue;
                     }
 
-                    property.WriteTo(writer);
+                    // Older virman requests did not serialize their zero financial amount.
+                    if (operationCode == "stok-islemleri.virmanlar.create" && property.NameEquals("lines") &&
+                        property.Value.ValueKind == JsonValueKind.Array)
+                    {
+                        writer.WritePropertyName(property.Name);
+                        writer.WriteStartArray();
+                        foreach (var line in property.Value.EnumerateArray())
+                        {
+                            writer.WriteStartObject();
+                            foreach (var field in line.EnumerateObject())
+                            {
+                                if (field.NameEquals("amount") && field.Value.ValueKind == JsonValueKind.Number &&
+                                    field.Value.TryGetDouble(out var amount) && amount == 0d)
+                                    continue;
+                                field.WriteTo(writer);
+                            }
+                            writer.WriteEndObject();
+                        }
+                        writer.WriteEndArray();
+                    }
+                    else
+                    {
+                        property.WriteTo(writer);
+                    }
                 }
                 writer.WriteEndObject();
             }

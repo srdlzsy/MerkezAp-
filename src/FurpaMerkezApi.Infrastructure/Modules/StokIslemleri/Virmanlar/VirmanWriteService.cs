@@ -42,7 +42,8 @@ public sealed class VirmanWriteService(
 
     public async Task<CreateVirmanResponse> ExecuteAsync(
         CreateVirmanRequest request,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        object? logicalRequestPayload = null)
     {
         request = request with
         {
@@ -66,7 +67,10 @@ public sealed class VirmanWriteService(
             innerCancellationToken => ExecuteRoutedAsync(request, innerCancellationToken),
             cancellationToken,
             preventReexecutionAfterUncertainOutcome: true,
-            verifyCompletedWithRecovery: true);
+            verifyCompletedWithRecovery: true,
+            logicalRequestPayload: logicalRequestPayload,
+            restoreRequestPayload: logicalRequestPayload is null ? null :
+                stored => request = MobileOfflineSyncService.DeserializeRequest<CreateVirmanRequest>(stored));
     }
 
     public Task<OfflineSyncStatusDto<CreateVirmanResponse>> GetOfflineSyncStatusAsync(
@@ -662,7 +666,7 @@ public sealed class VirmanWriteService(
             sth_taxfree_fl = false,
             sth_ilave_edilecek_kdv = 0d,
             sth_ismerkezi_kodu = string.Empty,
-            sth_HareketGrupKodu1 = string.Empty,
+            sth_HareketGrupKodu1 = NormalizeText(line.MovementGroupCode1, 25),
             sth_HareketGrupKodu2 = string.Empty,
             sth_HareketGrupKodu3 = string.Empty,
             sth_Olcu1 = 0d,
@@ -715,6 +719,11 @@ public sealed class VirmanWriteService(
             }
 
             CreateQuantityLimits.EnsureWithinMaximum(line.Quantity, nameof(request.Lines));
+
+            if (!double.IsFinite(line.Amount) || line.Amount < 0d)
+            {
+                throw new ArgumentException("Line amount must be finite and non-negative.", nameof(request.Lines));
+            }
 
             if (line.UnitPointer is < 1 or > byte.MaxValue)
             {

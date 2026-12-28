@@ -128,7 +128,7 @@ internal static class StockMovementMikroApiPayloadFactory
                     line.LotNo,
                     NormalizeText(line.ProjectCode, 25),
                     -1,
-                    string.Empty,
+                    NormalizeText(line.MovementGroupCode1, 25),
                     string.Empty,
                     string.Empty,
                     NormalizeText(offlineTraceKey, 25),

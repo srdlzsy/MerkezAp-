@@ -1,8 +1,10 @@
 using System.Text.Json;
+using FurpaMerkezApi.Application.Common.Errors;
 using FurpaMerkezApi.Application.Modules.StokIslemleri.EtParcalama;
 using FurpaMerkezApi.Application.Modules.StokIslemleri.Virmanlar;
 using FurpaMerkezApi.Domain.Entities;
 using FurpaMerkezApi.Infrastructure.Modules.StokIslemleri.Virmanlar;
+using FurpaMerkezApi.Infrastructure.OfflineSync;
 using FurpaMerkezApi.Infrastructure.Persistence;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +25,7 @@ public sealed class MeatBreakdownService(
     private const byte PurchaseReceiptDocumentType = 13;
     private const decimal DefaultMinYieldPercent = 88m;
     private const decimal DefaultMaxYieldPercent = 100m;
+    private const string VirmanOperationCode = "stok-islemleri.virmanlar.create";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -54,7 +57,7 @@ public sealed class MeatBreakdownService(
             .ToArray();
 
         var stockNames = await LoadStockNamesAsync(allStockCodes, cancellationToken);
-        var salesPrices = await LoadSalesPricesAsync(allStockCodes, cancellationToken);
+        var salesPrices = await LoadSalesPricesAsync(allStockCodes, warehouseNo, cancellationToken);
         var latestCosts = await LoadLatestPurchaseCostsAsync(sourceCodes, cancellationToken);
         var stockBalances = warehouseNo.HasValue
             ? await LoadWarehouseStockBalancesAsync(warehouseNo.Value, sourceCodes, cancellationToken)
@@ -180,7 +183,7 @@ public sealed class MeatBreakdownService(
 
         await PersistStoredTemplatesAsync(templates, updatedBy, $"Et parcalama sablonu guncellendi: {saved.SourceStockCode}", cancellationToken);
 
-        var salesPrices = await LoadSalesPricesAsync(allStockCodes, cancellationToken);
+        var salesPrices = await LoadSalesPricesAsync(allStockCodes, null, cancellationToken);
         var latestCosts = await LoadLatestPurchaseCostsAsync([sourceCode], cancellationToken);
         return MapTemplateDto(
             saved,
@@ -231,7 +234,7 @@ public sealed class MeatBreakdownService(
         MeatBreakdownTemplateDto? templateDto = null;
         if (template is not null)
         {
-            var salesPrices = await LoadSalesPricesAsync(allStockCodes, cancellationToken);
+            var salesPrices = await LoadSalesPricesAsync(allStockCodes, warehouseNo, cancellationToken);
             templateDto = MapTemplateDto(template, stockNames, salesPrices, latestCosts, balances, includeBalance: true);
         }
 
@@ -268,6 +271,22 @@ public sealed class MeatBreakdownService(
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
+
+        if (request.RequestedByUserId is null || request.RequestedByUserId == Guid.Empty)
+            throw new ArgumentException("Et parcalama kaydi icin kullanici bilgisi gereklidir.");
+        request = request with { ClientRequestId = request.ClientRequestId ?? Guid.NewGuid() };
+        var storedPayload = await FindStoredPayloadAsync(request.RequestedByUserId.Value, request.ClientRequestId.Value, cancellationToken);
+        if (storedPayload is not null)
+        {
+            var stored = MobileOfflineSyncService.DeserializeRequest<CreateVirmanRequest>(storedPayload);
+            if (stored.CalculationContext is null)
+                return await ReplayLegacyAsync(request, stored, cancellationToken);
+            var prepared = JsonSerializer.Deserialize<PreparedCalculation>(stored.CalculationContext, JsonOptions)
+                ?? throw new InvalidOperationException("Kayitli et parcalama maliyet plani okunamadi.");
+            if (!SameLogicalRequest(prepared.Request, request))
+                throw PayloadMismatch();
+            return await ExecutePreparedAsync(stored with { ClientRequestId = request.ClientRequestId }, cancellationToken);
+        }
 
         var context = await BuildCalculationContextAsync(
             request.WarehouseNo,
@@ -317,21 +336,37 @@ public sealed class MeatBreakdownService(
                 null,
                 0,
                 MeatBreakdownConstants.ProjectCodeMarker,
-                (double)line.AllocatedTotalCost));
+                (double)line.AllocatedTotalCost,
+                line.LineCategory));
         }
 
-        var virmanResponse = await virmanWriteService.ExecuteAsync(
-            new CreateVirmanRequest(
-                request.WarehouseNo,
-                request.MovementDate,
-                request.DocumentDate,
-                documentNo,
-                effectiveDescription,
-                virmanLines,
-                request.ClientRequestId,
-                request.RequestedByUserId,
-                request.ForceCreateNew),
-            cancellationToken);
+        var movementDate = request.MovementDate?.Date ?? DateTime.Today;
+        var preparedRequest = new CreateVirmanRequest(
+            request.WarehouseNo,
+            movementDate,
+            request.DocumentDate?.Date ?? movementDate,
+            documentNo,
+            effectiveDescription,
+            virmanLines,
+            request.ClientRequestId,
+            request.RequestedByUserId,
+            request.ForceCreateNew,
+            JsonSerializer.Serialize(new PreparedCalculation(
+                request with { ClientRequestId = null, RequestedByUserId = null, ForceCreateNew = false }, preview), JsonOptions));
+        return await ExecutePreparedAsync(preparedRequest, cancellationToken);
+    }
+
+    private async Task<MeatBreakdownDocumentDetailDto> ExecutePreparedAsync(
+        CreateVirmanRequest request, CancellationToken cancellationToken)
+    {
+        var logicalRequest = JsonSerializer.Deserialize<PreparedCalculation>(request.CalculationContext!, JsonOptions)!.Request;
+        var virmanResponse = await virmanWriteService.ExecuteAsync(request, cancellationToken, logicalRequest);
+        // A recent identical request may have joined another prepared document.
+        var storedPayload = await FindStoredPayloadAsync(request.RequestedByUserId!.Value, request.ClientRequestId!.Value, cancellationToken)
+            ?? throw new InvalidOperationException("Kayitli et parcalama maliyet plani bulunamadi.");
+        request = MobileOfflineSyncService.DeserializeRequest<CreateVirmanRequest>(storedPayload);
+        var preview = JsonSerializer.Deserialize<PreparedCalculation>(request.CalculationContext!, JsonOptions)!.Preview;
+        var effectiveDescription = request.Description ?? string.Empty;
 
         var detailLines = preview.Lines
             .Select((line, index) => new MeatBreakdownDocumentLineDto(
@@ -422,7 +457,8 @@ public sealed class MeatBreakdownService(
                 m.sth_cikis_depo_no ?? m.sth_giris_depo_no ?? 0,
                 m.sth_stok_kod ?? string.Empty,
                 m.sth_miktar ?? 0d,
-                m.sth_tutar ?? 0d))
+                m.sth_tutar ?? 0d,
+                m.sth_HareketGrupKodu1))
             .ToArrayAsync(cancellationToken);
 
         if (rows.Length == 0)
@@ -480,7 +516,7 @@ public sealed class MeatBreakdownService(
                 var qty = Math.Round((decimal)inRow.Quantity, 3, MidpointRounding.AwayFromZero);
                 var code = NormalizeStockCode(inRow.StockCode);
                 var name = stockNames.GetValueOrDefault(code, code);
-                var category = ResolveLineCategory(template, code, name);
+                var category = ResolveStoredLineCategory(inRow.LineCategory, template, code, name);
                 if (category == MeatBreakdownConstants.CategoryByProduct)
                 {
                     byProductKg += qty;
@@ -643,7 +679,8 @@ public sealed class MeatBreakdownService(
                 m.sth_cikis_depo_no ?? m.sth_giris_depo_no ?? 0,
                 m.sth_stok_kod ?? string.Empty,
                 m.sth_miktar ?? 0d,
-                m.sth_tutar ?? 0d))
+                m.sth_tutar ?? 0d,
+                m.sth_HareketGrupKodu1))
             .ToArrayAsync(cancellationToken);
 
         var outgoing = rows.Where(r => r.MovementType == OutgoingMovementType).ToArray();
@@ -679,7 +716,7 @@ public sealed class MeatBreakdownService(
             var amount = Math.Round((decimal)inRow.Amount, 2, MidpointRounding.AwayFromZero);
             var unitCost = qty > 0m ? Math.Round(amount / qty, 4, MidpointRounding.AwayFromZero) : 0m;
             var ratio = sourceQty > 0m ? Math.Round((qty / sourceQty) * 100m, 2, MidpointRounding.AwayFromZero) : 0m;
-            var category = ResolveLineCategory(template, code, name);
+            var category = ResolveStoredLineCategory(inRow.LineCategory, template, code, name);
             if (category == MeatBreakdownConstants.CategoryByProduct)
             {
                 byProductKg += qty;
@@ -803,7 +840,7 @@ public sealed class MeatBreakdownService(
         var warehouseName = warehouseNames.GetValueOrDefault(warehouseNo, $"Depo {warehouseNo}");
         var balances = await LoadWarehouseStockBalancesAsync(warehouseNo, [normalizedSourceCode], cancellationToken);
         var stockOnHand = balances.GetValueOrDefault(normalizedSourceCode, 0m);
-        var salesPrices = await LoadSalesPricesAsync(allStockCodes, cancellationToken);
+        var salesPrices = await LoadSalesPricesAsync(allStockCodes, warehouseNo, cancellationToken);
 
         decimal unitCost;
         string costSource;
@@ -980,6 +1017,7 @@ public sealed class MeatBreakdownService(
 
     private async Task<Dictionary<string, decimal>> LoadSalesPricesAsync(
         IReadOnlyCollection<string> stockCodes,
+        int? warehouseNo,
         CancellationToken cancellationToken)
     {
         if (stockCodes.Count == 0)
@@ -993,6 +1031,9 @@ public sealed class MeatBreakdownService(
                 f.sfiyat_stokkod != null &&
                 stockCodes.Contains(f.sfiyat_stokkod) &&
                 f.sfiyat_listesirano == 1 &&
+                f.sfiyat_birim_pntr == 1 &&
+                (f.sfiyat_odemeplan ?? 0) == 0 &&
+                ((f.sfiyat_deposirano ?? 0) == 0 || (warehouseNo.HasValue && f.sfiyat_deposirano == warehouseNo.Value)) &&
                 f.sfiyat_iptal != true &&
                 f.sfiyat_fiyati.HasValue &&
                 f.sfiyat_fiyati.Value > 0d)
@@ -1000,14 +1041,17 @@ public sealed class MeatBreakdownService(
             {
                 Code = f.sfiyat_stokkod!,
                 Price = f.sfiyat_fiyati!.Value,
-                Updated = f.sfiyat_lastup_date ?? f.sfiyat_create_date
+                WarehouseNo = f.sfiyat_deposirano ?? 0,
+                Updated = f.sfiyat_lastup_date ?? f.sfiyat_create_date,
+                Id = f.sfiyat_Guid
             })
             .ToArrayAsync(cancellationToken);
 
         var dict = new Dictionary<string, decimal>(StringComparer.OrdinalIgnoreCase);
         foreach (var group in rows.GroupBy(r => NormalizeStockCode(r.Code), StringComparer.OrdinalIgnoreCase))
         {
-            var latest = group.OrderByDescending(x => x.Updated).First();
+            var latest = group.OrderByDescending(x => warehouseNo.HasValue && x.WarehouseNo == warehouseNo.Value)
+                .ThenByDescending(x => x.Updated).ThenByDescending(x => x.Id).First();
             dict[group.Key] = Math.Round((decimal)latest.Price, 4, MidpointRounding.AwayFromZero);
         }
 
@@ -1033,6 +1077,7 @@ public sealed class MeatBreakdownService(
                 m.sth_tarih.Value >= lookbackStart &&
                 (m.sth_evraktip == PurchaseInvoiceDocumentType || m.sth_evraktip == PurchaseReceiptDocumentType) &&
                 m.sth_tip == IncomingMovementType &&
+                (m.sth_normal_iade ?? 0) == NormalMovement &&
                 m.sth_iptal != true &&
                 m.sth_miktar.HasValue &&
                 m.sth_miktar.Value > 0d &&
@@ -1044,7 +1089,8 @@ public sealed class MeatBreakdownService(
                 Date = m.sth_tarih!.Value,
                 Created = m.sth_create_date,
                 Qty = m.sth_miktar!.Value,
-                Amount = m.sth_tutar!.Value
+                Amount = m.sth_tutar!.Value - (m.sth_iskonto1 ?? 0d) - (m.sth_iskonto2 ?? 0d) -
+                    (m.sth_iskonto3 ?? 0d) - (m.sth_iskonto4 ?? 0d) - (m.sth_iskonto5 ?? 0d) - (m.sth_iskonto6 ?? 0d)
             })
             .ToArrayAsync(cancellationToken);
 
@@ -1052,7 +1098,7 @@ public sealed class MeatBreakdownService(
         foreach (var group in rows.GroupBy(r => NormalizeStockCode(r.Code), StringComparer.OrdinalIgnoreCase))
         {
             var latest = group.OrderByDescending(x => x.Date).ThenByDescending(x => x.Created).First();
-            var unitCost = Math.Round((decimal)(latest.Amount / latest.Qty), 4, MidpointRounding.AwayFromZero);
+            var unitCost = Math.Max(0m, Math.Round((decimal)(latest.Amount / latest.Qty), 4, MidpointRounding.AwayFromZero));
             dict[group.Key] = new LatestPurchaseCostInfo(unitCost, latest.Date.Date);
         }
 
@@ -1152,6 +1198,52 @@ public sealed class MeatBreakdownService(
         return MeatBreakdownConstants.CategoryMainMeat;
     }
 
+    private static string ResolveStoredLineCategory(string? category, StoredTemplate? template, string stockCode, string stockName) =>
+        category is MeatBreakdownConstants.CategoryMainMeat or MeatBreakdownConstants.CategoryByProduct
+            ? category : ResolveLineCategory(template, stockCode, stockName);
+
+    private static bool SameLogicalRequest(CreateMeatBreakdownRequest first, CreateMeatBreakdownRequest second) =>
+        JsonSerializer.Serialize(first with { ClientRequestId = null, RequestedByUserId = null, ForceCreateNew = false }, JsonOptions) ==
+        JsonSerializer.Serialize(second with { ClientRequestId = null, RequestedByUserId = null, ForceCreateNew = false }, JsonOptions);
+
+    private static OperationConflictException PayloadMismatch() => new(
+        OperationConflictErrorCodes.ClientRequestPayloadMismatch,
+        "Ayni istek kimligi farkli et parcalama bilgileriyle kullanilamaz. Ilk kayitli istekle devam edin.", false);
+
+    private Task<string?> FindStoredPayloadAsync(Guid userId, Guid requestId, CancellationToken cancellationToken) =>
+        authDbContext.MobileOfflineSyncRequests.AsNoTracking()
+            .Where(row => row.OperationCode == VirmanOperationCode && row.RequestedByUserId == userId &&
+                row.ClientRequestId == requestId.ToString("D"))
+            .Select(row => row.RequestPayload).SingleOrDefaultAsync(cancellationToken);
+
+    private async Task<MeatBreakdownDocumentDetailDto> ReplayLegacyAsync(
+        CreateMeatBreakdownRequest request, CreateVirmanRequest stored, CancellationToken cancellationToken)
+    {
+        var source = stored.Lines.Where(line => line.MovementType == OutgoingMovementType).ToArray();
+        var outputs = stored.Lines.Where(line => line.MovementType == IncomingMovementType).ToArray();
+        if (stored.WarehouseNo != request.WarehouseNo || source.Length != 1 || source[0].Quantity <= 0d ||
+            stored.Lines.Any(line => line.ProjectCode != MeatBreakdownConstants.ProjectCodeMarker) ||
+            NormalizeStockCode(source[0].StockCode) != NormalizeStockCode(request.SourceStockCode) ||
+            Math.Abs((decimal)source[0].Quantity - request.SourceQuantityKg) > 0.000001m ||
+            outputs.Length != request.OutputLines.Count ||
+            request.OutputLines.Any(line => !outputs.Any(saved =>
+                NormalizeStockCode(saved.StockCode) == NormalizeStockCode(line.OutputStockCode) &&
+                Math.Abs((decimal)saved.Quantity - line.QuantityKg) <= 0.000001m)) ||
+            (request.MovementDate.HasValue && request.MovementDate.Value.Date != stored.MovementDate?.Date) ||
+            (request.DocumentDate.HasValue && request.DocumentDate.Value.Date != stored.DocumentDate?.Date) ||
+            (!string.IsNullOrWhiteSpace(request.DocumentNo) && request.DocumentNo.Trim() != stored.DocumentNo) ||
+            (!string.IsNullOrWhiteSpace(request.Description) && NormalizeDescription(request.Description) != stored.Description) ||
+            (request.SourceUnitCostOverride.HasValue && Math.Abs(request.SourceUnitCostOverride.Value -
+                (decimal)(source[0].Amount / source[0].Quantity)) > 0.0001m))
+            throw PayloadMismatch();
+        if (request.OutputLines.Any(line => line.SalesUnitPriceOverride.HasValue))
+            throw new OperationConflictException("MEAT_BREAKDOWN_PREPARED_PLAN_MISSING",
+                "Eski kayitta ilk satis fiyati plani bulunmuyor. Yeni evrak olusturmayin; kayitli virmanin durumunu kontrol edin.", false);
+
+        var response = await virmanWriteService.ExecuteAsync(stored with { ClientRequestId = request.ClientRequestId }, cancellationToken);
+        return await GetDetailAsync(response.WarehouseNo, response.DocumentSerie, response.DocumentOrderNo, cancellationToken);
+    }
+
     private static List<StoredTemplate> CreateDefaultStarterTemplates() =>
     [
         new StoredTemplate(
@@ -1232,6 +1324,8 @@ public sealed class MeatBreakdownService(
 
     private sealed record CalculationContext(MeatBreakdownPreviewDto Preview);
 
+    private sealed record PreparedCalculation(CreateMeatBreakdownRequest Request, MeatBreakdownPreviewDto Preview);
+
     private sealed record MikroBreakdownMovementRow(
         string DocumentSerie,
         int DocumentOrderNo,
@@ -1244,5 +1338,6 @@ public sealed class MeatBreakdownService(
         int WarehouseNo,
         string StockCode,
         double Quantity,
-        double Amount);
+        double Amount,
+        string? LineCategory);
 }

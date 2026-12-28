@@ -115,6 +115,7 @@ public sealed class EtParcalamaController(
     [Authorize(Policy = CreatePolicy)]
     [ProducesResponseType(typeof(MeatBreakdownDocumentDetailDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<MeatBreakdownDocumentDetailDto>> Create(
         [FromBody] CreateMeatBreakdownHttpRequest request,
         CancellationToken cancellationToken = default)

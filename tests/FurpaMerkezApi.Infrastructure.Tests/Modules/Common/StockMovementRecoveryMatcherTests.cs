@@ -131,6 +131,26 @@ public sealed class StockMovementRecoveryMatcherTests
     }
 
     [Fact]
+    public void Virman_RequiresPreparedAmountAndCategoryIncludingExplicitZeroCost()
+    {
+        var request = new CreateVirmanRequest(56, null, null, null, null,
+            [new("A", 1, 2, Amount: 20, MovementGroupCode1: "MainMeat")], RequestId, CalculationContext: "prepared");
+        var row = Row();
+        row.sth_evraktip = 6; row.sth_cins = 3; row.sth_cari_kodu = ""; row.sth_giris_depo_no = 56;
+        row.sth_HareketGrupKodu1 = "MainMeat";
+        Assert.Equal(StockMovementMatch.Complete, StockMovementRecoveryMatcher.Virman(request, [row]));
+        row.sth_HareketGrupKodu1 = "ByProduct";
+        Assert.Equal(StockMovementMatch.Mismatch, StockMovementRecoveryMatcher.Virman(request, [row]));
+        row.sth_HareketGrupKodu1 = "MainMeat";
+        row.sth_tutar = 19;
+        Assert.Equal(StockMovementMatch.Mismatch, StockMovementRecoveryMatcher.Virman(request, [row]));
+        request = request with { Lines = [request.Lines.Single() with { Amount = 0 }] };
+        Assert.Equal(StockMovementMatch.Mismatch, StockMovementRecoveryMatcher.Virman(request, [row]));
+        row.sth_tutar = 0;
+        Assert.Equal(StockMovementMatch.Complete, StockMovementRecoveryMatcher.Virman(request, [row]));
+    }
+
+    [Fact]
     public void Snapshot_RequiresEveryGeneratedFieldToMatch()
     {
         var expected = new[] { Row(), Row(1) };

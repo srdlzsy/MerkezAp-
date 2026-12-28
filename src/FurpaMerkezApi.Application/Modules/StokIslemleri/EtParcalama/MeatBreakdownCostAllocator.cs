@@ -180,39 +180,23 @@ public static class MeatBreakdownCostAllocator
             return;
         }
 
-        var lastPositiveIndex = -1;
+        var totalCents = decimal.Round(totalAmount * 100m, 0, MidpointRounding.AwayFromZero);
+        var remainders = new decimal[weights.Length];
+        var allocatedCents = 0m;
         for (var i = 0; i < weights.Length; i++)
         {
-            if (weights[i] > 0m)
-            {
-                lastPositiveIndex = i;
-            }
+            var exactCents = totalCents * weights[i] / totalWeight;
+            var wholeCents = decimal.Floor(exactCents);
+            target[i] = wholeCents / 100m;
+            allocatedCents += wholeCents;
+            remainders[i] = exactCents - wholeCents;
         }
 
-        if (lastPositiveIndex < 0)
-        {
-            return;
-        }
-
-        var runningSum = 0m;
-        for (var i = 0; i < weights.Length; i++)
-        {
-            if (weights[i] <= 0m)
-            {
-                target[i] = 0m;
-                continue;
-            }
-
-            if (i == lastPositiveIndex)
-            {
-                target[i] = Math.Round(totalAmount - runningSum, 2, MidpointRounding.AwayFromZero);
-            }
-            else
-            {
-                var share = Math.Round(totalAmount * (weights[i] / totalWeight), 2, MidpointRounding.AwayFromZero);
-                target[i] = share;
-                runningSum += share;
-            }
-        }
+        // Allocate remaining pennies to the largest fractions, never a negative last line.
+        var pennies = checked((int)(totalCents - allocatedCents));
+        foreach (var index in Enumerable.Range(0, weights.Length)
+                     .Where(i => weights[i] > 0m)
+                     .OrderByDescending(i => remainders[i]).ThenBy(i => i).Take(pennies))
+            target[index] += 0.01m;
     }
 }

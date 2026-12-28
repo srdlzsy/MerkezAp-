@@ -1,4 +1,5 @@
 using FurpaMerkezApi.Application.Modules.StokIslemleri.Common;
+using FurpaMerkezApi.Application.Modules.StokIslemleri.Virmanlar;
 using FurpaMerkezApi.Infrastructure.Modules.StokIslemleri.Common;
 using Xunit;
 
@@ -6,6 +7,21 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.StokIslemleri.Common;
 
 public sealed class StockMovementMikroApiPayloadFactoryTests
 {
+    [Fact]
+    public void CreateVirman_PreservesAmountAndCategoryInMikroApiPayload()
+    {
+        var request = new CreateVirmanRequest(120, null, null, "ET-PARCALAMA", "Test",
+            [new("MEAT", 0, 5, ProjectCode: "ET-PARCALAMA", Amount: 123.45, MovementGroupCode1: "MainMeat")]);
+        var payload = StockMovementMikroApiPayloadFactory.CreateVirman(request, request.Lines,
+            DateTime.Today, DateTime.Today, "ET-PARCALAMA", "F120", 1, "Test", "trace");
+        var line = Assert.Single(Assert.Single(payload.evraklar).satirlar);
+        Assert.Equal(123.45, line.sth_tutar);
+        Assert.Equal("MainMeat", line.sth_HareketGrupKodu1);
+        Assert.Equal("ET-PARCALAMA", line.sth_proje_kodu);
+        Assert.Equal(120, line.sth_giris_depo_no);
+        Assert.Equal(1, line.sth_birim_pntr);
+    }
+
     [Fact]
     public void CreateStockReceipt_MapsCalculatedLineAmountToTutar()
     {

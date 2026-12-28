@@ -29,7 +29,9 @@ internal static class StockMovementRecoveryMatcher
         request.WarehouseNo, request.ClientRequestId, 6, 3, 0, string.Empty,
         request.Lines.SelectMany(line => (line.MovementType == 2 ? new byte[] { 1, 0 } : [line.MovementType])
             .Select(type => new ExpectedLine(line.StockCode, line.Quantity, line.UnitPointer,
-                type, line.PartyCode, line.LotNo, line.ProjectCode))).ToArray(), rows);
+                type, line.PartyCode, line.LotNo, line.ProjectCode,
+                request.CalculationContext is not null || line.Amount != 0d ? line.Amount : null,
+                MovementGroupCode1: line.MovementGroupCode1))).ToArray(), rows);
 
     internal static StockMovementMatch Snapshot(
         IReadOnlyCollection<STOK_HAREKETLERI> expectedRows,
@@ -66,6 +68,7 @@ internal static class StockMovementRecoveryMatcher
                 !TextEquals(actual.sth_parti_kodu, expected.sth_parti_kodu) ||
                 (actual.sth_lot_no ?? 0) != (expected.sth_lot_no ?? 0) ||
                 !TextEquals(actual.sth_proje_kodu, expected.sth_proje_kodu) ||
+                (expected.sth_evraktip == 6 && !TextEquals(actual.sth_HareketGrupKodu1, expected.sth_HareketGrupKodu1)) ||
                 !TextEquals(actual.sth_cari_srm_merkezi, expected.sth_cari_srm_merkezi) ||
                 !TextEquals(actual.sth_stok_srm_merkezi, expected.sth_stok_srm_merkezi) ||
                 (actual.sth_sip_uid ?? Guid.Empty) != (expected.sth_sip_uid ?? Guid.Empty) ||
@@ -102,6 +105,7 @@ internal static class StockMovementRecoveryMatcher
                 row.sth_birim_pntr != line.UnitPointer || !TextEquals(row.sth_parti_kodu, line.PartyCode) ||
                 (row.sth_lot_no ?? 0) != line.LotNo || !TextEquals(row.sth_proje_kodu, line.ProjectCode) ||
                 (line.Amount.HasValue && !NearlyEquals(row.sth_tutar, line.Amount.Value)) ||
+                (line.MovementGroupCode1 is not null && !TextEquals(row.sth_HareketGrupKodu1, line.MovementGroupCode1)) ||
                 !TextEquals(row.sth_cari_srm_merkezi, line.CustomerCenter) ||
                 !TextEquals(row.sth_stok_srm_merkezi, line.StockCenter) ||
                 (row.sth_sip_uid ?? Guid.Empty) != (line.OrderGuid ?? Guid.Empty) ||
@@ -140,5 +144,6 @@ internal static class StockMovementRecoveryMatcher
 
     private sealed record ExpectedLine(string StockCode, double Quantity, int UnitPointer, byte Type,
         string? PartyCode, int LotNo, string? ProjectCode, double? Amount = null,
-        string? CustomerCenter = null, string? StockCenter = null, Guid? OrderGuid = null);
+        string? CustomerCenter = null, string? StockCenter = null, Guid? OrderGuid = null,
+        string? MovementGroupCode1 = null);
 }

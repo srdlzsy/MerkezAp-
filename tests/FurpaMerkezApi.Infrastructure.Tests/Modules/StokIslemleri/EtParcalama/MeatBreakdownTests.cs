@@ -74,6 +74,34 @@ public sealed class MeatBreakdownTests
     }
 
     [Fact]
+    public void Allocation_DoesNotAssignNegativeCostWhenPenniesAreFewerThanOutputLines()
+    {
+        var lines = Enumerable.Range(0, 4).Select(i => new MeatBreakdownAllocationInputLine(
+            $"CUT{i}", "Meat", MeatBreakdownConstants.CategoryMainMeat, 1m, 1m)).ToArray();
+        var result = MeatBreakdownCostAllocator.Calculate(4m, 0.005m, lines);
+        Assert.Equal(0.02m, result.SourceTotalCost);
+        Assert.Equal(result.SourceTotalCost, result.Lines.Sum(line => line.AllocatedTotalCost));
+        Assert.Equal(new[] { 0.01m, 0.01m, 0m, 0m }, result.Lines.Select(line => line.AllocatedTotalCost));
+        Assert.All(result.Lines, line => Assert.True(line.AllocatedTotalCost >= 0m));
+    }
+
+    [Theory]
+    [InlineData(0.01)]
+    [InlineData(0.02)]
+    [InlineData(100.01)]
+    [InlineData(61000.01)]
+    [InlineData(100000000000)]
+    public void Allocation_PreservesExactSumAndNonNegativeShares(decimal total)
+    {
+        var lines = Enumerable.Range(1, 10).Select(i => new MeatBreakdownAllocationInputLine(
+            $"CUT{i}", "Meat", MeatBreakdownConstants.CategoryMainMeat, i, i == 10 ? 0m : i * 1.13m)).ToArray();
+        var result = MeatBreakdownCostAllocator.Calculate(100m, total / 100m, lines);
+        Assert.Equal(result.SourceTotalCost, result.Lines.Sum(line => line.AllocatedTotalCost));
+        Assert.All(result.Lines, line => Assert.InRange(line.AllocatedTotalCost, 0m, result.SourceTotalCost));
+        Assert.Equal(0m, result.Lines.Last().AllocatedTotalCost);
+    }
+
+    [Fact]
     public void PermissionCatalog_ContainsAllSixEtParcalamaPermissions()
     {
         var expected = new[]
