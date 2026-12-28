@@ -348,6 +348,7 @@ public sealed partial class EDespatchService(
         {
             var queueMs = timer.ElapsedMilliseconds;
             long lockedAt, numberedAt, preparedAt;
+            var lookup = new NumberLookupTimings();
             await using (var numberLock = await AcquireDocumentNumberLockAsync(cancellationToken))
             {
                 lockedAt = timer.ElapsedMilliseconds;
@@ -355,7 +356,8 @@ public sealed partial class EDespatchService(
                     DateTime.Now.Year,
                     options.Value,
                     includeAuthDb: true,
-                    cancellationToken: cancellationToken);
+                    cancellationToken: cancellationToken,
+                    timings: lookup);
                 numberedAt = timer.ElapsedMilliseconds;
                 var uuid = Guid.NewGuid().ToString();
                 despatch = build(number, uuid);
@@ -376,8 +378,9 @@ public sealed partial class EDespatchService(
 
             var reservedAt = timer.ElapsedMilliseconds;
             logger.LogInformation(
-                "E-despatch reservation completed. Document={Document}, ElapsedMs={ElapsedMs}, QueueMs={QueueMs}, NumberLockMs={NumberLockMs}, NumberQueryMs={NumberQueryMs}, PrepareMs={PrepareMs}, PersistAndUnlockMs={PersistAndUnlockMs}",
+                "E-despatch reservation completed. Document={Document}, ElapsedMs={ElapsedMs}, QueueMs={QueueMs}, NumberLockMs={NumberLockMs}, NumberQueryMs={NumberQueryMs}, MikroMs={MikroMs}, FlowMs={FlowMs}, ReservationMs={ReservationMs}, UyumsoftCheckMs={UyumsoftCheckMs}, Checks={Checks}, PrepareMs={PrepareMs}, PersistAndUnlockMs={PersistAndUnlockMs}",
                 submission.DocumentKey, reservedAt, queueMs, lockedAt - queueMs, numberedAt - lockedAt,
+                lookup.MikroMs, lookup.FlowMs, lookup.ReservationMs, lookup.UyumsoftMs, lookup.Checks,
                 preparedAt - numberedAt, reservedAt - preparedAt);
             timer.Restart();
 
@@ -3929,13 +3932,22 @@ public sealed partial class EDespatchService(
             : "E-despatch was sent to Uyumsoft in Direct mode, but Mikro metadata could not be updated. " +
               "Do not resend; use the returned FRM document number and UUID for manual recovery.";
 
+    private sealed class NumberLookupTimings
+    {
+        public long MikroMs, FlowMs, ReservationMs, UyumsoftMs;
+        public int Checks;
+    }
+
     private async Task<string> BuildEDespatchDocumentNoAsync(
         int year,
         EDespatchOptions config,
         bool includeAuthDb,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        NumberLookupTimings? timings = null)
     {
-        var nextSequence = await GetNextDocumentSequenceAsync(year, includeAuthDb, cancellationToken);
+        timings ??= new NumberLookupTimings();
+        var nextSequence = await GetNextDocumentSequenceAsync(year, includeAuthDb, timings, cancellationToken);
+        var checksStarted = Stopwatch.GetTimestamp();
 
         for (var attempt = 0; attempt < DocumentNumberAvailabilityAttemptCount; attempt++)
         {
@@ -3945,8 +3957,16 @@ public sealed partial class EDespatchService(
             }
 
             var candidate = $"{CommonEDespatchDocumentPrefix}{year}{nextSequence:D9}";
+            timings.Checks++;
             if (!await IsOutboxDocumentNumberUsedAsync(config, candidate, cancellationToken))
             {
+                timings.UyumsoftMs = (long)Stopwatch.GetElapsedTime(checksStarted).TotalMilliseconds;
+                if (!includeAuthDb && timings.MikroMs + timings.UyumsoftMs >= 1000)
+                {
+                    logger.LogInformation(
+                        "Slow standalone e-despatch number lookup. MikroMs={MikroMs}, UyumsoftCheckMs={UyumsoftCheckMs}, Checks={Checks}",
+                        timings.MikroMs, timings.UyumsoftMs, timings.Checks);
+                }
                 return candidate;
             }
 
@@ -4050,8 +4070,10 @@ public sealed partial class EDespatchService(
     private async Task<int> GetNextDocumentSequenceAsync(
         int year,
         bool includeAuthDb,
+        NumberLookupTimings timings,
         CancellationToken cancellationToken)
     {
+        var timer = Stopwatch.StartNew();
         var prefixWithYear = $"{CommonEDespatchDocumentPrefix}{year}";
         var latestMikroDocumentNo = await mikroWriteDbContext.STOK_HAREKETLERIs
             .AsNoTracking()
@@ -4062,10 +4084,12 @@ public sealed partial class EDespatchService(
             .OrderByDescending(movement => movement.sth_belge_no)
             .Select(movement => movement.sth_belge_no!)
             .FirstOrDefaultAsync(cancellationToken);
+        timings.MikroMs = timer.ElapsedMilliseconds;
         string? latestTrackedDocumentNo = null;
         string? latestReservedDocumentNo = null;
         if (includeAuthDb)
         {
+            timer.Restart();
             latestTrackedDocumentNo = await authDbContext.DocumentFlows
                 .AsNoTracking()
                 .Where(flow =>
@@ -4076,9 +4100,12 @@ public sealed partial class EDespatchService(
                 .Select(flow => flow.ExternalDocumentNo!)
                 .FirstOrDefaultAsync(cancellationToken);
 
+            timings.FlowMs = timer.ElapsedMilliseconds;
+            timer.Restart();
             latestReservedDocumentNo = await authDbContext.EDespatchSubmissions.AsNoTracking()
                 .Where(x => x.DocumentNo.StartsWith(prefixWithYear))
                 .OrderByDescending(x => x.DocumentNo).Select(x => x.DocumentNo).FirstOrDefaultAsync(cancellationToken);
+            timings.ReservationMs = timer.ElapsedMilliseconds;
         }
         var nextSequence = Math.Max(ParseEDespatchSequence(latestReservedDocumentNo, prefixWithYear), Math.Max(
             ParseEDespatchSequence(latestMikroDocumentNo, prefixWithYear),

@@ -1,4 +1,5 @@
 using System.Data;
+using System.Diagnostics;
 using FurpaMerkezApi.Infrastructure.Modules.Common;
 using System.Text.Json;
 using FurpaMerkezApi.Application.Modules.Common.OfflineSync;
@@ -187,41 +188,57 @@ public sealed class StockReceiptWriteService(
                     }
 
                     var pricedLines = await BuildPricedLinesAsync(lines, kind, cancellationToken);
+                    // Prepare fresh, untracked rows per attempt. Only the sequence depends on the locked read.
+                    var movements = pricedLines
+                        .Select((pricedLine, rowNo) => CreateMovement(
+                            request,
+                            pricedLine.Line,
+                            pricedLine.LineAmount,
+                            creator,
+                            acceptor,
+                            description,
+                            movementGenre,
+                            workOrderExpenseCode,
+                            rowNo,
+                            now,
+                            movementDate,
+                            documentDate,
+                            documentNo,
+                            documentSerie,
+                            offlineTraceKey))
+                        .ToArray();
                     await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
                         IsolationLevel.Serializable,
                         cancellationToken);
+                    var sqlSession = mikroWriteDbContext.Database.IsSqlServer()
+                        ? (mikroWriteDbContext.Database.GetDbConnection() as SqlConnection)?.ServerProcessId
+                        : null;
+                    var waitStarted = Stopwatch.GetTimestamp();
                     await MikroStockMovementWriteCoordinator.AcquireAsync(
                         mikroWriteDbContext,
                         mikroWriteBatchingOptions.CurrentValue,
                         cancellationToken);
+                    var writeStarted = Stopwatch.GetTimestamp();
+                    long? insertStarted = null;
+                    long? commitStarted = null;
+                    long writeEnded = 0;
+                    var useBulk = false;
+                    var committed = false;
 
                     try
                     {
                         var documentOrderNo = await GetNextDocumentOrderNoAsync(
                             documentSerie,
                             cancellationToken);
-                        var movements = pricedLines
-                            .Select((pricedLine, rowNo) => CreateMovement(
-                                request,
-                                pricedLine.Line,
-                                pricedLine.LineAmount,
-                                creator,
-                                acceptor,
-                                description,
-                                movementGenre,
-                                workOrderExpenseCode,
-                                rowNo,
-                                now,
-                                movementDate,
-                                documentDate,
-                                documentNo,
-                                documentSerie,
-                                documentOrderNo,
-                                offlineTraceKey))
-                            .ToArray();
+                        foreach (var movement in movements)
+                        {
+                            movement.sth_evrakno_sira = documentOrderNo;
+                        }
 
                         var batchingOptions = mikroWriteBatchingOptions.CurrentValue;
-                        if (batchingOptions.StockReceiptEnabled)
+                        useBulk = batchingOptions.StockReceiptEnabled;
+                        insertStarted = Stopwatch.GetTimestamp();
+                        if (useBulk)
                         {
                             await MikroStockMovementBulkWriter.WriteAsync(
                                 mikroWriteDbContext,
@@ -235,7 +252,10 @@ public sealed class StockReceiptWriteService(
                             await mikroWriteDbContext.STOK_HAREKETLERIs.AddRangeAsync(movements, cancellationToken);
                             await mikroWriteDbContext.SaveChangesAsync(cancellationToken);
                         }
+                        commitStarted = Stopwatch.GetTimestamp();
                         await transaction.CommitAsync(cancellationToken);
+                        writeEnded = Stopwatch.GetTimestamp();
+                        committed = true;
 
                         return new CreateStockReceiptResponse(
                             documentSerie,
@@ -253,8 +273,28 @@ public sealed class StockReceiptWriteService(
                     }
                     catch
                     {
+                        writeEnded = Stopwatch.GetTimestamp();
                         await transaction.RollbackAsync(CancellationToken.None);
                         throw;
+                    }
+                    finally
+                    {
+                        // Emit one summary after commit or rollback, excluding queue time from the insert.
+                        var elapsed = Stopwatch.GetElapsedTime(writeStarted, writeEnded);
+                        if (elapsed.TotalSeconds >= 2)
+                        {
+                            var insertMs = insertStarted.HasValue
+                                ? Stopwatch.GetElapsedTime(insertStarted.Value, commitStarted ?? writeEnded).TotalMilliseconds
+                                : (double?)null;
+                            logger.LogInformation(
+                                "Stock receipt write phase ended. Kind={Kind}, WarehouseNo={WarehouseNo}, Attempt={Attempt}, SQL={Session}, CommitConfirmed={Committed}, LineCount={LineCount}, Bulk={Bulk}, WaitMs={WaitMs:F0}, SequenceMs={SequenceMs:F0}, InsertMs={InsertMs:F0}, InsertMsPerRow={InsertMsPerRow:F2}, CommitMs={CommitMs:F0}, ElapsedMs={ElapsedMs:F0}",
+                                kind, request.WarehouseNo, executionAttempt, sqlSession, committed, movements.Length, useBulk,
+                                Stopwatch.GetElapsedTime(waitStarted, writeStarted).TotalMilliseconds,
+                                Stopwatch.GetElapsedTime(writeStarted, insertStarted ?? writeEnded).TotalMilliseconds,
+                                insertMs, insertMs / movements.Length,
+                                commitStarted.HasValue ? Stopwatch.GetElapsedTime(commitStarted.Value, writeEnded).TotalMilliseconds : (double?)null,
+                                elapsed.TotalMilliseconds);
+                        }
                     }
                 });
 
@@ -707,7 +747,6 @@ public sealed class StockReceiptWriteService(
         DateTime documentDate,
         string documentNo,
         string documentSerie,
-        int documentOrderNo,
         string offlineTraceKey) =>
         new()
         {
@@ -735,7 +774,6 @@ public sealed class StockReceiptWriteService(
             sth_normal_iade = NormalMovement,
             sth_evraktip = StockReceiptDocumentType,
             sth_evrakno_seri = documentSerie,
-            sth_evrakno_sira = documentOrderNo,
             sth_satirno = rowNo,
             sth_belge_no = documentNo,
             sth_belge_tarih = documentDate,

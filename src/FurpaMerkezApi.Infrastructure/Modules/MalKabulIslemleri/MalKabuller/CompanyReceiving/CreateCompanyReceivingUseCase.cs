@@ -165,15 +165,16 @@ public sealed class CreateCompanyReceivingUseCase(
         var totalStopwatch = Stopwatch.StartNew();
         var phaseStartedAt = Stopwatch.GetTimestamp();
         var attempt = 0;
+        int? sqlSession = null;
         var databaseWriteOutcomeMayExist = false;
 
-        void LogCreatePhase(string phase, string documentSerie, int? documentOrderNo, int movementCount, int returnMovementCount)
+        void LogCreatePhase(string phase, string documentSerie, int? documentOrderNo, int movementCount, int returnMovementCount, int bulkRows = 0)
         {
             var elapsed = Stopwatch.GetElapsedTime(phaseStartedAt);
             if (elapsed.TotalMilliseconds >= 500d)
             {
                 logger.LogInformation(
-                    "Company receiving create phase {Phase} completed in {ElapsedMs} ms. TotalMs={TotalMs}, DocumentSerie={DocumentSerie}, DocumentOrderNo={DocumentOrderNo}, WarehouseNo={WarehouseNo}, Attempt={Attempt}, LineCount={LineCount}, MovementCount={MovementCount}, ReturnMovementCount={ReturnMovementCount}, Route=Database",
+                    "Company receiving create phase {Phase} completed in {ElapsedMs} ms. TotalMs={TotalMs}, DocumentSerie={DocumentSerie}, DocumentOrderNo={DocumentOrderNo}, WarehouseNo={WarehouseNo}, Attempt={Attempt}, LineCount={LineCount}, MovementCount={MovementCount}, ReturnMovementCount={ReturnMovementCount}, Route=Database, SQL={Session}, BulkMsPerRow={BulkMsPerRow:F2}",
                     phase,
                     elapsed.TotalMilliseconds,
                     totalStopwatch.Elapsed.TotalMilliseconds,
@@ -183,7 +184,9 @@ public sealed class CreateCompanyReceivingUseCase(
                     attempt,
                     lines.Length,
                     movementCount,
-                    returnMovementCount);
+                    returnMovementCount,
+                    sqlSession,
+                    bulkRows > 0 ? elapsed.TotalMilliseconds / bulkRows : (double?)null);
             }
 
             phaseStartedAt = Stopwatch.GetTimestamp();
@@ -198,14 +201,26 @@ public sealed class CreateCompanyReceivingUseCase(
             var writeResult = await executionStrategy.ExecuteAsync(async () =>
             {
                 attempt++;
+                sqlSession = null;
                 phaseStartedAt = Stopwatch.GetTimestamp();
                 databaseWriteOutcomeMayExist = false;
                 mikroWriteDbContext.ChangeTracker.Clear();
                 var lineTaxInfos = await LoadLineTaxInfosAsync(lines, cancellationToken);
                 LogCreatePhase("line-tax-info-lookup", "-", null, 0, 0);
+                var documentSerie = NormalizeDocumentSerie(request.DocumentSerie);
+                var documentOrderNo = request.DocumentOrderNo;
+                var documentNo = NormalizeText(request.OfficialDocumentNo);
+                var shouldCreateReturnDocument = request.AutoCreateReturnForPartialAcceptance &&
+                    lines.Any(line => CalculateReturnQuantity(line) > QuantityTolerance);
+                var returnDocumentSerie = shouldCreateReturnDocument
+                    ? BuildReturnDocumentSerie(request.WarehouseNo)
+                    : null;
+                LogCreatePhase("resolve-document-identity", documentSerie, documentOrderNo, 0, 0);
                 await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
                     IsolationLevel.Serializable,
                     cancellationToken);
+                if (mikroWriteDbContext.Database.IsSqlServer())
+                    sqlSession = (mikroWriteDbContext.Database.GetDbConnection() as SqlConnection)?.ServerProcessId;
                 LogCreatePhase("begin-transaction", "-", null, 0, 0);
                 await MikroStockMovementWriteCoordinator.AcquireAsync(
                     mikroWriteDbContext,
@@ -217,13 +232,8 @@ public sealed class CreateCompanyReceivingUseCase(
 
                 try
                 {
-                    var customer = await GetCustomerAsync(customerCode, cancellationToken);
+                    var customerAddressNo = await GetCustomerAddressNoAsync(mikroWriteDbContext, customerCode, cancellationToken);
                     LogCreatePhase("customer-lookup", "-", null, 0, 0);
-                    var customerAddressNo = ResolveCustomerAddressNo(customer);
-                    var documentSerie = NormalizeDocumentSerie(request.DocumentSerie);
-                    var documentOrderNo = request.DocumentOrderNo;
-                    LogCreatePhase("resolve-document-identity", documentSerie, documentOrderNo, 0, 0);
-                    var documentNo = NormalizeText(request.OfficialDocumentNo);
                     await EnsureDocumentDoesNotExistAsync(
                         request.WarehouseNo,
                         customerCode,
@@ -243,18 +253,13 @@ public sealed class CreateCompanyReceivingUseCase(
                         documentOrderNo,
                         cancellationToken);
                     LogCreatePhase("document-identity-duplicate-check", documentSerie, documentOrderNo, 0, 0);
-                    var shouldCreateReturnDocument = request.AutoCreateReturnForPartialAcceptance &&
-                        lines.Any(line => CalculateReturnQuantity(line) > QuantityTolerance);
-                    var returnDocumentSerie = shouldCreateReturnDocument
-                        ? BuildReturnDocumentSerie(request.WarehouseNo)
-                        : null;
                     var returnDocumentOrderNo = shouldCreateReturnDocument
                         ? await GetNextReturnDocumentOrderNoAsync(returnDocumentSerie!, cancellationToken)
                         : (int?)null;
                     LogCreatePhase("resolve-return-document-identity", documentSerie, documentOrderNo, 0, 0);
-                    var movements = new List<STOK_HAREKETLERI>();
+                    var movements = new List<STOK_HAREKETLERI>(lines.Length);
                     var returnMovements = new List<STOK_HAREKETLERI>();
-                    var results = new List<CreateCompanyReceivingLineResultDto>();
+                    var results = new List<CreateCompanyReceivingLineResultDto>(lines.Length);
                     var rowNo = 0;
                     var returnRowNo = 0;
 
@@ -448,7 +453,8 @@ public sealed class CreateCompanyReceivingUseCase(
                             documentSerie,
                             documentOrderNo,
                             movements.Count,
-                            returnMovements.Count);
+                            returnMovements.Count,
+                            bulkRows: movements.Count);
 
                         if (returnMovements.Count > 0)
                         {
@@ -463,7 +469,8 @@ public sealed class CreateCompanyReceivingUseCase(
                                 documentSerie,
                                 documentOrderNo,
                                 movements.Count,
-                                returnMovements.Count);
+                                returnMovements.Count,
+                                bulkRows: returnMovements.Count);
                         }
                     }
                     else
@@ -752,8 +759,7 @@ public sealed class CreateCompanyReceivingUseCase(
 
         mikroWriteDbContext.ChangeTracker.Clear();
 
-        var customer = await GetCustomerAsync(customerCode, cancellationToken);
-        var customerAddressNo = ResolveCustomerAddressNo(customer);
+        var customerAddressNo = await GetCustomerAddressNoAsync(mikroWriteDbContext, customerCode, cancellationToken);
         var documentSerie = NormalizeDocumentSerie(request.DocumentSerie);
         var documentOrderNo = request.DocumentOrderNo;
         var documentNo = NormalizeText(request.OfficialDocumentNo);
@@ -1457,20 +1463,24 @@ public sealed class CreateCompanyReceivingUseCase(
             .ToArray();
     }
 
-    private async Task<CARI_HESAPLAR> GetCustomerAsync(
+    internal static async Task<int> GetCustomerAddressNoAsync(
+        MikroWriteDbContext dbContext,
         string customerCode,
         CancellationToken cancellationToken)
     {
-        var customer = await mikroWriteDbContext.CARI_HESAPLARs
+        var customer = await dbContext.CARI_HESAPLARs
             .AsNoTracking()
-            .FirstOrDefaultAsync(item => item.cari_kod == customerCode, cancellationToken);
+            .Where(item => item.cari_kod == customerCode)
+            .Select(item => new { item.cari_sevk_adres_no, item.cari_fatura_adres_no })
+            .FirstOrDefaultAsync(cancellationToken);
 
         if (customer is null)
         {
             throw new KeyNotFoundException("Customer was not found in Mikro write database.");
         }
 
-        return customer;
+        var addressNo = customer.cari_sevk_adres_no ?? customer.cari_fatura_adres_no ?? 1;
+        return addressNo > 0 ? addressNo : 1;
     }
 
     private async Task<IReadOnlyDictionary<string, CompanyReceivingLineTaxInfo>> LoadLineTaxInfosAsync(
@@ -2330,12 +2340,6 @@ public sealed class CreateCompanyReceivingUseCase(
         }
 
         return builder.ToString();
-    }
-
-    private static int ResolveCustomerAddressNo(CARI_HESAPLAR customer)
-    {
-        var addressNo = customer.cari_sevk_adres_no ?? customer.cari_fatura_adres_no ?? 1;
-        return addressNo > 0 ? addressNo : 1;
     }
 
     private static string BuildAutoReturnDescription(

@@ -756,11 +756,6 @@ public sealed class KasaSayimlariController(
                 documentOrderNo),
             cancellationToken);
 
-        if (response.Count == 0)
-        {
-            throw new KeyNotFoundException("Cash summary detail was not found.");
-        }
-
         return Ok(response);
     }
 

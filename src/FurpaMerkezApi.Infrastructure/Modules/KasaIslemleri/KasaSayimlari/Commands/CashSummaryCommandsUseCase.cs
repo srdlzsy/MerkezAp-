@@ -1,4 +1,6 @@
 using System.Data;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaSayimlari;
 using FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaSayimlari.Commands;
 using FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaSayimlari.Files;
@@ -9,6 +11,7 @@ using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.KasaIslemleri.KasaSayimlari.Commands;
 
@@ -16,7 +19,8 @@ public sealed class CashSummaryCommandsUseCase(
     MikroWriteDbContext mikroWriteDbContext,
     FurpaDbContext furpaDbContext,
     IOptions<MikroWriteOptions> mikroWriteOptions,
-    IGetCashSummaryZReportTotalUseCase getCashSummaryZReportTotalUseCase)
+    IGetCashSummaryZReportTotalUseCase getCashSummaryZReportTotalUseCase,
+    ILogger<CashSummaryCommandsUseCase>? logger = null)
     : ICashSummaryCommandsUseCase
 {
     private const short MikroUserNo = 39;
@@ -323,7 +327,8 @@ public sealed class CashSummaryCommandsUseCase(
                     header.Total,
                     now,
                     cancellationToken,
-                    request.ZTotalValue);
+                    request.ZTotalValue,
+                    customerMovements);
                 await mikroWriteDbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
 
@@ -569,13 +574,33 @@ public sealed class CashSummaryCommandsUseCase(
         });
     }
 
-    private Task<IAsyncDisposable> AcquireWriteLockAsync(CancellationToken cancellationToken) =>
-        MikroDocumentSequenceLock.AcquireAsync(
-            mikroWriteDbContext,
-            "CashSummaryWrite",
-            "Global",
-            WriteQueueTimeout,
-            cancellationToken);
+    private async Task<IAsyncDisposable> AcquireWriteLockAsync(
+        CancellationToken cancellationToken, [CallerMemberName] string operation = "")
+    {
+        var started = Stopwatch.GetTimestamp();
+        var handle = await MikroDocumentSequenceLock.AcquireAsync(
+            mikroWriteDbContext, "CashSummaryWrite", "Global", WriteQueueTimeout, cancellationToken);
+        return new TimedWriteLock(handle, operation, logger, Stopwatch.GetElapsedTime(started));
+    }
+
+    private sealed class TimedWriteLock(
+        IAsyncDisposable handle, string operation, ILogger<CashSummaryCommandsUseCase>? logger, TimeSpan wait)
+        : IAsyncDisposable
+    {
+        private readonly long acquired = Stopwatch.GetTimestamp();
+
+        public async ValueTask DisposeAsync()
+        {
+            await handle.DisposeAsync();
+            var held = Stopwatch.GetElapsedTime(acquired);
+            if ((wait + held).TotalSeconds >= 2)
+            {
+                logger?.LogInformation(
+                    "Slow cash summary write. Operation={Operation}, QueueMs={QueueMs}, HeldMs={HeldMs}",
+                    operation, (long)wait.TotalMilliseconds, (long)held.TotalMilliseconds);
+            }
+        }
+    }
 
     private async Task<int> GetNextDocumentOrderNoAsync(
         string documentSerie,
@@ -624,9 +649,11 @@ public sealed class CashSummaryCommandsUseCase(
         double totalAmount,
         DateTime now,
         CancellationToken cancellationToken,
-        double? zTotalValueOverride = null)
+        double? zTotalValueOverride = null,
+        List<CARI_HESAP_HAREKETLERI>? existingCustomerMovements = null)
     {
-        var existingCustomerMovements = await GetCustomerMovementsForCashSummaryAsync(
+        // On date edits use the rows loaded with the original date, before changing the header.
+        existingCustomerMovements ??= await GetCustomerMovementsForCashSummaryAsync(
             header.DocumentSerie,
             header.DocumentOrderNo,
             cancellationToken,

@@ -18,7 +18,7 @@ public static class OperationConflictMessages
         "Mikro'daki belge ile gonderilen kaydin satirlari eslesmiyor. Yalniz bu kaydi tekrar gondermeyin ve yetkili incelemesine alin; modulun diger islemlerini kilitlemeyin.";
 
     public const string MikroDocumentIdentityConflict =
-        "Bu belge seri ve sira numarasi Mikro'da zaten kullaniliyor. Bu denemede yeni evrak yazimi baslamadi. Seri veya sira numarasini degistirip yeniden kaydedin.";
+        "Bu seri ve sıra numarası Mikro’da zaten kullanılıyor. Yeni kayıt oluşturulmadı. Belge daha önce kaydedilmediyse sıra numarasını değiştirmeden yeni bir seri girip tekrar deneyin.";
 
     public const string MikroDocumentAmbiguous =
         "Ayni seri ve sira birden fazla Mikro evrakiyla eslesti. Evrak tipi, cinsi, iade durumu, depo veya cari filtreleriyle aramayi daraltin.";

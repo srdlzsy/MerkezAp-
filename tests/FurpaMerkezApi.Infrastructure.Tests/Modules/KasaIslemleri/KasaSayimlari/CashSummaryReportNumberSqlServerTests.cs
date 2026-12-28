@@ -1,6 +1,7 @@
 using FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaSayimlari;
 using FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaSayimlari.Files;
 using FurpaMerkezApi.Infrastructure.Modules.KasaIslemleri.KasaSayimlari.Commands;
+using FurpaMerkezApi.Infrastructure.Modules.KasaIslemleri.KasaSayimlari.Queries;
 using FurpaMerkezApi.Infrastructure.Persistence.Furpa;
 using FurpaMerkezApi.Infrastructure.Persistence.Furpa.Models;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
@@ -39,6 +40,12 @@ public sealed class CashSummaryReportNumberSqlServerTests
         var second = await service.CreateAsync(request with { ReportNo = "X4XYT0Q9X005" }, CancellationToken.None);
         Assert.NotEqual(first.DocumentOrderNo, second.DocumentOrderNo);
 
+        var queries = new CashSummaryQueriesUseCase(mikro, furpa);
+        var document = new CashSummaryDocumentRequest(116, first.DocumentSerie, first.DocumentOrderNo);
+        Assert.Empty(await queries.GetDetailsAsync(document, CancellationToken.None));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            queries.GetDetailsAsync(document with { WarehouseNo = 117 }, CancellationToken.None));
+
         await service.UpdateDetailsAsync(new UpdateCashSummaryDetailsRequest(116, first.DocumentSerie,
             first.DocumentOrderNo, [new("Nakit", 500, "", 1, 125, "", "")]), CancellationToken.None);
         var rows = await mikro.Summaries.AsNoTracking().Where(s => s.DocumentOrderNo == first.DocumentOrderNo).ToArrayAsync();
@@ -64,6 +71,18 @@ public sealed class CashSummaryReportNumberSqlServerTests
             Assert.Equal(link, movement.cha_aciklama);
             Assert.Equal("X", movement.cha_evrakno_seri);
             Assert.Equal(string.Empty, movement.cha_belge_no);
+        });
+
+        var movedDate = date.AddDays(-90);
+        await service.UpdateHeaderAsync(new UpdateCashSummaryHeaderRequest(116, first.DocumentSerie,
+            first.DocumentOrderNo, 0, 125, movedDate), CancellationToken.None);
+        var moved = await mikro.CARI_HESAP_HAREKETLERIs.AsNoTracking()
+            .Where(m => m.cha_aciklama == link).ToArrayAsync();
+        Assert.Equal(movements.Length, moved.Length);
+        Assert.All(moved, row =>
+        {
+            Assert.Equal(movedDate, row.cha_tarihi);
+            Assert.Equal(movements[0].cha_evrakno_sira, row.cha_evrakno_sira);
         });
 
         await service.CreateAsync(request with { ZReportNo = 123, ReportNo = null }, CancellationToken.None);

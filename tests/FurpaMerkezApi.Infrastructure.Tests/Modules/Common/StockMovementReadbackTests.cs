@@ -12,7 +12,9 @@ using FurpaMerkezApi.Infrastructure.OfflineSync;
 using FurpaMerkezApi.Infrastructure.Persistence;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro.Models;
+using FurpaMerkezApi.Infrastructure.Services.MikroApi;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -21,6 +23,42 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.Common;
 
 public sealed class StockMovementReadbackTests
 {
+    [Fact]
+    public async Task OutageReceipt_AssignsNextSharedNumberToEveryPreparedRow()
+    {
+        await using var auth = new AuthDbContext(new DbContextOptionsBuilder<AuthDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        await using var mikro = new MikroWriteDbContext(new DbContextOptionsBuilder<MikroWriteDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .Options);
+        mikro.STOK_HAREKETLERIs.Add(new STOK_HAREKETLERI
+        {
+            sth_Guid = Guid.NewGuid(), sth_evraktip = 0, sth_cins = 5,
+            sth_evrakno_seri = "F56", sth_evrakno_sira = 14, sth_satirno = 0
+        });
+        await mikro.SaveChangesAsync();
+        var service = new StockReceiptWriteService(
+            mikro,
+            Options.Create(new MikroWriteOptions("", "Test", "0032")),
+            new StaticOptionsMonitor<MikroWriteRoutingOptions>(new MikroWriteRoutingOptions()),
+            new StaticOptionsMonitor<MikroWriteBatchingOptions>(new MikroWriteBatchingOptions()),
+            null!,
+            new MobileOfflineSyncService(auth, new TestClock()),
+            NullLogger<StockReceiptWriteService>.Instance);
+        var request = new CreateStockReceiptRequest(56, "Creator", "Acceptor", null, null, null, null,
+            [new("A", 2), new("B", 3)], Guid.NewGuid(), Guid.NewGuid());
+
+        var response = await service.ExecuteAsync(request, StockReceiptKind.OutageReceipt, CancellationToken.None);
+
+        Assert.Equal(15, response.DocumentOrderNo);
+        Assert.Equal(5d, response.TotalQuantity);
+        var rows = await mikro.STOK_HAREKETLERIs.Where(row => row.sth_cins == 4)
+            .OrderBy(row => row.sth_satirno).ToListAsync();
+        Assert.Equal(new[] { "A", "B" }, rows.Select(row => row.sth_stok_kod));
+        Assert.All(rows, row => Assert.Equal(15, row.sth_evrakno_sira));
+    }
+
     public static IEnumerable<object[]> Cases =>
         from operation in new[] { "shipment", "return", "outage", "expense", "virman" }
         from scenario in new[] { "complete", "partial", "changed", "extra-untraced" }

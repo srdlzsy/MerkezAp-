@@ -213,7 +213,6 @@ public sealed class CashSummaryQueriesUseCase(
             WHERE s.BranchNo = @warehouseNo
               AND s.DocumentSerie = @documentSerie
               AND s.DocumentOrderNo = @documentOrderNo
-              AND s.PaymentTypeID <> 500
             ORDER BY
                 s.PaymentTypeID,
                 s.SlipNumber,
@@ -236,7 +235,19 @@ public sealed class CashSummaryQueriesUseCase(
                 ReadString(reader, "Description")),
             cancellationToken);
 
-        var paymentTypeNos = rows
+        if (rows.Count == 0)
+        {
+            throw new KeyNotFoundException("Cash summary detail was not found.");
+        }
+
+        // Cash belongs to the banknote section. Its presence still proves the document exists.
+        var details = rows.Where(item => item.PaymentTypeId != 500).ToArray();
+        if (details.Length == 0)
+        {
+            return [];
+        }
+
+        var paymentTypeNos = details
             .Select(item => item.PaymentTypeId)
             .Distinct()
             .ToArray();
@@ -251,7 +262,7 @@ public sealed class CashSummaryQueriesUseCase(
             })
             .ToDictionaryAsync(item => item.PaymentTypeNo, cancellationToken);
 
-        return rows
+        return details
             .Select(item =>
             {
                 paymentTypes.TryGetValue(item.PaymentTypeId, out var paymentType);
