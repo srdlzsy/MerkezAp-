@@ -36998,6 +36998,13 @@
             }
           },
           {
+            "name": "Paginate",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "InvoiceId",
             "in": "query",
             "schema": {
