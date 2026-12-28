@@ -19,7 +19,12 @@ public sealed record CreateCompanyReceivingRequest(
     bool AllowOrderOverReceiving,
     bool AutoCreateReturnForPartialAcceptance,
     IReadOnlyCollection<CreateCompanyReceivingLineRequest> Lines,
-    bool ForceCreateNew = false) : IExplicitNewCreateRequest;
+    bool ForceCreateNew = false) : IExplicitNewCreateRequest
+{
+    // UI confirmation is not a change to the document or its replay identity.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool CheckSimilarReceipt { get; init; }
+}
 
 public sealed record CreateCompanyReceivingLineRequest(
     string StockCode,

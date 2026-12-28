@@ -10,6 +10,18 @@ Bu dokuman terminal create ekranlari icin uygulanacak nihai kullanici ve entegra
 - Teknik sorun yalniz ilgili evragi bekletir; diger ekranlar ve yeni bagimsiz evraklar acik kalir.
 - Terminal kendi kendine ikinci create POST'u, `Dogrula` dongusu veya periyodik senkronizasyon baslatmaz.
 
+## Terminal 1.1.121 için iki kayıt kontrolü
+
+**Etiket belgesi.** Aynı ürün bir belgede birden fazla satır olabilir. Örneğin A, A, B üç ayrı satır olarak kaydedilir. Her yeni form kendi `clientRequestId` değerini alır. Yanıt kaybolursa aynı taslağı değiştirmeden tekrar kaydedin. API aynı kullanıcı, depo ve sıralı ürün satırları için ilk belge numarasını döndürür. Aynı kimlikle içerik değişmişse `409 CLIENT_REQUEST_PAYLOAD_MISMATCH` döner. Önce mevcut belgeyi kontrol edin. Bilerek yeni bir belge hazırlamak için yeni form açın. Kimlik göndermeyen eski istemcilerin her isteği ayrı kayıt sayılır.
+
+**Firma mal kabulü.** Terminal `checkSimilarReceipt=true` gönderir. Son 10 dakika içinde tamamlanmış bir kabulde depo, firma, evrak tarihi, sıra numarası, ürünler, sevk ve kabul miktarları ile parti ve lot eşleşiyorsa farklı seri için önceki belge gösterilir. Satır sırası önemsizdir. İki resmi belge numarası da dolu ve farklıysa uyarı çıkmaz. Bu kontrol tamamlanmış API kayıtlarını tarar. Aynı anda başlayan iki ayrı işlem için kesin mükerrerlik kontrolü sağlamaz.
+
+- `409 COMPANY_RECEIVING_SIMILAR_RECEIPT` geldiğinde yeni evrak yazılmaz. **Vazgeç** taslağı korur.
+- **Ayrı teslimat, kaydet** aynı istek kimliğiyle yalnız bu uyarıyı atlayarak bir kez gönderir. Seri/sıra, resmi belge, ürün ve yetki kontrolleri devam eder.
+- Bağlantı geri geldiğinde terminal ayrı teslimat kararını otomatik vermez.
+
+**Kurulum sırası.** API deposundaki `docs/ETIKET_BELGESI_TEKRAR_KORUMASI.sql` dosyasını Furpa veritabanında çalıştırın. Ardından API ve terminali güncelleyin. Şema değişikliği `dbo.LabelDocuments` başlığında iki boş bırakılabilir alan ve tekil filtreli indeks ekler. Eski etiket satırları korunur.
+
 ## Yerel Kayit
 
 Ilk Kaydet aninda tek transaction ile su veri yerel veritabanina yazilir:

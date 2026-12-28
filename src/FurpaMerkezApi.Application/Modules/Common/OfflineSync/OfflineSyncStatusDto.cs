@@ -41,6 +41,7 @@ public static class SafeWriteClientContract
             OperationConflictErrorCodes.SafeWriteRetryAllowed => ("Missing", "RetrySameRequest"),
             OperationConflictErrorCodes.MikroDocumentIncomplete => ("Incomplete", "WaitAndCheck"),
             OperationConflictErrorCodes.MikroDocumentContentMismatch => ("Mismatch", "RecheckExisting"),
+            OperationConflictErrorCodes.CompanyReceivingSimilarReceipt => ("NotStarted", "EditAndRetry"),
             OperationConflictErrorCodes.MikroDocumentIdentityConflict => ("NotStarted", "EditAndRetry"),
             OperationConflictErrorCodes.SafeWriteValidationRejected => ("NotStarted", "EditAndRetry"),
             OperationConflictErrorCodes.MikroDocumentAmbiguous => ("Ambiguous", "RefineFilters"),

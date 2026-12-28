@@ -33308,6 +33308,26 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -161283,6 +161303,11 @@
         ],
         "type": "object",
         "properties": {
+          "clientRequestId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
           "warehouseNo": {
             "maximum": 2147483647,
             "minimum": 1,
@@ -162580,6 +162605,9 @@
             "nullable": true
           },
           "forceCreateNew": {
+            "type": "boolean"
+          },
+          "checkSimilarReceipt": {
             "type": "boolean"
           },
           "customerCode": {

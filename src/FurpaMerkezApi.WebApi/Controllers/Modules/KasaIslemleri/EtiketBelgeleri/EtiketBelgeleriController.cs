@@ -190,6 +190,7 @@ public sealed class EtiketBelgeleriController(
     [HttpPost]
     [Authorize(Policy = CreatePolicy)]
     [ProducesResponseType(typeof(CreateLabelDocumentResponse), StatusCodes.Status201Created)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<CreateLabelDocumentResponse>> Create(
         [FromBody] CreateLabelDocumentHttpRequest request,
@@ -201,7 +202,9 @@ public sealed class EtiketBelgeleriController(
                 warehouseNo,
                 request.Lines
                     .Select(line => new CreateLabelDocumentLineRequest(line.ProductCode))
-                    .ToArray()),
+                    .ToArray(),
+                request.ClientRequestId,
+                request.ClientRequestId.HasValue ? User.GetRequiredUserId() : null),
             cancellationToken);
 
         return StatusCode(StatusCodes.Status201Created, response);
@@ -271,6 +274,8 @@ public sealed class LabelPriceChangedProductListHttpRequest
 
 public sealed class CreateLabelDocumentHttpRequest
 {
+    public Guid? ClientRequestId { get; init; }
+
     [Range(1, int.MaxValue)]
     public int? WarehouseNo { get; init; }
 

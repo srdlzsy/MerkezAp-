@@ -717,6 +717,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<WarehouseReceivingDifferenceReturnService>();
         services.AddScoped<IRetryWarehouseReceivingDifferenceReturnUseCase, RetryWarehouseReceivingDifferenceReturnUseCase>();
         services.AddScoped<IListWarehouseReceivingDifferencesUseCase, ListWarehouseReceivingDifferencesUseCase>();
+        services.AddScoped<CompanyReceivingSimilarityCheck>();
         services.AddScoped<CreateCompanyReceivingUseCase>();
         services.AddScoped<ICreateCompanyReceivingUseCase>(serviceProvider =>
             serviceProvider.GetRequiredService<CreateCompanyReceivingUseCase>());

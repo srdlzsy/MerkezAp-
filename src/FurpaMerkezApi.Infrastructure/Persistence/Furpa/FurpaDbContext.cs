@@ -37,6 +37,11 @@ public sealed class FurpaDbContext(DbContextOptions<FurpaDbContext> options) : D
             entity.HasKey(document => document.Id);
             entity.Property(document => document.Id).ValueGeneratedOnAdd();
             entity.Property(document => document.CreateDate).HasColumnType("datetime");
+            entity.Property(document => document.RequestHash).HasColumnType("binary(32)");
+            entity.HasIndex(document => document.ClientRequestId)
+                .HasDatabaseName("UX_LabelDocuments_ClientRequestId")
+                .IsUnique()
+                .HasFilter("[ClientRequestId] IS NOT NULL");
 
             entity.HasMany(document => document.Details)
                 .WithOne(detail => detail.Document)

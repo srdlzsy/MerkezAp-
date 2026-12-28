@@ -126,7 +126,10 @@ public sealed class FirmaMalKabulleriController(
                     request.Lines
                         .Select(MapLine)
                         .ToArray(),
-                    request.ForceCreateNew),
+                    request.ForceCreateNew)
+                {
+                    CheckSimilarReceipt = request.CheckSimilarReceipt
+                },
                 cancellationToken);
 
             await documentFlowService.RecordAsync(
@@ -475,6 +478,8 @@ public sealed class CreateCompanyReceivingHttpRequest
     public Guid? ClientRequestId { get; init; }
 
     public bool ForceCreateNew { get; init; }
+
+    public bool CheckSimilarReceipt { get; init; }
 
     [Required]
     [StringLength(25)]

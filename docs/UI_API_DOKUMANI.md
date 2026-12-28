@@ -26510,7 +26510,7 @@ Bu bolum test hostundaki ApiExplorer ve Swagger metadata'sindan otomatik uretili
 | POST | `/api/kasa-islemleri/birlik-kart-sorgulama/guncelle` | JWT + kasa-islemleri.birlik-kart-sorgulama.update | body: request / BirlikKartSorgulamaGuncelleRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: BirlikKartGuncelleResponse<br>400: ProblemDetails |
 | POST | `/api/kasa-islemleri/birlik-kart-sorgulama/sorgula` | JWT + kasa-islemleri.birlik-kart-sorgulama.list | body: request / BirlikKartSorgulamaRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: BirlikKartSorgulamaResponse<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/etiket-belgeleri` | JWT + kasa-islemleri.etiket-belgeleri.list | query: warehouseNo / integer (int32)<br>query: take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;LabelDocumentListItemDto&gt;<br>400: ProblemDetails |
-| POST | `/api/kasa-islemleri/etiket-belgeleri` | JWT + kasa-islemleri.etiket-belgeleri.create | body: request / CreateLabelDocumentHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>201: CreateLabelDocumentResponse<br>400: ProblemDetails |
+| POST | `/api/kasa-islemleri/etiket-belgeleri` | JWT + kasa-islemleri.etiket-belgeleri.create | body: request / CreateLabelDocumentHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>201: CreateLabelDocumentResponse<br>409: ProblemDetails<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/etiket-belgeleri/aktif-promosyonlu-urunler` | JWT + kasa-islemleri.etiket-belgeleri.list | query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;LabelActivePromotionProductDto&gt;<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/etiket-belgeleri/etiketler` | JWT + kasa-islemleri.etiket-belgeleri.list | query: WarehouseNo / integer (int32)<br>query: DateToGet / string (date-time) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;LabelTagDto&gt;<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/etiket-belgeleri/fiyati-degisen-urunler` | JWT + kasa-islemleri.etiket-belgeleri.list | query: WarehouseNo / integer (int32)<br>query: DateTimeFilter / string (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;LabelPriceChangedProductDto&gt;<br>400: ProblemDetails |
@@ -40306,6 +40306,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
+| `clientRequestId` | string (uuid) | Hayir | nullable |
 | `lines` | FurpaMerkezApi.WebApi.Controllers.Modules.KasaIslemleri.EtiketBelgeleri.CreateLabelDocumentLineHttpRequest[] | Evet |  |
 | `warehouseNo` | integer (int32) | Hayir | min=1; max=2147483647; nullable |
 
@@ -40651,6 +40652,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 |---|---|---|---|
 | `allowOrderOverReceiving` | boolean | Hayir |  |
 | `autoCreateReturnForPartialAcceptance` | boolean | Hayir |  |
+| `checkSimilarReceipt` | boolean | Hayir |  |
 | `clientRequestId` | string (uuid) | Hayir | nullable |
 | `customerCode` | string | Evet | minLength=0; maxLength=25 |
 | `deliverer` | string | Hayir | minLength=0; maxLength=25; nullable |

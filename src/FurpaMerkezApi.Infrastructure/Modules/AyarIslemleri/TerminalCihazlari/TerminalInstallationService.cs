@@ -94,7 +94,7 @@ public sealed class TerminalInstallationService(
             .Where(item => item.Id == installation.UserId)
             .Select(item => new UserProjection(item.Username, item.FirstName, item.LastName))
             .SingleOrDefaultAsync(cancellationToken);
-        return Map(installation, user, manifest: null, now);
+        return Map(installation, user, isCurrent: null, now);
     }
 
     public async Task<IReadOnlyCollection<TerminalInstallationDto>> ListAsync(
@@ -102,14 +102,28 @@ public sealed class TerminalInstallationService(
         CancellationToken cancellationToken)
     {
         var now = clock.UtcNow;
-        var manifest = await manifestProvider.GetAsync(cancellationToken);
-        var installations = await BuildListQuery(dbContext, request, now, manifest?.BuildNumber)
-            .ToListAsync(cancellationToken);
-        var users = await LoadUsersAsync(installations.Select(item => item.UserId), cancellationToken);
-        return installations.Select(item => Map(
-                item,
-                users.GetValueOrDefault(item.UserId),
-                manifest,
+        var comparison = new TerminalVersionComparison(await manifestProvider.GetAsync(cancellationToken));
+        if (request.IsCurrentVersion.HasValue && !comparison.CanCompare) return [];
+
+        var take = Math.Clamp(request.Take, 1, MaxTake);
+        var query = BuildListQuery(dbContext, request, now);
+        if (!request.IsCurrentVersion.HasValue) query = query.Take(take);
+
+        // Numeric version comparison runs in memory. Stop after the requested number of matches.
+        var installations = new List<(TerminalInstallation Item, bool? IsCurrent)>();
+        await foreach (var item in query.AsAsyncEnumerable().WithCancellation(cancellationToken))
+        {
+            var isCurrent = comparison.IsCurrent(item.AppVersion, item.BuildNumber);
+            if (request.IsCurrentVersion.HasValue && isCurrent != request.IsCurrentVersion) continue;
+            installations.Add((item, isCurrent));
+            if (installations.Count == take) break;
+        }
+
+        var users = await LoadUsersAsync(installations.Select(row => row.Item.UserId), cancellationToken);
+        return installations.Select(row => Map(
+                row.Item,
+                users.GetValueOrDefault(row.Item.UserId),
+                row.IsCurrent,
                 now))
             .ToArray();
     }
@@ -117,8 +131,7 @@ public sealed class TerminalInstallationService(
     internal static IQueryable<TerminalInstallation> BuildListQuery(
         AuthDbContext dbContext,
         TerminalInstallationListRequest request,
-        DateTime now,
-        int? currentBuild)
+        DateTime now)
     {
         var query = dbContext.TerminalInstallations.AsNoTracking()
             .Where(item => !request.WarehouseNo.HasValue || item.WarehouseNo == request.WarehouseNo.Value);
@@ -146,16 +159,7 @@ public sealed class TerminalInstallationService(
             query = query.Where(item => item.LastSeenAtUtc >= activeSince);
         }
 
-        if (request.IsCurrentVersion.HasValue && currentBuild.HasValue)
-        {
-            query = request.IsCurrentVersion.Value
-                ? query.Where(item => item.BuildNumber >= currentBuild.Value)
-                : query.Where(item => item.BuildNumber < currentBuild.Value);
-        }
-
-        return query
-            .OrderByDescending(item => item.LastSeenAtUtc)
-            .Take(Math.Clamp(request.Take, 1, MaxTake));
+        return query.OrderByDescending(item => item.LastSeenAtUtc);
     }
 
     public async Task<TerminalInstallationDto> GetAsync(
@@ -168,10 +172,11 @@ public sealed class TerminalInstallationService(
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new KeyNotFoundException("Terminal installation was not found.");
         var users = await LoadUsersAsync([installation.UserId], cancellationToken);
+        var comparison = new TerminalVersionComparison(await manifestProvider.GetAsync(cancellationToken));
         return Map(
             installation,
             users.GetValueOrDefault(installation.UserId),
-            await manifestProvider.GetAsync(cancellationToken),
+            comparison.IsCurrent(installation.AppVersion, installation.BuildNumber),
             clock.UtcNow);
     }
 
@@ -184,39 +189,44 @@ public sealed class TerminalInstallationService(
             .Where(item => !warehouseNo.HasValue || item.WarehouseNo == warehouseNo.Value)
             .ToListAsync(cancellationToken);
         var manifest = await manifestProvider.GetAsync(cancellationToken);
-        var currentBuild = manifest?.BuildNumber;
+        var comparison = new TerminalVersionComparison(manifest);
+        var statuses = installations.Select(item => new
+        {
+            item.AppVersion, item.BuildNumber, item.WarehouseNo, item.LastSeenAtUtc,
+            IsCurrent = comparison.IsCurrent(item.AppVersion, item.BuildNumber)
+        }).ToArray();
 
-        var versions = installations
-            .GroupBy(item => new { item.AppVersion, item.BuildNumber })
+        var versions = statuses
+            .GroupBy(item => new { item.AppVersion, item.BuildNumber, item.IsCurrent })
             .Select(group => new TerminalVersionDistributionDto(
                 group.Key.AppVersion,
                 group.Key.BuildNumber,
                 group.Count(),
                 group.Count(item => item.LastSeenAtUtc >= now.AddDays(-7)),
-                currentBuild.HasValue ? group.Key.BuildNumber >= currentBuild.Value : null))
+                group.Key.IsCurrent))
             .OrderByDescending(item => item.BuildNumber)
             .ToArray();
-        var warehouses = installations
+        var warehouses = statuses
             .GroupBy(item => item.WarehouseNo)
             .Select(group => new TerminalWarehouseDistributionDto(
                 group.Key,
                 group.Count(),
                 group.Count(item => item.LastSeenAtUtc >= now.AddDays(-7)),
-                currentBuild.HasValue ? group.Count(item => item.BuildNumber < currentBuild.Value) : null))
+                comparison.CountOutdated(group.Select(item => item.IsCurrent))))
             .OrderBy(item => item.WarehouseNo)
             .ToArray();
 
         return new TerminalInstallationSummaryDto(
             now,
             manifest?.Version,
-            currentBuild,
+            manifest?.BuildNumber,
             manifest?.CheckedAtUtc,
             manifest is not null,
             installations.Count,
             installations.Count(item => item.LastSeenAtUtc >= now.AddHours(-24)),
             installations.Count(item => item.LastSeenAtUtc >= now.AddDays(-7)),
             installations.Count(item => item.LastSeenAtUtc >= now.AddDays(-30)),
-            currentBuild.HasValue ? installations.Count(item => item.BuildNumber < currentBuild.Value) : null,
+            comparison.CountOutdated(statuses.Select(item => item.IsCurrent)),
             installations.Count(item => item.WarehouseChangeCount > 0),
             versions,
             warehouses);
@@ -241,7 +251,7 @@ public sealed class TerminalInstallationService(
     private static TerminalInstallationDto Map(
         TerminalInstallation item,
         UserProjection? user,
-        TerminalVersionManifest? manifest,
+        bool? isCurrent,
         DateTime now) =>
         new(
             item.Id,
@@ -266,7 +276,7 @@ public sealed class TerminalInstallationService(
             item.VersionChangedAtUtc,
             item.LastSeenAtUtc >= now.AddHours(-24),
             item.LastSeenAtUtc >= now.AddDays(-7),
-            manifest?.BuildNumber is int currentBuild ? item.BuildNumber >= currentBuild : null);
+            isCurrent);
 
     private static string NormalizeAbis(IReadOnlyCollection<string>? values) =>
         string.Join(',', values?.Select(item => item.Trim().ToLowerInvariant())

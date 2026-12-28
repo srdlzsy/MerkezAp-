@@ -1,14 +1,106 @@
+using FurpaMerkezApi.Application.Abstractions.Time;
 using FurpaMerkezApi.Application.Modules.AyarIslemleri.TerminalCihazlari;
 using FurpaMerkezApi.Domain.Entities;
 using FurpaMerkezApi.Infrastructure.Modules.AyarIslemleri.TerminalCihazlari;
 using FurpaMerkezApi.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace FurpaMerkezApi.Infrastructure.Tests.Modules.AyarIslemleri.TerminalCihazlari;
 
 public sealed class TerminalInstallationTests
 {
+    [Theory]
+    [InlineData("1.1.120", null, "1.1.120", 2120, true)]
+    [InlineData("1.1.120", null, "1.1.120", 4120, true)]
+    [InlineData("1.1.120", null, "1.1.99", 5099, false)]
+    [InlineData("1.1.120", null, "1.2.0", 1, true)]
+    [InlineData("1.9.120", null, "1.10.0", 1, true)]
+    [InlineData("1.1.120", null, "v1.1.120+4120", 4120, true)]
+    [InlineData("1.1.120", null, "1.1.120-rc.2", 4120, false)]
+    [InlineData("1.1.120-rc.2", null, "1.1.120-rc.10", 2120, true)]
+    [InlineData("1.1.120", 4120, "1.1.120", 2120, true)]
+    [InlineData("1.1.120", 2120, "1.1.120", 4120, true)]
+    [InlineData("1.1.120", 2120, "1.1.119", 4119, false)]
+    [InlineData("1.1.120", 4120, "1.1.121", 2121, true)]
+    [InlineData("1.1.120", 2120, "1.1.120", 2119, false)]
+    [InlineData("1.1.120", 2120, "1.1.120", 2121, true)]
+    [InlineData("legacy", 92, "legacy", 91, false)]
+    [InlineData("legacy", 92, "legacy", 92, true)]
+    [InlineData("unknown", null, "1.1.120", 2120, null)]
+    [InlineData("1.1.120", null, "unknown", 4120, null)]
+    [InlineData("1.1.120", 2120, "unknown", 4119, null)]
+    public void VersionStatus_UsesNumericReleaseBeforeApkBuild(
+        string target, int? targetBuild, string installed, int installedBuild, bool? expected)
+    {
+        var comparison = new TerminalVersionComparison(new TerminalVersionManifest(target, targetBuild, DateTime.UtcNow));
+        Assert.Equal(expected, comparison.IsCurrent(installed, installedBuild));
+    }
+
+    [Theory]
+    [InlineData("{\"version\":\"1.1.120\"}", null)]
+    [InlineData("{\"version\":\"1.1.120\",\"buildNumber\":2120}", 2120)]
+    public async Task Monitoring_UsesSameStatusForListBeforeTakeDetailAndSummary(string json, int? expectedBuild)
+    {
+        await using var services = CreateServices(json);
+        var db = services.GetRequiredService<AuthDbContext>();
+        var service = services.GetRequiredService<TerminalInstallationService>();
+        var older = Installation("1.1.99", 4099, 110, 4);
+        var universal = Installation("1.1.120", 2120, 110, 3);
+        var split = Installation("1.1.120", 4120, 110, 2);
+        var newer = Installation("1.2.0", 1, 110, 1);
+        var unknown = Installation("unknown", 4121, 120, 0);
+        db.TerminalInstallations.AddRange(older, universal, split, newer, unknown);
+        await db.SaveChangesAsync();
+
+        var request = new TerminalInstallationListRequest(null, null, null, null, null);
+        var list = await service.ListAsync(request, default);
+        Assert.Equal(new bool?[] { null, true, true, true, false }, list.Select(item => item.IsCurrentVersion));
+        var outdated = await service.ListAsync(request with { IsCurrentVersion = false, Take = 1 }, default);
+        Assert.Equal(older.Id, Assert.Single(outdated).Id);
+        var current = await service.ListAsync(request with { IsCurrentVersion = true, Take = 1 }, default);
+        Assert.Equal(newer.Id, Assert.Single(current).Id);
+        Assert.False((await service.GetAsync(older.Id, 110, default)).IsCurrentVersion);
+        Assert.True((await service.GetAsync(split.Id, 110, default)).IsCurrentVersion);
+        Assert.Null((await service.GetAsync(unknown.Id, 120, default)).IsCurrentVersion);
+
+        var summary = await service.GetSummaryAsync(null, default);
+        Assert.True(summary.IsVersionManifestAvailable);
+        Assert.Equal("1.1.120", summary.CurrentAppVersion);
+        Assert.Equal(expectedBuild, summary.CurrentBuildNumber);
+        Assert.Equal(1, summary.OutdatedInstallationCount);
+        Assert.Equal(1, summary.Warehouses.Single(item => item.WarehouseNo == 110).OutdatedCount);
+        Assert.Null(summary.Warehouses.Single(item => item.WarehouseNo == 120).OutdatedCount);
+        Assert.Equal(5, summary.Versions.Count);
+        foreach (var item in list)
+        {
+            var distribution = summary.Versions.Single(row => row.BuildNumber == item.BuildNumber);
+            Assert.Equal(item.IsCurrentVersion, distribution.IsCurrentVersion);
+        }
+    }
+
+    [Fact]
+    public async Task Monitoring_WithoutManifestLeavesStatusesAndCountsUnknown()
+    {
+        await using var services = CreateServices("{}");
+        var db = services.GetRequiredService<AuthDbContext>();
+        var service = services.GetRequiredService<TerminalInstallationService>();
+        db.TerminalInstallations.Add(Installation("1.1.120", 2120, 110, 0));
+        await db.SaveChangesAsync();
+
+        var request = new TerminalInstallationListRequest(110, null, null, null, null);
+        Assert.Null(Assert.Single(await service.ListAsync(request, default)).IsCurrentVersion);
+        Assert.Empty(await service.ListAsync(request with { IsCurrentVersion = true }, default));
+        Assert.Empty(await service.ListAsync(request with { IsCurrentVersion = false }, default));
+        var summary = await service.GetSummaryAsync(110, default);
+        Assert.False(summary.IsVersionManifestAvailable);
+        Assert.Null(summary.OutdatedInstallationCount);
+        Assert.Null(Assert.Single(summary.Versions).IsCurrentVersion);
+        Assert.Null(Assert.Single(summary.Warehouses).OutdatedCount);
+    }
+
     [Fact]
     public void RecordHeartbeat_TracksVersionAndWarehouseChanges()
     {
@@ -79,12 +171,41 @@ public sealed class TerminalInstallationTests
         var sql = TerminalInstallationService.BuildListQuery(
                 dbContext,
                 request,
-                new DateTime(2026, 10, 8, 6, 0, 0, DateTimeKind.Utc),
-                92)
+                new DateTime(2026, 10, 8, 6, 0, 0, DateTimeKind.Utc))
             .ToQueryString();
 
         Assert.Contains("ORDER BY", sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("last_seen_at_utc", sql, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("EXISTS", sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static readonly DateTime Now = new(2026, 10, 8, 6, 0, 0, DateTimeKind.Utc);
+
+    private static TerminalInstallation Installation(string version, int build, int warehouse, int minutesAgo) =>
+        new(Guid.NewGuid(), $"device-{build}", version, build, warehouse, Guid.NewGuid(),
+            null, null, null, null, string.Empty, null, Now.AddMinutes(-minutesAgo));
+
+    private static ServiceProvider CreateServices(string json)
+    {
+        var services = new ServiceCollection();
+        services.AddDbContext<AuthDbContext>(options => options.UseInMemoryDatabase(Guid.NewGuid().ToString()));
+        services.AddSingleton<IClock>(new FixedClock());
+        services.AddMemoryCache();
+        services.Configure<TerminalInstallationOptions>(options => options.VersionManifestUrl = "https://test.invalid/version.json");
+        services.AddHttpClient(Options.DefaultName).ConfigurePrimaryHttpMessageHandler(() => new ManifestHandler(json));
+        services.AddSingleton<TerminalVersionManifestProvider>();
+        services.AddScoped<TerminalInstallationService>();
+        return services.BuildServiceProvider();
+    }
+
+    private sealed class FixedClock : IClock
+    {
+        public DateTime UtcNow => Now;
+    }
+
+    private sealed class ManifestHandler(string json) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage { Content = new StringContent(json) });
     }
 }

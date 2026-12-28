@@ -29,7 +29,8 @@ public sealed class CreateCompanyReceivingUseCase(
     IOptionsMonitor<CompanyReceivingRulesOptions> companyReceivingRulesOptions,
     MikroApiClient mikroApiClient,
     PurchaseFinancialSnapshotResolver purchaseFinancialSnapshotResolver,
-    ILogger<CreateCompanyReceivingUseCase> logger)
+    ILogger<CreateCompanyReceivingUseCase> logger,
+    CompanyReceivingSimilarityCheck similarityCheck)
     : ICreateCompanyReceivingUseCase
 {
     private const short MovementFileId = 16;
@@ -46,7 +47,7 @@ public sealed class CreateCompanyReceivingUseCase(
     private const int FirstDocumentOrderNo = 1;
     private const int MaxDocumentSerieLength = 20;
     private const double QuantityTolerance = 0.000001d;
-    private const string OfflineOperationCode = "mal-kabul-islemleri.firma-mal-kabulleri.create";
+    internal const string OfflineOperationCode = "mal-kabul-islemleri.firma-mal-kabulleri.create";
     private const string ReturnStatusNone = "Yok";
     private const string ReturnStatusPending = "IadeBekliyor";
     private const string ReturnStatusCreated = "IadeOlusturuldu";
@@ -119,6 +120,10 @@ public sealed class CreateCompanyReceivingUseCase(
                         logger,
                         innerCancellationToken);
                     await ValidateDocumentAvailabilityBeforeReservationAsync(request, innerCancellationToken);
+                    if (logicalRequestPayload.CheckSimilarReceipt)
+                    {
+                        await similarityCheck.CheckAsync(logicalRequestPayload, innerCancellationToken);
+                    }
                 },
                 logicalRequestPayload: logicalRequestPayload,
                 restoreRequestPayload: stored => request = MobileOfflineSyncService.DeserializeRequest<CreateCompanyReceivingRequest>(stored));

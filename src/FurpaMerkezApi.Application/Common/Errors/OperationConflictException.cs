@@ -21,6 +21,7 @@ public static class OperationConflictErrorCodes
     public const string MikroWriteOutcomeUnconfirmed = "MIKRO_WRITE_OUTCOME_UNCONFIRMED";
     public const string MikroDocumentIncomplete = "MIKRO_DOCUMENT_INCOMPLETE";
     public const string MikroDocumentContentMismatch = "MIKRO_DOCUMENT_CONTENT_MISMATCH";
+    public const string CompanyReceivingSimilarReceipt = "COMPANY_RECEIVING_SIMILAR_RECEIPT";
     public const string MikroDocumentIdentityConflict = "MIKRO_DOCUMENT_IDENTITY_CONFLICT";
     public const string MikroDocumentChanged = "MIKRO_DOCUMENT_CHANGED";
     public const string MikroDocumentAmbiguous = "MIKRO_DOCUMENT_AMBIGUOUS";

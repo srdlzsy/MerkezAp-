@@ -8,5 +8,9 @@ public sealed class LabelDocumentEntity
 
     public int BranchNo { get; set; }
 
+    public Guid? ClientRequestId { get; set; }
+
+    public byte[]? RequestHash { get; set; }
+
     public ICollection<LabelDocumentDetailEntity> Details { get; set; } = new List<LabelDocumentDetailEntity>();
 }

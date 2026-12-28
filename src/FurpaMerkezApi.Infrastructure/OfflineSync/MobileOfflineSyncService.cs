@@ -162,8 +162,7 @@ public sealed class MobileOfflineSyncService(
                 {
                     await validateBeforeReservation(cancellationToken);
                 }
-                catch (Exception exception) when (
-                    exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+                catch (Exception exception) when (ShouldPersistValidationFailure(exception, cancellationToken))
                 {
                     await PersistPreReservationFailureAsync(
                         operationCode,
@@ -203,6 +202,11 @@ public sealed class MobileOfflineSyncService(
 
         throw new InvalidOperationException("Offline sync request could not be reserved.");
     }
+
+    // A similarity prompt is not a failed write. A confirmation can reuse the same request id.
+    private static bool ShouldPersistValidationFailure(Exception exception, CancellationToken cancellationToken) =>
+        exception is not OperationConflictException { ErrorCode: OperationConflictErrorCodes.CompanyReceivingSimilarReceipt } &&
+        (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested);
 
     private async Task PersistPreReservationFailureAsync(
         string operationCode,
@@ -580,8 +584,7 @@ public sealed class MobileOfflineSyncService(
         {
             await validateBeforeReservation(cancellationToken);
         }
-        catch (Exception exception) when (
-            exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        catch (Exception exception) when (ShouldPersistValidationFailure(exception, cancellationToken))
         {
             var failure = OfflineWriteFailureClassifier.Classify(exception);
             existing.ReplacePreReservationFailure(
