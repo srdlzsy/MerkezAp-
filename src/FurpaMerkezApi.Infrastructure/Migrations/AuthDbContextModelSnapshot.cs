@@ -1181,6 +1181,70 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         },
                         new
                         {
+                            Id = new Guid("5a3a6d54-dce6-3ee7-6e3f-edaf02f2fadc"),
+                            Code = "ayar-islemleri.yeni-kasa-yonetimi.promosyon-list",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "AyarIslemleri > YeniKasaYonetimi > Promosyonları Görüntüle yetkisi.",
+                            Name = "YeniKasaYonetimi Promosyonları Görüntüle"
+                        },
+                        new
+                        {
+                            Id = new Guid("1a7da8af-5abe-b4f9-fccf-06cccb01eb06"),
+                            Code = "ayar-islemleri.yeni-kasa-yonetimi.promosyon-create",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "AyarIslemleri > YeniKasaYonetimi > Promosyon Oluştur yetkisi.",
+                            Name = "YeniKasaYonetimi Promosyon Oluştur"
+                        },
+                        new
+                        {
+                            Id = new Guid("5042e7b8-9a0d-0133-414f-aabb423d1051"),
+                            Code = "ayar-islemleri.yeni-kasa-yonetimi.promosyon-update",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "AyarIslemleri > YeniKasaYonetimi > Promosyon Düzenle yetkisi.",
+                            Name = "YeniKasaYonetimi Promosyon Düzenle"
+                        },
+                        new
+                        {
+                            Id = new Guid("a368fbe1-c9bf-42df-305a-c50677a5c7d1"),
+                            Code = "ayar-islemleri.yeni-kasa-yonetimi.promosyon-publish",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "AyarIslemleri > YeniKasaYonetimi > Promosyon Yayınla ve Durdur yetkisi.",
+                            Name = "YeniKasaYonetimi Promosyon Yayınla ve Durdur"
+                        },
+                        new
+                        {
+                            Id = new Guid("49a29529-3580-b630-a6d8-cf3713e2082a"),
+                            Code = "ayar-islemleri.yeni-kasa-yonetimi.promosyon-delete",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "AyarIslemleri > YeniKasaYonetimi > Promosyon Sil yetkisi.",
+                            Name = "YeniKasaYonetimi Promosyon Sil"
+                        },
+                        new
+                        {
+                            Id = new Guid("08b7a6f8-395a-f3d2-792a-93e2e280837b"),
+                            Code = "ayar-islemleri.yeni-kasa-yonetimi.urun-gruplari",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "AyarIslemleri > YeniKasaYonetimi > Promosyon Ürün Gruplarını Yönet yetkisi.",
+                            Name = "YeniKasaYonetimi Promosyon Ürün Gruplarını Yönet"
+                        },
+                        new
+                        {
+                            Id = new Guid("4e56a226-81db-cf73-93e9-3633214d69c4"),
+                            Code = "ayar-islemleri.yeni-kasa-yonetimi.musteri-gruplari",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "AyarIslemleri > YeniKasaYonetimi > Promosyon Müşteri Gruplarını Yönet yetkisi.",
+                            Name = "YeniKasaYonetimi Promosyon Müşteri Gruplarını Yönet"
+                        },
+                        new
+                        {
+                            Id = new Guid("de5aacb1-9427-faee-88ae-671c43273fcb"),
+                            Code = "ayar-islemleri.yeni-kasa-yonetimi.promosyon-haric",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "AyarIslemleri > YeniKasaYonetimi > İndirime Kapalı Ürünleri Yönet yetkisi.",
+                            Name = "YeniKasaYonetimi İndirime Kapalı Ürünleri Yönet"
+                        },
+                        new
+                        {
                             Id = new Guid("4e698b19-0149-6804-a7a2-78aefb8ca4c3"),
                             Code = "siparis-islemleri.alinan-depo-siparisleri.page",
                             CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
@@ -3453,6 +3517,14 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         },
                         new
                         {
+                            Id = new Guid("9bae11bc-36cf-1ce0-c6e3-b374d7dd4509"),
+                            Code = "kasa-islemleri.yeni-kasa-analizleri.promosyon-analizi",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "KasaIslemleri > YeniKasaAnalizleri > Promosyon Analizi yetkisi.",
+                            Name = "YeniKasaAnalizleri Promosyon Analizi"
+                        },
+                        new
+                        {
                             Id = new Guid("770ac54a-d04b-022f-f374-e6e4ae852994"),
                             Code = "kasa-islemleri.kasa-ciro-aktarimi.page",
                             CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
@@ -4598,6 +4670,54 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         {
                             RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
                             PermissionId = new Guid("32146628-0841-e939-0a3e-6db48ce0727e"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("5a3a6d54-dce6-3ee7-6e3f-edaf02f2fadc"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("1a7da8af-5abe-b4f9-fccf-06cccb01eb06"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("5042e7b8-9a0d-0133-414f-aabb423d1051"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("a368fbe1-c9bf-42df-305a-c50677a5c7d1"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("49a29529-3580-b630-a6d8-cf3713e2082a"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("08b7a6f8-395a-f3d2-792a-93e2e280837b"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("4e56a226-81db-cf73-93e9-3633214d69c4"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("de5aacb1-9427-faee-88ae-671c43273fcb"),
                             AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new
@@ -6302,6 +6422,12 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         {
                             RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
                             PermissionId = new Guid("ca7eefa2-01cb-2bb0-d0b2-9d348e352dbb"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("9bae11bc-36cf-1ce0-c6e3-b374d7dd4509"),
                             AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new

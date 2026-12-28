@@ -7,7 +7,7 @@ Kapsam: kayitli HTTP method/route ve alias'lar, binding kaynagi, request alanlar
 
 `bildirilmemis` response tipi, runtime cevabinin bos oldugu anlamina gelmez. Anonim endpointler konfigurasyon/ag/servis kontrollerine tabi olabilir. JWT fallback policy, acik Authorize olmasa da uygulanir.
 
-Endpoint sayisi (method + route): 936. Model sayisi: 970.
+Endpoint sayisi (method + route): 951. Model sayisi: 983.
 
 Bunlara ek olarak EndpointDataSource uzerinden dogrulanan iki health route'u vardir: `/health/live`, `/health/ready`. Bu middleware route'larinda method kisiti yoktur; istemci GET kullanmalidir. Anonimdir, JSON dondurur; Healthy/Degraded=200, Unhealthy=503. `live` yalniz prosesi, `ready` core_dependencies, operations_export_path ve background_workers kontrollerini olcer. Alanlar: status (string), durationMilliseconds (number), checks (ad -> status/durationMilliseconds/description/data). Tum runtime route'lari envanterde yer alir; yeni ve ApiExplorer disinda kalan route eklenirse test basarisiz olur.
 
@@ -124,6 +124,20 @@ Ozel response'lar: `/` Hosting:ExposeDiagnosticsOnRoot=false iken yalniz service
 | PUT | `/api/ayar-islemleri/yeni-kasa-yonetimi/odeme-yontemleri` | JWT + ayar-islemleri.yeni-kasa-yonetimi.odeme-yontemleri + ayar-islemleri.yeni-kasa-yonetimi.update | body: request / UpdateYeniKasaPaymentMethodRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>204: bildirilmemis |
 | GET | `/api/ayar-islemleri/yeni-kasa-yonetimi/odeme-yontemleri/lookups` | JWT + ayar-islemleri.yeni-kasa-yonetimi.list + ayar-islemleri.yeni-kasa-yonetimi.odeme-yontemleri |  | 401: ProblemDetails<br>403: ProblemDetails<br>200: YeniKasaPaymentMethodLookupsDto |
 | PUT | `/api/ayar-islemleri/yeni-kasa-yonetimi/odeme-yontemleri/siralama` | JWT + ayar-islemleri.yeni-kasa-yonetimi.odeme-yontemleri + ayar-islemleri.yeni-kasa-yonetimi.update | body: request / UpdatePaymentMethodsOrderRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>204: bildirilmemis |
+| GET | `/api/ayar-islemleri/yeni-kasa-yonetimi/promosyonlar` | JWT + ayar-islemleri.yeni-kasa-yonetimi.list + ayar-islemleri.yeni-kasa-yonetimi.promosyon-list |  | 401: ProblemDetails<br>403: ProblemDetails<br>200: PromotionCatalog |
+| POST | `/api/ayar-islemleri/yeni-kasa-yonetimi/promosyonlar` | JWT + ayar-islemleri.yeni-kasa-yonetimi.list + ayar-islemleri.yeni-kasa-yonetimi.promosyon-create + ayar-islemleri.yeni-kasa-yonetimi.promosyon-list | body: request / PromotionInput (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: PromotionItem |
+| PUT | `/api/ayar-islemleri/yeni-kasa-yonetimi/promosyonlar/haric` | JWT + ayar-islemleri.yeni-kasa-yonetimi.list + ayar-islemleri.yeni-kasa-yonetimi.promosyon-haric + ayar-islemleri.yeni-kasa-yonetimi.promosyon-list | body: request / PromotionBlockChange (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>204: bildirilmemis |
+| POST | `/api/ayar-islemleri/yeni-kasa-yonetimi/promosyonlar/musteri-gruplari` | JWT + ayar-islemleri.yeni-kasa-yonetimi.list + ayar-islemleri.yeni-kasa-yonetimi.musteri-gruplari + ayar-islemleri.yeni-kasa-yonetimi.promosyon-list | query: id / integer (int32)<br>body: request / PromotionGroupChange (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: Int32 |
+| GET | `/api/ayar-islemleri/yeni-kasa-yonetimi/promosyonlar/musteri-gruplari/{id}` | JWT + ayar-islemleri.yeni-kasa-yonetimi.list + ayar-islemleri.yeni-kasa-yonetimi.musteri-gruplari + ayar-islemleri.yeni-kasa-yonetimi.promosyon-list | path: id / integer (int32) (zorunlu)<br>query: q / string<br>query: offset / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: List&lt;PromotionMember&gt; |
+| POST | `/api/ayar-islemleri/yeni-kasa-yonetimi/promosyonlar/musteri-gruplari/{id}/arsivle` | JWT + ayar-islemleri.yeni-kasa-yonetimi.list + ayar-islemleri.yeni-kasa-yonetimi.musteri-gruplari + ayar-islemleri.yeni-kasa-yonetimi.promosyon-list | path: id / integer (int32) (zorunlu)<br>body: request / PromotionChange (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>204: bildirilmemis |
+| POST | `/api/ayar-islemleri/yeni-kasa-yonetimi/promosyonlar/urun-gruplari` | JWT + ayar-islemleri.yeni-kasa-yonetimi.list + ayar-islemleri.yeni-kasa-yonetimi.promosyon-list + ayar-islemleri.yeni-kasa-yonetimi.urun-gruplari | query: id / integer (int32)<br>body: request / PromotionGroupChange (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: Int32 |
+| GET | `/api/ayar-islemleri/yeni-kasa-yonetimi/promosyonlar/urun-gruplari/{id}` | JWT + ayar-islemleri.yeni-kasa-yonetimi.list + ayar-islemleri.yeni-kasa-yonetimi.promosyon-list + ayar-islemleri.yeni-kasa-yonetimi.urun-gruplari | path: id / integer (int32) (zorunlu)<br>query: q / string<br>query: offset / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: List&lt;PromotionMember&gt; |
+| POST | `/api/ayar-islemleri/yeni-kasa-yonetimi/promosyonlar/urun-gruplari/{id}/arsivle` | JWT + ayar-islemleri.yeni-kasa-yonetimi.list + ayar-islemleri.yeni-kasa-yonetimi.promosyon-list + ayar-islemleri.yeni-kasa-yonetimi.urun-gruplari | path: id / integer (int32) (zorunlu)<br>body: request / PromotionChange (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>204: bildirilmemis |
+| GET | `/api/ayar-islemleri/yeni-kasa-yonetimi/promosyonlar/urunler` | JWT + ayar-islemleri.yeni-kasa-yonetimi.list + ayar-islemleri.yeni-kasa-yonetimi.promosyon-list | query: q / string<br>query: blocked / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: List&lt;PromotionProduct&gt; |
+| PUT | `/api/ayar-islemleri/yeni-kasa-yonetimi/promosyonlar/{id}` | JWT + ayar-islemleri.yeni-kasa-yonetimi.list + ayar-islemleri.yeni-kasa-yonetimi.promosyon-list + ayar-islemleri.yeni-kasa-yonetimi.promosyon-update | path: id / integer (int32) (zorunlu)<br>body: request / PromotionInput (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: PromotionItem |
+| POST | `/api/ayar-islemleri/yeni-kasa-yonetimi/promosyonlar/{id}/arsivle` | JWT + ayar-islemleri.yeni-kasa-yonetimi.list + ayar-islemleri.yeni-kasa-yonetimi.promosyon-delete + ayar-islemleri.yeni-kasa-yonetimi.promosyon-list | path: id / integer (int32) (zorunlu)<br>body: request / PromotionChange (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>204: bildirilmemis |
+| POST | `/api/ayar-islemleri/yeni-kasa-yonetimi/promosyonlar/{id}/durdur` | JWT + ayar-islemleri.yeni-kasa-yonetimi.list + ayar-islemleri.yeni-kasa-yonetimi.promosyon-list + ayar-islemleri.yeni-kasa-yonetimi.promosyon-publish | path: id / integer (int32) (zorunlu)<br>body: request / PromotionChange (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>204: bildirilmemis |
+| POST | `/api/ayar-islemleri/yeni-kasa-yonetimi/promosyonlar/{id}/yayinla` | JWT + ayar-islemleri.yeni-kasa-yonetimi.list + ayar-islemleri.yeni-kasa-yonetimi.promosyon-list + ayar-islemleri.yeni-kasa-yonetimi.promosyon-publish | path: id / integer (int32) (zorunlu)<br>body: request / PromotionChange (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>204: bildirilmemis |
 | GET | `/api/ayar-islemleri/yeni-kasa-yonetimi/stok-ara` | JWT + ayar-islemleri.yeni-kasa-yonetimi.hizli-tuslar + ayar-islemleri.yeni-kasa-yonetimi.list | query: q / string<br>query: take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyList&lt;YeniKasaStockLookupDto&gt; |
 | POST | `/api/ayar-islemleri/yeni-kasa-yonetimi/sync-push` | JWT + ayar-islemleri.yeni-kasa-yonetimi.genel-ayarlar + ayar-islemleri.yeni-kasa-yonetimi.update |  | 401: ProblemDetails<br>403: ProblemDetails<br>200: SyncPushResultDto |
 | GET | `/api/ayar-islemleri/yeni-kasa-yonetimi/urun-gorsel/{inventoryCode}` | Anonim | path: inventoryCode / string (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: bildirilmemis<br>404: ProblemDetails |
@@ -627,13 +641,14 @@ Ozel response'lar: `/` Hosting:ExposeDiagnosticsOnRoot=false iken yalniz service
 | GET | `/api/kasa-islemleri/manav-mal-kabul-etiket/stocks/{stockCode}` | JWT + kasa-islemleri.manav-mal-kabul-etiket.list | path: stockCode / string (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: ManavMalKabulVeEtiketStockSuggestionDto<br>404: ProblemDetails |
 | GET | `/api/kasa-islemleri/manav-mal-kabul-etiket/suppliers` | JWT + kasa-islemleri.manav-mal-kabul-etiket.list | query: Query / string (zorunlu)<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;ManavMalKabulVeEtiketSupplierSuggestionDto&gt;<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/manav-mal-kabul-etiket/suppliers/by-name` | JWT + kasa-islemleri.manav-mal-kabul-etiket.list | query: name / string (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: ManavMalKabulVeEtiketSupplierSuggestionDto<br>404: ProblemDetails |
-| GET | `/api/kasa-islemleri/yeni-kasa-analizleri/anomaliler` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CashRegisterNo / string<br>query: CashierCode / string<br>query: ReceiptNumber / string<br>query: Take / integer (int32)<br>query: OnlyProblematic / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;YeniKasaAnomalyItemDto&gt;<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/yeni-kasa-analizleri/ciro-ozeti` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CashRegisterNo / string<br>query: CashierCode / string<br>query: ReceiptNumber / string<br>query: Take / integer (int32)<br>query: OnlyProblematic / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;YeniKasaCiroOzetItemDto&gt;<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/yeni-kasa-analizleri/anomaliler` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CashRegisterNo / string<br>query: CashierCode / string<br>query: ReceiptNumber / string<br>query: PromotionId / integer (int32)<br>query: Take / integer (int32)<br>query: OnlyProblematic / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;YeniKasaAnomalyItemDto&gt;<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/yeni-kasa-analizleri/ciro-ozeti` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CashRegisterNo / string<br>query: CashierCode / string<br>query: ReceiptNumber / string<br>query: PromotionId / integer (int32)<br>query: Take / integer (int32)<br>query: OnlyProblematic / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;YeniKasaCiroOzetItemDto&gt;<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/yeni-kasa-analizleri/fis-detay` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: Uuid / string<br>query: BusinessDate / string (date-time)<br>query: WarehouseNo / integer (int32)<br>query: CashRegisterNo / string<br>query: ReceiptNumber / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: YeniKasaFisDetayDto<br>400: ProblemDetails<br>404: ProblemDetails |
-| GET | `/api/kasa-islemleri/yeni-kasa-analizleri/fis-mutabakat` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CashRegisterNo / string<br>query: CashierCode / string<br>query: ReceiptNumber / string<br>query: Take / integer (int32)<br>query: OnlyProblematic / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;YeniKasaFisMutabakatItemDto&gt;<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/yeni-kasa-analizleri/kasa-ozeti` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CashRegisterNo / string<br>query: CashierCode / string<br>query: ReceiptNumber / string<br>query: Take / integer (int32)<br>query: OnlyProblematic / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;YeniKasaKasaOzetItemDto&gt;<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/yeni-kasa-analizleri/odeme-tipleri` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CashRegisterNo / string<br>query: CashierCode / string<br>query: ReceiptNumber / string<br>query: Take / integer (int32)<br>query: OnlyProblematic / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;YeniKasaPaymentMethodItemDto&gt;<br>400: ProblemDetails |
-| GET | `/api/kasa-islemleri/yeni-kasa-analizleri/saglik-ozeti` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CashRegisterNo / string<br>query: CashierCode / string<br>query: ReceiptNumber / string<br>query: Take / integer (int32)<br>query: OnlyProblematic / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;YeniKasaSaglikOzetItemDto&gt;<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/yeni-kasa-analizleri/fis-mutabakat` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CashRegisterNo / string<br>query: CashierCode / string<br>query: ReceiptNumber / string<br>query: PromotionId / integer (int32)<br>query: Take / integer (int32)<br>query: OnlyProblematic / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;YeniKasaFisMutabakatItemDto&gt;<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/yeni-kasa-analizleri/kasa-ozeti` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CashRegisterNo / string<br>query: CashierCode / string<br>query: ReceiptNumber / string<br>query: PromotionId / integer (int32)<br>query: Take / integer (int32)<br>query: OnlyProblematic / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;YeniKasaKasaOzetItemDto&gt;<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/yeni-kasa-analizleri/odeme-tipleri` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CashRegisterNo / string<br>query: CashierCode / string<br>query: ReceiptNumber / string<br>query: PromotionId / integer (int32)<br>query: Take / integer (int32)<br>query: OnlyProblematic / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;YeniKasaPaymentMethodItemDto&gt;<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/yeni-kasa-analizleri/promosyon-analizi` | JWT + kasa-islemleri.yeni-kasa-analizleri.list + kasa-islemleri.yeni-kasa-analizleri.promosyon-analizi | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CashRegisterNo / string<br>query: CashierCode / string<br>query: ReceiptNumber / string<br>query: PromotionId / integer (int32)<br>query: Take / integer (int32)<br>query: OnlyProblematic / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: List&lt;PromotionSales&gt; |
+| GET | `/api/kasa-islemleri/yeni-kasa-analizleri/saglik-ozeti` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CashRegisterNo / string<br>query: CashierCode / string<br>query: ReceiptNumber / string<br>query: PromotionId / integer (int32)<br>query: Take / integer (int32)<br>query: OnlyProblematic / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;YeniKasaSaglikOzetItemDto&gt;<br>400: ProblemDetails |
 | GET | `/api/kullanici-islemleri/kullanicilar` | JWT + kullanici-islemleri.kullanicilar.manage |  | 200: IReadOnlyCollection&lt;UserDto&gt; |
 | GET | `/api/kullanici-islemleri/kullanicilar/{id}` | JWT + kullanici-islemleri.kullanicilar.manage | path: id / string (uuid) (zorunlu) | 200: UserDto<br>404: ProblemDetails |
 | PUT | `/api/kullanici-islemleri/kullanicilar/{id}` | JWT + kullanici-islemleri.kullanicilar.manage | path: id / string (uuid) (zorunlu)<br>body: request / UpdateUserBody (zorunlu) | 200: UserDto<br>400: ProblemDetails<br>404: ProblemDetails<br>409: ProblemDetails |
@@ -2385,6 +2400,142 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `stockCode` | string | Hayir | nullable |
 | `stockName` | string | Hayir | nullable |
 | `unit` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.ProductOffer
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `discountType` | string | Hayir | nullable |
+| `discountedInventoryCode` | string | Hayir | nullable |
+| `discountedInventoryName` | string | Hayir | nullable |
+| `discountedQuantity` | number (double) | Hayir |  |
+| `requiredInventoryCode` | string | Hayir | nullable |
+| `requiredInventoryName` | string | Hayir | nullable |
+| `requiredQuantity` | number (double) | Hayir |  |
+| `value` | number (double) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.PromotionBlockChange
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `code` | string | Hayir | nullable |
+| `listed` | boolean | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.PromotionBranch
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `id` | integer (int32) | Hayir |  |
+| `name` | string | Hayir | nullable |
+| `warehouseNo` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.PromotionCatalog
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `branches` | FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.PromotionBranch[] | Hayir | nullable |
+| `groups` | FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.PromotionGroup[] | Hayir | nullable |
+| `items` | FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.PromotionItem[] | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.PromotionChange
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `version` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.PromotionGroup
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `id` | integer (int32) | Hayir |  |
+| `memberCount` | integer (int32) | Hayir |  |
+| `name` | string | Hayir | nullable |
+| `type` | string | Hayir | nullable |
+| `version` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.PromotionGroupChange
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `add` | string[] | Hayir | nullable |
+| `name` | string | Hayir | nullable |
+| `remove` | string[] | Hayir | nullable |
+| `type` | string | Hayir | nullable |
+| `version` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.PromotionInput
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `allBranches` | boolean | Hayir |  |
+| `branchIds` | integer (int32)[] | Hayir | nullable |
+| `code` | string | Hayir | nullable |
+| `endDate` | string (date-time) | Hayir |  |
+| `name` | string | Hayir | nullable |
+| `rule` | FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.PromotionRule | Hayir |  |
+| `startDate` | string (date-time) | Hayir |  |
+| `version` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.PromotionItem
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `campaign` | FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.PromotionInput | Hayir |  |
+| `enabled` | boolean | Hayir |  |
+| `id` | integer (int32) | Hayir |  |
+| `readOnlyReason` | string | Hayir | nullable |
+| `status` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.PromotionMember
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `code` | string | Hayir | nullable |
+| `id` | integer (int32) | Hayir |  |
+| `name` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.PromotionProduct
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `blocked` | boolean | Hayir |  |
+| `code` | string | Hayir | nullable |
+| `inventoryBlocked` | boolean | Hayir |  |
+| `listed` | boolean | Hayir |  |
+| `name` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.PromotionRule
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `discountType` | string | Hayir | nullable |
+| `discountedGroupQuantity` | number (double) | Hayir |  |
+| `discountedGroups` | integer (int32)[] | Hayir | nullable |
+| `discountedInventoryName` | string | Hayir | nullable |
+| `discountedProductCode` | string | Hayir | nullable |
+| `groups` | integer (int32)[] | Hayir | nullable |
+| `maxDiscountedQuantity` | number (double) | Hayir |  |
+| `minPurchasePrice` | number (double) | Hayir |  |
+| `minPurchaseQuantity` | number (double) | Hayir |  |
+| `minRequiredPrice` | number (double) | Hayir |  |
+| `productDiscounts` | FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.ProductOffer[] | Hayir | nullable |
+| `requiredGroupQuantity` | number (double) | Hayir |  |
+| `requiredGroups` | integer (int32)[] | Hayir | nullable |
+| `value` | number (double) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.PromotionSales
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `averageBasket` | number (double) | Hayir |  |
+| `code` | string | Hayir | nullable |
+| `discount` | number (double) | Hayir |  |
+| `gross` | number (double) | Hayir |  |
+| `name` | string | Hayir | nullable |
+| `net` | number (double) | Hayir |  |
+| `promotionId` | integer (int32) | Hayir |  |
+| `receiptCount` | integer (int32) | Hayir |  |
+| `warehouseNo` | integer (int32) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.Common.CompanyMovements.CompanyMovementDetailDto
 
@@ -8115,6 +8266,8 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `payments` | FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaFisOdemeSatiriDto[] | Hayir | nullable |
 | `productLineTotal` | number (double) | Hayir |  |
 | `productLines` | FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaFisUrunSatiriDto[] | Hayir | nullable |
+| `promotionDiscount` | number (double) | Hayir |  |
+| `promotionId` | integer (int32) | Hayir | nullable |
 | `receiptNumber` | string | Hayir | nullable |
 | `reconciliationItems` | FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaFisMutabakatItemDto[] | Hayir | nullable |
 | `refunds` | FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaFisIadeDto[] | Hayir | nullable |
@@ -8151,6 +8304,8 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `paymentTotal` | number (double) | Hayir |  |
 | `productLineCount` | integer (int32) | Hayir |  |
 | `productLineTotal` | number (double) | Hayir |  |
+| `promotionDiscount` | number (double) | Hayir |  |
+| `promotionId` | integer (int32) | Hayir | nullable |
 | `receiptNumber` | string | Hayir | nullable |
 | `receivedAt` | string (date-time) | Hayir | nullable |
 | `saleLineDifference` | number (double) | Hayir |  |

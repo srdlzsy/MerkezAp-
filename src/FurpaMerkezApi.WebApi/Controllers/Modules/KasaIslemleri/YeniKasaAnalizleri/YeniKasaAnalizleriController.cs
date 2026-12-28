@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi;
 using FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri;
 using FurpaMerkezApi.WebApi.Controllers.Modules.Common;
 using FurpaMerkezApi.WebApi.Extensions;
@@ -20,6 +21,19 @@ public sealed class YeniKasaAnalizleriController(
     private const string MenuCode = "yeni-kasa-analizleri";
     private const string MenuName = "YeniKasaAnalizleri";
     private const string ListPolicy = "kasa-islemleri.yeni-kasa-analizleri.list";
+
+    [HttpGet("promosyon-analizi")]
+    [Authorize(Policy = ListPolicy)]
+    [Authorize(Policy = "kasa-islemleri.yeni-kasa-analizleri.promosyon-analizi")]
+    [ProducesResponseType(typeof(List<PromotionSales>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<PromotionSales>>> PromosyonAnalizi(
+        [FromQuery] YeniKasaAnalizHttpRequest request, [FromServices] IShopigoPromotionService promotions,
+        CancellationToken cancellationToken)
+    {
+        var scope = ToRequest(request);
+        return Ok(await promotions.SalesAsync(scope.StartDate, scope.EndDate, scope.WarehouseNo,
+            scope.CashRegisterNo, scope.CashierCode, scope.ReceiptNumber, scope.PromotionId, cancellationToken));
+    }
 
     [HttpGet("ciro-ozeti")]
     [Authorize(Policy = ListPolicy)]
@@ -109,7 +123,8 @@ public sealed class YeniKasaAnalizleriController(
             request.CashierCode,
             request.Take ?? 500,
             request.OnlyProblematic ?? false,
-            request.ReceiptNumber);
+            request.ReceiptNumber,
+            request.PromotionId);
 
     private YeniKasaFisDetayRequest ToRequest(YeniKasaFisDetayHttpRequest request) =>
         new(
@@ -146,6 +161,9 @@ public sealed class YeniKasaAnalizHttpRequest
 
     [StringLength(80)]
     public string? ReceiptNumber { get; init; }
+
+    [Range(1, int.MaxValue)]
+    public int? PromotionId { get; init; }
 
     [Range(1, 2000)]
     public int? Take { get; init; }

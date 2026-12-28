@@ -22,6 +22,10 @@ public sealed class ShopigoReceivedSale
 
     public double? TotalPrice { get; set; }
 
+    public int? PromotionId { get; set; }
+    public double? OriginalPrice { get; set; }
+    public double? Discount { get; set; }
+
     public double? RemainingAmount { get; set; }
 
     public DateTime? ReceivedAt { get; set; }

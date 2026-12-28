@@ -8,7 +8,8 @@ public sealed record YeniKasaAnalizRequest(
     string? CashierCode,
     int Take,
     bool OnlyProblematic,
-    string? ReceiptNumber = null);
+    string? ReceiptNumber = null,
+    int? PromotionId = null);
 
 public sealed record YeniKasaFisDetayRequest(
     string? Uuid,
@@ -77,7 +78,9 @@ public sealed record YeniKasaFisMutabakatItemDto(
     IReadOnlyCollection<string> Issues,
     DateTime? ReceivedAt,
     string PaymentSummary,
-    int PaymentMethodCount);
+    int PaymentMethodCount,
+    int? PromotionId,
+    double PromotionDiscount);
 
 public sealed record YeniKasaAnomalyItemDto(
     string Type,
@@ -142,7 +145,9 @@ public sealed record YeniKasaFisDetayDto(
     IReadOnlyCollection<YeniKasaFisSatisSatiriDto> SaleRows,
     IReadOnlyCollection<YeniKasaFisUrunSatiriDto> ProductLines,
     IReadOnlyCollection<YeniKasaFisOdemeSatiriDto> Payments,
-    IReadOnlyCollection<YeniKasaFisIadeDto> Refunds);
+    IReadOnlyCollection<YeniKasaFisIadeDto> Refunds,
+    int? PromotionId,
+    double PromotionDiscount);
 
 public sealed record YeniKasaFisIadeDto(
     string Uuid,

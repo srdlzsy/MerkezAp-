@@ -88,6 +88,9 @@ public sealed class ShopigoCiroDbContext(DbContextOptions<ShopigoCiroDbContext> 
             entity.Property(item => item.DocumentNo).HasColumnName("DocumentNo");
             entity.Property(item => item.SaleNumber).HasColumnName("SaleNumber");
             entity.Property(item => item.TotalPrice).HasColumnName("total_price");
+            entity.Property(item => item.PromotionId).HasColumnName("promotion_id");
+            entity.Property(item => item.OriginalPrice).HasColumnName("original_price");
+            entity.Property(item => item.Discount).HasColumnName("discount");
             entity.Property(item => item.RemainingAmount).HasColumnName("remaining_amount");
             entity.Property(item => item.ReceivedAt).HasColumnName("received_at");
             entity.Property(item => item.MarketId).HasColumnName("market_id");

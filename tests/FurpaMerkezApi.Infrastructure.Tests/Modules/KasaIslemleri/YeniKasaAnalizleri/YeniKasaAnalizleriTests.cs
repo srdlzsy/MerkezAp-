@@ -122,6 +122,27 @@ public sealed class YeniKasaAnalizleriTests : IDisposable
         await Assert.ThrowsAsync<ArgumentException>(() => service.GetFisDetayiAsync(new(null, Day, 101, "1", "0010"), default));
     }
 
+    [Theory]
+    [InlineData(120, 20, 0)]
+    [InlineData(100, 20, 0)]
+    [InlineData(120, 15, -5)]
+    [InlineData(130, 20, -30)]
+    public async Task Promotion_ReconcilesOnlyVerifiedGrossLines(double lines, double discount, double expected)
+    {
+        var sale = db.ReceivedSales.Local.Single();
+        sale.OriginalPrice = 120;
+        sale.PromotionId = 83;
+        sale.Discount = discount;
+        db.SaleItems.Local.Single().TotalPrice = lines;
+        db.Payments.Add(Pay(2,"1",100));
+        await db.SaveChangesAsync();
+        var row = Assert.Single(await service.GetFisMutabakatiAsync(Request with { PromotionId = 83 }, default));
+        Assert.Equal(expected, row.SaleLineDifference);
+        Assert.Equal(expected != 0, row.Issues.Contains("SaleLineTotalMismatch"));
+        Assert.Equal(expected, (await service.GetFisDetayiAsync(Detail, default))!.SaleLineDifference);
+        Assert.Empty(await service.GetFisMutabakatiAsync(Request with { PromotionId = 84 },default));
+    }
+
     public void Dispose()
     {
         db.Dispose();

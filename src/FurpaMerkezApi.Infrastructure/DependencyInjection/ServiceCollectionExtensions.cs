@@ -4,6 +4,7 @@ using FurpaMerkezApi.Application.Modules.AyarIslemleri.Ayarlar;
 using FurpaMerkezApi.Application.Modules.AyarIslemleri.Soforler;
 using FurpaMerkezApi.Application.Modules.AyarIslemleri.TerminalCihazlari;
 using FurpaMerkezApi.Application.Modules.AyarIslemleri.VeritabaniIzleme;
+using FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi;
 using FurpaMerkezApi.Application.Modules.AyarIslemleri.YeniKasaYonetimi.Interfaces;
 using FurpaMerkezApi.Infrastructure.Modules.AyarIslemleri.YeniKasaYonetimi;
 using FurpaMerkezApi.Application.Modules.AramaIslemleri.ProductCustomerSuggestions;
@@ -874,6 +875,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<OperationsFileGenerationService>();
         services.AddScoped<ISuggestedWarehouseSourceProductsUseCase, SuggestedWarehouseSourceProductsUseCase>();
         services.AddScoped<IYeniKasaYonetimiService, YeniKasaYonetimiService>();
+        services.AddScoped<IShopigoPromotionService, ShopigoPromotionService>();
 
         return services;
     }

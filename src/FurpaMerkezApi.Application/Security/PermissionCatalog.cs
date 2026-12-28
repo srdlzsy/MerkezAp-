@@ -222,7 +222,15 @@ public static class PermissionCatalog
         new("odeme-yontemleri", "Odeme Yontemleri"),
         new("yetki-matrisi", "Kasa Yetki Matrisi"),
         new("musteri-ekrani", "Musteri Ekrani"),
-        new("hizli-tuslar", "Hizli Tus Gruplari ve Urunler")
+        new("hizli-tuslar", "Hizli Tus Gruplari ve Urunler"),
+        new("promosyon-list", "Promosyonları Görüntüle"),
+        new("promosyon-create", "Promosyon Oluştur"),
+        new("promosyon-update", "Promosyon Düzenle"),
+        new("promosyon-publish", "Promosyon Yayınla ve Durdur"),
+        new("promosyon-delete", "Promosyon Sil"),
+        new("urun-gruplari", "Promosyon Ürün Gruplarını Yönet"),
+        new("musteri-gruplari", "Promosyon Müşteri Gruplarını Yönet"),
+        new("promosyon-haric", "İndirime Kapalı Ürünleri Yönet")
     ];
 
     private static readonly PermissionActionDefinition[] ReadUpdateActions =
@@ -431,7 +439,8 @@ public static class PermissionCatalog
         ..CreateMenuPermissions("kasa-islemleri", "KasaIslemleri", "kasa-sayimlari", "KasaSayimlari", ReadUpdateDeleteActions),
         ..CreateMenuPermissions("kasa-islemleri", "KasaIslemleri", "icmal-kaydi-girisi", "IcmalKaydiGirisi", CashSummaryEntryActions),
         ..CreateMenuPermissions("kasa-islemleri", "KasaIslemleri", "kasa-cirolari", "KasaCirolari", ReadActions),
-        ..CreateMenuPermissions("kasa-islemleri", "KasaIslemleri", "yeni-kasa-analizleri", "YeniKasaAnalizleri", ListActions),
+        ..CreateMenuPermissions("kasa-islemleri", "KasaIslemleri", "yeni-kasa-analizleri", "YeniKasaAnalizleri",
+            [..ListActions, new("promosyon-analizi", "Promosyon Analizi")]),
         ..CreateMenuPermissions("kasa-islemleri", "KasaIslemleri", "kasa-ciro-aktarimi", "KasaCiroAktarimi", ReadCreateActions),
         ..CreateMenuPermissions("kasa-islemleri", "KasaIslemleri", "kasa-hareket-aktarimi", "KasaHareketAktarimi"),
         ..CreateMenuPermissions("kasa-islemleri", "KasaIslemleri", "etiket-belgeleri", "EtiketBelgeleri"),

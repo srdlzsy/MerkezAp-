@@ -337,7 +337,7 @@ public sealed class YeniKasaAnalizleriService(
             productLineTotal,
             paymentTotal,
             Round(saleTotal - paymentTotal),
-            Round(saleTotal - productLineTotal),
+            reconciliationItems.Single().SaleLineDifference,
             issues.Length == 0 ? "OK" : "Problem",
             issues,
             reconciliationItems,
@@ -393,7 +393,9 @@ public sealed class YeniKasaAnalizleriService(
                         category != PaymentCategory.None);
                 })
                 .ToArray(),
-            refunds);
+            refunds,
+            sale.PromotionId,
+            firstReceipt?.PromotionDiscount ?? 0d);
     }
 
     private Task<AnalysisData> LoadAnalysisDataAsync(
@@ -418,6 +420,7 @@ public sealed class YeniKasaAnalizleriService(
                 sale.InitiatedBy ?? string.Empty,
                 sale.ReceivedAt!.Value,
                 sale.TotalPrice ?? 0d,
+                sale.PromotionId, sale.OriginalPrice, sale.Discount ?? 0d,
                 sale.RemainingAmount ?? 0d,
                 sale.MarketId ?? string.Empty,
                 sale.Status ?? string.Empty,
@@ -503,6 +506,11 @@ public sealed class YeniKasaAnalizleriService(
         {
             var cashierCode = NormalizeCode(request.CashierCode);
             query = query.Where(sale => sale.InitiatedBy == cashierCode);
+        }
+
+        if (request.PromotionId.HasValue)
+        {
+            query = query.Where(sale => sale.PromotionId == request.PromotionId);
         }
 
         if (!string.IsNullOrWhiteSpace(request.ReceiptNumber))
@@ -745,6 +753,9 @@ public sealed class YeniKasaAnalizleriService(
                 FirstNonEmpty(grouped.Select(item => item.ReceiptNumber).ToArray()),
                 grouped.Count(),
                 Round(grouped.Max(item => item.SaleTotal)),
+                grouped.First().PromotionId,
+                grouped.First().OriginalPrice,
+                Round(grouped.First().Discount),
                 grouped.Min(item => item.ReceivedAt),
                 grouped.Max(item => item.ReceivedAt)))
             .ToArray();
@@ -769,12 +780,18 @@ public sealed class YeniKasaAnalizleriService(
                 itemTotals ??= ItemTotals.Empty;
                 paymentTotals ??= PaymentTotals.Empty;
                 var salePaymentDifference = Round(receipt.SaleTotal - paymentTotals.TotalAmount);
-                var saleLineDifference = Round(receipt.SaleTotal - itemTotals.TotalAmount);
+                // Brüt satırlarda başlık indirimini bir kez uygula. Net satırlardan tekrar düşme.
+                var discount = receipt.PromotionId is > 0 && receipt.Discount > 0 ? receipt.Discount : 0d;
+                var grossLines = discount > 0 && itemTotals.LineCount > 0 &&
+                    receipt.OriginalPrice is double original && AmountsMatch(original, itemTotals.TotalAmount) &&
+                    !AmountsMatch(receipt.SaleTotal, itemTotals.TotalAmount);
+                var saleLineDifference = Round(receipt.SaleTotal - itemTotals.TotalAmount + (grossLines ? discount : 0d));
                 var issues = ResolveReceiptIssues(
                     receipt,
                     itemTotals,
                     paymentTotals,
                     salePaymentDifference,
+                    saleLineDifference,
                     duplicateNumber || duplicateNumbers.Contains(receipt));
 
                 return new YeniKasaFisMutabakatItemDto(
@@ -798,7 +815,9 @@ public sealed class YeniKasaAnalizleriService(
                     issues,
                     receipt.LastReceivedAt,
                     paymentTotals.Summary,
-                    paymentTotals.MethodCount);
+                    paymentTotals.MethodCount,
+                    receipt.PromotionId,
+                    discount);
             })
             .ToArray();
     }
@@ -808,6 +827,7 @@ public sealed class YeniKasaAnalizleriService(
         ItemTotals itemTotals,
         PaymentTotals paymentTotals,
         double salePaymentDifference,
+        double saleLineDifference,
         bool duplicateNumber)
     {
         var issues = new List<string>();
@@ -862,7 +882,7 @@ public sealed class YeniKasaAnalizleriService(
             issues.Add(salePaymentDifference > 0 ? "MissingPaymentAmount" : "OverPaymentAmount");
         }
 
-        if (itemTotals.LineCount > 0 && !AmountsMatch(receipt.SaleTotal, itemTotals.TotalAmount))
+        if (itemTotals.LineCount > 0 && saleLineDifference != 0d)
         {
             issues.Add("SaleLineTotalMismatch");
         }
@@ -1217,6 +1237,9 @@ public sealed class YeniKasaAnalizleriService(
         string CashierCode,
         DateTime ReceivedAt,
         double SaleTotal,
+        int? PromotionId,
+        double? OriginalPrice,
+        double Discount,
         double RemainingAmount,
         string MarketId,
         string Status,
@@ -1240,6 +1263,9 @@ public sealed class YeniKasaAnalizleriService(
         string ReceiptNumber,
         int SaleRowCount,
         double SaleTotal,
+        int? PromotionId,
+        double? OriginalPrice,
+        double Discount,
         DateTime FirstReceivedAt,
         DateTime LastReceivedAt);
 

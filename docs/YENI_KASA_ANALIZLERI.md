@@ -2,6 +2,12 @@
 
 Kasa İşlemleri → Yeni Kasa Analizleri ekranı Shopigo'daki tamamlanmış satışları inceler. Satış, tahsilat ve iade kayıtlarını değiştirmez.
 
+## Promosyon analizi
+
+**Promosyon Analizi** sekmesinde tarih ve şube seçin. Kampanya numarasıyla sonuçları daraltabilirsiniz. **Fişleri gör** aynı kampanya, şube ve uygulanan filtrelerle Fiş Mutabakatı ekranını açar. Fiş listesi seçili limitle sınırlıdır.
+
+Rapor, Shopigo fiş başlığında kampanya numarası bulunan tamamlanmış ve silinmemiş satışları toplar. Brüt sepet, fiş indirimi ve indirim sonrası sepet toplamı tüm fişe aittir. Yalnız ürün satırına kaydedilen promosyonlar bu rapora dahil olmaz. İadeler ayrıca incelenir. Kurallar için [Shopigo promosyon yönetimine](SHOPIGO_PROMOSYON_YONETIMI.md) bakın.
+
 ## Fiş kontrolü
 
 1. Tarihi ve gerekiyorsa şube, kasa ve kasiyeri seçin. **Sağlık** sekmesinde kontrol edilecek kasa ve günleri bulun.
