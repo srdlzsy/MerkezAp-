@@ -1,4 +1,5 @@
 using System.Data;
+using Microsoft.Data.SqlClient;
 using System.Text.Json;
 using FurpaMerkezApi.Application.Common.Errors;
 using FurpaMerkezApi.Application.Modules.MalKabulIslemleri.MalKabuller.Accept;
@@ -84,7 +85,23 @@ public sealed class AcceptWarehouseReceivingUseCase(
             line => line.ReceivedQuantity);
         var executionStrategy = mikroWriteDbContext.Database.CreateExecutionStrategy();
 
-        return await executionStrategy.ExecuteAsync(async () =>
+        var batching = mikroWriteBatchingOptions?.CurrentValue ?? new MikroWriteBatchingOptions();
+        var shortAttempt = batching.StockMovementWriteCoordinationEnabled &&
+            mikroWriteDbContext.Database.IsSqlServer() && batching.ReceivingFirstWriteTimeoutSeconds > 0;
+        if (shortAttempt)
+        {
+            var first = await executionStrategy.ExecuteAsync(() => AttemptAsync(true));
+            if (first is not null) return first;
+
+            // Only a confirmed rollback before commit reaches here. Leave the shared queue
+            // briefly so other warehouses can proceed, then re-read and validate the document.
+            logger.LogWarning("Depo kabul yazması zaman aşımında geri alındı. Evrak={Serie}/{Order} Depo={Warehouse} Bir kez tekrar denenecek.",
+                documentSerie, request.DocumentOrderNo, request.WarehouseNo);
+            await Task.Delay(TimeSpan.FromMilliseconds(500), cancellationToken);
+        }
+        return (await executionStrategy.ExecuteAsync(() => AttemptAsync(false)))!;
+
+        async Task<AcceptWarehouseReceivingResponse?> AttemptAsync(bool yieldOnTimeout)
         {
             mikroWriteDbContext.ChangeTracker.Clear();
             await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
@@ -92,7 +109,7 @@ public sealed class AcceptWarehouseReceivingUseCase(
                 cancellationToken);
             await MikroStockMovementWriteCoordinator.AcquireAsync(
                 mikroWriteDbContext,
-                mikroWriteBatchingOptions?.CurrentValue ?? new MikroWriteBatchingOptions(),
+                batching,
                 cancellationToken);
 
             try
@@ -141,7 +158,31 @@ public sealed class AcceptWarehouseReceivingUseCase(
 
                 ApplyAcceptance(request.WarehouseNo, movements, receivedQuantitiesByMovementGuid);
 
-                await mikroWriteDbContext.SaveChangesAsync(cancellationToken);
+                if (yieldOnTimeout)
+                {
+                    var original = mikroWriteDbContext.Database.GetCommandTimeout();
+                    var limit = Math.Clamp(batching.ReceivingFirstWriteTimeoutSeconds, 3, 30);
+                    try
+                    {
+                        mikroWriteDbContext.Database.SetCommandTimeout(original is > 0 ? Math.Min(original.Value, limit) : limit);
+                        await mikroWriteDbContext.SaveChangesAsync(cancellationToken);
+                    }
+                    catch (Exception ex) when (!cancellationToken.IsCancellationRequested &&
+                        (ex is SqlException { Number: -2 or 1222 } ||
+                         ex is DbUpdateException { InnerException: SqlException { Number: -2 or 1222 } }))
+                    {
+                        await transaction.RollbackAsync(CancellationToken.None);
+                        return null;
+                    }
+                    finally
+                    {
+                        mikroWriteDbContext.Database.SetCommandTimeout(original);
+                    }
+                }
+                else
+                {
+                    await mikroWriteDbContext.SaveChangesAsync(cancellationToken);
+                }
                 await transaction.CommitAsync(cancellationToken);
 
                 return BuildResponse(
@@ -158,7 +199,7 @@ public sealed class AcceptWarehouseReceivingUseCase(
                 await transaction.RollbackAsync(CancellationToken.None);
                 throw;
             }
-        });
+        }
     }
 
     private async Task<AcceptWarehouseReceivingResponse> ExecuteMikroApiAsync(

@@ -50,7 +50,9 @@ public sealed class WarehouseShippingDetailQueryExecutor(MikroDbContext mikroDbC
                     ? m.sth_giris_depo_no : m.sth_nakliyedeposu,
                 Type = m.sth_normal_iade
             })
-            .Distinct().Take(2).ToListAsync(cancellationToken);
+            .Distinct()
+            .OrderBy(x => x.Source).ThenBy(x => x.Target).ThenBy(x => x.Type)
+            .Take(2).ToListAsync(cancellationToken);
 
         if (identities.Count != 1 || identities[0].Target != request.WarehouseNo ||
             identities[0].Source is not > 0 || identities[0].Type is not (NormalMovement or ReturnMovement))

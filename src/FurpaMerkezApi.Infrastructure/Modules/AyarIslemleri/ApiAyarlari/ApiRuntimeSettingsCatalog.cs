@@ -385,6 +385,8 @@ public sealed partial class ApiRuntimeSettingsCatalog
         Require(value.BulkCopyTimeoutSeconds is >= 30 and <= 1800, "Yazim zaman asimi 30-1800 saniye arasinda olmalidir.");
         Require(value.LockWaitTimeoutSeconds is >= 5 and <= 300, "Kilit bekleme siniri 5-300 saniye arasinda olmalidir.");
         Require(value.StockMovementWriteCoordinationTimeoutSeconds is >= 5 and <= 300, "Ortak yazim kuyrugu bekleme siniri 5-300 saniye arasinda olmalidir.");
+        Require(value.ReceivingFirstWriteTimeoutSeconds is 0 or (>= 3 and <= 30),
+            "Depo kabul ilk yazma süresi kapalı (0) veya 3-30 saniye olmalıdır.");
     }
 
     private static void ValidateCompanyReceivingRules(CompanyReceivingRulesOptions value)

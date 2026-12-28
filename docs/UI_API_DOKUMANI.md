@@ -17337,7 +17337,10 @@ Liste davranisi:
   - `Status` -> `status`, `statusCode`, `envelopeStatusCode` icinde contains
   - `InvoiceType`, `EnvelopeIdentifier`, `OrderDocumentId`, `Message` -> contains
   - `Any` veya bos `SearchField` -> temel metin alanlari + tarih/toplam yakalarsa exact karsilastirma
-- paging limiti kaldirilmistir; endpoint tarih/processed/printed/search sonucunun tamamini doner, response'ta `pageNumber=1` ve `pageSize=totalCount` gelir
+- `paginate` verilmezse veya `false` ise sonuçların tamamı döner. Bu modda `pageNumber=1` ve `pageSize=totalCount` olur.
+- `paginate=true&page=1&pageSize=200` ile sunucu yalnız istenen sayfayı döner. Sayfalar 1'den başlar. Sayfa boyutu 1–500 arasındadır ve varsayılanı 50'dir. `totalCount` tüm eşleşmeleri sayar.
+- Angular ilk istekte 200 kayıt getirir. Tutarlar, tablo içi filtreler, sıralama ve toplu seçim o sayfa için geçerlidir. **Tümünü getir** aynı sorguyu sayfalama olmadan çalıştırır.
+- `checkMikroStatus=true` olduğunda UUID, belge no ve seri/sıra eşleşmeleri korunur. Sayfalar aynı tarih aralığını kullanır.
 - bu, WinUI'daki `invoiceList` / `filteredList` mantiginin API karsiligidir
 - eski WinUI'daki Excel export davranisi bu endpoint grubuna server-side olarak tasinmamistir; export ihtiyaci varsa UI kendi yukledigi veriyi kullanmali veya ayrica export endpoint'i tasarlanmalidir
 

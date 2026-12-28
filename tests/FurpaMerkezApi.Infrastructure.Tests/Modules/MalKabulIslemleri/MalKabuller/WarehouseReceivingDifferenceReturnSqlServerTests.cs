@@ -14,6 +14,9 @@ using FurpaMerkezApi.Infrastructure.Services.MikroApi;
 using FurpaMerkezApi.Infrastructure.Tests.Infrastructure;
 using FurpaMerkezApi.Infrastructure.Tests.OfflineSync;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Data.SqlClient;
+using System.Data.Common;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
@@ -26,8 +29,10 @@ public sealed class WarehouseReceivingDifferenceReturnSqlServerTests
     public async Task Acceptance_CreatesSingleLinkedReturnAndWarehouse50Order_AndRetryDoesNotDuplicate()
     {
         await using var database = await TemporarySqlServerDatabase.CreateAsync();
+        await using var blocker = new SqlConnection(database.ConnectionString);
+        var observer = new ReleaseReaderOnRollback(blocker);
         await using var mikro = new MikroWriteDbContext(new DbContextOptionsBuilder<MikroWriteDbContext>()
-            .UseSqlServer(database.ConnectionString).Options);
+            .UseSqlServer(database.ConnectionString).AddInterceptors(observer, new MikroStockMovementLockMonitor()).Options);
         await mikro.Database.EnsureCreatedAsync();
         await using var auth = new AuthDbContext(new DbContextOptionsBuilder<AuthDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
@@ -48,7 +53,11 @@ public sealed class WarehouseReceivingDifferenceReturnSqlServerTests
 
         var write = Options.Create(new MikroWriteOptions(database.ConnectionString, "Test", "0032"));
         var routing = new Monitor<MikroWriteRoutingOptions>(new());
-        var batching = new Monitor<MikroWriteBatchingOptions>(new());
+        var batching = new Monitor<MikroWriteBatchingOptions>(new()
+        {
+            StockMovementWriteCoordinationEnabled = true,
+            ReceivingFirstWriteTimeoutSeconds = 3
+        });
         var automation = Options.Create(new AxataSynchronizationOptions {
             WarehouseOrderAutomation = new() { Enabled = true, WarehouseNos = [50], CreateForWarehouseReturns = true }
         });
@@ -61,7 +70,14 @@ public sealed class WarehouseReceivingDifferenceReturnSqlServerTests
         var request = new AcceptWarehouseReceivingRequest(120, "F50", 123, true,
             [new(rows[0].sth_Guid, 8), new(rows[1].sth_Guid, 0), new(rows[2].sth_Guid, 10)], true, Guid.NewGuid());
 
+        await blocker.OpenAsync();
+        await using var reader = blocker.CreateCommand();
+        reader.CommandText = "BEGIN TRANSACTION; SELECT COUNT(*) FROM STOK_HAREKETLERI WITH (TABLOCK,HOLDLOCK)";
+        await reader.ExecuteScalarAsync();
+        var timeoutBefore = mikro.Database.GetCommandTimeout();
         var response = await accept.ExecuteAsync(request, default);
+        Assert.Equal(1, observer.Rollbacks);
+        Assert.Equal(timeoutBefore, mikro.Database.GetCommandTimeout());
         Assert.Equal("return-created", response.DifferenceResolutionStatus);
         Assert.Equal(12, response.TotalMissingQuantity);
         Assert.Equal("F120", response.DifferenceReturn!.DocumentSerie);
@@ -92,6 +108,17 @@ public sealed class WarehouseReceivingDifferenceReturnSqlServerTests
         Assert.Equal(5, await mikro.STOK_HAREKETLERIs.CountAsync());
         Assert.Equal(2, await mikro.DEPOLAR_ARASI_SIPARISLERs.CountAsync());
         Assert.Equal(2, await mikro.STOK_HAREKETLERI_EKs.CountAsync());
+    }
+
+    private sealed class ReleaseReaderOnRollback(SqlConnection blocker) : DbTransactionInterceptor
+    {
+        public int Rollbacks { get; private set; }
+        public override async Task TransactionRolledBackAsync(DbTransaction transaction, TransactionEndEventData eventData,
+            CancellationToken cancellationToken = default)
+        {
+            Rollbacks++;
+            await blocker.CloseAsync();
+        }
     }
 
     private sealed class Monitor<T>(T value) : IOptionsMonitor<T>

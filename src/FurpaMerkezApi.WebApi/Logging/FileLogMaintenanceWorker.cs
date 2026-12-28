@@ -60,7 +60,9 @@ public sealed class FileLogMaintenanceWorker(
             {
                 var percent = 100d * (1 - (double)drive.AvailableFreeSpace / drive.TotalSize);
                 if (percent >= options.DiskWarningPercent)
-                    throw new IOException($"API log diski doluluk eşiği aşıldı. Kullanım %{percent:F1}.");
+                    logger.LogWarning(
+                        "API log diski doluluk eşiği aşıldı. Disk={Drive} Kullanım=%{Usage:F1} Eşik=%{Threshold} BoşBayt={AvailableBytes} LogBayt={LogBytes}",
+                        driveRoot, percent, options.DiskWarningPercent, drive.AvailableFreeSpace, result.Bytes);
             }
         }
         var failures = FileLogDiagnostics.FailedCount;

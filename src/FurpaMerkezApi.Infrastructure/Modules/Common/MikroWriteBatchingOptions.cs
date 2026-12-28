@@ -24,6 +24,9 @@ public sealed class MikroWriteBatchingOptions
 
     public int StockMovementWriteCoordinationTimeoutSeconds { get; init; } = 120;
 
+    // Zero keeps the normal EF timeout for all attempts.
+    public int ReceivingFirstWriteTimeoutSeconds { get; init; } = 8;
+
     public int BulkCopyTimeoutSeconds { get; init; } = 300;
 
     public int LockWaitTimeoutSeconds { get; init; } = 30;

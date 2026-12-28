@@ -63,7 +63,8 @@ public sealed class FaturaGoruntulemeController(
                 request.ResolvePageNumber(),
                 request.PageSize,
                 request.ResolveApplyDateFilterWithSearch(),
-                request.CheckMikroStatus),
+                request.CheckMikroStatus,
+                request.Paginate),
             cancellationToken));
 
     [HttpPost("senkronize")]
@@ -230,6 +231,8 @@ public sealed class InvoiceViewingListHttpRequest
     public bool? UseDateFilterWithSearch { get; init; }
 
     public bool CheckMikroStatus { get; init; }
+
+    public bool Paginate { get; init; }
 
     public string? InvoiceId { get; init; }
 

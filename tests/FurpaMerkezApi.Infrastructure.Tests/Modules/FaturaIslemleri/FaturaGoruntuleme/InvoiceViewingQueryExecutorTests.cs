@@ -4,6 +4,10 @@ using FurpaMerkezApi.Domain.Entities;
 using FurpaMerkezApi.Infrastructure.Modules.FaturaIslemleri.FaturaGoruntuleme;
 using FurpaMerkezApi.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using FurpaMerkezApi.Infrastructure.Tests.Infrastructure;
+using FurpaMerkezApi.Infrastructure.Tests.OfflineSync;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace FurpaMerkezApi.Infrastructure.Tests.Modules.FaturaIslemleri.FaturaGoruntuleme;
@@ -133,6 +137,70 @@ public sealed class InvoiceViewingQueryExecutorTests
         Assert.Equal("DOC-WAITING", item.DocumentId);
         Assert.False(item.IsProcessed);
         Assert.Null(item.IsProcessedInMikro);
+    }
+
+    [Fact]
+    public async Task ListAsync_PagingIsOptInAndUsesStableTies()
+    {
+        await using var db = CreateAuthDbContext();
+        var now = new DateTime(2026, 7, 29, 9, 0, 0, DateTimeKind.Utc);
+        foreach (var id in new[] { "A", "B", "C" })
+            db.UyumsoftInboxInvoices.Add(CreateInvoice(id, "INV" + id, now.Date, now));
+        await db.SaveChangesAsync();
+        var executor = new InvoiceViewingQueryExecutor(db, new FixedClock(now));
+        var request = CreateRequest(null, null) with { PageNumber = 2, PageSize = 2 };
+        var legacy = await executor.ListAsync(request, default);
+        Assert.Equal(3, legacy.Items.Count);
+        var page = await executor.ListAsync(request with { Paginate = true, CheckMikroStatus = true }, default);
+        Assert.Equal(3, page.TotalCount);
+        Assert.Equal(2, page.PageNumber);
+        Assert.Equal(2, page.PageSize);
+        Assert.Equal("A", Assert.Single(page.Items).DocumentId);
+        var empty = await executor.ListAsync(request with { Paginate = true, PageNumber = 3 }, default);
+        Assert.Empty(empty.Items);
+        Assert.Equal(3, empty.TotalCount);
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            executor.ListAsync(request with { Paginate = true, PageNumber = int.MaxValue }, default));
+    }
+
+    [SqlServerFact]
+    public async Task MikroMatching_RetainsUuidDocumentAndOrderCandidatesWithoutMultiplyingTotals()
+    {
+        await using var database = await TemporarySqlServerDatabase.CreateAsync();
+        await using var connection = new SqlConnection(database.ConnectionString);
+        await connection.OpenAsync();
+        await using var cmd = connection.CreateCommand();
+        cmd.CommandText = """
+            CREATE TABLE CARI_HESAPLAR(cari_kod nvarchar(30),cari_vdaire_no nvarchar(20));
+            INSERT CARI_HESAPLAR VALUES('A','1234567890');
+            CREATE TABLE CARI_HESAP_HAREKETLERI(
+                cha_evrakno_seri nvarchar(20), cha_evrakno_sira int, cha_belge_no nvarchar(50),
+                cha_uuid nvarchar(40), cha_meblag float, cha_tarihi datetime, cha_kod nvarchar(30),
+                cha_evrak_tip int, cha_iptal bit);
+            INSERT CARI_HESAP_HAREKETLERI VALUES
+                ('X',1,'','a',100,'20260729','A',0,0),
+                ('X',2,' INV-B ','',30,'20260729','A',61,0),
+                ('X',2,' INV-B ','',70,'20260729','A',61,0),
+                ('S9026',3,'','',100,'20260729','A',0,0),
+                ('X',4,'AMB','',50,'20260729','A',0,0),
+                ('X',5,'AMB','',60,'20260729','A',0,0);
+            """;
+        await cmd.ExecuteNonQueryAsync();
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:MikroConnection"] = database.ConnectionString
+        }).Build();
+        await using var db = CreateAuthDbContext();
+        var now = new DateTime(2026, 7, 29);
+        foreach (var (id, invoice) in new[] { ("A", "NONE"), ("B", "INV-B"), ("C", "S902026000000003"),
+            ("D", "INV-B"), ("E", "AMB") })
+            db.UyumsoftInboxInvoices.Add(CreateInvoice(id, invoice, now, now));
+        await db.SaveChangesAsync();
+        var executor = new InvoiceViewingQueryExecutor(db, new FixedClock(now), config);
+        var result = await executor.ListAsync(CreateRequest(null, null) with { Paginate = true, CheckMikroStatus = true }, default);
+        Assert.Equal(5, result.TotalCount);
+        Assert.False(result.Items.Single(x => x.DocumentId == "E").IsProcessedInMikro);
+        Assert.All(result.Items.Where(x => x.DocumentId != "E"), x => Assert.Equal(100m, x.MikroTotal));
     }
 
     private static InvoiceViewingListRequest CreateRequest(

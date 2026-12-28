@@ -1,4 +1,6 @@
 using System.Data;
+using System.Diagnostics;
+using System.Text.Json;
 using System.Globalization;
 using FurpaMerkezApi.Application.Abstractions.Time;
 using FurpaMerkezApi.Application.Modules.FaturaIslemleri.FaturaGoruntuleme;
@@ -37,10 +39,27 @@ public sealed class InvoiceViewingQueryExecutor(
 
         query = ApplySearchQuery(query, request);
 
-        var items = await query
+        var started = Stopwatch.GetTimestamp();
+        // Use the same Mikro matching window on every page, including searches outside the selected dates.
+        var summary = request.Paginate
+            ? await query.GroupBy(_ => 1).Select(g => new
+            {
+                Count = g.Count(),
+                First = g.Min(x => x.InvoiceDate ?? x.CreateDate),
+                Last = g.Max(x => x.InvoiceDate ?? x.CreateDate)
+            }).SingleOrDefaultAsync(cancellationToken)
+            : null;
+
+        query = query
             .OrderByDescending(item => item.InvoiceDate ?? item.CreateDate)
             .ThenByDescending(item => item.CreateDate)
-            .ThenByDescending(item => item.DocumentId)
+            .ThenByDescending(item => item.DocumentId);
+        if (request.Paginate)
+        {
+            query = query.Skip((request.PageNumber - 1) * request.PageSize).Take(request.PageSize);
+        }
+
+        var items = await query
             .Select(item => new InvoiceViewingListItemDto(
                 item.DocumentId,
                 item.InvoiceId,
@@ -91,17 +110,27 @@ public sealed class InvoiceViewingQueryExecutor(
                 null))
             .ToListAsync(cancellationToken);
 
+        var authMs = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        var mikroStarted = Stopwatch.GetTimestamp();
         if (request.CheckMikroStatus)
         {
-            items = await EnrichWithMikroStatusAsync(items, request.StartDate, request.EndDate, cancellationToken);
+            items = await EnrichWithMikroStatusAsync(items, summary?.First, summary?.Last,
+                request.StartDate, request.EndDate, cancellationToken);
         }
 
-        var totalCount = items.Count;
+        var totalCount = summary?.Count ?? items.Count;
+        var mikroMs = Stopwatch.GetElapsedTime(mikroStarted).TotalMilliseconds;
+        if (authMs + mikroMs >= 1000)
+        {
+            logger?.LogInformation(
+                "Gelen faturalar yavaş. AuthMs={AuthMs:F0} MikroMs={MikroMs:F0} Satır={Rows} Toplam={Total}",
+                authMs, mikroMs, items.Count, totalCount);
+        }
 
         return new InvoiceViewingListResponse(
             totalCount,
-            1,
-            totalCount,
+            request.Paginate ? request.PageNumber : 1,
+            request.Paginate ? request.PageSize : totalCount,
             items);
     }
 
@@ -364,6 +393,12 @@ public sealed class InvoiceViewingQueryExecutor(
 
     private static void ValidateListRequest(InvoiceViewingListRequest request)
     {
+        if (request.Paginate && (request.PageSize is < 1 or > 500 ||
+            ((long)request.PageNumber - 1) * request.PageSize > int.MaxValue))
+        {
+            throw new ArgumentException("Geçersiz sayfa aralığı. Sayfa boyutu 1-500 olmalı.", nameof(request.PageSize));
+        }
+
         if (request.PageNumber <= 0)
         {
             throw new ArgumentException("Page number must be greater than zero.", nameof(request.PageNumber));
@@ -519,6 +554,8 @@ public sealed class InvoiceViewingQueryExecutor(
 
     private async Task<List<InvoiceViewingListItemDto>> EnrichWithMikroStatusAsync(
         List<InvoiceViewingListItemDto> items,
+        DateTime? first,
+        DateTime? last,
         DateTime requestStartDate,
         DateTime requestEndDate,
         CancellationToken cancellationToken)
@@ -542,12 +579,8 @@ public sealed class InvoiceViewingQueryExecutor(
                 .Select(d => d!.Value)
                 .ToArray();
 
-            var minDate = effectiveDates.Length > 0
-                ? effectiveDates.Min()
-                : requestStartDate.Date;
-            var maxDate = effectiveDates.Length > 0
-                ? effectiveDates.Max()
-                : requestEndDate.Date;
+            var minDate = first?.Date ?? (effectiveDates.Length > 0 ? effectiveDates.Min() : requestStartDate.Date);
+            var maxDate = last?.Date ?? (effectiveDates.Length > 0 ? effectiveDates.Max() : requestEndDate.Date);
 
             var scanStart = minDate.AddDays(-15);
             var scanEndExclusive = maxDate.AddDays(46);
@@ -559,6 +592,7 @@ public sealed class InvoiceViewingQueryExecutor(
 
             var index = await LoadMikroPurchaseIndexAsync(
                 mikroConnectionString,
+                items,
                 scanStart,
                 scanEndExclusive,
                 cancellationToken);
@@ -600,11 +634,24 @@ public sealed class InvoiceViewingQueryExecutor(
 
     private async Task<MikroPurchaseIndex> LoadMikroPurchaseIndexAsync(
         string connectionString,
+        IReadOnlyList<InvoiceViewingListItemDto> items,
         DateTime startDate,
         DateTime nextEndDate,
         CancellationToken cancellationToken)
     {
-        const string sql = """
+        // Keep every candidate for the existing ambiguity checks. Never join raw page rows
+        // to amounts: repeated invoice numbers would multiply the sum.
+        var filterCandidates = items.Count <= 500;
+        const string candidateJoins = """
+            LEFT JOIN (SELECT DISTINCT [value] COLLATE Latin1_General_100_CI_AS AS uuid FROM OPENJSON(@uuids)) u
+                ON u.uuid = LTRIM(RTRIM(c.cha_uuid)) COLLATE Latin1_General_100_CI_AS
+            LEFT JOIN (SELECT DISTINCT [value] COLLATE Latin1_General_100_CI_AS AS invoice FROM OPENJSON(@invoices)) b
+                ON b.invoice = LTRIM(RTRIM(c.cha_belge_no)) COLLATE Latin1_General_100_CI_AS
+            LEFT JOIN (SELECT DISTINCT CONVERT(int,[value]) AS seq FROM OPENJSON(@orders)) o
+                ON o.seq = c.cha_evrakno_sira
+            """;
+        const string candidateFilter = "AND (u.uuid IS NOT NULL OR b.invoice IS NOT NULL OR o.seq IS NOT NULL)";
+        var sql = $"""
             SELECT
                 LTRIM(RTRIM(ISNULL(c.cha_evrakno_seri, ''))) AS DocumentSerie,
                 ISNULL(c.cha_evrakno_sira, 0) AS DocumentOrderNo,
@@ -616,10 +663,12 @@ public sealed class InvoiceViewingQueryExecutor(
             FROM dbo.CARI_HESAP_HAREKETLERI AS c WITH (READUNCOMMITTED)
             LEFT JOIN dbo.CARI_HESAPLAR AS h WITH (READUNCOMMITTED)
                 ON h.cari_kod = c.cha_kod
+            {(filterCandidates ? candidateJoins : "")}
             WHERE c.cha_tarihi >= @startDate
               AND c.cha_tarihi < @nextEndDate
               AND c.cha_evrak_tip IN (0, 61)
               AND ISNULL(c.cha_iptal, 0) = 0
+              {(filterCandidates ? candidateFilter : "")}
             GROUP BY
                 LTRIM(RTRIM(ISNULL(c.cha_evrakno_seri, ''))),
                 ISNULL(c.cha_evrakno_sira, 0),
@@ -634,6 +683,16 @@ public sealed class InvoiceViewingQueryExecutor(
         await using var command = new SqlCommand(sql, connection) { CommandTimeout = timeout };
         command.Parameters.Add("@startDate", SqlDbType.DateTime).Value = startDate;
         command.Parameters.Add("@nextEndDate", SqlDbType.DateTime).Value = nextEndDate;
+
+        if (filterCandidates)
+        {
+            var invoiceIds = items.Select(x => x.InvoiceId?.Trim()).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToArray();
+            command.Parameters.Add("@uuids", SqlDbType.NVarChar, -1).Value =
+                JsonSerializer.Serialize(items.Select(x => x.DocumentId?.Trim()).Distinct());
+            command.Parameters.Add("@invoices", SqlDbType.NVarChar, -1).Value = JsonSerializer.Serialize(invoiceIds);
+            command.Parameters.Add("@orders", SqlDbType.NVarChar, -1).Value =
+                JsonSerializer.Serialize(invoiceIds.Select(InvoiceOrder).Where(x => x > 0).Distinct());
+        }
 
         var index = new MikroPurchaseIndex();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -651,6 +710,9 @@ public sealed class InvoiceViewingQueryExecutor(
 
         return index;
     }
+
+    private static int InvoiceOrder(string? invoiceId) =>
+        invoiceId is { Length: 16 } && int.TryParse(invoiceId.AsSpan(7, 9), out var orderNo) ? orderNo : 0;
 
     private sealed record MikroPurchaseMatch(string DocumentNo, decimal TotalAmount, DateTime? DocumentDate);
 
@@ -737,7 +799,8 @@ public sealed class InvoiceViewingQueryExecutor(
                 return byDoc;
             }
 
-            if (trimmedInvoiceId is { Length: 16 } && int.TryParse(trimmedInvoiceId.AsSpan(7, 9), out var orderNo) && orderNo > 0)
+            var orderNo = InvoiceOrder(trimmedInvoiceId);
+            if (trimmedInvoiceId != null && orderNo > 0)
             {
                 var prefix5 = string.Concat(trimmedInvoiceId.AsSpan(0, 3), trimmedInvoiceId.AsSpan(5, 2));
                 if (!string.IsNullOrWhiteSpace(trimmedVkn)

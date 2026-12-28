@@ -105,10 +105,16 @@ public sealed partial class ShopigoPromotionService(IConfiguration configuration
                 CAST(IIF(i.is_promotable=0,1,0) AS bit) InventoryBlocked
             FROM dbo.inventory i LEFT JOIN (SELECT DISTINCT inventory_code FROM dbo.promosyon_yapilmayacak_urunler) b
                 ON b.inventory_code=i.inventory_code
+            LEFT JOIN (
+                SELECT DISTINCT bar_stokkodu FROM dbo.BarkodTanimlari
+                WHERE {q}<>N'' AND bar_kodu={q} AND bar_stokkodu IS NOT NULL
+            ) barcode ON barcode.bar_stokkodu=i.inventory_code
             WHERE i.deleted_at IS NULL AND ({blocked}=0 OR i.is_promotable=0 OR b.inventory_code IS NOT NULL)
-              AND ({q}=N'' OR CHARINDEX({q},i.name)>0 OR CHARINDEX({q},i.inventory_code)>0 OR
-                   i.inventory_code IN (SELECT bar_stokkodu FROM dbo.BarkodTanimlari WHERE bar_kodu={q}))
-            ORDER BY IIF(i.inventory_code={q},0,1),i.name
+              AND ({q}=N'' OR barcode.bar_stokkodu IS NOT NULL
+                   OR CHARINDEX({q},i.name)>0 OR CHARINDEX({q},i.inventory_code)>0)
+            ORDER BY CASE WHEN i.inventory_code={q} THEN 0 WHEN barcode.bar_stokkodu IS NOT NULL THEN 1 ELSE 2 END,
+                     i.name, i.inventory_code
+            OPTION (RECOMPILE)
             """).ToListAsync(ct);
     }
 

@@ -71,7 +71,7 @@ public sealed class ShopigoPromotionTests
             CREATE TABLE inventory(id int,inventory_code nvarchar(50),name nvarchar(100),is_promotable bit,deleted_at datetime2);
             INSERT inventory VALUES(1,'001','A',1,NULL),(2,'002','B',1,NULL);
             CREATE TABLE BarkodTanimlari(bar_stokkodu nvarchar(50),bar_kodu nvarchar(50));
-            INSERT BarkodTanimlari VALUES('001','123456');
+            INSERT BarkodTanimlari VALUES('001','123456'),('001','123456');
             CREATE TABLE promosyon_yapilmayacak_urunler(inventory_code varchar(50));
             CREATE TABLE [Groups](id int IDENTITY, name nvarchar(100),type nvarchar(30),[groups] nvarchar(max),deleted_at datetime2,updated_at datetime2 DEFAULT SYSDATETIME());
             CREATE TABLE groups_data(id int IDENTITY, groups_id int,type nvarchar(30), code nvarchar(100),create_date datetime);

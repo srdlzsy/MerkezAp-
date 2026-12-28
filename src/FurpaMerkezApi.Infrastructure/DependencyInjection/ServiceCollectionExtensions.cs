@@ -513,7 +513,7 @@ public static class ServiceCollectionExtensions
                 }));
 
         services.AddDbContext<MikroWriteDbContext>(options =>
-            options.UseSqlServer(
+            options.AddInterceptors(new MikroStockMovementLockMonitor()).UseSqlServer(
                 mikroWriteConnection,
                 sqlServer =>
                 {

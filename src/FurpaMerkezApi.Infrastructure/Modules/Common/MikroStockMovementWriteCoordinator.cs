@@ -1,4 +1,8 @@
 using System.Data;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Logging;
 using FurpaMerkezApi.Application.Common.Errors;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using Microsoft.Data.SqlClient;
@@ -14,7 +18,9 @@ internal static class MikroStockMovementWriteCoordinator
     public static async Task AcquireAsync(
         MikroWriteDbContext dbContext,
         MikroWriteBatchingOptions options,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        [CallerFilePath] string caller = "",
+        [CallerMemberName] string member = "")
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         ArgumentNullException.ThrowIfNull(options);
@@ -66,8 +72,19 @@ internal static class MikroStockMovementWriteCoordinator
             Value = timeoutMilliseconds
         });
 
+        var operation = $"{Path.GetFileNameWithoutExtension(caller)}.{member}";
+        var logger = dbContext.GetService<ILoggerFactory>().CreateLogger("Mikro.StockMovementWrite");
+        var started = Stopwatch.GetTimestamp();
+        var session = connection.ServerProcessId;
         var result = Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken));
+        var elapsed = Stopwatch.GetElapsedTime(started);
+        if (result < 0 || elapsed.TotalSeconds >= 1)
+        {
+            logger.LogWarning("Mikro stok yazma kilidi. İşlem={Operation} SQL={Session} BeklemeMs={WaitMs:F0} Sonuç={Result}",
+                operation, session, elapsed.TotalMilliseconds, result);
+        }
         ThrowIfAcquireFailed(result, options.StockMovementWriteCoordinationTimeoutSeconds);
+        MikroStockMovementLockMonitor.Track(transaction, operation, session, logger);
     }
 
     internal static void ThrowIfAcquireFailed(int result, int timeoutSeconds)

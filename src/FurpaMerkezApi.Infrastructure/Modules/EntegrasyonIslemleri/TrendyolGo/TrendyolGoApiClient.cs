@@ -3,12 +3,15 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging;
+using System.Diagnostics;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.TrendyolGo;
 
 internal sealed class TrendyolGoApiClient(
     HttpClient httpClient,
-    IOptionsMonitor<TrendyolGoOptions> options)
+    IOptionsMonitor<TrendyolGoOptions> options,
+    ILogger<TrendyolGoApiClient>? logger = null)
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -76,12 +79,35 @@ internal sealed class TrendyolGoApiClient(
                 "application/json");
         }
 
-        using var response = await httpClient.SendAsync(request, cancellationToken);
+        var started = Stopwatch.GetTimestamp();
+        using var response = await SendWithDiagnosticsAsync(request, started, cancellationToken);
+        var elapsed = Stopwatch.GetElapsedTime(started);
+        if (!response.IsSuccessStatusCode || elapsed >= TimeSpan.FromSeconds(5))
+        {
+            logger?.LogWarning("Trendyol Go HTTP {Method} Durum={Status} SüreMs={ElapsedMs:F0}",
+                method.Method, (int)response.StatusCode, elapsed.TotalMilliseconds);
+        }
         var rawBody = response.Content is null
             ? string.Empty
             : await response.Content.ReadAsStringAsync(cancellationToken);
 
         return new TrendyolGoApiResponse((int)response.StatusCode, response.IsSuccessStatusCode, rawBody);
+    }
+
+    private async Task<HttpResponseMessage> SendWithDiagnosticsAsync(
+        HttpRequestMessage request, long started, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await httpClient.SendAsync(request, cancellationToken);
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested &&
+            ex is HttpRequestException or OperationCanceledException)
+        {
+            logger?.LogWarning("Trendyol Go HTTP {Method} yanıt alınamadı. Hata={ErrorType} SüreMs={ElapsedMs:F0}",
+                request.Method.Method, ex.GetType().Name, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
+            throw;
+        }
     }
 
     private TrendyolGoOptions ValidateConfiguration()

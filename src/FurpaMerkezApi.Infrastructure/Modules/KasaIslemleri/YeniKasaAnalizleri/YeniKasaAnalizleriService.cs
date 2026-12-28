@@ -282,7 +282,7 @@ public sealed class YeniKasaAnalizleriService(
     {
         var normalizedRequest = NormalizeFisDetayRequest(request);
         var query = CreateFisDetaySalesQuery(normalizedRequest);
-        var data = await LoadAnalysisDataAsync(query.Take(2), cancellationToken, detail: true);
+        var data = await LoadAnalysisDataAsync(query.OrderBy(sale => sale.Id).Take(2), cancellationToken, detail: true);
         var sales = data.Sales;
         if (sales.Count == 0)
         {

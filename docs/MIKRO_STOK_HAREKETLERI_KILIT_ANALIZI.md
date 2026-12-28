@@ -66,6 +66,13 @@ arasinda ayarlanir. Timeout halinde `MIKRO_WRITE_QUEUE_BUSY` doner. Islem ilk
 hareket yazimindan once durdugu icin sonuc belirsiz degildir ve ayni istek
 kimligiyle tekrar denenebilir.
 
+## Depo kabulünde uzun beklemeler
+
+- `MikroWriteBatching:ReceivingFirstWriteTimeoutSeconds` ortak kilit açıkken SQL Server üzerinden depo kabulünde ilk yazma komutunun süresini sınırlar. Varsayılan 8 saniyedir. 3–30 saniye arasında ayarlanabilir. `0` ile yalnız bu özellik kapanır.
+- İlk yazmada SQL zaman aşımı (-2 veya 1222) olursa işlem geri alınır. Geri alma başarıyla tamamlanırsa ortak kilit bırakılır. API 500 ms bekler, aynı evrakı tekrar okuyup doğrular ve normal komut süresiyle yeniden dener. Belgeye özel kilit bu sırada korunur.
+- Bu süre tüm isteğin bitiş süresi değildir. İptal, doğrulama hatası veya commit aşamasındaki belirsizlik bu özel denemeyi başlatmaz. Fark iadesi kabulden sonra yürür.
+- `Mikro.StockMovementWrite` kayıtlarında `BeklemeMs` ortak kilide girişte geçen süreyi, `SüreMs` kilit alındıktan sonra commit veya rollback sonuna kadar geçen süreyi gösterir. Eşikler sırasıyla 1 ve 2 saniyedir. `Session` değerini aynı saatteki Veritabanı İzleme olaylarında arayın. Dış uygulamanın kilidi devam ederse diğer işlemler de bekleyebilir.
+
 ## Acma, Izleme ve Geri Donus
 
 - Repodaki guvenli varsayilan `StockMovementWriteCoordinationEnabled=false`tir.

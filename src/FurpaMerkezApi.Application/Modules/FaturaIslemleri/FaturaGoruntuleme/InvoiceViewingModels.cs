@@ -23,7 +23,8 @@ public sealed record InvoiceViewingListRequest(
     int PageNumber,
     int PageSize,
     bool ApplyDateFilterWithSearch = false,
-    bool CheckMikroStatus = false);
+    bool CheckMikroStatus = false,
+    bool Paginate = false);
 
 public sealed record InvoiceViewingSynchronizationRequest(
     DateTime StartDate,
