@@ -804,9 +804,9 @@ public sealed partial class MikroDocumentEditingService(
         CancellationToken cancellationToken)
     {
         var normalizedStockCode = NormalizeRequiredText(stockCode, 25, nameof(stockCode));
-        if (warehouseNo is <= 0)
+        if (warehouseNo is < 0)
         {
-            throw new ArgumentException("Warehouse no must be greater than zero.", nameof(warehouseNo));
+            throw new ArgumentException("Warehouse no cannot be negative.", nameof(warehouseNo));
         }
 
         var stock = await mikroDbContext.STOKLARs
@@ -851,6 +851,7 @@ public sealed partial class MikroDocumentEditingService(
                 item => item.dep_no!.Value,
                 item => item.dep_adi ?? string.Empty,
                 cancellationToken);
+        warehouseNames[0] = "Genel fiyat";
         var priceListNames = await mikroDbContext.STOK_SATIS_FIYAT_LISTE_TANIMLARIs
             .AsNoTracking()
             .Where(item => item.sfl_sirano.HasValue && priceListNos.Contains(item.sfl_sirano.Value))
@@ -862,261 +863,6 @@ public sealed partial class MikroDocumentEditingService(
         return rows
             .Select(item => MapStockSalesPrice(item, stock, warehouseNames, priceListNames))
             .ToArray();
-    }
-
-    public async Task<StockSalesPriceUpsertResponse> UpsertStockSalesPriceAsync(
-        UpsertStockSalesPriceRequest request,
-        CancellationToken cancellationToken)
-    {
-        if (UseMikroApiForDocumentEditing())
-        {
-            return await UpsertStockSalesPriceMikroApiAsync(request, cancellationToken);
-        }
-
-        ValidateUpdateUser(request.CurrentUserWarehouseNo);
-        var stockCode = NormalizeRequiredText(request.StockCode, 25, nameof(request.StockCode));
-        ValidateStockSalesPriceRequest(request);
-
-        var updateUser = ResolveMikroUserNo(request.CurrentUserWarehouseNo);
-        var updatedAt = DateTime.Now;
-        var executionStrategy = mikroWriteDbContext.Database.CreateExecutionStrategy();
-
-        return await executionStrategy.ExecuteAsync(async () =>
-        {
-            mikroWriteDbContext.ChangeTracker.Clear();
-            await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
-                IsolationLevel.Serializable,
-                cancellationToken);
-
-            try
-            {
-                var stock = await mikroWriteDbContext.STOKLARs
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(item => item.sto_kod == stockCode, cancellationToken)
-                    ?? throw new KeyNotFoundException("Stock card was not found in Mikro write database.");
-                var warehouse = await mikroWriteDbContext.DEPOLARs
-                    .AsNoTracking()
-                    .Where(item =>
-                        item.dep_no == request.WarehouseNo &&
-                        item.dep_iptal != true &&
-                        item.dep_hidden != true)
-                    .Select(item => new
-                    {
-                        WarehouseNo = item.dep_no.GetValueOrDefault(),
-                        WarehouseName = item.dep_adi ?? string.Empty
-                    })
-                    .FirstOrDefaultAsync(cancellationToken)
-                    ?? throw new KeyNotFoundException($"Warehouse was not found: {request.WarehouseNo}");
-                var priceList = await mikroWriteDbContext.STOK_SATIS_FIYAT_LISTE_TANIMLARIs
-                    .AsNoTracking()
-                    .Where(item =>
-                        item.sfl_sirano == request.PriceListNo &&
-                        item.sfl_iptal != true &&
-                        item.sfl_hidden != true)
-                    .Select(item => new
-                    {
-                        PriceListNo = item.sfl_sirano.GetValueOrDefault(),
-                        PriceListName = item.sfl_aciklama ?? string.Empty
-                    })
-                    .FirstOrDefaultAsync(cancellationToken)
-                    ?? throw new KeyNotFoundException($"Active sales price list was not found: {request.PriceListNo}");
-
-                var row = await mikroWriteDbContext.STOK_SATIS_FIYAT_LISTELERIs
-                    .FirstOrDefaultAsync(
-                        item =>
-                            item.sfiyat_stokkod == stockCode &&
-                            item.sfiyat_listesirano == request.PriceListNo &&
-                            item.sfiyat_deposirano == request.WarehouseNo &&
-                            item.sfiyat_birim_pntr == request.UnitPointer &&
-                            item.sfiyat_odemeplan == request.PaymentPlanNo,
-                        cancellationToken);
-
-                var created = row is null;
-                var previousPrice = row?.sfiyat_fiyati;
-                if (row is null)
-                {
-                    row = CreateStockSalesPrice(request, stockCode, updateUser, updatedAt);
-                    mikroWriteDbContext.STOK_SATIS_FIYAT_LISTELERIs.Add(row);
-                }
-                else
-                {
-                    row.sfiyat_iptal = false;
-                    row.sfiyat_hidden = false;
-                    row.sfiyat_kilitli = false;
-                    row.sfiyat_degisti = true;
-                    row.sfiyat_lastup_user = updateUser;
-                    row.sfiyat_lastup_date = updatedAt;
-                    row.sfiyat_fiyati = request.Price;
-                    row.sfiyat_doviz = request.CurrencyType;
-                    row.sfiyat_deg_nedeni = request.ChangeReason;
-                }
-
-                await mikroWriteDbContext.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-
-                var warehouseNames = new Dictionary<int, string>
-                {
-                    [warehouse.WarehouseNo] = warehouse.WarehouseName
-                };
-                var priceListNames = new Dictionary<int, string>
-                {
-                    [priceList.PriceListNo] = priceList.PriceListName
-                };
-
-                return new StockSalesPriceUpsertResponse(
-                    new MikroDocumentUpdateSummary(
-                        $"stok-kartlari/{stockCode}/satis-fiyatlari/{request.WarehouseNo}",
-                        1,
-                        updatedAt,
-                        updateUser),
-                    created,
-                    previousPrice,
-                    MapStockSalesPrice(row, stock, warehouseNames, priceListNames));
-            }
-            catch
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                throw;
-            }
-        });
-    }
-
-    public async Task<MikroDocumentDeleteResponse> DeleteStockSalesPriceAsync(
-        DeleteStockSalesPriceRequest request,
-        CancellationToken cancellationToken)
-    {
-        if (UseMikroApiForDocumentEditing())
-        {
-            return await DeleteStockSalesPriceMikroApiAsync(request, cancellationToken);
-        }
-
-        ValidateUpdateUser(request.CurrentUserWarehouseNo);
-        var stockCode = NormalizeRequiredText(request.StockCode, 25, nameof(request.StockCode));
-        ValidateStockSalesPriceKey(request.WarehouseNo, request.PriceListNo, request.PaymentPlanNo, request.UnitPointer);
-
-        var deleteUser = ResolveMikroUserNo(request.CurrentUserWarehouseNo);
-        var deletedAt = DateTime.Now;
-        var executionStrategy = mikroWriteDbContext.Database.CreateExecutionStrategy();
-
-        return await executionStrategy.ExecuteAsync(async () =>
-        {
-            mikroWriteDbContext.ChangeTracker.Clear();
-            await using var transaction = await mikroWriteDbContext.Database.BeginTransactionAsync(
-                IsolationLevel.ReadCommitted,
-                cancellationToken);
-
-            try
-            {
-                var row = await mikroWriteDbContext.STOK_SATIS_FIYAT_LISTELERIs
-                    .FirstOrDefaultAsync(
-                        item =>
-                            item.sfiyat_iptal != true &&
-                            item.sfiyat_stokkod == stockCode &&
-                            item.sfiyat_listesirano == request.PriceListNo &&
-                            item.sfiyat_deposirano == request.WarehouseNo &&
-                            item.sfiyat_birim_pntr == request.UnitPointer &&
-                            item.sfiyat_odemeplan == request.PaymentPlanNo,
-                        cancellationToken)
-                    ?? throw new KeyNotFoundException("Active stock sales price was not found in Mikro write database.");
-
-                row.sfiyat_iptal = true;
-                row.sfiyat_hidden = true;
-                row.sfiyat_kilitli = true;
-                row.sfiyat_degisti = true;
-                row.sfiyat_lastup_user = deleteUser;
-                row.sfiyat_lastup_date = deletedAt;
-
-                await mikroWriteDbContext.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-
-                return new MikroDocumentDeleteResponse(
-                    $"stok-kartlari/{stockCode}/satis-fiyatlari/{request.WarehouseNo}",
-                    1,
-                    deletedAt,
-                    deleteUser,
-                    "soft-delete");
-            }
-            catch
-            {
-                await transaction.RollbackAsync(cancellationToken);
-                throw;
-            }
-        });
-    }
-
-    public async Task<StockSalesPriceBulkUpsertResponse> BulkUpsertStockSalesPriceAsync(
-        BulkUpsertStockSalesPriceRequest request,
-        CancellationToken cancellationToken)
-    {
-        if (UseMikroApiForDocumentEditing())
-        {
-            return await BulkUpsertStockSalesPriceMikroApiAsync(request, cancellationToken);
-        }
-
-        ValidateUpdateUser(request.CurrentUserWarehouseNo);
-        var stockCode = NormalizeRequiredText(request.StockCode, 25, nameof(request.StockCode));
-        ValidateStockSalesPriceRequest(new UpsertStockSalesPriceRequest(
-            stockCode,
-            1,
-            request.PriceListNo,
-            request.PaymentPlanNo,
-            request.UnitPointer,
-            request.Price,
-            request.CurrencyType,
-            request.ChangeReason,
-            request.CurrentUserWarehouseNo));
-
-        var targets = await ResolveBulkWarehouseTargetsAsync(
-            request.WarehouseNos,
-            request.ApplyToAllActiveWarehouses,
-            cancellationToken);
-        var items = new List<StockSalesPriceBulkUpsertItemDto>(targets.Count);
-
-        foreach (var target in targets)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            try
-            {
-                var response = await UpsertStockSalesPriceAsync(
-                    new UpsertStockSalesPriceRequest(
-                        stockCode,
-                        target.WarehouseNo,
-                        request.PriceListNo,
-                        request.PaymentPlanNo,
-                        request.UnitPointer,
-                        request.Price,
-                        request.CurrencyType,
-                        request.ChangeReason,
-                        request.CurrentUserWarehouseNo),
-                    cancellationToken);
-                items.Add(new StockSalesPriceBulkUpsertItemDto(
-                    target.WarehouseNo,
-                    target.WarehouseName,
-                    true,
-                    null,
-                    response.SalesPrice));
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception exception)
-            {
-                items.Add(new StockSalesPriceBulkUpsertItemDto(
-                    target.WarehouseNo,
-                    target.WarehouseName,
-                    false,
-                    exception.Message,
-                    null));
-            }
-        }
-
-        var succeededCount = items.Count(item => item.Succeeded);
-        return new StockSalesPriceBulkUpsertResponse(
-            items.Count,
-            succeededCount,
-            items.Count - succeededCount,
-            items);
     }
 
     public async Task<IReadOnlyCollection<MikroDocumentCandidateDto>> FindDocumentsAsync(
@@ -1269,6 +1015,7 @@ public sealed partial class MikroDocumentEditingService(
                 }
 
                 EnsureSingleStockMovementDocument(rows);
+                EnsureMovementEditable(rows);
                 await EnsureStockMovementReferencesExistAsync(request, cancellationToken);
 
                 var touchedRows = new HashSet<Guid>();
@@ -1367,6 +1114,7 @@ public sealed partial class MikroDocumentEditingService(
                 }
 
                 EnsureSingleStockMovementDocument(rows);
+                EnsureMovementEditable(rows);
 
                 if (request.HardDelete)
                 {
@@ -4782,6 +4530,13 @@ public sealed partial class MikroDocumentEditingService(
         }
     }
 
+    private static void EnsureMovementEditable(IEnumerable<STOK_HAREKETLERI> rows)
+    {
+        if (rows.Any(row => row.sth_kilitli == true || (row.sth_fat_uid.HasValue && row.sth_fat_uid != Guid.Empty) ||
+            (!string.IsNullOrWhiteSpace(row.sth_belge_no) && Guid.TryParse(row.sth_aciklama, out var uuid) && uuid != Guid.Empty)))
+            throw new InvalidOperationException("Kilitli, e-irsaliyeli veya faturaya bağlı stok hareketleri düzenlenemez ve silinemez.");
+    }
+
     private static void EnsureInventoryCountRowsAreEditable(IReadOnlyCollection<SAYIM_SONUCLARI> rows)
     {
         if (rows.Any(row => row.sym_kilitli == true))
@@ -4905,20 +4660,6 @@ public sealed partial class MikroDocumentEditingService(
         }
     }
 
-    private static void ValidateStockSalesPriceRequest(UpsertStockSalesPriceRequest request)
-    {
-        ValidateStockSalesPriceKey(
-            request.WarehouseNo,
-            request.PriceListNo,
-            request.PaymentPlanNo,
-            request.UnitPointer);
-
-        if (double.IsNaN(request.Price) || double.IsInfinity(request.Price) || request.Price <= 0d)
-        {
-            throw new ArgumentException("Price must be a finite value greater than zero.", nameof(request.Price));
-        }
-    }
-
     private async Task<IReadOnlyList<BulkWarehouseTarget>> ResolveBulkWarehouseTargetsAsync(
         IReadOnlyCollection<int> requestedWarehouseNos,
         bool applyToAllActiveWarehouses,
@@ -4973,30 +4714,6 @@ public sealed partial class MikroDocumentEditingService(
         }
 
         return targets;
-    }
-
-    private static void ValidateStockSalesPriceKey(
-        int warehouseNo,
-        int priceListNo,
-        int paymentPlanNo,
-        byte unitPointer)
-    {
-        if (warehouseNo <= 0)
-        {
-            throw new ArgumentException("Warehouse no must be greater than zero.", nameof(warehouseNo));
-        }
-
-        if (priceListNo <= 0)
-        {
-            throw new ArgumentException("Price list no must be greater than zero.", nameof(priceListNo));
-        }
-
-        if (paymentPlanNo < 0)
-        {
-            throw new ArgumentException("Payment plan no can not be negative.", nameof(paymentPlanNo));
-        }
-
-        _ = ValidateUnitPointer(unitPointer, nameof(unitPointer));
     }
 
     private sealed record BulkWarehouseTarget(int WarehouseNo, string WarehouseName);

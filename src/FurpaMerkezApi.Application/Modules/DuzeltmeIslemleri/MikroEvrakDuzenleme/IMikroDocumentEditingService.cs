@@ -67,6 +67,10 @@ public interface IMikroDocumentEditingService
         UpdateCustomerAddressRequest request,
         CancellationToken cancellationToken);
 
+    Task<PriceOptions> GetPriceOptionsAsync(int? warehouseNo, CancellationToken cancellationToken);
+    Task<PriceHistoryItem[]> GetPriceHistoryAsync(string stockCode, int? warehouseNo, int? priceListNo, int take, CancellationToken cancellationToken);
+    Task<PriceChangeResult> ChangePricesAsync(PriceChangeRequest request, int userWarehouse, bool preview, CancellationToken cancellationToken);
+
     Task<IReadOnlyCollection<StockSalesPriceDto>> GetStockSalesPricesAsync(
         string stockCode,
         int? warehouseNo,

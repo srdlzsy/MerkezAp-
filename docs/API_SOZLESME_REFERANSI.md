@@ -7,7 +7,7 @@ Kapsam: kayitli HTTP method/route ve alias'lar, binding kaynagi, request alanlar
 
 `bildirilmemis` response tipi, runtime cevabinin bos oldugu anlamina gelmez. Anonim endpointler konfigurasyon/ag/servis kontrollerine tabi olabilir. JWT fallback policy, acik Authorize olmasa da uygulanir.
 
-Endpoint sayisi (method + route): 951. Model sayisi: 983.
+Endpoint sayisi (method + route): 955. Model sayisi: 991.
 
 Bunlara ek olarak EndpointDataSource uzerinden dogrulanan iki health route'u vardir: `/health/live`, `/health/ready`. Bu middleware route'larinda method kisiti yoktur; istemci GET kullanmalidir. Anonimdir, JSON dondurur; Healthy/Degraded=200, Unhealthy=503. `live` yalniz prosesi, `ready` core_dependencies, operations_export_path ve background_workers kontrollerini olcer. Alanlar: status (string), durationMilliseconds (number), checks (ad -> status/durationMilliseconds/description/data). Tum runtime route'lari envanterde yer alir; yeni ve ApiExplorer disinda kalan route eklenirse test basarisiz olur.
 
@@ -170,6 +170,10 @@ Ozel response'lar: `/` Hosting:ExposeDiagnosticsOnRoot=false iken yalniz service
 | GET | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/firma-siparisleri` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.company-order-view | query: DocumentSerie / string (zorunlu)<br>query: DocumentOrderNo / integer (int32)<br>query: OrderType / integer (int32)<br>query: OrderKind / integer (int32)<br>query: WarehouseNo / integer (int32)<br>query: CustomerCode / string<br>query: HardDelete / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: CompanyOrderDocumentDto<br>400: ProblemDetails<br>404: ProblemDetails<br>409: ProblemDetails |
 | PUT | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/firma-siparisleri` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.company-order-manage | body: request / UpdateCompanyOrderDocumentHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: CompanyOrderDocumentUpdateResponse<br>400: ProblemDetails<br>404: ProblemDetails<br>409: ProblemDetails |
 | GET | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/firma-siparisleri/eslesmeler` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.company-order-view | query: DocumentSerie / string (zorunlu)<br>query: DocumentOrderNo / integer (int32)<br>query: OrderType / integer (int32)<br>query: OrderKind / integer (int32)<br>query: WarehouseNo / integer (int32)<br>query: CustomerCode / string<br>query: HardDelete / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;CompanyOrderDocumentDto&gt;<br>400: ProblemDetails |
+| POST | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/fiyat-degisiklikleri` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.price-manage + duzeltme-islemleri.mikro-evrak-duzenleme.price-view | body: request / PriceChangeRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: PriceChangeResult<br>400: ProblemDetails<br>409: ProblemDetails |
+| GET | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/fiyat-degisiklikleri/gecmis/{stockCode}` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.price-history-view + duzeltme-islemleri.mikro-evrak-duzenleme.price-view | path: stockCode / string (zorunlu)<br>query: warehouseNo / integer (int32)<br>query: priceListNo / integer (int32)<br>query: take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: PriceHistoryItem[]<br>400: ProblemDetails |
+| POST | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/fiyat-degisiklikleri/onizleme` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.price-manage + duzeltme-islemleri.mikro-evrak-duzenleme.price-view | body: request / PriceChangeRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: PriceChangeResult<br>400: ProblemDetails |
+| GET | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/fiyat-degisiklikleri/secenekler` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.price-view |  | 401: ProblemDetails<br>403: ProblemDetails<br>200: PriceOptions<br>400: ProblemDetails |
 | GET | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/sayim-sonuclari` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.inventory-count-view | query: WarehouseNo / integer (int32)<br>query: DocumentNo / integer (int32)<br>query: DocumentDate / string (date-time) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: InventoryCountDocumentDto<br>400: ProblemDetails<br>404: ProblemDetails<br>409: ProblemDetails |
 | PUT | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/sayim-sonuclari` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.inventory-count-manage | body: request / UpdateInventoryCountDocumentHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: InventoryCountDocumentUpdateResponse<br>400: ProblemDetails<br>404: ProblemDetails<br>409: ProblemDetails |
 | GET | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/sayim-sonuclari/eslesmeler` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.inventory-count-view | query: WarehouseNo / integer (int32)<br>query: DocumentNo / integer (int32) (zorunlu)<br>query: DocumentDate / string (date-time) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;InventoryCountDocumentDto&gt;<br>400: ProblemDetails |
@@ -184,10 +188,10 @@ Ozel response'lar: `/` Hosting:ExposeDiagnosticsOnRoot=false iken yalniz service
 | PUT | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/stok-kartlari/{stockCode}/depolar/toplu` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-manage | path: stockCode / string (zorunlu)<br>body: request / StockCardWarehouseBulkPatchHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: StockCardWarehouseBulkUpdateResponse<br>400: ProblemDetails<br>404: ProblemDetails |
 | DELETE | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/stok-kartlari/{stockCode}/depolar/{warehouseNo}` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-manage | path: stockCode / string (zorunlu)<br>path: warehouseNo / integer (int32) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: MikroDocumentDeleteResponse<br>400: ProblemDetails<br>404: ProblemDetails |
 | PUT | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/stok-kartlari/{stockCode}/depolar/{warehouseNo}` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-manage | path: stockCode / string (zorunlu)<br>path: warehouseNo / integer (int32) (zorunlu)<br>body: request / StockCardWarehousePatchHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: StockCardWarehouseUpdateResponse<br>400: ProblemDetails<br>404: ProblemDetails |
-| GET | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/stok-kartlari/{stockCode}/satis-fiyatlari` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-view | path: stockCode / string (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;StockSalesPriceDto&gt;<br>400: ProblemDetails<br>404: ProblemDetails |
-| PUT | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/stok-kartlari/{stockCode}/satis-fiyatlari/toplu` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-manage | path: stockCode / string (zorunlu)<br>body: request / StockSalesPriceBulkUpsertHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: StockSalesPriceBulkUpsertResponse<br>400: ProblemDetails<br>404: ProblemDetails |
-| DELETE | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/stok-kartlari/{stockCode}/satis-fiyatlari/{warehouseNo}` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-manage | path: stockCode / string (zorunlu)<br>path: warehouseNo / integer (int32) (zorunlu)<br>query: PriceListNo / integer (int32)<br>query: PaymentPlanNo / integer (int32)<br>query: UnitPointer / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: MikroDocumentDeleteResponse<br>400: ProblemDetails<br>404: ProblemDetails |
-| PUT | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/stok-kartlari/{stockCode}/satis-fiyatlari/{warehouseNo}` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.stock-card-manage | path: stockCode / string (zorunlu)<br>path: warehouseNo / integer (int32) (zorunlu)<br>body: request / StockSalesPriceUpsertHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: StockSalesPriceUpsertResponse<br>400: ProblemDetails<br>404: ProblemDetails |
+| GET | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/stok-kartlari/{stockCode}/satis-fiyatlari` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.price-view | path: stockCode / string (zorunlu)<br>query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;StockSalesPriceDto&gt;<br>400: ProblemDetails<br>404: ProblemDetails |
+| PUT | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/stok-kartlari/{stockCode}/satis-fiyatlari/toplu` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.price-bulk-manage + duzeltme-islemleri.mikro-evrak-duzenleme.price-manage + duzeltme-islemleri.mikro-evrak-duzenleme.price-view | path: stockCode / string (zorunlu)<br>body: request / StockSalesPriceBulkUpsertHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: StockSalesPriceBulkUpsertResponse<br>400: ProblemDetails<br>404: ProblemDetails |
+| DELETE | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/stok-kartlari/{stockCode}/satis-fiyatlari/{warehouseNo}` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.price-delete + duzeltme-islemleri.mikro-evrak-duzenleme.price-view | path: stockCode / string (zorunlu)<br>path: warehouseNo / integer (int32) (zorunlu)<br>query: ExpectedGuid / string (uuid)<br>query: ExpectedUpdatedAt / string (date-time)<br>query: PriceListNo / integer (int32)<br>query: PaymentPlanNo / integer (int32)<br>query: UnitPointer / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: MikroDocumentDeleteResponse<br>400: ProblemDetails<br>404: ProblemDetails |
+| PUT | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/stok-kartlari/{stockCode}/satis-fiyatlari/{warehouseNo}` | JWT + duzeltme-islemleri.mikro-evrak-duzenleme.price-manage + duzeltme-islemleri.mikro-evrak-duzenleme.price-view | path: stockCode / string (zorunlu)<br>path: warehouseNo / integer (int32) (zorunlu)<br>body: request / StockSalesPriceUpsertHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: StockSalesPriceUpsertResponse<br>400: ProblemDetails<br>404: ProblemDetails |
 | GET | `/api/entegrasyon-islemleri/hks/operations` | JWT + entegrasyon-islemleri.hks.page |  | 200: IReadOnlyCollection&lt;HksOperationDto&gt; |
 | POST | `/api/entegrasyon-islemleri/hks/operations/{code}` | JWT + entegrasyon-islemleri.hks.page | path: code / string (zorunlu)<br>body: request / JsonElement (zorunlu) |  |
 | GET | `/api/entegrasyon-islemleri/pos-muhasebe-aktarimi` | JWT + entegrasyon-islemleri.pos-muhasebe-aktarimi.list | query: StartDate / string (date-time)<br>query: EndDate / string (date-time)<br>query: WarehouseNo / integer (int32)<br>query: OnlyPending / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: PosAccountingOverviewDto<br>400: ProblemDetails |
@@ -3284,6 +3288,92 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `updatedAt` | string (date-time) | Hayir |  |
 | `updatedRowCount` | integer (int32) | Hayir |  |
 
+### FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.PriceChangeLine
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `blockedReason` | string | Hayir | nullable |
+| `changed` | boolean | Hayir |  |
+| `created` | boolean | Hayir |  |
+| `previousCurrency` | integer (int32) | Hayir | nullable |
+| `previousPrice` | number (double) | Hayir | nullable |
+| `salesPrice` | FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.StockSalesPriceDto | Hayir |  |
+| `stockName` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.PriceChangeRequest
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `changeReason` | integer (int32) | Hayir |  |
+| `currencyType` | integer (int32) | Hayir |  |
+| `paymentPlanNo` | integer (int32) | Hayir |  |
+| `previewVersion` | string | Hayir | nullable |
+| `priceListNo` | integer (int32) | Hayir |  |
+| `products` | FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.PriceInput[] | Hayir | nullable |
+| `reason` | string | Hayir | nullable |
+| `unitPointer` | integer (int32) | Hayir |  |
+| `warehouseNos` | integer (int32)[] | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.PriceChangeResult
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `changedCount` | integer (int32) | Hayir |  |
+| `items` | FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.PriceChangeLine[] | Hayir | nullable |
+| `orderNo` | integer (int32) | Hayir | nullable |
+| `previewVersion` | string | Hayir | nullable |
+| `serie` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.PriceHistoryItem
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `applied` | boolean | Hayir |  |
+| `cancelled` | boolean | Hayir |  |
+| `changeReason` | integer (int32) | Hayir | nullable |
+| `createdAt` | string (date-time) | Hayir |  |
+| `createdBy` | integer (int32) | Hayir | nullable |
+| `currencyType` | integer (int32) | Hayir | nullable |
+| `lineNo` | integer (int32) | Hayir |  |
+| `newPrice` | number (double) | Hayir | nullable |
+| `oldCurrencyType` | integer (int32) | Hayir | nullable |
+| `oldPrice` | number (double) | Hayir | nullable |
+| `orderNo` | integer (int32) | Hayir |  |
+| `paymentPlanNo` | integer (int32) | Hayir |  |
+| `priceListNo` | integer (int32) | Hayir |  |
+| `serie` | string | Hayir | nullable |
+| `unitPointer` | integer (int32) | Hayir |  |
+| `warehouseNo` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.PriceInput
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `price` | number (double) | Hayir |  |
+| `stockCode` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.PriceListOption
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `name` | string | Hayir | nullable |
+| `priceListNo` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.PriceOptions
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `lists` | FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.PriceListOption[] | Hayir | nullable |
+| `warehouses` | FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.PriceWarehouse[] | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.PriceWarehouse
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `name` | string | Hayir | nullable |
+| `region` | string | Hayir | nullable |
+| `warehouseNo` | integer (int32) | Hayir |  |
+
 ### FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.StockCardDetailDto
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
@@ -3504,7 +3594,9 @@ Enum degerleri JSON sozlesmesinde bulunur.
 |---|---|---|---|
 | `failedCount` | integer (int32) | Hayir |  |
 | `items` | FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.StockSalesPriceBulkUpsertItemDto[] | Hayir | nullable |
+| `orderNo` | integer (int32) | Hayir | nullable |
 | `requestedCount` | integer (int32) | Hayir |  |
+| `serie` | string | Hayir | nullable |
 | `succeededCount` | integer (int32) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.StockSalesPriceDto
@@ -3531,8 +3623,10 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
 | `created` | boolean | Hayir |  |
+| `orderNo` | integer (int32) | Hayir | nullable |
 | `previousPrice` | number (double) | Hayir | nullable |
 | `salesPrice` | FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.StockSalesPriceDto | Hayir |  |
+| `serie` | string | Hayir | nullable |
 | `summary` | FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.MikroDocumentUpdateSummary | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.DuzeltmeIslemleri.MikroEvrakDuzenleme.WarehouseCardDetailDto
@@ -13437,6 +13531,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `changeReason` | integer (int32) | Hayir | min=0; max=255 |
 | `currencyType` | integer (int32) | Hayir | min=0; max=255 |
 | `paymentPlanNo` | integer (int32) | Hayir | min=0; max=2147483647 |
+| `previewVersion` | string | Hayir | nullable |
 | `price` | number (double) | Hayir |  |
 | `priceListNo` | integer (int32) | Hayir | min=1; max=2147483647 |
 | `unitPointer` | integer (int32) | Hayir | min=1; max=4 |
@@ -13449,6 +13544,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `changeReason` | integer (int32) | Hayir | min=0; max=255 |
 | `currencyType` | integer (int32) | Hayir | min=0; max=255 |
 | `paymentPlanNo` | integer (int32) | Hayir | min=0; max=2147483647 |
+| `previewVersion` | string | Hayir | nullable |
 | `price` | number (double) | Hayir |  |
 | `priceListNo` | integer (int32) | Hayir | min=1; max=2147483647 |
 | `unitPointer` | integer (int32) | Hayir | min=1; max=4 |

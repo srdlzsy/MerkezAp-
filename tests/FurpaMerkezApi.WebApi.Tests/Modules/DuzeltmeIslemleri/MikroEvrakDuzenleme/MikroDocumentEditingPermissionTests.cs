@@ -31,6 +31,9 @@ public sealed class MikroDocumentEditingPermissionTests
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         Assert.Contains("stock-card-view", actions);
+        foreach (var permission in new[] { "price-view", "price-manage", "price-history-view", "price-bulk-manage",
+                     "price-delete", "price-general-manage", "price-all-warehouses" })
+            Assert.Contains(permission, actions);
         Assert.Contains("stock-movement-delete", actions);
         Assert.Contains("banknote-track-manage", actions);
         Assert.DoesNotContain("list", actions);

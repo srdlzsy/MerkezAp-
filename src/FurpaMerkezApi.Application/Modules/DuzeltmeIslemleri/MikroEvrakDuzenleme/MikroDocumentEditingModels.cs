@@ -495,7 +495,8 @@ public sealed record UpsertStockSalesPriceRequest(
     double Price,
     byte CurrencyType,
     byte ChangeReason,
-    int CurrentUserWarehouseNo);
+    int CurrentUserWarehouseNo,
+    string? PreviewVersion = null);
 
 public sealed record BulkUpsertStockSalesPriceRequest(
     string StockCode,
@@ -507,7 +508,8 @@ public sealed record BulkUpsertStockSalesPriceRequest(
     double Price,
     byte CurrencyType,
     byte ChangeReason,
-    int CurrentUserWarehouseNo);
+    int CurrentUserWarehouseNo,
+    string? PreviewVersion = null);
 
 public sealed record StockSalesPriceBulkUpsertItemDto(
     int WarehouseNo,
@@ -520,7 +522,7 @@ public sealed record StockSalesPriceBulkUpsertResponse(
     int RequestedCount,
     int SucceededCount,
     int FailedCount,
-    IReadOnlyCollection<StockSalesPriceBulkUpsertItemDto> Items);
+    IReadOnlyCollection<StockSalesPriceBulkUpsertItemDto> Items, string? Serie = null, int? OrderNo = null);
 
 public sealed record DeleteStockSalesPriceRequest(
     string StockCode,
@@ -528,13 +530,14 @@ public sealed record DeleteStockSalesPriceRequest(
     int PriceListNo,
     int PaymentPlanNo,
     byte UnitPointer,
-    int CurrentUserWarehouseNo);
+    int CurrentUserWarehouseNo,
+    Guid? ExpectedGuid = null, DateTime? ExpectedUpdatedAt = null);
 
 public sealed record StockSalesPriceUpsertResponse(
     MikroDocumentUpdateSummary Summary,
     bool Created,
     double? PreviousPrice,
-    StockSalesPriceDto SalesPrice);
+    StockSalesPriceDto SalesPrice, string? Serie = null, int? OrderNo = null);
 
 public sealed record StockMovementDocumentLookupRequest(
     string DocumentSerie,

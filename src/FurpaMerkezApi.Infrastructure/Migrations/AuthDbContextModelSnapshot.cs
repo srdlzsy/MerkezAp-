@@ -2757,6 +2757,62 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         },
                         new
                         {
+                            Id = new Guid("6dc6c8c6-907d-c9cd-adcf-bd40183c2532"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.price-view",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Satış Fiyatlarını Gör yetkisi.",
+                            Name = "MikroEvrakDuzenleme Satış Fiyatlarını Gör"
+                        },
+                        new
+                        {
+                            Id = new Guid("920b4863-74f2-ece8-d686-7c3dfc52e177"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.price-manage",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Satış Fiyatını Değiştir yetkisi.",
+                            Name = "MikroEvrakDuzenleme Satış Fiyatını Değiştir"
+                        },
+                        new
+                        {
+                            Id = new Guid("fb8aa80f-b30e-2159-586b-fcf26c895b9b"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.price-bulk-manage",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Toplu Fiyat Değiştir yetkisi.",
+                            Name = "MikroEvrakDuzenleme Toplu Fiyat Değiştir"
+                        },
+                        new
+                        {
+                            Id = new Guid("ba8e5b9e-a390-24a3-7c0d-9a918f0e5371"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.price-history-view",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Fiyat Geçmişini Gör yetkisi.",
+                            Name = "MikroEvrakDuzenleme Fiyat Geçmişini Gör"
+                        },
+                        new
+                        {
+                            Id = new Guid("6f40c3f7-7b22-dd82-f8eb-520c809150eb"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.price-delete",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Satış Fiyatını Pasifleştir yetkisi.",
+                            Name = "MikroEvrakDuzenleme Satış Fiyatını Pasifleştir"
+                        },
+                        new
+                        {
+                            Id = new Guid("21313cb1-51be-ee32-f26d-8f24d85e5299"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.price-all-warehouses",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Tüm Depoların Fiyatlarına Eriş yetkisi.",
+                            Name = "MikroEvrakDuzenleme Tüm Depoların Fiyatlarına Eriş"
+                        },
+                        new
+                        {
+                            Id = new Guid("9e3199e1-4208-86e6-a714-827235ca056b"),
+                            Code = "duzeltme-islemleri.mikro-evrak-duzenleme.price-general-manage",
+                            CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Description = "DuzeltmeIslemleri > MikroEvrakDuzenleme > Genel Fiyatı Yönet (Depo 0) yetkisi.",
+                            Name = "MikroEvrakDuzenleme Genel Fiyatı Yönet (Depo 0)"
+                        },
+                        new
+                        {
                             Id = new Guid("a95b499f-f497-e21a-b4c5-46540e479f15"),
                             Code = "duzeltme-islemleri.mikro-evrak-duzenleme.warehouse-card-view",
                             CreatedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc),
@@ -5852,6 +5908,48 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         {
                             RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
                             PermissionId = new Guid("a3784902-f9cf-8fbe-4ac2-58cc55ac428f"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("6dc6c8c6-907d-c9cd-adcf-bd40183c2532"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("920b4863-74f2-ece8-d686-7c3dfc52e177"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("fb8aa80f-b30e-2159-586b-fcf26c895b9b"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("ba8e5b9e-a390-24a3-7c0d-9a918f0e5371"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("6f40c3f7-7b22-dd82-f8eb-520c809150eb"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("21313cb1-51be-ee32-f26d-8f24d85e5299"),
+                            AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            RoleId = new Guid("2ffb4f7d-b63d-4b12-8d74-e2a0aee2798a"),
+                            PermissionId = new Guid("9e3199e1-4208-86e6-a714-827235ca056b"),
                             AssignedAtUtc = new DateTime(2026, 4, 14, 0, 0, 0, 0, DateTimeKind.Utc)
                         },
                         new

@@ -15,7 +15,7 @@ namespace FurpaMerkezApi.WebApi.Controllers.Modules.DuzeltmeIslemleri.MikroEvrak
 [Route("api/duzeltme-islemleri/mikro-evrak-duzenleme")]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
 [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
-public sealed class MikroEvrakDuzenlemeController(
+public sealed partial class MikroEvrakDuzenlemeController(
     IMikroDocumentEditingService service,
     IDocumentFlowService documentFlowService) : ControllerBase
 {
@@ -382,41 +382,47 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpGet("stok-kartlari/{stockCode}/satis-fiyatlari")]
-    [Authorize(Policy = StockCardViewPolicy)]
+    [Authorize(Policy = PriceView)]
     [ProducesResponseType(typeof(IReadOnlyCollection<StockSalesPriceDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<IReadOnlyCollection<StockSalesPriceDto>>> GetStockSalesPrices(
         string stockCode,
-        [FromQuery] int? warehouseNo,
-        CancellationToken cancellationToken) =>
-        Ok(await service.GetStockSalesPricesAsync(stockCode, warehouseNo, cancellationToken));
+        [FromQuery(Name = "warehouseNo")] int? targetNo,
+        CancellationToken cancellationToken)
+    {
+        if (targetNo.HasValue && !CanTargetPrice(targetNo.Value)) return Forbid();
+        return Ok(await service.GetStockSalesPricesAsync(stockCode, PriceScope(targetNo), cancellationToken));
+    }
 
     [HttpPut("stok-kartlari/{stockCode}/satis-fiyatlari/{warehouseNo:int}")]
-    [Authorize(Policy = StockCardManagePolicy)]
+    [Authorize(Policy = PriceView)]
+    [Authorize(Policy = PriceManage)]
     [ProducesResponseType(typeof(StockSalesPriceUpsertResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<StockSalesPriceUpsertResponse>> UpsertStockSalesPrice(
         string stockCode,
-        [Range(1, int.MaxValue)] int warehouseNo,
+        [FromRoute(Name = "warehouseNo"), Range(0, int.MaxValue)] int targetNo,
         [FromBody] StockSalesPriceUpsertHttpRequest request,
         CancellationToken cancellationToken)
     {
         var currentUserWarehouseNo = User.GetRequiredWarehouseNo();
+        if (!CanTargetPrice(targetNo)) return Forbid();
         var response = await service.UpsertStockSalesPriceAsync(
             new UpsertStockSalesPriceRequest(
                 stockCode,
-                warehouseNo,
+                targetNo,
                 request.PriceListNo,
                 request.PaymentPlanNo,
                 request.UnitPointer,
                 request.Price,
                 request.CurrencyType,
                 request.ChangeReason,
-                currentUserWarehouseNo),
+                currentUserWarehouseNo, request.PreviewVersion),
             cancellationToken);
 
+        if (!response.OrderNo.HasValue) return Ok(response);
         await RecordReferenceFlowAsync(
             DocumentFlowType.StockSalesPrice,
             currentUserWarehouseNo,
@@ -434,7 +440,9 @@ public sealed class MikroEvrakDuzenlemeController(
     }
 
     [HttpPut("stok-kartlari/{stockCode}/satis-fiyatlari/toplu")]
-    [Authorize(Policy = StockCardManagePolicy)]
+    [Authorize(Policy = PriceView)]
+    [Authorize(Policy = PriceManage)]
+    [Authorize(Policy = PriceBulk)]
     [ProducesResponseType(typeof(StockSalesPriceBulkUpsertResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -444,6 +452,9 @@ public sealed class MikroEvrakDuzenlemeController(
         CancellationToken cancellationToken)
     {
         var currentUserWarehouseNo = User.GetRequiredWarehouseNo();
+        if (request.WarehouseNos is null) return BadRequest();
+        if ((request.ApplyToAllActiveWarehouses && !User.HasPermission(PriceAll)) ||
+            request.WarehouseNos.Any(no => !CanTargetPrice(no) || no == 0)) return Forbid();
         var response = await service.BulkUpsertStockSalesPriceAsync(
             new BulkUpsertStockSalesPriceRequest(
                 stockCode,
@@ -455,59 +466,50 @@ public sealed class MikroEvrakDuzenlemeController(
                 request.Price,
                 request.CurrencyType,
                 request.ChangeReason,
-                currentUserWarehouseNo),
+                currentUserWarehouseNo, request.PreviewVersion),
             cancellationToken);
 
-        foreach (var item in response.Items.Where(item => item.Succeeded && item.SalesPrice is not null))
-        {
-            var price = item.SalesPrice!;
-            await RecordReferenceFlowAsync(
-                DocumentFlowType.StockSalesPrice,
-                currentUserWarehouseNo,
-                "SATISFIYATI",
-                $"{stockCode}:{item.WarehouseNo}:{price.PriceListNo}:{price.PaymentPlanNo}:{price.UnitPointer}",
-                DocumentFlowStep.PriceUpdated,
-                $"Satis fiyati toplu islemle guncellendi. Depo: {item.WarehouseNo}, fiyat: {price.Price}.",
-                stockCode,
-                cancellationToken,
-                targetWarehouseNo: item.WarehouseNo);
-        }
-
+        if (response.OrderNo.HasValue)
+            await RecordReferenceFlowAsync(DocumentFlowType.StockSalesPrice, currentUserWarehouseNo, "SATISFIYATI",
+                $"{response.Serie}:{response.OrderNo}", DocumentFlowStep.PriceUpdated,
+                $"{response.Serie}/{response.OrderNo} toplu fiyat değişikliği.", stockCode, cancellationToken);
         return Ok(response);
     }
 
     [HttpDelete("stok-kartlari/{stockCode}/satis-fiyatlari/{warehouseNo:int}")]
-    [Authorize(Policy = StockCardManagePolicy)]
+    [Authorize(Policy = PriceView)]
+    [Authorize(Policy = PricePrefix + "delete")]
     [ProducesResponseType(typeof(MikroDocumentDeleteResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<MikroDocumentDeleteResponse>> DeleteStockSalesPrice(
         string stockCode,
-        [Range(1, int.MaxValue)] int warehouseNo,
+        [FromRoute(Name = "warehouseNo"), Range(0, int.MaxValue)] int targetNo,
         [FromQuery] StockSalesPriceDeleteHttpRequest request,
         CancellationToken cancellationToken)
     {
         var currentUserWarehouseNo = User.GetRequiredWarehouseNo();
+        if (!CanTargetPrice(targetNo)) return Forbid();
         var response = await service.DeleteStockSalesPriceAsync(
             new DeleteStockSalesPriceRequest(
                 stockCode,
-                warehouseNo,
+                targetNo,
                 request.PriceListNo,
                 request.PaymentPlanNo,
                 request.UnitPointer,
-                currentUserWarehouseNo),
+                currentUserWarehouseNo, request.ExpectedGuid, request.ExpectedUpdatedAt),
             cancellationToken);
 
         await RecordReferenceFlowAsync(
             DocumentFlowType.StockSalesPrice,
             currentUserWarehouseNo,
             "SATISFIYATI",
-            $"{stockCode}:{warehouseNo}:{request.PriceListNo}:{request.PaymentPlanNo}:{request.UnitPointer}",
+            $"{stockCode}:{targetNo}:{request.PriceListNo}:{request.PaymentPlanNo}:{request.UnitPointer}",
             DocumentFlowStep.PriceDeleted,
-            $"Satis fiyati silindi. Depo: {warehouseNo}, silinen satir: {response.DeletedRowCount}.",
+            $"Satis fiyati silindi. Depo: {targetNo}, silinen satir: {response.DeletedRowCount}.",
             stockCode,
             cancellationToken,
-            targetWarehouseNo: warehouseNo);
+            targetWarehouseNo: targetNo);
 
         return Ok(response);
     }
@@ -1771,6 +1773,8 @@ public sealed class CustomerAddressPatchHttpRequest
 
 public sealed class StockSalesPriceUpsertHttpRequest
 {
+    public string? PreviewVersion { get; init; }
+
     [Range(1, int.MaxValue)]
     public int PriceListNo { get; init; } = 1;
 
@@ -1792,6 +1796,8 @@ public sealed class StockSalesPriceUpsertHttpRequest
 
 public sealed class StockSalesPriceBulkUpsertHttpRequest
 {
+    public string? PreviewVersion { get; init; }
+
     [MaxLength(500)]
     public int[] WarehouseNos { get; init; } = [];
 
@@ -1818,6 +1824,9 @@ public sealed class StockSalesPriceBulkUpsertHttpRequest
 
 public sealed class StockSalesPriceDeleteHttpRequest
 {
+    public Guid? ExpectedGuid { get; init; }
+    public DateTime? ExpectedUpdatedAt { get; init; }
+
     [Range(1, int.MaxValue)]
     public int PriceListNo { get; init; } = 1;
 
