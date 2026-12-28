@@ -143,6 +143,69 @@ public sealed class AxataSynchronizationLiveTransportServiceTests
             new AxataOutboundOrderPresence(false, 0));
     }
 
+    [Theory]
+    [InlineData(330_000d)]
+    [InlineData(15_000_000d)]
+    public void ValidateInboundOrderPayload_AllowsHighVolumeBulkSupplies(double quantity)
+    {
+        var payload = CreateInboundPayload("F50.24234", "7001871", [(0, "090862", quantity)]);
+
+        AxataSynchronizationLiveTransportService.ValidateInboundOrderPayload(payload);
+    }
+
+    [Fact]
+    public void ValidateInboundOrderPayload_RejectsBarcodeSizedQuantity()
+    {
+        var payload = CreateInboundPayload("F50.24234", "7001871", [(0, "090862", 8_690_504_067_009d)]);
+
+        var exception = Assert.Throws<AxataOutboundOrderValidationException>(() =>
+            AxataSynchronizationLiveTransportService.ValidateInboundOrderPayload(payload));
+
+        Assert.Contains("F50.24234", exception.Message);
+        Assert.Contains("50000000", exception.Message);
+    }
+
+    [Fact]
+    public void ValidateOutboundOrderPayload_AllowsHighVolumeBulkSuppliesAndRejectsBarcodeSizedQuantity()
+    {
+        var validPayload = CreatePayload("3312384204", [(0, "090862", 500_000d)]);
+        AxataSynchronizationLiveTransportService.ValidateOutboundOrderPayload(validPayload);
+
+        var invalidPayload = CreatePayload("3312384204", [(0, "090862", 8_690_504_067_009d)]);
+        var exception = Assert.Throws<AxataOutboundOrderValidationException>(() =>
+            AxataSynchronizationLiveTransportService.ValidateOutboundOrderPayload(invalidPayload));
+
+        Assert.Contains("10000000", exception.Message);
+    }
+
+    private static AxataLegacyInboundOrderPayload CreateInboundPayload(
+        string documentNumber,
+        string supplierCode,
+        IReadOnlyCollection<(int LineNo, string StockCode, double Quantity)> lines) =>
+        new(
+            documentNumber,
+            "G01",
+            new AxataLegacyInboundOrderMaster(
+                "01",
+                "G01",
+                documentNumber,
+                "01",
+                supplierCode,
+                "20261228",
+                "20261228"),
+            lines.Select(line => new AxataLegacyInboundOrderLine(
+                    "01",
+                    "G01",
+                    documentNumber,
+                    "01",
+                    line.LineNo,
+                    line.StockCode,
+                    supplierCode,
+                    line.Quantity,
+                    "20261228",
+                    "20261228"))
+                .ToArray());
+
     private static AxataLegacyOutboundOrderPayload CreatePayload(
         string customerCode,
         IReadOnlyCollection<(int LineNo, string StockCode, double Quantity)> lines) =>

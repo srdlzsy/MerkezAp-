@@ -33,7 +33,8 @@ internal sealed class AxataSynchronizationLiveTransportService(
     private const string DefaultWarehouseInboundMovementCode = "G02";
     private const string DefaultFirmMasterOperationName = "addFirmMaster";
     private const string DefaultFirmAddressOperationName = "addFirmAddress";
-    private const double MaximumOutboundLineQuantity = 100000d;
+    private const double MaximumOutboundLineQuantity = 10_000_000d;
+    private const double MaximumInboundLineQuantity = 50_000_000d;
     private const int OutboundOrderLockTimeoutMilliseconds = 30000;
 
     public async Task<AxataLiveDispatchResult> DispatchFirmMasterAsync(
@@ -194,7 +195,7 @@ internal sealed class AxataSynchronizationLiveTransportService(
             cancellationToken);
     }
 
-    private static void ValidateOutboundOrderPayload(AxataLegacyOutboundOrderPayload payload)
+    internal static void ValidateOutboundOrderPayload(AxataLegacyOutboundOrderPayload payload)
     {
         if (payload.Lines.Count == 0)
         {
@@ -644,7 +645,7 @@ internal sealed class AxataSynchronizationLiveTransportService(
             },
             cancellationToken);
 
-    private static void ValidateInboundOrderPayload(AxataLegacyInboundOrderPayload payload)
+    internal static void ValidateInboundOrderPayload(AxataLegacyInboundOrderPayload payload)
     {
         if (payload.Lines.Count == 0)
         {
@@ -656,11 +657,11 @@ internal sealed class AxataSynchronizationLiveTransportService(
             string.IsNullOrWhiteSpace(line.S13SKU) ||
             !double.IsFinite(line.S13MIKT) ||
             line.S13MIKT <= 0d ||
-            line.S13MIKT > MaximumOutboundLineQuantity);
+            line.S13MIKT > MaximumInboundLineQuantity);
         if (invalidLine is not null)
         {
             throw new AxataOutboundOrderValidationException(
-                $"AXATA {payload.MovementCode} satiri gecersiz. Belge={payload.DocumentNumber}, Satir={invalidLine.S13KALN}, Stok={invalidLine.S13SKU}, Miktar={invalidLine.S13MIKT:0.###}. Miktar 0'dan buyuk ve {MaximumOutboundLineQuantity:0} veya daha az olmalidir.");
+                $"AXATA {payload.MovementCode} satiri gecersiz. Belge={payload.DocumentNumber}, Satir={invalidLine.S13KALN}, Stok={invalidLine.S13SKU}, Miktar={invalidLine.S13MIKT:0.###}. Miktar 0'dan buyuk ve {MaximumInboundLineQuantity:0} veya daha az olmalidir.");
         }
     }
 
