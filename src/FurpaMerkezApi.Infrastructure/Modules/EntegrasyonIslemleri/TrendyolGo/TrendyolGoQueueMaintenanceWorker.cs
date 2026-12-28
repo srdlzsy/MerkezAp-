@@ -15,7 +15,7 @@ internal sealed class TrendyolGoQueueMaintenanceWorker(
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         monitor.Register(Code, "Trendyol Kuyruk Bakimi", false, TimeSpan.FromMinutes(5),
-            "Tamamlanan kuyruk payloadlarini kucultur ve saklama suresi dolan basarili kayitlari temizler.");
+            "Tamamlanan paketleri küçültür, süresi dolan Trendyol geçmişini ve başarılı kasa işlerini temizler.");
         monitor.ReportHeartbeat(Code, "Ilk bakim icin bekleniyor");
         try
         {
@@ -30,10 +30,10 @@ internal sealed class TrendyolGoQueueMaintenanceWorker(
                         {
                             await using var scope = scopes.CreateAsyncScope();
                             var result = await scope.ServiceProvider.GetRequiredService<TrendyolGoQueueMaintenance>().RunAsync(stoppingToken);
-                            if (result.CompactedBatches + result.CompactedPosTasks + result.DeletedBatches + result.DeletedPosTasks > 0)
-                                logger.LogInformation("Trendyol queue maintenance completed. CompactedBatches={CompactedBatches}, CompactedPosTasks={CompactedPosTasks}, DeletedBatches={DeletedBatches}, DeletedPosTasks={DeletedPosTasks}",
-                                    result.CompactedBatches, result.CompactedPosTasks, result.DeletedBatches, result.DeletedPosTasks);
-                            return result.CompactedBatches + result.CompactedPosTasks + result.DeletedBatches + result.DeletedPosTasks;
+                            if (result.Total > 0)
+                                logger.LogInformation("Trendyol queue maintenance completed. CompactedBatches={CompactedBatches}, CompactedPosTasks={CompactedPosTasks}, DeletedBatches={DeletedBatches}, DeletedPosTasks={DeletedPosTasks}, SupersededPosTasks={SupersededPosTasks}",
+                                    result.CompactedBatches, result.CompactedPosTasks, result.DeletedBatches, result.DeletedPosTasks, result.SupersededPosTasks);
+                            return result.Total;
                         });
                     }
                     else monitor.ReportDisabled(Code, "Kuyruk bakimi ayarlardan kapali");

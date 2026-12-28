@@ -235,6 +235,8 @@ public sealed class WorkerRuntimeMonitor(IClock clock) : IWorkerMonitoringServic
         state.HasJobFailureInventory = true;
         state.UnresolvedFailureCount = Math.Max(0, backlog.UnresolvedFailureCount);
         state.LastFailedJob = backlog.LastFailedJob;
+        state.HistoricalFailureCount = backlog.HistoricalFailureCount;
+        state.ProductRejectionCount = backlog.ProductRejectionCount;
     }
 
     private static WorkerMonitoringItemDto ToDto(WorkerRuntimeState state, DateTime now)
@@ -302,7 +304,9 @@ public sealed class WorkerRuntimeMonitor(IClock clock) : IWorkerMonitoringServic
                 state.CompletedCycleCount,
                 state.FailedCycleCount,
                 state.LastAffectedRecordCount,
-                state.PollIntervalSeconds);
+                state.PollIntervalSeconds,
+                state.HistoricalFailureCount,
+                state.ProductRejectionCount);
         }
     }
 
@@ -407,6 +411,8 @@ internal sealed class WorkerRuntimeState(
     public WorkerJobRuntimeSnapshot? LastJob { get; set; }
     public bool HasJobFailureInventory { get; set; }
     public int UnresolvedFailureCount { get; set; }
+    public int HistoricalFailureCount { get; set; }
+    public int ProductRejectionCount { get; set; }
     public WorkerJobRuntimeSnapshot? LastFailedJob { get; set; }
 }
 
@@ -417,7 +423,9 @@ internal sealed record WorkerBacklogSnapshot(
     WorkerJobRuntimeSnapshot? CurrentJob = null,
     WorkerJobRuntimeSnapshot? LastJob = null,
     int UnresolvedFailureCount = 0,
-    WorkerJobRuntimeSnapshot? LastFailedJob = null);
+    WorkerJobRuntimeSnapshot? LastFailedJob = null,
+    int HistoricalFailureCount = 0,
+    int ProductRejectionCount = 0);
 
 internal sealed record WorkerJobRuntimeSnapshot(
     Guid JobId,

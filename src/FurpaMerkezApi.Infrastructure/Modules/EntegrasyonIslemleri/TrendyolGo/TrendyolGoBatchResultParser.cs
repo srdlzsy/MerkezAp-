@@ -27,7 +27,7 @@ internal static class TrendyolGoBatchResultParser
             {
                 var itemStatus = ReadString(item, "status")?.ToUpperInvariant() ?? string.Empty;
                 var barcode = TryReadBarcode(item);
-                if (itemStatus == "SUCCESS" && barcode is not null)
+                if (itemStatus is "SUCCESS" or "SUCCEEDED" or "COMPLETED" && barcode is not null)
                 {
                     successfulBarcodes.Add(barcode);
                 }
@@ -68,17 +68,25 @@ internal static class TrendyolGoBatchResultParser
             kvp => (IReadOnlyCollection<string>)kvp.Value.Distinct(StringComparer.Ordinal).ToArray(),
             StringComparer.Ordinal);
 
+        var reporting = TrendyolGoBatchReporting.FromResponse(response);
+        var complete = status is "COMPLETED" or "SUCCESS" or "SUCCEEDED" &&
+            reporting.PendingItemCount == 0 && reporting.ItemCount is > 0 &&
+            (ReadInt(response, "itemCount") is not int total || total == reporting.ItemCount) &&
+            (ReadInt(response, "failedItemCount") is not int failures || failures == reporting.FailedItemCount) &&
+            (ReadInt(response, "successfulItemCount") is not int successes || successes == reporting.SucceededItemCount) &&
+            (ReadInt(response, "succeededItemCount") is not int succeeded || succeeded == reporting.SucceededItemCount) &&
+            (ReadInt(response, "pendingItemCount") ?? 0) == 0;
         return new TrendyolGoParsedBatchResult(
             status,
-            status is "COMPLETED" or "SUCCESS",
+            complete,
             status == "FAILED",
             itemCount,
-            failedItemCount,
+            reporting.FailedItemCount ?? failedItemCount,
             successfulBarcodes,
             failedBarcodes,
             failureReasons.Distinct(StringComparer.Ordinal).ToArray(),
             readonlyByBarcode,
-            TrendyolGoBatchReporting.FromResponse(response));
+            reporting);
     }
 
     private static string? TryReadBarcode(JsonElement item)

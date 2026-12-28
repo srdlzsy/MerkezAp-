@@ -35,8 +35,9 @@ internal sealed class TrendyolGoBatchFollowUpWorker(
                         var results = await Task.WhenAll(
                             Enumerable.Range(0, roundSize)
                                 .Select(_ => ProcessOneAsync(stoppingToken)));
-                        total += results.Sum();
-                        if (results.Sum() < roundSize)
+                        var processedThisRound = results.Sum();
+                        total += processedThisRound;
+                        if (processedThisRound == 0)
                         {
                             break;
                         }

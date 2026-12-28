@@ -6,7 +6,17 @@ public sealed class TrendyolGoOptions
 
     public bool Enabled { get; init; }
 
-    public bool ManagementStorageEnabled { get; init; } = true;
+    public const string DurableQueue = "DurableQueue";
+    public const string Direct = "Direct";
+    public string ExecutionMode { get; set; } = DurableQueue;
+    internal bool IsDirect => ExecutionMode == Direct;
+
+    private bool managementStorageEnabled = true;
+    public bool ManagementStorageEnabled
+    {
+        get => !IsDirect && managementStorageEnabled;
+        init => managementStorageEnabled = value;
+    }
 
     public TrendyolGoQueueMaintenanceOptions QueueMaintenance { get; init; } = new();
 
@@ -76,7 +86,10 @@ public sealed class TrendyolGoOptions
 public sealed class TrendyolGoQueueMaintenanceOptions
 {
     public bool Enabled { get; set; } = true;
-    public int HistoryRetentionDays { get; set; } = 30;
+    public int HistoryRetentionDays { get; set; } = 7;
+    public int FailureRetentionDays { get; set; } = 7;
+    public int FailureDetailHours { get; set; } = 24;
+    public int TimeBudgetSeconds { get; set; } = 20;
     public int BatchSize { get; set; } = 100;
     public int IntervalMinutes { get; set; } = 10;
 }

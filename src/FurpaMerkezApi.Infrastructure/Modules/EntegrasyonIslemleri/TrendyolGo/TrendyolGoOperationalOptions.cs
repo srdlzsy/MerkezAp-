@@ -7,6 +7,7 @@ namespace FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.TrendyolGo;
 public sealed class TrendyolGoOperationalOptions
 {
     public bool Enabled { get; set; }
+    public string ExecutionMode { get; set; } = TrendyolGoOptions.DurableQueue;
     public bool ManagementStorageEnabled { get; set; } = true;
     public TrendyolGoQueueMaintenanceOptions QueueMaintenance { get; set; } = new();
     public int TimeoutSeconds { get; set; } = 30;

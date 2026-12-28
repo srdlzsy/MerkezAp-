@@ -7,7 +7,7 @@ Kapsam: kayitli HTTP method/route ve alias'lar, binding kaynagi, request alanlar
 
 `bildirilmemis` response tipi, runtime cevabinin bos oldugu anlamina gelmez. Anonim endpointler konfigurasyon/ag/servis kontrollerine tabi olabilir. JWT fallback policy, acik Authorize olmasa da uygulanir.
 
-Endpoint sayisi (method + route): 935. Model sayisi: 965.
+Endpoint sayisi (method + route): 936. Model sayisi: 969.
 
 Bunlara ek olarak EndpointDataSource uzerinden dogrulanan iki health route'u vardir: `/health/live`, `/health/ready`. Bu middleware route'larinda method kisiti yoktur; istemci GET kullanmalidir. Anonimdir, JSON dondurur; Healthy/Degraded=200, Unhealthy=503. `live` yalniz prosesi, `ready` core_dependencies, operations_export_path ve background_workers kontrollerini olcer. Alanlar: status (string), durationMilliseconds (number), checks (ad -> status/durationMilliseconds/description/data). Tum runtime route'lari envanterde yer alir; yeni ve ApiExplorer disinda kalan route eklenirse test basarisiz olur.
 
@@ -199,6 +199,7 @@ Ozel response'lar: `/` Hosting:ExposeDiagnosticsOnRoot=false iken yalniz service
 | GET | `/api/entegrasyon-islemleri/pos-muhasebe-aktarimi/z-raporlari/{totalId}` | JWT + entegrasyon-islemleri.pos-muhasebe-aktarimi.detail | path: totalId / integer (int32) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: ZReportDetailDto<br>404: ProblemDetails |
 | GET | `/api/entegrasyon-islemleri/trendyol-go` | JWT + entegrasyon-islemleri.trendyol-go.page |  | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoConnectionStatusDto |
 | GET | `/api/entegrasyon-islemleri/trendyol-go/batch-workflows` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.workflows-view | query: take / integer (int32)<br>query: historySkip / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;TrendyolGoBatchWorkflowDto&gt; |
+| POST | `/api/entegrasyon-islemleri/trendyol-go/branch-connection-checks` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.management-view | body: request / TrendyolGoBranchConnectionRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;TrendyolGoBranchConnectionResult&gt; |
 | POST | `/api/entegrasyon-islemleri/trendyol-go/branch-pos-sync-tasks/{taskId}/retry` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.workflows-manage | path: taskId / string (uuid) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: TrendyolGoBranchPosSyncTaskDto |
 | GET | `/api/entegrasyon-islemleri/trendyol-go/brands` | JWT + entegrasyon-islemleri.trendyol-go.all-warehouses + entegrasyon-islemleri.trendyol-go.catalog-view | query: page / integer (int32)<br>query: size / integer (int32)<br>query: name / string | 401: ProblemDetails<br>403: ProblemDetails |
 | GET | `/api/entegrasyon-islemleri/trendyol-go/bulk-dispatch-stores` | JWT + entegrasyon-islemleri.trendyol-go.page |  | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;TrendyolGoStoreMappingDto&gt; |
@@ -2049,6 +2050,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `failedCycleCount` | integer (int64) | Hayir |  |
 | `hasUnresolvedFailure` | boolean | Hayir |  |
 | `heartbeatAgeSeconds` | integer (int64) | Hayir | nullable |
+| `historicalFailureCount` | integer (int32) | Hayir |  |
 | `isCritical` | boolean | Hayir |  |
 | `isEnabled` | boolean | Hayir |  |
 | `lastAffectedRecordCount` | integer (int32) | Hayir | nullable |
@@ -2065,6 +2067,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `oldestQueuedAgeSeconds` | integer (int64) | Hayir | nullable |
 | `oldestQueuedAtUtc` | string (date-time) | Hayir | nullable |
 | `pollIntervalSeconds` | integer (int32) | Hayir | nullable |
+| `productRejectionCount` | integer (int32) | Hayir |  |
 | `queueMetricsAvailable` | boolean | Hayir |  |
 | `queuedCount` | integer (int32) | Hayir |  |
 | `recommendation` | string | Hayir | nullable |
@@ -4859,6 +4862,29 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `succeededItemCount` | integer (int32) | Hayir | nullable |
 | `warehouseNo` | integer (int32) | Hayir |  |
 
+### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBranchConnectionRequest
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `scope` | string | Evet | minLength=1; pattern=^(trendyol\|all)$ |
+| `warehouseNos` | integer (int32)[] | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBranchConnectionResult
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `branchHost` | string | Hayir | nullable |
+| `branchName` | string | Hayir | nullable |
+| `checkedAtUtc` | string (date-time) | Hayir |  |
+| `pingMs` | integer (int64) | Hayir | nullable |
+| `pingStatus` | string | Hayir | nullable |
+| `posHost` | string | Hayir | nullable |
+| `posPort` | integer (int32) | Hayir |  |
+| `posSource` | string | Hayir | nullable |
+| `tcpMs` | integer (int64) | Hayir | nullable |
+| `tcpStatus` | string | Hayir | nullable |
+| `warehouseNo` | integer (int32) | Hayir |  |
+
 ### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBranchPosSyncTaskDto
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
@@ -4999,6 +5025,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `credentialsConfigured` | boolean | Hayir |  |
 | `enabled` | boolean | Hayir |  |
 | `environment` | string | Hayir | nullable |
+| `executionMode` | string | Hayir | nullable |
 | `integrationReferenceCode` | string | Hayir | nullable |
 | `managementStorageEnabled` | boolean | Hayir |  |
 | `message` | string | Hayir | nullable |
@@ -5006,6 +5033,30 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `storageModeWarning` | string | Hayir | nullable |
 | `supplierId` | integer (int64) | Hayir |  |
 | `upstreamStatusCode` | integer (int32) | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoDirectOutcome
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `confirmedCount` | integer (int32) | Hayir |  |
+| `packages` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoDirectPackageResult[] | Hayir | nullable |
+| `posError` | string | Hayir | nullable |
+| `posRequiredCount` | integer (int32) | Hayir |  |
+| `posWrittenCount` | integer (int32) | Hayir |  |
+| `rejectedCount` | integer (int32) | Hayir |  |
+| `success` | boolean | Hayir |  |
+| `unconfirmedCount` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoDirectPackageResult
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `batchRequestId` | string | Hayir | nullable |
+| `confirmedCount` | integer (int32) | Hayir |  |
+| `error` | string | Hayir | nullable |
+| `kind` | string | Hayir | nullable |
+| `rejectedCount` | integer (int32) | Hayir |  |
+| `unconfirmedCount` | integer (int32) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoDirectPriceStockDispatchResult
 
@@ -5060,6 +5111,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `batchRequestIds` | string[] | Hayir | nullable |
 | `catalogBatchRequestIds` | string[] | Hayir | nullable |
 | `catalogCreatedCount` | integer (int32) | Hayir |  |
+| `directOutcome` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoDirectOutcome | Hayir |  |
 | `errorMessage` | string | Hayir | nullable |
 | `followUpTaskIds` | string (uuid)[] | Hayir | nullable |
 | `itemCount` | integer (int32) | Hayir |  |
@@ -5104,6 +5156,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
 | `batchCount` | integer (int32) | Hayir |  |
+| `directOutcome` | FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoDirectOutcome | Hayir |  |
 | `mode` | string | Hayir | nullable |
 | `sentCount` | integer (int32) | Hayir |  |
 | `storeId` | integer (int64) | Hayir |  |

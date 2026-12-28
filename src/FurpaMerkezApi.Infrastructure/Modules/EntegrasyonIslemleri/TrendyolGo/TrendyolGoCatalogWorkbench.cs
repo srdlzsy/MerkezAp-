@@ -19,7 +19,8 @@ internal sealed class TrendyolGoCatalogWorkbench(
     AuthDbContext authDbContext,
     TrendyolGoPriceStockSnapshotCoordinator snapshotCoordinator,
     IOptionsMonitor<TrendyolGoOptions> options,
-    TrendyolGoRuntimeSettingsProvider runtimeSettingsProvider) : ITrendyolGoCatalogWorkbench
+    TrendyolGoRuntimeSettingsProvider runtimeSettingsProvider,
+    Func<ITrendyolGoPriceStockSnapshotRefresher>? onDemandRefresher = null) : ITrendyolGoCatalogWorkbench
 {
     private static readonly HashSet<int> AllowedVatRates = [0, 1, 10, 20];
     private const string UnsupportedCharacters = "?/&%+^'*_";
@@ -40,6 +41,11 @@ internal sealed class TrendyolGoCatalogWorkbench(
         var runtime = await runtimeSettingsProvider.GetAsync(cancellationToken);
         var store = runtime.RequireStore(storeId);
         var snapshotState = snapshotCoordinator.GetState(storeId);
+        if (snapshotState.Snapshot is null && onDemandRefresher is not null)
+        {
+            await snapshotCoordinator.RefreshAsync(storeId, onDemandRefresher(), cancellationToken);
+            snapshotState = snapshotCoordinator.GetState(storeId);
+        }
         if (snapshotState.Snapshot is null)
         {
             if (snapshotState.RefreshState is SnapshotRefreshState.None or SnapshotRefreshState.Failed)

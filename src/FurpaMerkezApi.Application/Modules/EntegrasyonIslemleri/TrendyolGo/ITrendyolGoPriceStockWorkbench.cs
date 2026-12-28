@@ -55,7 +55,19 @@ public sealed record TrendyolGoPriceStockRow(
 
 public sealed record TrendyolGoPriceStockDispatch(
     long StoreId, int WarehouseNo, string Mode, int SentCount, int BatchCount,
-    IReadOnlyCollection<JsonElement?> UpstreamResponses);
+    IReadOnlyCollection<JsonElement?> UpstreamResponses,
+    TrendyolGoDirectOutcome? DirectOutcome = null);
+
+public sealed record TrendyolGoDirectOutcome(
+    int ConfirmedCount, int RejectedCount, int UnconfirmedCount,
+    int PosRequiredCount, int PosWrittenCount, string? PosError,
+    IReadOnlyCollection<TrendyolGoDirectPackageResult> Packages)
+{
+    public bool Success => RejectedCount == 0 && UnconfirmedCount == 0 && PosError is null && PosWrittenCount == PosRequiredCount;
+}
+
+public sealed record TrendyolGoDirectPackageResult(
+    string BatchRequestId, string Kind, int ConfirmedCount, int RejectedCount, int UnconfirmedCount, string? Error);
 
 public sealed record TrendyolGoDirectPriceStockQueryRequest(
     long StoreId,
@@ -120,7 +132,8 @@ public sealed record TrendyolGoDirectStoreDispatchResult(
     IReadOnlyCollection<Guid>? FollowUpTaskIds = null,
     string WorkflowStatus = "Queued",
     int StockSyncItemCount = 0,
-    int StockSyncBatchCount = 0);
+    int StockSyncBatchCount = 0,
+    TrendyolGoDirectOutcome? DirectOutcome = null);
 
 public sealed record TrendyolGoDirectPriceStockDispatchResult(
     int TargetStoresCount,

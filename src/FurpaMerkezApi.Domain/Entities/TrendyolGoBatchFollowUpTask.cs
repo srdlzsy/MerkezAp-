@@ -79,6 +79,14 @@ public sealed class TrendyolGoBatchFollowUpTask
         CompletedAtUtc = NormalizeUtc(completedAtUtc);
     }
 
+    public void SetFailureDetails(string details)
+    {
+        if (Status is not (TrendyolGoBatchFollowUpStatus.Failed or TrendyolGoBatchFollowUpStatus.PartiallySucceeded) ||
+            CompletedAtUtc is null || string.IsNullOrWhiteSpace(details))
+            throw new InvalidOperationException("Only finalized errors may have failure details.");
+        PayloadJson = details;
+    }
+
     public void DiscardSucceededPayload()
     {
         if (Status != TrendyolGoBatchFollowUpStatus.Succeeded)

@@ -15,7 +15,7 @@ public sealed class TrendyolGoQueueMaintenanceTests
     private const string PosPayload = """[{"StockCode":"A","SalesBlocked":0},{"StockCode":"B","SalesBlocked":1}]""";
 
     [Fact]
-    public async Task Maintenance_OnlyDeletesOldSuccessfulHistory_AndPreservesAllUnfinishedOrFailedPayloads()
+    public async Task Maintenance_ExpiresFinalBatchErrors_ButPreservesAllUnfinishedJobsAndFailedPos()
     {
         await using var db = Database();
         var old = Now.AddDays(-40);
@@ -33,9 +33,9 @@ public sealed class TrendyolGoQueueMaintenanceTests
         db.TrendyolGoBranchPosPriceSyncTasks.AddRange(posSuccess, posFailed, posPending, posProcessing);
         await db.SaveChangesAsync();
         var result = await new TrendyolGoQueueMaintenance(db, new Clock(), new Settings()).RunAsync(CancellationToken.None);
-        Assert.Equal(1, result.DeletedBatches);
+        Assert.Equal(3, result.DeletedBatches);
         Assert.Equal(1, result.DeletedPosTasks);
-        Assert.Equal(4, await db.TrendyolGoBatchFollowUpTasks.CountAsync());
+        Assert.Equal(2, await db.TrendyolGoBatchFollowUpTasks.CountAsync());
         Assert.Equal(3, await db.TrendyolGoBranchPosPriceSyncTasks.CountAsync());
         Assert.All(await db.TrendyolGoBatchFollowUpTasks.ToArrayAsync(), item => Assert.Contains("Items", item.PayloadJson));
         Assert.All(await db.TrendyolGoBranchPosPriceSyncTasks.ToArrayAsync(), item => Assert.Equal(PosPayload, item.PayloadJson));
@@ -120,6 +120,54 @@ public sealed class TrendyolGoQueueMaintenanceTests
         Assert.Contains("[status] = 3", sql);
         Assert.Contains("[completed_at_utc] <", sql);
         Assert.Contains("TOP", sql);
+    }
+
+    [Fact]
+    public async Task FailureHistory_CompactsAfterOneDayAndExpiresOnlyAfterSevenDays()
+    {
+        await using var db = Database();
+        var settings = new Settings();
+        Assert.Equal(7, new TrendyolGoQueueMaintenanceOptions().HistoryRetentionDays);
+        Assert.Equal(7, settings.CurrentValue.QueueMaintenance.FailureRetentionDays);
+        var fresh = Batch("fresh", Now); fresh.MarkFailed("err", Now.AddHours(-23));
+        var partial = Batch("partial", Now.AddDays(-2));
+        partial.MarkPartiallySucceeded("ok", "err", Now.AddHours(-25));
+        var expired = Batch("expired", Now.AddDays(-8)); expired.MarkFailed("err", Now.AddDays(-8));
+        db.AddRange(fresh, partial, expired);
+        await db.SaveChangesAsync();
+        var service = new TrendyolGoQueueMaintenance(db, new Clock(), settings);
+        var first = await service.RunAsync(default);
+        Assert.Equal(1, first.DeletedBatches);
+        Assert.Equal(1, first.CompactedBatches);
+        Assert.Contains("Items", fresh.PayloadJson);
+        Assert.Contains("Submitted", partial.PayloadJson);
+        Assert.Equal("err", partial.LastError);
+        Assert.Equal(0, (await service.RunAsync(default)).Total);
+    }
+
+    [Fact]
+    public void Consolidation_RequiresFullCoverageAndBothSourceVersions()
+    {
+        var item = new BranchPosPriceItem("A", 20, 1, "ADET", 0, 0, 0, Now, Now, 3);
+        TrendyolGoBranchPosPriceSyncTask Make(DateTime created, params BranchPosPriceItem[] rows) =>
+            new(Guid.NewGuid(), 426716, 116, TrendyolGoBranchPosPriceSyncService.SerializeItems(rows), created);
+        var old = Now.AddHours(-1);
+        var newer = Make(Now, item);
+        var covered = Make(old, item with { Price = 10, PriceUpdatedAtUtc = old });
+        var unsafeRows = new[]
+        {
+            Make(old, item, item with { StockCode = "B" }),
+            Make(old, item with { PriceUpdatedAtUtc = Now.AddSeconds(1) }),
+            Make(old, item with { WarehouseUpdatedAtUtc = Now.AddSeconds(1) }),
+            Make(old, item with { SalesBlocked = 1 }),
+            Make(old, item with { PriceListNo = 4 }),
+            Make(old, item with { UnitPointer = 2 }),
+            Make(old, item with { PriceUpdatedAtUtc = null })
+        };
+        Assert.Equal(1, TrendyolGoQueueMaintenance.Consolidate([newer, covered, .. unsafeRows], Now));
+        Assert.Equal(TrendyolGoBranchPosPriceSyncStatus.Superseded, covered.Status);
+        Assert.Contains(newer.Id.ToString(), covered.PayloadJson);
+        Assert.All(unsafeRows.Append(newer), t => Assert.Equal(TrendyolGoBranchPosPriceSyncStatus.Pending, t.Status));
     }
 
     private static AuthDbContext Database() => new(new DbContextOptionsBuilder<AuthDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);

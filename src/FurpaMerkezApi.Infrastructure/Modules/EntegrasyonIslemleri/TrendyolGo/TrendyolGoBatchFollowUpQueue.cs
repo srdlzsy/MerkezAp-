@@ -10,8 +10,11 @@ namespace FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.TrendyolGo;
 
 internal sealed class TrendyolGoBatchFollowUpQueue(
     AuthDbContext authDbContext,
-    IClock clock) : ITrendyolGoBatchWorkflowQueries
+    IClock clock,
+    TrendyolGoDirectDelivery? direct = null) : ITrendyolGoBatchWorkflowQueries
 {
+    internal TrendyolGoDirectDelivery? Direct => direct;
+
     public Task<Guid> EnqueuePriceStockAsync(
         string batchRequestId,
         long storeId,
@@ -99,6 +102,7 @@ internal sealed class TrendyolGoBatchFollowUpQueue(
         CancellationToken cancellationToken,
         int historySkip = 0)
     {
+        if (direct is not null) return [];
         take = Math.Clamp(take, 1, 500);
         var query = authDbContext.TrendyolGoBatchFollowUpTasks
             .AsNoTracking()
@@ -168,6 +172,9 @@ internal sealed class TrendyolGoBatchFollowUpQueue(
         TrendyolGoBatchFollowUpPayload payload,
         CancellationToken cancellationToken)
     {
+        if (direct is not null)
+            return direct.Track(kind, batchRequestId.Trim(), storeId, warehouseNo, payload);
+
         _ = cancellationToken; // Upstream accepted the batch; persist tracking even if the HTTP client disconnects.
         using var persistenceTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var persistenceToken = persistenceTimeout.Token;
@@ -199,7 +206,8 @@ internal sealed record TrendyolGoBatchFollowUpPayload(
     IReadOnlyCollection<TrendyolGoDeferredPriceStockItem> Items,
     IReadOnlyCollection<string> CatalogBarcodes,
     bool AutoCreateMissingCatalog = false,
-    bool AllowAlternateBarcodeRecovery = true);
+    bool AllowAlternateBarcodeRecovery = true,
+    bool FailedOnly = false);
 
 internal sealed record TrendyolGoDeferredPriceStockItem(
     string Barcode,

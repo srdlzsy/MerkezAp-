@@ -45,15 +45,62 @@ Trendyol'a 1000'lik gonderim, POS yazma transaction'i ve tekrar deneme
 politikasi degismez. Liste gosterimini duzeltmek canli sistemdeki retleri
 kendiliginden kaldirmaz.
 
-## Zorunlu Kuyruklar ve Opsiyonel Yonetim Tablolari
+## Şube bağlantı kontrolü
 
-Kasaya yazimin kaybolmamasi icin iki operasyonel tablo **zorunlu** kalir:
+**Trendyol Go → Şube Bağlantıları** ekranında kapsamı seçip **Bağlantıları kontrol et** düğmesine basın.
+Merkez API sunucusu kayıtlı adreslere erişimi sınar. Fiyat gönderimi ve kasa kuyruğu değişmez.
+Ekranı kullanmak için `management-view` ve `all-warehouses` yetkileri birlikte gerekir.
+
+- **Trendyol şubeleri** toplu gönderime uygun şubeleri gösterir. Aynı depo birden fazla mağazayla eşleşiyorsa tek satır gösterilir.
+- **Tüm kayıtlı şubeler** Furpa `BranchDetails` kayıtlarını kullanır. Trendyol eşleşmesi aranmaz.
+- **Ping** kayıtlı şube IP'sinin ICMP yanıtını ölçer. **POS portu** aktarımda kullanılan adrese TCP bağlantısını kontrol eder. Sırasıyla depoya özel adres, ortak sunucu ve şube kaydı kullanılır. Varsayılan port 5432'dir.
+- Ping yanıtı yokken TCP açık olabilir. İki adres farklıysa ortak sunucunun erişilebilir olması şubeye erişildiğini göstermez. Portun açık olması PostgreSQL kullanıcı iznini veya fiyatın yazıldığını doğrulamaz.
+- **Sorunluları tekrar kontrol et** yalnızca sorunlu satırları yeniler. Diğer satırlarda ilk kontrol saati korunur. Bu işlem başarısız fiyat gönderimlerini tekrar başlatmaz.
+
+`POST /api/entegrasyon-islemleri/trendyol-go/branch-connection-checks` isteğinin gövdesi
+`{"scope":"trendyol"}` veya `{"scope":"all"}` olabilir. İsteğe bağlı `warehouseNos` dizisi seçili kapsamı daraltır.
+İstemciden IP veya port alınmaz. Yalnız iç ağ adresleri sınanır. Her deneme en fazla iki saniye sürer.
+API örneği başına tek kontrol çalışır. Aynı hedefte aynı test bir kez yapılır ve en fazla 16 deneme eşzamanlı yürütülür.
+
+## Aktarım modunu seçme
+
+**Ayar İşlemleri → API Ayarları → Trendyol Go Çalışma Ayarları → Aktarım modu** alanı
+`TrendyolGo:ExecutionMode` değerini belirler. Varsayılan `DurableQueue` modudur.
+Aktif modu `GET /api/entegrasyon-islemleri/trendyol-go/status` yanıtındaki `executionMode` gösterir.
+
+| Özellik | Kalıcı kuyruk (DurableQueue) | Doğrudan (Direct) |
+| --- | --- | --- |
+| Trendyol paketleri | En çok 1.000 ürün | En çok 1.000 ürün |
+| Paket sonucu ve kasa | Arka planda doğrulama ve teslim | Aynı istekte doğrulama ve teslim |
+| Önizleme | Arka planda yenilenir | İstek sırasında hazırlanır |
+| Otomatik eksik katalog ve alternatif barkod | Var | Yok |
+| Kesinti sonrası devam ve geçmiş | Var | Yok |
+| Trendyol yönetim tabloları | İsteğe bağlı | Kullanılmaz |
+
+### Geçiş ve geri dönüş
+
+1. Tüm API örneklerinde yeni gönderimleri durdurun. Paket ve kasa kuyruklarını kontrol edin. Başarısız kasa işlerini de sonuçlandırın.
+2. Dosyadaki mağaza ve depo eşleşmelerini, fiyat listesini, rezervi, katalog kurallarını, kasa bağlantısını ve `BranchPosPriceSync:Enabled` değerini doğrulayın. Doğrudan modda DB'deki mağaza istisnaları ve öğrenilmiş barkodlar kullanılmaz.
+3. Modu seçip **tüm API örneklerini yeniden başlatın**. Eski ve yeni modları aynı anda çalıştırmayın. Doğrudan modda dört Trendyol worker'ı başlatılmaz. Durumu kontrol edip önce tek şubede deneyin.
+4. Doğrudan mod ilk gönderimden önce mevcut kuyrukları kontrol eder. Bekleyen veya işlenen paket ya da teslim edilmemiş kasa görevi varsa gönderim durur. Kalıcı moda dönüp işleri tamamlayın. Tablo veya görev silmeyin.
+5. Geri dönüş için kuyruk tablolarının hazır olduğunu doğrulayın, `DurableQueue` seçip API'leri yeniden başlatın. Doğrudan moddaki eksik teslimleri ayrıca kontrol edin. Bu işler sonradan kuyruğa alınmaz.
+
+Doğrudan modda API şube başına paket sonuçlarını en fazla 45 saniye kontrol eder.
+Yalnız doğrulanmış fiyat ve satış kapatma satırları mevcut PostgreSQL işlemiyle kasaya yazılır.
+Kasa işlemi için ayrıca 30 saniye ayrılır. Yalnız stok paketleri kasaya fiyat yazmaz.
+`directOutcome` içinde onaylanan, reddedilen ve doğrulanamayan sayılar ile kasa sonucu ayrı döner.
+Bağlantı kesilirse yeniden göndermeden önce Trendyol paketini ve şube kasasını kontrol edin.
+Genel Auth DB, kullanıcı yetkileri, API ayarları, Mikro ve Furpa bağlantıları kullanılmaya devam eder.
+
+### Kalıcı kuyruk ve isteğe bağlı yönetim tabloları
+
+Kalıcı mod iki operasyonel tablo kullanır.
 
 - `trendyol_go_batch_follow_up_tasks`: Trendyol batch sonucunu takip eder.
 - `trendyol_go_branch_pos_price_sync_tasks`: Basarisi dogrulanmis urunleri
   kasaya yazar; baglanti kesilirse tekrar denemek icin veriyi saklar.
 
-Tamamen tablosuz mod uygulanmaz. Yonetim ayarlarini dosyadan kullanmak
+Kalıcı modda yönetim ayarlarını dosyadan kullanmak
 kasaya yazimi veya otomatik katalog/fiyat-stok devamini kapatmaz.
 Trendyol'a gonderildi cevabi, kasaya yazildi diye kabul edilmez; urun bazli
 Trendyol sonucu ve PostgreSQL transaction basarisi yine kontrol edilir.
@@ -79,29 +126,34 @@ DB hatasi otomatik dosya moduna gecirmez; istek boyunca mod sabittir.
 Yeni tablo/migration gerekmez. Mevcut migration'lar yonetim tablolarinin
 semasini olusturabilir; istege bagli kullanim semanin silinmesi demek degildir.
 
-## Kuyruk Boyutunu Sinirlama
+## Kuyruk boyutu ve saklama süreleri
 
-Liste optimizasyonu yalniz okunan veriyi azaltir; eski urun JSON'larini
-veritabanindan kendiliginden kaldirmaz. `TrendyolGo:QueueMaintenance`
-bu nedenle bagimsiz bir arka plan bakimi saglar:
+API Ayarları → Trendyol Go → `QueueMaintenance` alanında aşağıdaki varsayılanlar kullanılır.
+Mevcut veritabanı ayarları dosyadaki değerleri geçersiz kılabilir.
 
-- `Enabled=true` varsayilandir. Kapatilmasi **yalniz bakimi** durdurur;
-  Trendyol ve kasa aktarimi devam eder.
-- `HistoryRetentionDays=30`: Yalniz `Succeeded` ve tamamlanmasinin uzerinden
-  bu sure gecmis gecmis kayitlari silinir. Gecerli aralik 1-365 gundur.
-- Saklama suresi icindeki basarili batch'in agir payload'i `{}` olur;
-  batch kimligi, durum, hata/sonuc ozeti, tarih ve adet bilgileri korunur.
-- Basarili POS payload'i yalniz `ItemCount` / `BlockedItemCount` ozetine
-  donusur. Liste adetleri kaybolmaz; urun satirlari tekrar tasinmaz.
-- `Pending`, `Processing`, `Failed` ve `PartiallySucceeded` kayitlarin
-  payload'i veya kaydi **otomatik silinmez**. Baglanti sorunu sonrasi tekrar
-  deneme ve sorun incelemesi korunur. Biriken hatali isler ayrica cozulmelidir.
-- `BatchSize=100` her silme/ozetleme paketi icin ust sinirdir (10-500).
-  `IntervalMinutes=10` (1-1440) araligiyla calisir; ilk tur API acilisindan
-  yaklasik bir dakika sonradir. Agir bakim ana aktarim worker'ini bekletmez.
-- IIS instance'lari arasinda ayri bakim application lock'u vardir.
-  Bakim hatasi kasa kuyrugunu durdurmaz. Silinen/ozetlenen kayit sayilari
-  loglanir. Bakim POS veya Trendyol'a yeni urun gondermez.
+| Kayıt | Ne saklanır | Ne zaman temizlenir |
+| --- | --- | --- |
+| Bekleyen veya işlenen Trendyol paketi | Ürünler ve takip bilgisi | Sonuçlanmadan silinmez |
+| Başarılı Trendyol paketi | İşlem kimliği, sonuç özeti, tarihler | Tamamlandıktan 7 gün sonra |
+| Başarısız veya kısmi başarılı Trendyol paketi | Kısmi sonuçta barkodları kesin olarak bilinen retler ayrılır. 24 saat sonra ürün kimlikleri ve hata özeti kalır. Eski kayıtlarda hangi satırların reddedildiği bilinmiyorsa gönderilenlerin kimlikleri saklanır. | Tamamlandıktan 7 gün sonra |
+| Teslim edilemeyen, bekleyen veya çalışan POS işi | Yeniden denemek için gereken tüm ürün bilgileri | Yaşına göre silinmez |
+| Başarılı veya yeni pakete devredilmiş POS işi | Ürün sayısı, kapalı ürün sayısı ve varsa devralan görev kimliği | Tamamlandıktan 7 gün sonra |
+
+- `HistoryRetentionDays=7` başarılı ve devredilen işleri, `FailureRetentionDays=7` sonuçlanmış Trendyol hatalarını yönetir. Her iki değer 1–365 gün olabilir. Süreler yayından önce tamamlanmış kayıtlara da uygulanır.
+- `FailureDetailHours=24` hata ayrıntılarının küçültülme ve geçmiş sayacına taşınma eşiğidir. Geçmişe taşımak, ürünü başarılı saymaz.
+- `BatchSize=100` her silme ve küçültme adımının üst sınırıdır. İlk bakım yaklaşık bir dakika sonra başlar. `IntervalMinutes=10` tur aralığını, `TimeBudgetSeconds=20` tur süresini belirler. Süre aşılırsa sonraki tur kalanı işler.
+- `Enabled=false` bakım ve küçültmeyi durdurur. Kasa ve Trendyol aktarımı sürer.
+
+[Kuyruk boyutu sorgusu](TRENDYOL_GO_KUYRUK_BOYUTU.sql) ile bakım öncesi ve sonrası görev sayılarını ve JSON boyutunu karşılaştırabilirsiniz. Yedi günden eski işler sütunu silme listesi değildir. Başarısız POS işleri de bu sayıya girebilir.
+
+### Aktarım güvenliği
+
+- Normal bekleme kontrollerinde ürün listesi okunmaz. Satırları bekleyen veya barkodları uyuşmayan paket sonuçlanmaz. Yalnız toplamlar varsa tüm satırların sonucu kesinleşmeden kasa aktarımı yapılmaz.
+- Fiyat veya satış kapatma paketinin doğrulanmış satırları için POS görevi kaynak paket görevinin kimliğini kullanır. Aynı takip işlemi tekrarlandığında ikinci kasa görevi açılmaz. Yalnız stok güncellemesi kasaya fiyat yazmaz.
+- Katalog onayı ve alternatif barkod sonrasında depo eşleşmesi, fiyat, stok, rezerv eşiği ve satış izni yeniden okunur. Satışa kapanan ürünler kapatma isteğine ayrılır. Fiyat ve stok için ana birim kullanılır. Eski kasa kuyruğundaki farklı birimler kontrol için durdurulur.
+- Şube kilidi altında yalnız aynı mağaza ve depodaki bekleyen işler karşılaştırılır. Yeni paketin stok kodu ve fiyat listesi bazında eski paketin tüm ürünlerini kapsaması gerekir. Fiyat ve depo tarihleri ayrı kontrol edilir. Eşit tarihte değerler de aynı olmalıdır. Eksik tarih, eksik ürün, farklı birim veya çelişki varsa eski görev korunur.
+- `Superseded` yeni pakete devredildi anlamına gelir. Kasaya yazıldığı anlamına gelmez. Başarısız veya çalışan kasa görevleri devredilmez. Durmuş kasa işleri için bağlantıyı düzeltip yeniden deneyin.
+- Şube kullanıcısı fatura bağlantısı gönderdiğinde API, paket numarasıyla Trendyol’dan aldığı mağazayı kullanıcının yetkili olduğu mağazalarla karşılaştırır.
 
 Bu alanlar API Ayarlari ekranindan kritik ayar yetkisi, surum ve neden
 kaydiyla degistirilir. Canli veri elle silinmez; normal deploy sonrasinda
@@ -179,7 +231,7 @@ olusmaz. API kimlik/anahtar/token bilgileri, PostgreSQL parolasi ve servis
 URL/satici kimligi bu genel ekranda veya audit JSON'unda aciga cikmaz;
 sunucu secret/config katmaninda kalir.
 
-Kayit mevcut instance'a hemen, diger instance'lara normal kosullarda 10 saniye
+Aktarım modu dışındaki ayarlar mevcut instance'a hemen, diğer instance'lara normal koşullarda 10 saniye
 icinde uygulanir. Baslamis aktarim kendi baslangic ayarlariyla tamamlanir;
 yeni tur yeni ayarlari kullanir. `Dosya Ayarina Don` DB override'i kaldirir,
 gecmisi silmez. IP eslestirmesini silmek eski dosya kaydini gizlice geri
@@ -189,7 +241,7 @@ eslestirmeleri yalniz bu operasyonel override yuzunden silinmez.
 
 ## Kisa cevap
 
-Bizim API, TGO Market'in urun, siparis, fatura ve iade servislerine JWT korumali bir kopru sunar. Mikro'daki degisen fiyat/stok satirlari tek veya tum magazalar icin secilebilir. TGO katalogunda olmayan uygun urun once katalog batch'ine, kabul edilince otomatik fiyat/stok batch'ine alinir. Fiyat/stok sonucu urun bazinda kesinlesmeden sube POS veritabanina yazilmaz. Bu aktarim kuyruklari zorunludur; yalniz yonetim/eslestirme tablolari istege baglidir. TGO siparisleri Mikro'da otomatik satis/fatura evragi olusturmaz; bu kapsam bilerek kapali tutulmustur.
+API, TGO Market ürün, sipariş, fatura ve iade servislerine yetkili erişim sağlar. Fiyat ve stok değişiklikleri bir veya birden fazla mağazaya gönderilebilir. Kalıcı modda eksik ürün için otomatik katalog akışı vardır. İki modda da siparişler Mikro'da otomatik satış veya fatura evrakı oluşturmaz.
 
 ## Mimari ve veri akisi
 

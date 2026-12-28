@@ -52,6 +52,8 @@ internal static class TrendyolGoBatchReporting
 
         var failed = ReadCount(response, "failedItemCount");
         var successful = ReadCount(response, "succeededItemCount") ?? ReadCount(response, "successfulItemCount");
+        if (status is "COMPLETED" or "SUCCESS" or "SUCCEEDED" && total.HasValue && successful == total)
+            failed ??= 0;
         if (status is "COMPLETED" or "SUCCESS" or "SUCCEEDED" && total.HasValue && failed.HasValue && failed <= total)
         {
             successful ??= total - failed;

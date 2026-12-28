@@ -4,7 +4,7 @@ using FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.TrendyolGo;
 
-internal sealed class TrendyolGoPriceStockSnapshotCoordinator
+internal sealed class TrendyolGoPriceStockSnapshotCoordinator(bool onDemand = false)
 {
     private readonly Channel<long> refreshQueue = Channel.CreateUnbounded<long>(
         new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
@@ -14,8 +14,27 @@ internal sealed class TrendyolGoPriceStockSnapshotCoordinator
     public SnapshotState GetState(long storeId) =>
         states.GetOrAdd(storeId, static _ => SnapshotState.Empty);
 
+    internal async Task<bool> RefreshAsync(long storeId, ITrendyolGoPriceStockSnapshotRefresher refresher, CancellationToken token)
+    {
+        if (!onDemand) return RequestRefresh(storeId);
+        if (!pendingStores.TryAdd(storeId, 0)) return false;
+        MarkRefreshing(storeId);
+        try
+        {
+            await refresher.RefreshSnapshotAsync(storeId, token);
+            return true;
+        }
+        catch
+        {
+            MarkFailed(storeId, "Önizleme hazırlanamadı. Yeniden deneyin.");
+            throw;
+        }
+        finally { Complete(storeId); }
+    }
+
     public bool RequestRefresh(long storeId)
     {
+        if (onDemand) return false;
         if (!pendingStores.TryAdd(storeId, 0))
         {
             return false;

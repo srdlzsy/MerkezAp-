@@ -103,6 +103,7 @@ internal static class TrendyolGoBarcodeRule
                        ) AS RowNo
                 FROM dbo.BARKOD_TANIMLARI AS barcode WITH (NOLOCK)
                 WHERE COALESCE(barcode.bar_iptal, 0) = 0
+                  AND COALESCE(barcode.bar_birimpntr, 1) = 1
                   AND NULLIF(LTRIM(RTRIM(barcode.bar_kodu)), '') IS NOT NULL{extraCondition}
             )
             """;

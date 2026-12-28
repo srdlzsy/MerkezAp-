@@ -44,7 +44,9 @@ public sealed record WorkerMonitoringItemDto(
     long CompletedCycleCount = 0,
     long FailedCycleCount = 0,
     int? LastAffectedRecordCount = null,
-    int? PollIntervalSeconds = null);
+    int? PollIntervalSeconds = null,
+    int HistoricalFailureCount = 0,
+    int ProductRejectionCount = 0);
 
 public sealed record WorkerJobMonitoringDto(
     Guid JobId,

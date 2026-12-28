@@ -95643,6 +95643,112 @@
         ]
       }
     },
+    "/api/entegrasyon-islemleri/trendyol-go/branch-connection-checks": {
+      "post": {
+        "tags": [
+          "TrendyolGo"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBranchConnectionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBranchConnectionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBranchConnectionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBranchConnectionResult"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBranchConnectionResult"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBranchConnectionResult"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ],
+        "x-permissions": [
+          "entegrasyon-islemleri.trendyol-go.all-warehouses",
+          "entegrasyon-islemleri.trendyol-go.management-view"
+        ]
+      }
+    },
     "/api/entegrasyon-islemleri/trendyol-go/management": {
       "get": {
         "tags": [
@@ -98171,10 +98277,10 @@
             "in": "query",
             "schema": {
               "maximum": 2147483647,
-              "minimum": -1,
+              "minimum": 0,
               "type": "integer",
               "format": "int32",
-              "default": -1
+              "default": 0
             }
           },
           {
@@ -118789,6 +118895,14 @@
             "type": "integer",
             "format": "int32",
             "nullable": true
+          },
+          "historicalFailureCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "productRejectionCount": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -127704,6 +127818,82 @@
         },
         "additionalProperties": false
       },
+      "FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBranchConnectionRequest": {
+        "required": [
+          "scope"
+        ],
+        "type": "object",
+        "properties": {
+          "scope": {
+            "minLength": 1,
+            "pattern": "^(trendyol|all)$",
+            "type": "string"
+          },
+          "warehouseNos": {
+            "maxItems": 500,
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBranchConnectionResult": {
+        "type": "object",
+        "properties": {
+          "warehouseNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "branchName": {
+            "type": "string",
+            "nullable": true
+          },
+          "branchHost": {
+            "type": "string",
+            "nullable": true
+          },
+          "pingStatus": {
+            "type": "string",
+            "nullable": true
+          },
+          "pingMs": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "posHost": {
+            "type": "string",
+            "nullable": true
+          },
+          "posPort": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "posSource": {
+            "type": "string",
+            "nullable": true
+          },
+          "tcpStatus": {
+            "type": "string",
+            "nullable": true
+          },
+          "tcpMs": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "checkedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
       "FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoBranchPosSyncTaskDto": {
         "type": "object",
         "properties": {
@@ -128152,6 +128342,81 @@
           "storageModeWarning": {
             "type": "string",
             "nullable": true
+          },
+          "executionMode": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoDirectOutcome": {
+        "type": "object",
+        "properties": {
+          "confirmedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rejectedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unconfirmedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "posRequiredCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "posWrittenCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "posError": {
+            "type": "string",
+            "nullable": true
+          },
+          "packages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoDirectPackageResult"
+            },
+            "nullable": true
+          },
+          "success": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoDirectPackageResult": {
+        "type": "object",
+        "properties": {
+          "batchRequestId": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "nullable": true
+          },
+          "confirmedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rejectedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unconfirmedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -128368,6 +128633,9 @@
           "stockSyncBatchCount": {
             "type": "integer",
             "format": "int32"
+          },
+          "directOutcome": {
+            "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoDirectOutcome"
           }
         },
         "additionalProperties": false
@@ -128478,6 +128746,9 @@
             "type": "array",
             "items": { },
             "nullable": true
+          },
+          "directOutcome": {
+            "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo.TrendyolGoDirectOutcome"
           }
         },
         "additionalProperties": false

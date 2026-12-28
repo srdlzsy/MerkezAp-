@@ -72,6 +72,15 @@ public sealed class TrendyolGoController(
         return Ok(stores.Where(store => store.WarehouseNo == warehouseNo).ToArray());
     }
 
+    [HttpPost("branch-connection-checks")]
+    [Authorize(Policy = ManagementViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
+    [ProducesResponseType(typeof(IReadOnlyCollection<TrendyolGoBranchConnectionResult>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyCollection<TrendyolGoBranchConnectionResult>>> CheckBranchConnections(
+        [FromBody] TrendyolGoBranchConnectionRequest request,
+        [FromServices] ITrendyolGoBranchConnectionCheck checks, CancellationToken cancellationToken) =>
+        Ok(await checks.CheckAsync(request, cancellationToken));
+
     [HttpGet("management")]
     [Authorize(Policy = ManagementViewPolicy)]
     [Authorize(Policy = AllWarehousesPolicy)]
@@ -378,7 +387,7 @@ public sealed class TrendyolGoController(
     [Authorize(Policy = CatalogViewPolicy)]
     [Authorize(Policy = AllWarehousesPolicy)]
     public async Task<ActionResult<JsonElement>> ListBrands(
-        [FromQuery, Range(-1, int.MaxValue)] int page = -1,
+        [FromQuery, Range(0, int.MaxValue)] int page = 0,
         [FromQuery, Range(1, 200)] int size = 50,
         [FromQuery, MaxLength(200)] string? name = null,
         CancellationToken cancellationToken = default) =>
@@ -591,7 +600,32 @@ public sealed class TrendyolGoController(
         [FromBody] JsonElement payload,
         CancellationToken cancellationToken)
     {
-        await EnsureJsonStoreAccessAsync(payload, cancellationToken);
+        if (payload.ValueKind != JsonValueKind.Object ||
+            !payload.TryGetProperty("shipmentPackageId", out var id) ||
+            id.ValueKind is not (JsonValueKind.Number or JsonValueKind.String) ||
+            !long.TryParse(id.ToString(), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out var packageId) || packageId <= 0 ||
+            !payload.TryGetProperty("invoiceLink", out var link) || link.ValueKind != JsonValueKind.String ||
+            string.IsNullOrWhiteSpace(link.GetString()))
+            throw new ArgumentException("Geçerli paket numarası ve fatura bağlantısı gerekli.");
+
+        if (!User.CanAccessAllWarehouses(AllWarehousesPolicy))
+        {
+            var key = packageId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var response = await service.GetOrdersByPackageIdsAsync([key], cancellationToken);
+            var rows = response.ValueKind == JsonValueKind.Object && response.TryGetProperty("content", out var content)
+                ? content : response;
+            var package = rows.ValueKind == JsonValueKind.Array && rows.GetArrayLength() == 1 ? rows[0] : rows;
+            if (package.ValueKind != JsonValueKind.Object ||
+                !(package.TryGetProperty("shipmentPackageId", out var returnedId) || package.TryGetProperty("id", out returnedId)) ||
+                returnedId.ToString() != key || !package.TryGetProperty("storeId", out var storeId) ||
+                storeId.ValueKind != JsonValueKind.Number || !storeId.TryGetInt64(out var owner) ||
+                !(await GetAccessibleStoresAsync(cancellationToken)).Any(store => store.StoreId == owner))
+                throw new ForbiddenAccessException("Fatura için paket ve mağaza eşleşmesi doğrulanamadı.");
+        }
+
+        // Send exactly the identifier that was verified. Never forward caller-supplied store overrides.
+        payload = JsonSerializer.SerializeToElement(new { shipmentPackageId = packageId, invoiceLink = link.GetString() });
         return OptionalJson(await service.SendInvoiceLinkAsync(payload, cancellationToken));
     }
 

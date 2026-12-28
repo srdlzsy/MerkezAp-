@@ -411,7 +411,15 @@ public static class ServiceCollectionExtensions
         });
         services.Configure<AxataSynchronizationOptions>(configuration.GetSection("AxataSynchronization"));
         services.Configure<TrendyolGoOptions>(configuration.GetSection(TrendyolGoOptions.SectionName));
-        services.PostConfigure<TrendyolGoOptions>(value => TrendyolGoOperationalOptions.ApplyOverride(configuration, value));
+        // Pin the mode to the hosted services selected at startup, including during settings reloads.
+        var executionMode = TrendyolGoOperationalOptions.Read(configuration).ExecutionMode;
+        if (executionMode is not (TrendyolGoOptions.Direct or TrendyolGoOptions.DurableQueue))
+            throw new InvalidOperationException("Geçersiz TrendyolGo:ExecutionMode.");
+        services.PostConfigure<TrendyolGoOptions>(value =>
+        {
+            TrendyolGoOperationalOptions.ApplyOverride(configuration, value);
+            value.ExecutionMode = executionMode;
+        });
         ConfigureRuntimeSection<EDespatchRuntimeOptions>(services, configuration, EDespatchRuntimeOptions.SectionName);
         services.AddHttpClient<TrendyolGoApiClient>((serviceProvider, client) =>
         {
@@ -804,6 +812,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<TrendyolGoStorageMode>();
         services.AddScoped<TrendyolGoRuntimeSettingsProvider>();
         services.AddScoped<ITrendyolGoBulkDispatchStores, TrendyolGoBulkDispatchStores>();
+        services.AddScoped<ITrendyolGoBranchConnectionCheck, TrendyolGoBranchConnectionCheck>();
+        services.AddSingleton<ITrendyolGoBranchProbe, TrendyolGoBranchProbe>();
         services.AddScoped<ITrendyolGoAdministrationService, TrendyolGoAdministrationService>();
         services.AddScoped<TrendyolGoBranchPosPriceSyncService>();
         services.AddScoped<TrendyolGoBatchFollowUpQueue>();
@@ -812,17 +822,27 @@ public static class ServiceCollectionExtensions
             serviceProvider.GetRequiredService<TrendyolGoBatchFollowUpQueue>());
         services.AddScoped<TrendyolGoBatchFollowUpProcessor>();
         services.AddScoped<TrendyolGoQueueMaintenance>();
-        services.AddHostedService<TrendyolGoQueueMaintenanceWorker>();
-        services.AddSingleton<TrendyolGoPriceStockSnapshotCoordinator>();
+        services.AddSingleton(new TrendyolGoPriceStockSnapshotCoordinator(executionMode == TrendyolGoOptions.Direct));
         services.AddScoped<TrendyolGoPriceStockWorkbench>();
         services.AddScoped<ITrendyolGoPriceStockWorkbench>(serviceProvider =>
             serviceProvider.GetRequiredService<TrendyolGoPriceStockWorkbench>());
         services.AddScoped<ITrendyolGoCatalogWorkbench, TrendyolGoCatalogWorkbench>();
         services.AddScoped<ITrendyolGoPriceStockSnapshotRefresher>(serviceProvider =>
             serviceProvider.GetRequiredService<TrendyolGoPriceStockWorkbench>());
-        services.AddHostedService<TrendyolGoPriceStockSnapshotWorker>();
-        services.AddHostedService<TrendyolGoBatchFollowUpWorker>();
-        services.AddHostedService<TrendyolGoBranchPosPriceSyncWorker>();
+        if (executionMode == TrendyolGoOptions.Direct)
+        {
+            services.AddScoped<ITrendyolGoDirectPosWriter>(sp => sp.GetRequiredService<TrendyolGoBranchPosPriceSyncService>());
+            services.AddScoped<TrendyolGoDirectDelivery>();
+            services.AddScoped<Func<ITrendyolGoPriceStockSnapshotRefresher>>(sp =>
+                () => sp.GetRequiredService<ITrendyolGoPriceStockSnapshotRefresher>());
+        }
+        else
+        {
+            services.AddHostedService<TrendyolGoQueueMaintenanceWorker>();
+            services.AddHostedService<TrendyolGoPriceStockSnapshotWorker>();
+            services.AddHostedService<TrendyolGoBatchFollowUpWorker>();
+            services.AddHostedService<TrendyolGoBranchPosPriceSyncWorker>();
+        }
         services.AddScoped<IAxataSynchronizationTaskHandler, FirmMasterSyncTaskHandler>();
         services.AddScoped<IAxataSynchronizationTaskHandler, ProductMasterSyncTaskHandler>();
         services.AddScoped<IAxataSynchronizationTaskHandler, IssuedWarehouseOrderSyncTaskHandler>();

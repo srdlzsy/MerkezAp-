@@ -22,16 +22,19 @@ internal sealed class TrendyolGoBranchPosTaskSummary
         SELECT t.Id, t.store_id AS StoreId, t.warehouse_no AS WarehouseNo,
             t.status AS Status, t.attempt_count AS AttemptCount, t.next_attempt_at_utc AS NextAttemptAtUtc,
             t.last_error AS LastError, t.created_at_utc AS CreatedAtUtc, t.completed_at_utc AS CompletedAtUtc,
-            CASE WHEN LEFT(LTRIM(t.payload_json), 1) = NCHAR(123) AND ISJSON(t.payload_json) = 1
-                THEN ISNULL(TRY_CONVERT(int, JSON_VALUE(CASE WHEN ISJSON(t.payload_json) = 1 THEN t.payload_json ELSE NCHAR(123) + NCHAR(125) END, '$.ItemCount')), 0) ELSE counts.ItemCount END AS ItemCount,
-            CASE WHEN LEFT(LTRIM(t.payload_json), 1) = NCHAR(123) AND ISJSON(t.payload_json) = 1
-                THEN ISNULL(TRY_CONVERT(int, JSON_VALUE(CASE WHEN ISJSON(t.payload_json) = 1 THEN t.payload_json ELSE NCHAR(123) + NCHAR(125) END, '$.BlockedItemCount')), 0) ELSE counts.BlockedItemCount END AS BlockedItemCount,
+            COALESCE(header.ItemCount, counts.ItemCount) AS ItemCount,
+            COALESCE(header.BlockedItemCount, counts.BlockedItemCount) AS BlockedItemCount,
             CAST(NULL AS nvarchar(max)) AS PayloadJson
         FROM dbo.trendyol_go_branch_pos_price_sync_tasks AS t
+        CROSS APPLY (SELECT CASE WHEN ISJSON(t.payload_json) = 1 THEN t.payload_json ELSE N'[]' END AS body) AS payload
+        CROSS APPLY (SELECT
+            TRY_CONVERT(int, COALESCE(JSON_VALUE(payload.body, '$[0].ItemCount'), JSON_VALUE(payload.body, '$.ItemCount'))) AS ItemCount,
+            TRY_CONVERT(int, COALESCE(JSON_VALUE(payload.body, '$[0].BlockedItemCount'), JSON_VALUE(payload.body, '$.BlockedItemCount'))) AS BlockedItemCount
+        ) AS header
         OUTER APPLY (
             SELECT COUNT(*) AS ItemCount,
                 ISNULL(SUM(CASE WHEN TRY_CONVERT(int, JSON_VALUE(CASE WHEN ISJSON(j.value) = 1 THEN j.value ELSE NCHAR(123) + NCHAR(125) END, '$.SalesBlocked')) <> 0 THEN 1 ELSE 0 END), 0) AS BlockedItemCount
-            FROM OPENJSON(CASE WHEN ISJSON(t.payload_json) = 1 AND LEFT(LTRIM(t.payload_json), 1) = N'[' THEN t.payload_json ELSE N'[]' END) AS j
+            FROM OPENJSON(CASE WHEN header.ItemCount IS NULL AND LEFT(LTRIM(payload.body), 1) = N'[' THEN payload.body ELSE N'[]' END) AS j
         ) AS counts
         """;
 }

@@ -37,8 +37,9 @@ internal sealed class TrendyolGoPriceStockWorkbench(
         var isStale = IsStale(state.Snapshot);
         if ((state.Snapshot is null || isStale) && CanAutomaticallyRetry(state))
         {
-            snapshotCoordinator.RequestRefresh(storeId);
+            await snapshotCoordinator.RefreshAsync(storeId, this, cancellationToken);
             state = snapshotCoordinator.GetState(storeId);
+            isStale = IsStale(state.Snapshot);
         }
 
         var snapshot = state.Snapshot;
@@ -69,7 +70,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
     {
         var runtime = await runtimeSettingsProvider.GetAsync(cancellationToken);
         var store = runtime.RequireStore(storeId);
-        var accepted = snapshotCoordinator.RequestRefresh(storeId);
+        var accepted = await snapshotCoordinator.RefreshAsync(storeId, this, cancellationToken);
         var state = snapshotCoordinator.GetState(storeId);
         return new TrendyolGoPriceStockRefreshStatus(
             storeId, store.WarehouseNo, store.StoreName,
@@ -109,6 +110,8 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             throw new InvalidOperationException("Price, stock or Trendyol product data changed. Refresh the preview before sending.");
         }
 
+        if (snapshot.WarehouseNo != store.WarehouseNo)
+            throw new InvalidOperationException("Mağaza depo eşleştirmesi değişti. Önizlemeyi yenileyin.");
         var selected = SelectRows(snapshot.Rows, mode, barcodes);
         if (selected.Length == 0)
         {
@@ -116,49 +119,60 @@ internal sealed class TrendyolGoPriceStockWorkbench(
         }
 
         var responses = new List<JsonElement?>();
-        foreach (var batch in selected.Chunk(1000))
+        var direct = batchFollowUpQueue.Direct;
+        await using var lease = direct is null ? null : await direct.BeginAsync(storeId, store.WarehouseNo, cancellationToken);
+        TrendyolGoDirectOutcome? outcome = null;
+        try
         {
-            var mikro = await ReadMikroProductsAsync(
-                snapshot.WarehouseNo, batch.Select(item => item.Barcode).ToArray(),
-                runtime.PriceListNo, runtime.PaymentPlanNo, runtime.UseStockSummaryTable, cancellationToken);
-            EnsureSelectedValuesAreCurrent(batch, snapshot.Products, mikro, stockReserveQuantity);
-            var payload = JsonSerializer.SerializeToElement(new
+            foreach (var batch in selected.Chunk(1000))
             {
-                items = batch.Select(item => new
+                var mikro = await ReadMikroProductsAsync(
+                    snapshot.WarehouseNo, batch.Select(item => item.Barcode).ToArray(),
+                    runtime.PriceListNo, runtime.PaymentPlanNo, runtime.UseStockSummaryTable, cancellationToken);
+                EnsureSelectedValuesAreCurrent(batch, snapshot.Products, mikro, stockReserveQuantity);
+                var payload = JsonSerializer.SerializeToElement(new
                 {
-                    barcode = item.Barcode,
-                    sellingPrice = item.MikroPrice!.Value,
-                    quantity = item.MikroQuantity!.Value,
-                    storeId
-                }).ToArray()
-            });
-            var response = await trendyol.UpdatePriceAndInventoryAsync(payload, cancellationToken);
-            responses.Add(response);
-            var batchRequestId = TrendyolGoBatchFollowUpProcessor.RequireBatchRequestId(
-                response,
-                "price-stock dispatch");
-            var deferredItems = batch
-                .Select(item => mikro.GetValueOrDefault(item.Barcode))
-                .Zip(batch, (mikroItem, previewItem) => (mikroItem, previewItem))
-                .Where(pair => pair.mikroItem?.StockCode is not null && pair.mikroItem.Price is not null)
-                .Select(pair => ToDeferredItem(
-                    pair.previewItem.Barcode,
-                    pair.mikroItem!,
-                    pair.previewItem.MikroQuantity!.Value,
-                    runtime.PriceListNo))
-                .ToArray();
-            await batchFollowUpQueue.EnqueuePriceStockAsync(
-                batchRequestId,
-                storeId,
-                snapshot.WarehouseNo,
-                deferredItems,
-                cancellationToken);
+                    items = batch.Select(item => new
+                    {
+                        barcode = item.Barcode,
+                        sellingPrice = item.MikroPrice!.Value,
+                        quantity = item.MikroQuantity!.Value,
+                        storeId
+                    }).ToArray()
+                });
+                var response = await trendyol.UpdatePriceAndInventoryAsync(payload, cancellationToken);
+                responses.Add(response);
+                var batchRequestId = TrendyolGoBatchFollowUpProcessor.RequireBatchRequestId(
+                    response,
+                    "price-stock dispatch");
+                var deferredItems = batch
+                    .Select(item => mikro.GetValueOrDefault(item.Barcode))
+                    .Zip(batch, (mikroItem, previewItem) => (mikroItem, previewItem))
+                    .Where(pair => pair.mikroItem?.StockCode is not null && pair.mikroItem.Price is not null)
+                    .Select(pair => ToDeferredItem(
+                        pair.previewItem.Barcode,
+                        pair.mikroItem!,
+                        pair.previewItem.MikroQuantity!.Value,
+                        runtime.PriceListNo))
+                    .ToArray();
+                await batchFollowUpQueue.EnqueuePriceStockAsync(
+                    batchRequestId,
+                    storeId,
+                    snapshot.WarehouseNo,
+                    deferredItems,
+                    cancellationToken);
+            }
+        }
+        finally
+        {
+            if (lease is not null)
+                outcome = await direct!.FinishAsync(lease.Token);
         }
 
         snapshotCoordinator.Invalidate(storeId);
         return new TrendyolGoPriceStockDispatch(
             storeId, snapshot.WarehouseNo, ToWireValue(mode),
-            selected.Length, responses.Count, responses);
+            selected.Length, responses.Count, responses, outcome);
     }
 
     public async Task<TrendyolGoDirectPriceStockPreview> DirectPreviewAsync(
@@ -223,6 +237,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
         }
         var targetStores = ResolveDirectTargetStores(configuredStores, request);
 
+        var direct = batchFollowUpQueue.Direct;
         var storeResults = new List<TrendyolGoDirectStoreDispatchResult>();
         var totalItemsDispatched = 0;
 
@@ -240,6 +255,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             var catalogBatchRequestIds = new List<string>();
             var followUpTaskIds = new List<Guid>();
             var warnings = new List<string>();
+            await using var lease = direct is null ? null : await direct.BeginAsync(store.StoreId, store.WarehouseNo, cancellationToken);
 
             try
             {
@@ -317,7 +333,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                     {
                         response = await trendyol.UpdatePriceAndInventoryAsync(payload, cancellationToken);
                     }
-                    catch (Exception ex) when (ShouldAutoCreateMissingCatalog(request.AutoCreateMissingCatalog, ex))
+                    catch (Exception ex) when (direct is null && ShouldAutoCreateMissingCatalog(request.AutoCreateMissingCatalog, ex))
                     {
                         var chunkBarcodes = chunk.Select(item => item.Barcode).ToArray();
                         if (chunkBarcodes.Length > TrendyolGoCatalogWorkbench.TargetedAutoCreateLookupLimit)
@@ -476,6 +492,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
+                if (lease is not null) await direct!.FinishAsync(lease.Token);
                 throw;
             }
             catch (Exception ex)
@@ -486,6 +503,25 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                     dispatchedItemCount, completedBatchCount, false, ex.Message, batchRequestIds,
                     catalogCreatedCount, catalogBatchRequestIds, followUpTaskIds, "Failed",
                     stockSyncItemCount, stockSyncBatchCount));
+            }
+
+            // An error sending a later chunk must not discard earlier accepted packages.
+            if (lease is not null)
+            {
+                var outcome = await direct!.FinishAsync(lease.Token);
+                var result = storeResults[^1];
+                var success = result.Success && outcome.Success;
+                var errors = new[] { result.ErrorMessage, outcome.PosError }
+                    .Concat(outcome.Packages.Select(x => x.Error)).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct();
+                storeResults[^1] = result with
+                {
+                    Success = success,
+                    ErrorMessage = success ? null : string.Join(" | ", errors),
+                    FollowUpTaskIds = [],
+                    WorkflowStatus = success ? "DirectCompleted" : "DirectReview",
+                    DirectOutcome = outcome
+                };
+                snapshotCoordinator.Invalidate(store.StoreId);
             }
         }
 
@@ -961,6 +997,32 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             products, rows);
     }
 
+    internal async Task<TrendyolGoDeferredPriceStockItem[]> RefreshDeferredAsync(long storeId, int warehouseNo,
+        IReadOnlyCollection<TrendyolGoDeferredPriceStockItem> items, CancellationToken token)
+    {
+        var runtime = await runtimeSettingsProvider.GetAsync(token);
+        var store = runtime.RequireStore(storeId);
+        if (store.WarehouseNo != warehouseNo)
+            throw new InvalidOperationException("Mağaza depo eşleştirmesi değişti. Otomatik gönderim durduruldu.");
+        var mikro = await ReadMikroProductsInBatchesAsync(warehouseNo,
+            items.Select(x => x.Barcode).Distinct(StringComparer.Ordinal).ToArray(),
+            runtime.PriceListNo, runtime.PaymentPlanNo, runtime.UseStockSummaryTable, token);
+        var reserve = runtime.ResolveStockReserveQuantity(store);
+        return items.Select(x => RefreshItem(x, mikro.GetValueOrDefault(x.Barcode), reserve, runtime.PriceListNo)).ToArray();
+    }
+
+    internal static TrendyolGoDeferredPriceStockItem RefreshItem(TrendyolGoDeferredPriceStockItem original,
+        MikroProduct? current, int reserve, int priceList)
+    {
+        if (current?.StockCode is null || !string.Equals(current.StockCode.Trim(), original.StockCode.Trim(), StringComparison.OrdinalIgnoreCase)
+            || original.UnitPointer != 1 || current.UnitPointer != 1 || current.Price is null ||
+            (!current.Blocked && current.Quantity is null))
+            throw new InvalidOperationException($"Güncel Mikro kaydı veya ana birim doğrulanamadı. Barkod {original.Barcode}.");
+        var blocked = current.Blocked || current.SalesBlocked != 0 || current.Price <= 0;
+        return ToDeferredItem(original.Barcode, current with { SalesBlocked = blocked ? 1 : 0 },
+            blocked ? 0 : CalculateSellableQuantity(current.Quantity!.Value, reserve), priceList);
+    }
+
     private async Task<Dictionary<string, MikroProduct>> ReadMikroProductsInBatchesAsync(
         int warehouseNo,
         IReadOnlyCollection<string> barcodes,
@@ -995,7 +1057,8 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                 product,
                 mikro.GetValueOrDefault(selectedRow.Barcode),
                 stockReserveQuantity);
-            if (currentRow.Status == "Skipped" || currentRow.MikroPrice != selectedRow.MikroPrice ||
+            if (currentRow.Status == "Skipped" || currentRow.StockCode != selectedRow.StockCode ||
+                currentRow.MikroPrice != selectedRow.MikroPrice ||
                 currentRow.MikroQuantity != selectedRow.MikroQuantity)
             {
                 throw new InvalidOperationException(
@@ -1143,11 +1206,14 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                        COALESCE(detail.sdp_satisdursun, 0) AS SalesBlocked,
                        COALESCE(detail.sdp_sipdursun, 0) AS OrderBlocked,
                        COALESCE(detail.sdp_malkabuldursun, 0) AS GoodsAcceptanceBlocked,
-                       price.PriceUpdatedAt, detail.sdp_lastup_date AS WarehouseUpdatedAt,
+                       price.PriceUpdatedAt,
+                       (SELECT MAX(changedAt) FROM (VALUES (detail.sdp_lastup_date), (stock.sto_lastup_date),
+                          (price.PriceUpdatedAt)) AS changes(changedAt)) AS WarehouseUpdatedAt,
                        {quantitySelect}
                        CASE WHEN COALESCE(stock.sto_iptal, 0) = 1
-                                      OR COALESCE(detail.sdp_Pasif_fl, stock.sto_pasif_fl, 0) = 1
-                                      OR COALESCE(detail.sdp_satisdursun, stock.sto_satis_dursun, 0) <> 0
+                                      OR COALESCE(stock.sto_pasif_fl, 0) = 1 OR COALESCE(detail.sdp_Pasif_fl, 0) = 1
+                                      OR COALESCE(stock.sto_satis_dursun, 0) <> 0 OR COALESCE(detail.sdp_satisdursun, 0) <> 0
+                                      OR COALESCE(price.Cancelled, 0) = 1
                                       OR COALESCE(stock.sto_webe_gonderilecek_fl, 0) = 0
                             THEN 1 ELSE 0 END AS Blocked
                 FROM (VALUES {string.Join(",", valueRows)}) AS requested(Barcode)
@@ -1173,16 +1239,16 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                 (
                     SELECT TOP (1) priceRow.sfiyat_fiyati AS Price,
                            priceRow.sfiyat_birim_pntr AS UnitPointer,
-                           priceRow.sfiyat_lastup_date AS PriceUpdatedAt
+                           priceRow.sfiyat_iptal AS Cancelled,
+                           COALESCE(priceRow.sfiyat_lastup_date, priceRow.sfiyat_create_date) AS PriceUpdatedAt
                     FROM dbo.STOK_SATIS_FIYAT_LISTELERI AS priceRow
                     WHERE priceRow.sfiyat_stokkod = stock.sto_kod
                         AND priceRow.sfiyat_deposirano = @warehouseNo
                         AND priceRow.sfiyat_listesirano = @priceListNo
                         AND priceRow.sfiyat_odemeplan = @paymentPlanNo
                         AND priceRow.sfiyat_birim_pntr = COALESCE(barcode.bar_birimpntr, 1)
-                        AND COALESCE(priceRow.sfiyat_iptal, 0) = 0
-                        AND priceRow.sfiyat_fiyati IS NOT NULL
-                    ORDER BY COALESCE(priceRow.sfiyat_lastup_date, priceRow.sfiyat_create_date) DESC
+                    ORDER BY COALESCE(priceRow.sfiyat_lastup_date, priceRow.sfiyat_create_date) DESC,
+                             priceRow.sfiyat_Guid DESC
                 ) AS price;
                 """;
             AddParameter(command, "@warehouseNo", warehouseNo);
@@ -1198,6 +1264,12 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             while (await reader.ReadAsync(cancellationToken))
             {
                 var barcode = Convert.ToString(reader["Barcode"], CultureInfo.InvariantCulture) ?? string.Empty;
+                if (result.ContainsKey(barcode))
+                {
+                    // An ambiguous barcode cannot authorize a price or stock change.
+                    result[barcode] = result[barcode] with { StockCode = null, Blocked = true };
+                    continue;
+                }
                 result[barcode] = new MikroProduct(
                     reader["StockCode"] is DBNull ? null : Convert.ToString(reader["StockCode"], CultureInfo.InvariantCulture),
                     reader["StockName"] is DBNull ? string.Empty : Convert.ToString(reader["StockName"], CultureInfo.InvariantCulture) ?? string.Empty,
@@ -1243,6 +1315,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             : null;
         var reason = string.IsNullOrWhiteSpace(product.Barcode) ? "Trendyol barkodu bos."
             : mikro?.StockCode is null ? "Mikro barkod eslesmesi yok."
+            : mikro.UnitPointer != 1 ? "Ana birim dışındaki barkod için stok ve kasa fiyatı gönderilemez."
             : mikro.Blocked ? "Urun Mikro'da pasif veya satisa kapali."
             : price is null or <= 0 ? "Mikro satis fiyati yok veya sifir."
             : quantity is null ? "Mikro stok miktari okunamadi."

@@ -16,7 +16,7 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
     IClock clock,
     IOptionsMonitor<TrendyolGoOptions> options,
     TrendyolGoRuntimeSettingsProvider runtimeSettingsProvider,
-    ILogger<TrendyolGoBranchPosPriceSyncService> logger)
+    ILogger<TrendyolGoBranchPosPriceSyncService> logger) : ITrendyolGoDirectPosWriter
 {
     public async Task EnqueueAsync(long storeId, int warehouseNo, IReadOnlyCollection<BranchPosPriceItem> items, CancellationToken cancellationToken)
     {
@@ -52,6 +52,19 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
         return true;
     }
 
+    // A source batch has at most one POS delivery. Persist both states in the processor's
+    // single SaveChanges transaction. The existing primary key also protects concurrent retries.
+    internal async Task<bool> StageForBatchAsync(TrendyolGoBatchFollowUpTask source,
+        IReadOnlyCollection<BranchPosPriceItem> items, CancellationToken token)
+    {
+        if (items.Count == 0 || !await runtimeSettingsProvider.GetBranchPosPriceSyncEnabledAsync(token))
+            return false;
+        if (await authDbContext.TrendyolGoBranchPosPriceSyncTasks.AnyAsync(item => item.Id == source.Id, token))
+            return true;
+        await StageAsync(source.Id, source.StoreId, source.WarehouseNo, items, token);
+        return true;
+    }
+
     private async Task EnqueueCoreAsync(
         long storeId,
         int warehouseNo,
@@ -60,12 +73,26 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
     {
         using var persistenceTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         persistenceTimeout.CancelAfter(TimeSpan.FromSeconds(10));
-        var task = new TrendyolGoBranchPosPriceSyncTask(
-            Guid.NewGuid(), storeId, warehouseNo, JsonSerializer.Serialize(items), clock.UtcNow);
-        var cooldown = await GetBranchCooldownAsync(warehouseNo, persistenceTimeout.Token);
+        await StageAsync(Guid.NewGuid(), storeId, warehouseNo, items, persistenceTimeout.Token);
+        await authDbContext.SaveChangesAsync(persistenceTimeout.Token);
+    }
+
+    private async Task StageAsync(Guid id, long storeId, int warehouseNo,
+        IReadOnlyCollection<BranchPosPriceItem> items, CancellationToken token)
+    {
+        var task = new TrendyolGoBranchPosPriceSyncTask(id, storeId, warehouseNo, SerializeItems(items), clock.UtcNow);
+        var cooldown = await GetBranchCooldownAsync(warehouseNo, token);
         if (cooldown.HasValue) task.PostponeUntil(cooldown.Value);
         authDbContext.TrendyolGoBranchPosPriceSyncTasks.Add(task);
-        await authDbContext.SaveChangesAsync(persistenceTimeout.Token);
+    }
+
+    internal static string SerializeItems(IReadOnlyCollection<BranchPosPriceItem> items)
+    {
+        // Preserve the array contract for existing POS consumers. SQL reads the two counters
+        // from the first row instead of enumerating every item on every dashboard request.
+        var blocked = items.Count(item => item.SalesBlocked != 0);
+        return JsonSerializer.Serialize(items.Select((item, index) => index == 0
+            ? item with { ItemCount = items.Count, BlockedItemCount = blocked } : item));
     }
 
     public async Task<int> ProcessPendingAsync(CancellationToken cancellationToken)
@@ -144,58 +171,18 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
 
             var items = JsonSerializer.Deserialize<BranchPosPriceItem[]>(task.PayloadJson)
                 ?? throw new InvalidOperationException("Branch POS price task payload is invalid.");
-            if (items.Length == 0)
-            {
-                throw new InvalidOperationException("Branch POS price task has no items.");
-            }
-
-            var connectionString = new NpgsqlConnectionStringBuilder
-            {
-                Host = host,
-                Port = Math.Clamp(config.Port, 1, 65535),
-                Database = config.Database.Trim(),
-                Username = config.Username.Trim(),
-                Password = config.Password,
-                SslMode = SslMode.Disable,
-                Timeout = Math.Clamp(config.ConnectionTimeoutSeconds, 1, 60),
-                CommandTimeout = Math.Clamp(config.CommandTimeoutSeconds, 1, 120),
-                Pooling = true
-            }.ConnectionString;
-
-            await using var connection = new NpgsqlConnection(connectionString);
-            await connection.OpenAsync(cancellationToken);
-            await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-            var distinctItems = items
-                .GroupBy(item => new { item.StockCode, item.PriceListNo })
-                .Select(group => group.Last())
-                .OrderBy(item => item.StockCode, StringComparer.Ordinal)
-                .ThenBy(item => item.PriceListNo)
-                .ToArray();
-            await using var upsertCommand = CreateUpsertCommand(
-                connection,
-                transaction,
-                task.WarehouseNo,
-                distinctItems[0],
-                task.CreatedAtUtc);
-            foreach (var item in distinctItems)
-            {
-                SetUpsertParameterValues(upsertCommand, item, task.CreatedAtUtc);
-                await upsertCommand.ExecuteNonQueryAsync(cancellationToken);
-            }
-
-            await AdvanceOnlinePriceSyncKeyAsync(
-                connection,
-                transaction,
-                task.Id,
-                cancellationToken);
-
-            await transaction.CommitAsync(cancellationToken);
+            await WriteToPosAsync(config, host, task.WarehouseNo, task.Id, task.CreatedAtUtc, items, cancellationToken);
             task.MarkSucceeded(clock.UtcNow);
+            if (options.CurrentValue.QueueMaintenance.Enabled)
+                task.CompactSucceededPayload(items.Length, items.Count(item => item.SalesBlocked != 0));
             await authDbContext.SaveChangesAsync(cancellationToken);
             logger.LogInformation("Branch POS price synchronization completed. WarehouseNo={WarehouseNo}, TaskId={TaskId}, ItemCount={ItemCount}", task.WarehouseNo, task.Id, items.Length);
             return items.Length;
         }
-        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        // A committed POS write with a failed acknowledgement must retain the original payload.
+        // Leave the processing lease in SQL to expire instead of persisting a compacted retry.
+        catch (Exception exception) when (task.Status != TrendyolGoBranchPosPriceSyncStatus.Succeeded &&
+            (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested))
         {
             var failureTime = clock.UtcNow;
             var error = endpoint is null ? exception.Message : $"POS hedefi {endpoint}; {exception.Message}";
@@ -237,26 +224,86 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
         }
     }
 
+    public async Task WriteDirectAsync(int warehouseNo, DateTime submittedAtUtc, BranchPosPriceItem[] items, CancellationToken token)
+    {
+        var config = options.CurrentValue.BranchPosPriceSync;
+        if (!config.Enabled) throw new InvalidOperationException("Şube kasa aktarımı kapalı.");
+        var host = await ResolveHostAsync(config, warehouseNo, token);
+        if (string.IsNullOrWhiteSpace(host)) throw new InvalidOperationException("Şube kasa adresi tanımlı değil.");
+        await WriteToPosAsync(config, host, warehouseNo, Guid.NewGuid(), submittedAtUtc, items, token);
+    }
+
+    private static async Task WriteToPosAsync(TrendyolGoBranchPosPriceSyncOptions config, string host,
+        int warehouseNo, Guid taskId, DateTime createdAtUtc, BranchPosPriceItem[] items, CancellationToken cancellationToken)
+    {
+        if (items.Length == 0)
+        {
+            throw new InvalidOperationException("Branch POS price task has no items.");
+        }
+
+        if (items.Any(x => x.UnitPointer != 1))
+            throw new InvalidOperationException("Ana birim dışında fiyat içeren eski kasa görevi. Birim eşleşmesini kontrol edin.");
+
+        var connectionString = new NpgsqlConnectionStringBuilder
+        {
+            Host = host,
+            Port = Math.Clamp(config.Port, 1, 65535),
+            Database = config.Database.Trim(),
+            Username = config.Username.Trim(),
+            Password = config.Password,
+            SslMode = SslMode.Disable,
+            Timeout = Math.Clamp(config.ConnectionTimeoutSeconds, 1, 60),
+            CommandTimeout = Math.Clamp(config.CommandTimeoutSeconds, 1, 120),
+            Pooling = true
+        }.ConnectionString;
+
+        await using var connection = new NpgsqlConnection(connectionString);
+        await connection.OpenAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        var distinctItems = items
+            .GroupBy(item => new { item.StockCode, item.PriceListNo })
+            .Select(group => group.Last())
+            .OrderBy(item => item.StockCode, StringComparer.Ordinal)
+            .ThenBy(item => item.PriceListNo)
+            .ToArray();
+        await using var upsertCommand = CreateUpsertCommand(
+            connection,
+            transaction,
+            warehouseNo,
+            distinctItems[0],
+            createdAtUtc);
+        foreach (var item in distinctItems)
+        {
+            SetUpsertParameterValues(upsertCommand, item, createdAtUtc);
+            await upsertCommand.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await AdvanceOnlinePriceSyncKeyAsync(
+            connection,
+            transaction,
+            taskId,
+            cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
+    }
+
     private async Task<string?> ResolveHostAsync(
         TrendyolGoBranchPosPriceSyncOptions config,
         int warehouseNo,
         CancellationToken cancellationToken)
     {
-        if (config.WarehouseHosts.TryGetValue(warehouseNo.ToString(), out var warehouseHost) &&
-            !string.IsNullOrWhiteSpace(warehouseHost))
-        {
-            return warehouseHost.Trim();
-        }
-
-        if (!string.IsNullOrWhiteSpace(config.Host))
-        {
-            return config.Host.Trim();
-        }
-
-        return await furpaDbContext.BranchDetails
+        var configured = ConfiguredHost(config, warehouseNo);
+        return configured.Host ?? await furpaDbContext.BranchDetails
             .Where(item => item.BranchNo == warehouseNo)
             .Select(item => item.BranchIpAddress)
             .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    internal static (string? Host, string Source) ConfiguredHost(TrendyolGoBranchPosPriceSyncOptions config, int warehouseNo)
+    {
+        if (config.WarehouseHosts.TryGetValue(warehouseNo.ToString(), out var host) && !string.IsNullOrWhiteSpace(host))
+            return (host.Trim(), "Warehouse");
+        return !string.IsNullOrWhiteSpace(config.Host) ? (config.Host.Trim(), "Shared") : (null, "Branch");
     }
 
     internal const string UpsertCommandText = """
@@ -402,4 +449,10 @@ internal sealed record BranchPosPriceItem(
     int GoodsAcceptanceBlocked,
     DateTime? PriceUpdatedAtUtc,
     DateTime? WarehouseUpdatedAtUtc,
-    int PriceListNo);
+    int PriceListNo)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? ItemCount { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? BlockedItemCount { get; init; }
+}

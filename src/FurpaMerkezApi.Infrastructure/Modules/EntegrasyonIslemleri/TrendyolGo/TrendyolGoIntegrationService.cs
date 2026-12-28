@@ -862,7 +862,9 @@ internal sealed class TrendyolGoIntegrationService(
             message,
             DateTime.UtcNow,
             currentOptions.ManagementStorageEnabled,
-            currentOptions.ManagementStorageEnabled ? null : TrendyolGoStorageMode.DisabledMessage);
+            currentOptions.IsDirect ? "Doğrudan aktarım etkin. Mağaza ayarları dosyadan okunur. Kalıcı kuyruk ve otomatik tekrar yoktur."
+                : currentOptions.ManagementStorageEnabled ? null : TrendyolGoStorageMode.DisabledMessage,
+            currentOptions.ExecutionMode);
 
     private static bool HasCredentials(TrendyolGoOptions currentOptions) =>
         !string.IsNullOrWhiteSpace(currentOptions.AuthorizationToken) ||

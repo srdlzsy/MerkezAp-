@@ -69,6 +69,27 @@ public sealed class TrendyolGoOrderOwnershipTests
         Assert.Equal("order-1", proxy.InvoiceOrderId);
     }
 
+    [Fact]
+    public async Task InvoiceLink_UsesVerifiedPackageWithoutCallerStore()
+    {
+        var (controller, proxy) = Create("""{"content":[{"id":"900","storeId":100}]}""");
+        await controller.SendInvoiceLink(JsonSerializer.SerializeToElement(new { shipmentPackageId = 900, invoiceLink = "https://example.org" }), default);
+        Assert.Equal("900", Assert.Single(proxy.PackageIds!));
+        Assert.True(proxy.LinkSent);
+    }
+
+    [Theory]
+    [InlineData("""[{"id":900,"storeId":101}]""")]
+    [InlineData("""[{"id":901,"storeId":100}]""")]
+    [InlineData("""{"content":[]}""")]
+    public async Task InvoiceLink_CallerStoreCannotOverridePackageOwnership(string result)
+    {
+        var (controller, proxy) = Create(result);
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => controller.SendInvoiceLink(
+            JsonSerializer.SerializeToElement(new { shipmentPackageId = 900, invoiceLink = "https://example.org", storeId = 100 }), default));
+        Assert.False(proxy.LinkSent);
+    }
+
     private static (TrendyolGoController Controller, IntegrationProxy Proxy) Create(string package, bool allWarehouses = false)
     {
         var service = DispatchProxy.Create<ITrendyolGoIntegrationService, IntegrationProxy>();
@@ -90,6 +111,7 @@ public sealed class TrendyolGoOrderOwnershipTests
     public class IntegrationProxy : DispatchProxy
     {
         public JsonElement Package { get; set; }
+        public bool LinkSent { get; private set; }
         public string[]? PackageIds { get; private set; }
         public string? InvoiceOrderId { get; private set; }
 
@@ -97,6 +119,9 @@ public sealed class TrendyolGoOrderOwnershipTests
         {
             switch (targetMethod?.Name)
             {
+                case nameof(ITrendyolGoIntegrationService.SendInvoiceLinkAsync):
+                    LinkSent = true;
+                    return Task.FromResult<JsonElement?>(null);
                 case nameof(ITrendyolGoIntegrationService.ListStoresAsync):
                     return Task.FromResult<IReadOnlyCollection<TrendyolGoStoreMappingDto>>(
                         [new(100, 116, "Own"), new(101, 117, "Other")]);

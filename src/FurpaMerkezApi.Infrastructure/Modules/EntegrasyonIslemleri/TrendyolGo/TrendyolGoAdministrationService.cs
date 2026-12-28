@@ -24,6 +24,7 @@ internal sealed class TrendyolGoAdministrationService(
         CancellationToken cancellationToken,
         int historySkip = 0)
     {
+        if (options.CurrentValue.IsDirect) return [];
         take = Math.Clamp(take, 1, 500);
         var configuredStores = options.CurrentValue.Stores
             .Where(item => item.StoreId > 0)
@@ -81,6 +82,8 @@ internal sealed class TrendyolGoAdministrationService(
         Guid taskId,
         CancellationToken cancellationToken)
     {
+        if (options.CurrentValue.IsDirect)
+            throw new InvalidOperationException("Doğrudan modda kalıcı kasa görevi yeniden denenemez.");
         if (taskId == Guid.Empty)
         {
             throw new ArgumentException("Kasa aktarim gorev kimligi gecersiz.", nameof(taskId));

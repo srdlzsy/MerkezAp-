@@ -45,7 +45,7 @@ aittir; yeniden baslatmada sifirlanir. Birden fazla instance varsa hepsi incelen
 | `trendyol-batch-follow-up` | Gonderilen katalog/fiyat/stok paketlerinin sonucunu takip eder. | `TrendyolGo:BatchFollowUpWorkerIntervalSeconds`. |
 | `trendyol-branch-pos` | Fiyatlari sube PostgreSQL kasalarina aktarir. | Etkin `TrendyolGo:BranchPosPriceSync` ayarlari ve kasa aktarim kuyrugu. |
 | `trendyol-price-stock-snapshot` | Magaza fiyat/stok onizleme onbellegini yeniler. | `TrendyolGo.Enabled`, onizleme istegi ve yenileme araligi. |
-| `trendyol-queue-maintenance` | Basarili kuyruk kayitlarini kucultur ve saklama suresine gore temizler. | `TrendyolGo:QueueMaintenance`. |
+| `trendyol-queue-maintenance` | Sonuçlanmış işleri küçültür, geçmişi temizler ve tamamı güncel bir işte bulunan bekleyen kasa paketlerini devreder. | `TrendyolGo:QueueMaintenance`. |
 | `edespatch-metadata-recovery` | Belirsiz e-irsaliye sonucunu dogrular, Mikro belge bilgisini tamamlar. | Bekleyen kalici kayitlarin periyodik kontrolu. |
 | `safe-write-reconciliation` | Sonucu belirsiz create islemini Mikro'dan okuyarak dogrular. | `DatabaseMonitoring.Enabled` ve `SafeWriteReconciliationEnabled`. |
 | `mikro-write-audit-reconciliation` | Mikro API yazma audit sonucunu dogrulanmis kayitlarla eslestirir. | `MikroApiWriteAudit.Enabled` ve `ReconciliationEnabled`. |
@@ -86,6 +86,10 @@ Kod: `axata-synchronization-scheduler`.
 
 `WarehouseOrderAutomation` ayri bir worker degil, create akisinin parcasidir.
 Onun icin ikinci bir zamanlayici veya Windows servisi baslatilmaz.
+
+> **Trendyol çalışma modu** — Aşağıdaki dört worker yalnız `DurableQueue` modunda başlar.
+> `Direct` modunda listede görünmemeleri normaldir. Aktarım sonucu aynı istekte döner.
+> Kesintide otomatik tekrar yoktur. [Mod değiştirme ve kontrol adımları](TRENDYOL_GO_ENTEGRASYONU.md#geçiş-ve-geri-dönüş).
 
 ## 6. Trendyol Paket Takibi
 
@@ -138,14 +142,11 @@ Kod: `trendyol-price-stock-snapshot`.
 
 Kod: `trendyol-queue-maintenance`.
 
-- **Belirti:** Basarili islerin eski urun payloadlari buyuyor veya bakim hatasi var.
-- **Kontrol:** `QueueMaintenance.Enabled`, `IntervalMinutes`, `HistoryRetentionDays`, `BatchSize`; DB erisimi ve son basarili bakim.
-- **Mudahale:** Saklama suresini is ihtiyacina gore duzenleyin. Bakim sorununda yalniz bakimi kapatmak aktarim workerlarini kapatmakla ayni sey degildir.
-- **Yapmayin:** Bekleyen/basarisiz kuyruklari topluca silmeyin. Bu bakimin tum hatali kayitlari da temizledigini varsaymayin.
-
-Bakim basarili kayitlarin payloadlarini kucultur, suresi dolan basarili gecmisi
-temizler. `ManagementStorageEnabled=false`, bu iki kalici teslim kuyrugunu veya
-kasaya yazmayi devre disi birakan bir tablosuz calisma anahtari degildir.
+- Bekleyen ve çalışan sayaçları aktif işleri gösterir. Günlük stok kilidi gibi ürün retlerini Trendyol Go işlem takibinden inceleyin. Geçmiş hata sayısı tek başına worker arızası göstermez.
+- API Ayarları → Trendyol Go → `QueueMaintenance` bölümünü kontrol edin. Başarılı işler ve sonuçlanmış Trendyol hataları varsayılan olarak 7 gün tutulur. Hata ayrıntıları 24 saat sonra küçültülür.
+- Bağlantı sorunu yaşayan şubelerde `Superseded` durumundaki işin yerine geçen güncel kasa işini izleyin. Teslim edilemeyen kasa görevleri yaşa göre silinmez.
+- `ManagementStorageEnabled=false` kasa teslimini durdurmaz. Bakım sorununda `QueueMaintenance.Enabled` kapatılabilir. Kuyruğu elle topluca silmeyin.
+- [Saklama, devretme ve yeniden deneme kuralları](TRENDYOL_GO_ENTEGRASYONU.md#kuyruk-boyutu-ve-saklama-süreleri)
 
 ## 10. E-Irsaliye Sonuc Dogrulama
 

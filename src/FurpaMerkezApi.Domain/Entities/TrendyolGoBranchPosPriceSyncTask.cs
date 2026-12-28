@@ -58,6 +58,17 @@ public sealed class TrendyolGoBranchPosPriceSyncTask
         PayloadJson = JsonSerializer.Serialize(new { ItemCount = itemCount, BlockedItemCount = blockedItemCount });
     }
 
+    public void Supersede(Guid replacementId, DateTime completedAtUtc, int count, int blocked)
+    {
+        if (Status != TrendyolGoBranchPosPriceSyncStatus.Pending || replacementId == Guid.Empty ||
+            replacementId == Id || count <= 0 || blocked < 0 || blocked > count)
+            throw new InvalidOperationException("Only a pending POS task with a replacement can be superseded.");
+        Status = TrendyolGoBranchPosPriceSyncStatus.Superseded;
+        CompletedAtUtc = NormalizeUtc(completedAtUtc);
+        LastError = null;
+        PayloadJson = JsonSerializer.Serialize(new { ItemCount = count, BlockedItemCount = blocked, ReplacementId = replacementId });
+    }
+
     public void ScheduleRetry(string error, DateTime nextAttemptAtUtc)
     {
         AttemptCount++;
@@ -106,5 +117,6 @@ public enum TrendyolGoBranchPosPriceSyncStatus
     Pending = 1,
     Processing = 2,
     Succeeded = 3,
-    Failed = 4
+    Failed = 4,
+    Superseded = 5
 }

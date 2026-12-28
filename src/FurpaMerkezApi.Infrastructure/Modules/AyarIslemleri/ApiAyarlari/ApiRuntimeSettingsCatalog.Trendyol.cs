@@ -18,9 +18,16 @@ public sealed partial class ApiRuntimeSettingsCatalog
             "Entegrasyon", "Kritik", true, baseline, ValidateTrendyol,
             [
                 Bool("enabled", "Trendyol Go API erisimi etkin", true),
-                Bool("managementStorageEnabled", "Trendyol yonetim ayarlarini DB'den kullan", true, "Kapatilinca magazalar ve eslestirmeler dosyadan alinir. Kalici aktarim kuyruklari ve kasaya yazim DURMAZ. Mevcut kayitlar silinmez."),
-                Bool("queueMaintenance.enabled", "Basarili kuyruk gecmisini otomatik temizle", true, "Yalniz basarili islerin urun JSON'larini kucultur ve saklama suresini asan basarili gecmisi siler. Bekleyen, islenen, hatali ve kismi basarili isler korunur; kasaya yazim etkilenmez."),
-                Number("queueMaintenance.historyRetentionDays", "Basarili aktarim gecmisi saklama (gun)", 1, 365, "Varsayilan 30 gun. Basarili urun JSON'lari ozetlendikten sonra liste metadatasi bu sure boyunca korunur."),
+                Select("executionMode", "Aktarım modu", [
+                    Option(TrendyolGoOptions.DurableQueue, "Kalıcı kuyruk"),
+                    Option(TrendyolGoOptions.Direct, "Doğrudan aktarım")
+                ], true, "Önce bekleyen işleri tamamlayın. Değişiklik API yeniden başlatılınca uygulanır. Doğrudan modda mağazalar ve kasa aktarım izni dosyadan okunur. Otomatik tekrar ve kalıcı takip yoktur."),
+                Bool("managementStorageEnabled", "Kalıcı modda yönetim ayarlarını DB'den kullan", true, "Doğrudan modda bu ayar dikkate alınmaz. Mevcut kayıtlar silinmez."),
+                Bool("queueMaintenance.enabled", "Kuyruk geçmişini otomatik temizle", true, "Bekleyen işler ve teslim edilemeyen kasa görevleri korunur."),
+                Number("queueMaintenance.historyRetentionDays", "Başarılı aktarım geçmişi (gün)", 1, 365, "Varsayılan 7 gün."),
+                Number("queueMaintenance.failureRetentionDays", "Sonuçlanan Trendyol hataları (gün)", 1, 365, "Varsayılan 7 gün."),
+                Number("queueMaintenance.failureDetailHours", "Hatalı ürün ayrıntıları (saat)", 1, 8760),
+                Number("queueMaintenance.timeBudgetSeconds", "Bakım süresi (saniye)", 5, 120),
                 Number("queueMaintenance.batchSize", "Bakim turunde tablo basina kayit siniri", 10, 500, "Kucuk paketlerle arka planda temizlenir; aktarim kuyrugunu bekletmez."),
                 Number("queueMaintenance.intervalMinutes", "Kuyruk bakim araligi (dakika)", 1, 1440),
                 Number("timeoutSeconds", "Trendyol istek zaman asimi (sn)", 1, 300),
@@ -58,11 +65,15 @@ public sealed partial class ApiRuntimeSettingsCatalog
 
     private static void ValidateTrendyol(TrendyolGoOperationalOptions value)
     {
+        Require(value.ExecutionMode is TrendyolGoOptions.DurableQueue or TrendyolGoOptions.Direct, "Geçersiz Trendyol aktarım modu.");
         static void Between(long number, long min, long max, string label) =>
             Require(number >= min && number <= max, $"{label} {min}-{max} arasinda olmalidir.");
         Between(value.TimeoutSeconds, 1, 300, "Trendyol zaman asimi");
         Require(value.QueueMaintenance is not null, "Kuyruk bakim ayarlari bos olamaz.");
         Between(value.QueueMaintenance!.HistoryRetentionDays, 1, 365, "Basarili gecmis saklama suresi");
+        Between(value.QueueMaintenance.FailureRetentionDays, 1, 365, "Trendyol hata gecmisi saklama suresi");
+        Between(value.QueueMaintenance.FailureDetailHours, 1, 24 * value.QueueMaintenance.FailureRetentionDays, "Trendyol hata ayrintisi saklama saati");
+        Between(value.QueueMaintenance.TimeBudgetSeconds, 5, 120, "Kuyruk bakim suresi (saniye)");
         Between(value.QueueMaintenance.BatchSize, 10, 500, "Kuyruk bakim paket boyutu");
         Between(value.QueueMaintenance.IntervalMinutes, 1, 1440, "Kuyruk bakim araligi");
         Between(value.PreviewRefreshIntervalSeconds, 60, 86400, "Onizleme yenileme araligi");

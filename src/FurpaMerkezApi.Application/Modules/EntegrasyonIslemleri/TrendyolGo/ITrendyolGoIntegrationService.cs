@@ -111,7 +111,8 @@ public sealed record TrendyolGoConnectionStatusDto(
     string Message,
     DateTime CheckedAtUtc,
     bool ManagementStorageEnabled = true,
-    string? StorageModeWarning = null);
+    string? StorageModeWarning = null,
+    string ExecutionMode = "DurableQueue");
 
 public sealed record TrendyolGoStoreMappingDto(
     long StoreId,
