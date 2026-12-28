@@ -55,6 +55,7 @@ public sealed class ShopigoCiroDbContext(DbContextOptions<ShopigoCiroDbContext> 
             entity.Property(item => item.Id).HasColumnName("id");
             entity.Property(item => item.SaleUuid).HasColumnName("sale_uuid");
             entity.Property(item => item.PaymentMethod).HasColumnName("payment_method");
+            entity.Property(item => item.PaymentMethodId).HasColumnName("payment_method_id");
             entity.Property(item => item.Amount).HasColumnName("amount");
             entity.Property(item => item.Refunded).HasColumnName("refunded");
             entity.Property(item => item.DeletedAt).HasColumnName("deleted_at");
@@ -111,6 +112,10 @@ public sealed class ShopigoCiroDbContext(DbContextOptions<ShopigoCiroDbContext> 
             entity.Property(item => item.Id).HasColumnName("id");
             entity.Property(item => item.SaleUuid).HasColumnName("sale_uuid");
             entity.Property(item => item.Quantity).HasColumnName("quantity").HasPrecision(10, 3);
+            entity.Property(item => item.InventoryCode).HasColumnName("inventory_code");
+            entity.Property(item => item.InventoryName).HasColumnName("inventory_name");
+            entity.Property(item => item.Barcode).HasColumnName("bar_kodu");
+            entity.Property(item => item.UnitPrice).HasColumnName("unit_price");
             entity.Property(item => item.TotalPrice).HasColumnName("total_price");
             entity.Property(item => item.Refunded).HasColumnName("refunded");
             entity.Property(item => item.DeletedAt).HasColumnName("deleted_at");

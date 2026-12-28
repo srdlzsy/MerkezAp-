@@ -7,7 +7,8 @@ public sealed record YeniKasaAnalizRequest(
     string? CashRegisterNo,
     string? CashierCode,
     int Take,
-    bool OnlyProblematic);
+    bool OnlyProblematic,
+    string? ReceiptNumber = null);
 
 public sealed record YeniKasaFisDetayRequest(
     string? Uuid,
@@ -51,7 +52,9 @@ public sealed record YeniKasaKasaOzetItemDto(
     double NonCollectionPaymentTotal,
     double Difference,
     int CashierCount,
-    DateTime? LastSaleAt);
+    DateTime? LastSaleAt,
+    double OnlineTotal,
+    double StoreCardTotal);
 
 public sealed record YeniKasaFisMutabakatItemDto(
     DateTime BusinessDate,
@@ -72,7 +75,9 @@ public sealed record YeniKasaFisMutabakatItemDto(
     double SaleLineDifference,
     string Status,
     IReadOnlyCollection<string> Issues,
-    DateTime? ReceivedAt);
+    DateTime? ReceivedAt,
+    string PaymentSummary,
+    int PaymentMethodCount);
 
 public sealed record YeniKasaAnomalyItemDto(
     string Type,
@@ -98,7 +103,9 @@ public sealed record YeniKasaPaymentMethodItemDto(
     int? PavoType,
     int PaymentLineCount,
     double Amount,
-    bool IsKnown);
+    bool IsKnown,
+    int ReceiptCount,
+    double CollectionAmount);
 
 public sealed record YeniKasaSaglikOzetItemDto(
     DateTime BusinessDate,
@@ -134,7 +141,14 @@ public sealed record YeniKasaFisDetayDto(
     IReadOnlyCollection<YeniKasaFisMutabakatItemDto> ReconciliationItems,
     IReadOnlyCollection<YeniKasaFisSatisSatiriDto> SaleRows,
     IReadOnlyCollection<YeniKasaFisUrunSatiriDto> ProductLines,
-    IReadOnlyCollection<YeniKasaFisOdemeSatiriDto> Payments);
+    IReadOnlyCollection<YeniKasaFisOdemeSatiriDto> Payments,
+    IReadOnlyCollection<YeniKasaFisIadeDto> Refunds);
+
+public sealed record YeniKasaFisIadeDto(
+    string Uuid,
+    string? ReceiptNumber,
+    DateTime? ReceivedAt,
+    double Amount);
 
 public sealed record YeniKasaFisSatisSatiriDto(
     int Id,
@@ -148,13 +162,20 @@ public sealed record YeniKasaFisSatisSatiriDto(
     double SaleTotal,
     double RemainingAmount,
     string MarketId,
-    string Status);
+    string Status,
+    string? DocumentNo,
+    string? InvoiceNo,
+    string? DeviceSerialNo);
 
 public sealed record YeniKasaFisUrunSatiriDto(
     int Id,
     string SaleUuid,
     decimal Quantity,
-    double TotalPrice);
+    double TotalPrice,
+    string? InventoryCode,
+    string? InventoryName,
+    string? Barcode,
+    double? UnitPrice);
 
 public sealed record YeniKasaFisOdemeSatiriDto(
     int Id,

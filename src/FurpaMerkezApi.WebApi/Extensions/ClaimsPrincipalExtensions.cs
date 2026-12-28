@@ -129,7 +129,7 @@ internal static class ClaimsPrincipalExtensions
             return requestedWarehouseNo;
         }
 
-        return user.ResolveWarehouseNo(requestedWarehouseNo);
+        return user.ResolveWarehouseNo(requestedWarehouseNo, allWarehousesPermissionCode);
     }
 
     public static int? ResolveWarehouseScopeForPolicy(

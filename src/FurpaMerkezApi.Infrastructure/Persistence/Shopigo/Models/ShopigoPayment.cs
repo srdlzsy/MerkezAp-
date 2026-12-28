@@ -10,6 +10,8 @@ public sealed class ShopigoPayment
 
     public double? Amount { get; set; }
 
+    public int? PaymentMethodId { get; set; }
+
     public int Refunded { get; set; }
 
     public DateTime? DeletedAt { get; set; }

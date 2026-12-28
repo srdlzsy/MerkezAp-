@@ -10,6 +10,14 @@ public sealed class ShopigoSaleItem
 
     public double? TotalPrice { get; set; }
 
+    public string? InventoryCode { get; set; }
+
+    public string? InventoryName { get; set; }
+
+    public string? Barcode { get; set; }
+
+    public double? UnitPrice { get; set; }
+
     public int Refunded { get; set; }
 
     public DateTime? DeletedAt { get; set; }

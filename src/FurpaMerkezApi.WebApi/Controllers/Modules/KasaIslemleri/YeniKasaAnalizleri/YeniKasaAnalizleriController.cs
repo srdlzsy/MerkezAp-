@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri;
 using FurpaMerkezApi.WebApi.Controllers.Modules.Common;
+using FurpaMerkezApi.WebApi.Extensions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -99,21 +100,22 @@ public sealed class YeniKasaAnalizleriController(
             : Ok(result);
     }
 
-    private static YeniKasaAnalizRequest ToRequest(YeniKasaAnalizHttpRequest request) =>
+    private YeniKasaAnalizRequest ToRequest(YeniKasaAnalizHttpRequest request) =>
         new(
-            request.WarehouseNo,
+            User.ResolveWarehouseScopeForPolicy(request.WarehouseNo, ListPolicy),
             request.StartDate!.Value,
             request.EndDate!.Value,
             request.CashRegisterNo,
             request.CashierCode,
             request.Take ?? 500,
-            request.OnlyProblematic ?? false);
+            request.OnlyProblematic ?? false,
+            request.ReceiptNumber);
 
-    private static YeniKasaFisDetayRequest ToRequest(YeniKasaFisDetayHttpRequest request) =>
+    private YeniKasaFisDetayRequest ToRequest(YeniKasaFisDetayHttpRequest request) =>
         new(
             request.Uuid,
             request.BusinessDate,
-            request.WarehouseNo,
+            User.ResolveWarehouseScopeForPolicy(request.WarehouseNo, ListPolicy),
             request.CashRegisterNo,
             request.ReceiptNumber);
 
@@ -141,6 +143,9 @@ public sealed class YeniKasaAnalizHttpRequest
 
     [StringLength(25)]
     public string? CashierCode { get; init; }
+
+    [StringLength(80)]
+    public string? ReceiptNumber { get; init; }
 
     [Range(1, 2000)]
     public int? Take { get; init; }

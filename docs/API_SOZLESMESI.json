@@ -110528,6 +110528,15 @@
             }
           },
           {
+            "name": "ReceiptNumber",
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
             "name": "Take",
             "in": "query",
             "schema": {
@@ -110694,6 +110703,15 @@
             "in": "query",
             "schema": {
               "maxLength": 25,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "ReceiptNumber",
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
               "minLength": 0,
               "type": "string"
             }
@@ -110870,6 +110888,15 @@
             }
           },
           {
+            "name": "ReceiptNumber",
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
             "name": "Take",
             "in": "query",
             "schema": {
@@ -111036,6 +111063,15 @@
             "in": "query",
             "schema": {
               "maxLength": 25,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "ReceiptNumber",
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
               "minLength": 0,
               "type": "string"
             }
@@ -111212,6 +111248,15 @@
             }
           },
           {
+            "name": "ReceiptNumber",
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
             "name": "Take",
             "in": "query",
             "schema": {
@@ -111378,6 +111423,15 @@
             "in": "query",
             "schema": {
               "maxLength": 25,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "ReceiptNumber",
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
               "minLength": 0,
               "type": "string"
             }
@@ -138269,6 +138323,36 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaFisOdemeSatiriDto"
             },
             "nullable": true
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaFisIadeDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaFisIadeDto": {
+        "type": "object",
+        "properties": {
+          "uuid": {
+            "type": "string",
+            "nullable": true
+          },
+          "receiptNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -138355,6 +138439,14 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "paymentSummary": {
+            "type": "string",
+            "nullable": true
+          },
+          "paymentMethodCount": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -138457,6 +138549,18 @@
           "status": {
             "type": "string",
             "nullable": true
+          },
+          "documentNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "invoiceNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "deviceSerialNo": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -138479,6 +138583,23 @@
           "totalPrice": {
             "type": "number",
             "format": "double"
+          },
+          "inventoryCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "inventoryName": {
+            "type": "string",
+            "nullable": true
+          },
+          "barcode": {
+            "type": "string",
+            "nullable": true
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -138554,6 +138675,14 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "onlineTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "storeCardTotal": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
@@ -138598,6 +138727,14 @@
           },
           "isKnown": {
             "type": "boolean"
+          },
+          "receiptCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "collectionAmount": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false
