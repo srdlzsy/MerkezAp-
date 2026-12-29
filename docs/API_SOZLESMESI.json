@@ -136451,6 +136451,30 @@
             },
             "nullable": true
           },
+          "storeCardTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "otherPaymentTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "unknownPaymentTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "netSalesTotal": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
+          "receiptGaps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverReceiptGapDto"
+            },
+            "nullable": true
+          },
           "trend": {
             "type": "array",
             "items": {
@@ -136705,6 +136729,23 @@
             },
             "nullable": true
           },
+          "dailyStoreCardPayment": {
+            "type": "number",
+            "format": "double"
+          },
+          "dailyOtherPayment": {
+            "type": "number",
+            "format": "double"
+          },
+          "dailyUnknownPayment": {
+            "type": "number",
+            "format": "double"
+          },
+          "dailyNetSalesTotal": {
+            "type": "number",
+            "format": "double",
+            "readOnly": true
+          },
           "missingBranches": {
             "type": "array",
             "items": {
@@ -136774,6 +136815,36 @@
           "source": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverReceiptGapDto": {
+        "type": "object",
+        "properties": {
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "registerNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "receiptNo": {
+            "type": "string",
+            "nullable": true
+          },
+          "salesAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "collectionAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "difference": {
+            "type": "number",
+            "format": "double"
           }
         },
         "additionalProperties": false

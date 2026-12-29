@@ -100,6 +100,26 @@ public sealed class YeniKasaAnalizleriTests : IDisposable
     }
 
     [Fact]
+    public async Task ZeroMediator_DoesNotIdentifyStoreCardWithoutMethodOrVoucher()
+    {
+        db.Payments.AddRange(Pay(null, "0", 40), Pay(17, "0", 20), Pay(17, "0", 20), Pay(17, "0", 20));
+        await db.SaveChangesAsync();
+
+        var register = Assert.Single(await service.GetKasaOzetiAsync(Request, default));
+        Assert.Equal(60, register.StoreCardTotal);
+        Assert.Equal(40, register.UnknownPaymentTotal);
+        Assert.Equal(100, register.PaymentTotal);
+        var methods = await service.GetOdemeTipleriAsync(Request, default);
+        var store = Assert.Single(methods, item => item.Category == "StoreCard");
+        Assert.Equal(1, store.ReceiptCount);
+        Assert.Equal(3, store.PaymentLineCount);
+        Assert.Equal(40, Assert.Single(methods, item => !item.IsKnown).CollectionAmount);
+        var receipt = Assert.Single(await service.GetFisMutabakatiAsync(Request, default));
+        Assert.Contains("UnknownPaymentMethod", receipt.Issues);
+        Assert.Equal(0, receipt.SalePaymentDifference);
+    }
+
+    [Fact]
     public async Task AmbiguousMediator_FlagsSpecificReceiptInsteadOfPickingFirst()
     {
         db.Payments.Add(Pay(null, "14", 100));

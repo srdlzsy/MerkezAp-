@@ -1,3 +1,5 @@
+using System.Data.Common;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari;
 using FurpaMerkezApi.Infrastructure.Modules.KasaIslemleri.KasaCirolari;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
@@ -67,6 +69,13 @@ public sealed class CashTurnoverQueryTests
         Assert.Equal(1, result.DailyExpenseNoteCount);
         Assert.Equal(155, result.DailyCollectionTotal);
         Assert.Equal(165, result.DailyGrossSalesTotal);
+        Assert.Equal(160, result.DailyNetSalesTotal);
+        Assert.Equal(25, result.DailyStoreCardPayment);
+        Assert.Equal(10, result.DailyOtherPayment);
+        Assert.Equal(20, result.DailyUnknownPayment);
+        var gap = Assert.Single(Assert.Single(result.SubeCirolari).ReceiptGaps);
+        Assert.Equal("c", gap.ReceiptNo);
+        Assert.Equal(10, gap.Difference);
         Assert.Equal(2, result.HourlyTotals.Count);
         Assert.Equal(1, result.PaymentMethods.Single(m => m.PaymentMethodName == "Trendyol").ReceiptCount);
         Assert.Contains(result.PaymentMethods,m => m.Category == "StoreCard");
@@ -147,5 +156,94 @@ public sealed class CashTurnoverQueryTests
         var storeCardMethod = Assert.Single(overview.PaymentMethods, m => m.PaymentMethodId == 17);
         Assert.Equal("StoreCard", storeCardMethod.Category);
         Assert.Equal(100, storeCardMethod.Amount);
+
+        // Özlüce: aynı fişte üç ayrı 1000 TL kart ödemesi ve nakit üstü.
+        shop.ReceivedSales.AddRange(
+            new ShopigoReceivedSale { Subeno = "116", Kasano = "238", ReceivedAt = date.AddHours(13), TotalPrice = 3153.60, Status = "4", Uuid = "split", ReceiptNumber = "0137" },
+            new ShopigoReceivedSale { Subeno = "116", Kasano = "57", ReceivedAt = date.AddHours(14), TotalPrice = 12.34, Status = "4", Uuid = "missing", ReceiptNumber = "0090" });
+        for (var i = 0; i < 3; i++)
+            shop.Payments.Add(new ShopigoPayment { SaleUuid = "split", PaymentMethodId = 17, Amount = 1000 });
+        shop.Payments.AddRange(
+            new ShopigoPayment { SaleUuid = "split", PaymentMethodId = 2, Amount = 153.60 },
+            new ShopigoPayment { SaleUuid = "missing", PaymentMethodId = 2, Amount = 12.34, Refunded = 1 },
+            new ShopigoPayment { SaleUuid = "missing", PaymentMethodId = 2, Amount = 12.34, DeletedAt = date });
+        await shop.SaveChangesAsync();
+        var check = await executor.GetOverviewAsync(new(116, date, date, CashTurnoverSource.New), default);
+        var branch = Assert.Single(check.SubeCirolari);
+        Assert.Equal(5, branch.CustomerCount);
+        Assert.Equal(3100, branch.StoreCardTotal);
+        Assert.Equal(5003.60, branch.CollectionTotal);
+        Assert.Equal(5015.94, branch.GrossSalesTotal);
+        Assert.True(branch.PaymentDataMissing);
+        var missing = Assert.Single(branch.ReceiptGaps);
+        Assert.Equal("0090", missing.ReceiptNo);
+        Assert.Equal("57", missing.RegisterNo);
+        Assert.Equal(12.34, missing.Difference);
+        Assert.Equal(0, missing.CollectionAmount);
+    }
+
+    [SqlServerFact]
+    public async Task Overview_LateSaleOnlyAppearsWithItsPaymentOnNextRefresh()
+    {
+        await using var db = await TemporarySqlServerDatabase.CreateAsync();
+        await using var writer = new ShopigoCiroDbContext(new DbContextOptionsBuilder<ShopigoCiroDbContext>()
+            .UseSqlServer(db.ConnectionString).Options);
+        await using var mikro = new MikroDbContext(new DbContextOptionsBuilder<MikroDbContext>()
+            .UseSqlServer(db.ConnectionString).Options);
+        await writer.Database.EnsureCreatedAsync();
+        await writer.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE groups_data (code nvarchar(30), type nvarchar(20));
+            CREATE TABLE DEPOLAR (dep_no int,dep_adi nvarchar(30),dep_bolge_kodu nvarchar(30),dep_iptal bit,dep_hidden bit);
+            INSERT DEPOLAR VALUES (116,'OZLUCE','2',0,0);
+            """);
+        var date = new DateTime(2026, 12, 29);
+        async Task AddSale(string uuid, double price, params double[] amounts)
+        {
+            writer.ReceivedSales.Add(new ShopigoReceivedSale { Uuid = uuid, ReceiptNumber = uuid,
+                Status = "4", Subeno = "116", Kasano = "57", ReceivedAt = date.AddHours(10), TotalPrice = price });
+            foreach (var amount in amounts)
+                writer.Payments.Add(new ShopigoPayment { SaleUuid = uuid, Amount = amount, PaymentMethod = "0" });
+            await writer.SaveChangesAsync();
+        }
+
+        await AddSale("0089", 100, 100);
+        await using var reader = new ShopigoCiroDbContext(new DbContextOptionsBuilder<ShopigoCiroDbContext>()
+            .UseSqlServer(db.ConnectionString)
+            .AddInterceptors(new AfterSalesQuery(() => AddSale("0090", 1883.40, 1883.40)))
+            .Options);
+        var executor = new CashTurnoverQueryExecutor(reader, mikro);
+        var query = new CashTurnoverOverviewRequest(116, date, date, CashTurnoverSource.New);
+        var first = await executor.GetOverviewAsync(query, default);
+        Assert.Equal(100, first.DailyGrossSalesTotal);
+        Assert.Equal(100, first.DailyCollectionTotal);
+        var second = await executor.GetOverviewAsync(query, default);
+        Assert.Equal(1983.40, second.DailyGrossSalesTotal);
+        Assert.Equal(1983.40, second.DailyCollectionTotal);
+
+        await AddSale("0091", 100, 100, 100);
+        var extraPayment = await executor.GetOverviewAsync(query, default);
+        var gap = Assert.Single(Assert.Single(extraPayment.SubeCirolari).ReceiptGaps);
+        Assert.Equal("0091", gap.ReceiptNo);
+        Assert.Equal(-100, gap.Difference);
+        Assert.Equal(200, gap.CollectionAmount);
+    }
+
+    private sealed class AfterSalesQuery(Func<Task> insert) : DbCommandInterceptor
+    {
+        private bool readSales;
+        private bool inserted;
+
+        public override async ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (readSales && !inserted)
+            {
+                inserted = true;
+                await insert();
+            }
+            readSales |= command.CommandText.Contains("received_sales", StringComparison.OrdinalIgnoreCase);
+            return result;
+        }
     }
 }

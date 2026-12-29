@@ -95,6 +95,9 @@ public sealed partial class CashTurnoverQueryExecutor(
             branchItems.Count(item => item.PaymentDataMissing),
             branchItems)
         {
+            DailyStoreCardPayment = Round(branchItems.Sum(item => item.StoreCardTotal)),
+            DailyOtherPayment = Round(branchItems.Sum(item => item.OtherPaymentTotal)),
+            DailyUnknownPayment = Round(branchItems.Sum(item => item.UnknownPaymentTotal)),
             MissingBranches = await LoadMissingBranchesAsync(request, branchItems, cancellationToken),
             PaymentMethods = MergeMethods(branchItems.SelectMany(item => item.PaymentMethods)),
             HourlyTotals = startDate.AddDays(1) == endDateExclusive ? MergeTrend(branchItems) : [],
@@ -500,73 +503,8 @@ public sealed partial class CashTurnoverQueryExecutor(
             salesQuery = salesQuery.Where(sale => sale.Subeno == warehouseCode);
         }
 
-        // Each receipt should count as a single customer even when the source contains repeated sale rows.
         var hourly = startDate.AddDays(1) == endDateExclusive;
-        var cards = shopigoCiroDbContext.Set<ShopigoGroupCode>()
-            .Where(row => row.Type == "customer" && row.Code != null && row.Code != "")
-            .Select(row => row.Code).Distinct();
-        var salesRows = await (
-            from sale in salesQuery
-            join code in cards on sale.Customer equals code into matches
-            from card in matches.DefaultIfEmpty()
-            select new
-            {
-                Furpara = sale.Customer != null && sale.Customer.Length >= 15 && sale.Customer.StartsWith("2012") ? 1 : 0,
-                DiscountCard = card != null ? 1 : 0,
-                BusinessDate = sale.ReceivedAt!.Value.Date,
-                WarehouseCode = sale.Subeno ?? string.Empty,
-                CashRegisterCode = sale.Kasano ?? string.Empty,
-                ReceiptNumberKey = sale.ReceiptNumber != null && sale.ReceiptNumber != string.Empty
-                    ? sale.ReceiptNumber
-                    : null,
-                UuidKey = (sale.ReceiptNumber == null || sale.ReceiptNumber == string.Empty) &&
-                          sale.Uuid != null &&
-                          sale.Uuid != string.Empty
-                    ? sale.Uuid
-                    : null,
-                SaleIdKey = (sale.ReceiptNumber == null || sale.ReceiptNumber == string.Empty) &&
-                            (sale.Uuid == null || sale.Uuid == string.Empty)
-                    ? sale.Id
-                    : 0,
-                sale.ReceivedAt,
-                TotalPrice = sale.TotalPrice ?? 0d
-            })
-            .GroupBy(sale => new
-            {
-                sale.BusinessDate,
-                sale.WarehouseCode,
-                sale.CashRegisterCode,
-                sale.ReceiptNumberKey,
-                sale.UuidKey,
-                sale.SaleIdKey
-            })
-            .Select(grouped => new
-            {
-                grouped.Key.WarehouseCode,
-                grouped.Key.BusinessDate,
-                Furpara = grouped.Max(item => item.Furpara),
-                DiscountCard = grouped.Max(item => item.DiscountCard),
-                LastBillAt = grouped.Max(item => item.ReceivedAt),
-                OverallTotal = grouped.Max(item => item.TotalPrice)
-            })
-            .GroupBy(sale => new
-            {
-                sale.WarehouseCode,
-                sale.BusinessDate,
-                Hour = hourly ? sale.LastBillAt!.Value.Hour : 0
-            })
-            .Select(grouped => new
-            {
-                grouped.Key.WarehouseCode,
-                grouped.Key.BusinessDate,
-                grouped.Key.Hour,
-                CustomerCount = grouped.Count(),
-                Furpara = grouped.Sum(item => item.Furpara),
-                DiscountCard = grouped.Sum(item => item.Furpara == 1 ? 0 : item.DiscountCard),
-                LastBillAt = grouped.Max(item => item.LastBillAt),
-                OverallTotal = grouped.Sum(item => item.OverallTotal)
-            })
-            .ToListAsync(cancellationToken);
+        var receiptsByBranch = await ReadOverviewReceiptsAsync(salesQuery, cancellationToken);
 
         var refunds = await shopigoCiroDbContext.SaleRefunds.AsNoTracking()
             .Where(row => row.DeletedAt == null && row.ReceivedAt >= startDate && row.ReceivedAt < endDateExclusive &&
@@ -578,19 +516,10 @@ public sealed partial class CashTurnoverQueryExecutor(
             .ToArrayAsync(cancellationToken);
         var refundLookup = refunds.ToLookup(row => ParseInt(row.Code));
 
-        var resolvedPaymentRows = await LoadResolvedNewPaymentRowsAsync(
-            startDate,
-            endDateExclusive,
-            warehouseCode,
-            null,
-            null,
+        var methods = await LoadPaymentMethodLookupAsync(
+            receiptsByBranch.SelectMany(group => group).SelectMany(r => r.Payments).Select(p => p.Method),
             cancellationToken);
-        var methods = await LoadPaymentMethodLookupAsync(resolvedPaymentRows.Select(row => row.Method), cancellationToken);
-        var payments = resolvedPaymentRows.ToLookup(row => ParseInt(row.WarehouseCode));
-        var sales = salesRows.ToLookup(row => ParseInt(row.WarehouseCode));
-        var warehouseNos = salesRows
-            .Select(item => ParseInt(item.WarehouseCode))
-            .Concat(payments.Select(group => group.Key))
+        var warehouseNos = receiptsByBranch.Select(group => group.Key)
             .Concat(refundLookup.Select(group => group.Key))
             .Where(value => value > 0)
             .Distinct()
@@ -607,36 +536,36 @@ public sealed partial class CashTurnoverQueryExecutor(
         return warehouseNos
             .Select(currentWarehouseNo =>
             {
-                var receipts = sales[currentWarehouseNo].ToArray();
+                var receipts = receiptsByBranch[currentWarehouseNo];
                 var returns = refundLookup[currentWarehouseNo];
-                var rows = payments[currentWarehouseNo];
+                var rows = receipts.SelectMany(r => r.Payments);
                 var breakdown = SummarizeMethods(rows, methods);
                 shopigoBranchLookup.TryGetValue(currentWarehouseNo, out var shopigoBranchName);
                 legacyWarehouseLookup.TryGetValue(currentWarehouseNo, out var legacyWarehouseInfo);
 
-                var grossSalesTotal = Round(receipts.Sum(item => item.OverallTotal));
+                var grossSalesTotal = Round(receipts.Sum(item => item.Sales));
                 var collectionTotal = Round(breakdown.Sum(item => item.CollectionAmount));
-                var customerCount = receipts.Sum(item => item.CustomerCount);
-                var paymentDataMissing = customerCount > 0 && breakdown.Length == 0;
-                double Total(PaymentCategory category) =>
-                    Round(breakdown.Where(item => item.Category == category.ToString()).Sum(item => item.Amount));
+                var customerCount = receipts.Count();
+                var paymentDataMissing = receipts.Any(item => item.Payments.Count == 0);
+                double Total(ShopigoPaymentCategory category) =>
+                    Round(breakdown.Where(item => item.Category == OverviewCategory(category)).Sum(item => item.Amount));
 
                 return new BranchOverviewRow(
                     legacyWarehouseInfo?.Region ?? string.Empty,
                     currentWarehouseNo,
                     FirstNonEmpty(shopigoBranchName, legacyWarehouseInfo?.Name),
                     customerCount,
-                    receipts.Sum(item => item.DiscountCard),
-                    receipts.Sum(item => item.Furpara),
-                    receipts.Max(item => item.LastBillAt)?.TimeOfDay,
-                    Total(PaymentCategory.Cash),
-                    Total(PaymentCategory.Credit),
-                    Total(PaymentCategory.GiftCard),
+                    receipts.Count(item => item.DiscountCard && !item.Furpara),
+                    receipts.Count(item => item.Furpara),
+                    receipts.Max(item => (DateTime?)item.Time)?.TimeOfDay,
+                    Total(ShopigoPaymentCategory.Cash),
+                    Total(ShopigoPaymentCategory.CreditCard),
+                    Total(ShopigoPaymentCategory.GiftCard),
                     Round(returns.Sum(item => item.Amount)),
                     returns.Sum(item => item.Count),
                     grossSalesTotal,
-                    Total(PaymentCategory.Online),
-                    rows.Where(row => methods[row.Method].Category == PaymentCategory.Online)
+                    Total(ShopigoPaymentCategory.Online),
+                    rows.Where(row => methods[row.Method].Category == ShopigoPaymentCategory.Online)
                         .Select(row => row.SaleUuid).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
                     Divide(grossSalesTotal, customerCount),
                     collectionTotal,
@@ -645,8 +574,9 @@ public sealed partial class CashTurnoverQueryExecutor(
                     paymentDataMissing)
                 {
                     PaymentMethods = breakdown,
-                    Trend = receipts.Select(item => new CashTurnoverTrendDto(
-                            item.BusinessDate.AddHours(item.Hour), Round(item.OverallTotal), item.CustomerCount))
+                    ReceiptGaps = FindReceiptGaps(receipts, methods),
+                    Trend = receipts.GroupBy(item => hourly ? item.Time.Date.AddHours(item.Time.Hour) : item.Time.Date)
+                        .Select(group => new CashTurnoverTrendDto(group.Key, Round(group.Sum(r => r.Sales)), group.Count()))
                         .OrderBy(point => point.Period).ToArray()
                 };
             })
@@ -718,8 +648,8 @@ public sealed partial class CashTurnoverQueryExecutor(
                 grouped.Key.ShiftCode,
                 grouped.Key.CashierCode,
                 grouped.Count(),
-                grouped.Where(item => methods[item.Method].Category != PaymentCategory.None).Sum(item => item.Amount),
-                grouped.Where(item => methods[item.Method].Category == PaymentCategory.Online).Sum(item => item.Amount)))
+                grouped.Where(item => methods[item.Method].Category != ShopigoPaymentCategory.None).Sum(item => item.Amount),
+                grouped.Where(item => methods[item.Method].Category == ShopigoPaymentCategory.Online).Sum(item => item.Amount)))
             .ToArray();
 
         return await MapCollectionSummaryRowsAsync(rows, cancellationToken);
@@ -768,7 +698,7 @@ public sealed partial class CashTurnoverQueryExecutor(
                     row.PaymentLineCount,
                     Round(row.Amount),
                     0d,
-                    paymentMethod?.Category == PaymentCategory.None ? 0d : Round(row.Amount),
+                    paymentMethod?.Category == ShopigoPaymentCategory.None ? 0d : Round(row.Amount),
                     CashTurnoverSource.New.ToApiValue());
             })
             .ToArray();
@@ -814,7 +744,7 @@ public sealed partial class CashTurnoverQueryExecutor(
             from sale in salesQuery
             join payment in shopigoCiroDbContext.Payments.AsNoTracking()
                 on sale.Uuid equals payment.SaleUuid
-            where payment.DeletedAt == null &&
+            where payment.SaleUuid != null && payment.SaleUuid != "" && payment.DeletedAt == null &&
                   payment.Refunded == 0
             select new
             {
@@ -823,7 +753,6 @@ public sealed partial class CashTurnoverQueryExecutor(
                 ShiftCode = sale.Kasano ?? string.Empty,
                 CashierCode = sale.InitiatedBy ?? string.Empty,
                 SaleUuid = sale.Uuid ?? string.Empty,
-                SaleTotal = sale.TotalPrice ?? 0d,
                 PaymentId = payment.Id,
                 payment.PaymentMethodId,
                 PaymentMethodCode = payment.PaymentMethod ?? string.Empty,
@@ -832,16 +761,17 @@ public sealed partial class CashTurnoverQueryExecutor(
             })
             .ToListAsync(cancellationToken);
 
-        return ResolveNewPaymentRows(rows.Select(row => new NewPaymentSaleRow(
+        // Birleşimde tekrarlanan aynı ödeme satırını tekilleştir. Ayrı tahsilatları
+        // aynı tutarda olsalar veya fiş toplamını aşsalar bile raporda koru.
+        return rows.DistinctBy(row => row.PaymentId).Select(row => new NewPaymentSaleRow(
             row.BusinessDate,
             row.WarehouseCode,
             row.ShiftCode,
             row.CashierCode,
             row.SaleUuid,
-            row.SaleTotal,
             row.PaymentId,
             BuildMethodKey(row.PaymentMethodId, row.PaymentMethodCode, row.CekNo),
-            row.Amount)));
+            row.Amount)).ToArray();
     }
 
     private async Task<IReadOnlyCollection<SalesSummaryRow>> MapSalesSummaryRowsAsync(
@@ -1141,6 +1071,9 @@ public sealed partial class CashTurnoverQueryExecutor(
             .GroupBy(item => item.BranchNo)
             .Select(grouped =>
             {
+                var methods = MergeMethods(grouped.SelectMany(item => item.PaymentMethods));
+                double CategoryTotal(ShopigoPaymentCategory category) =>
+                    Round(methods.Where(m => m.Category == category.ToString()).Sum(m => m.CollectionAmount));
                 var grossSalesTotal = Round(grouped.Sum(item => item.GrossSalesTotal));
                 var collectionTotal = Round(grouped.Sum(item => item.CollectionTotal));
                 var comparisonTotal = Round(grouped.Sum(item => item.ComparisonTotal));
@@ -1168,7 +1101,11 @@ public sealed partial class CashTurnoverQueryExecutor(
                     comparisonTotal,
                     grouped.Any(item => item.PaymentDataMissing))
                 {
-                    PaymentMethods = grouped.SelectMany(item => item.PaymentMethods).ToArray(),
+                    StoreCardTotal = CategoryTotal(ShopigoPaymentCategory.StoreCard),
+                    OtherPaymentTotal = CategoryTotal(ShopigoPaymentCategory.Other),
+                    UnknownPaymentTotal = CategoryTotal(ShopigoPaymentCategory.Unknown),
+                    ReceiptGaps = grouped.SelectMany(item => item.ReceiptGaps).ToArray(),
+                    PaymentMethods = methods,
                     Trend = grouped.SelectMany(item => item.Trend).ToArray()
                 };
             })
@@ -1340,122 +1277,6 @@ public sealed partial class CashTurnoverQueryExecutor(
     private static string FormatTime(TimeSpan? value) =>
         value?.ToString(@"hh\:mm\:ss", CultureInfo.InvariantCulture) ?? string.Empty;
 
-    private static IReadOnlyCollection<NewPaymentSaleRow> ResolveNewPaymentRows(IEnumerable<NewPaymentSaleRow> rows) =>
-        rows
-            .GroupBy(row => new
-            {
-                row.BusinessDate,
-                row.WarehouseCode,
-                row.ShiftCode,
-                row.CashierCode,
-                row.SaleUuid
-            })
-            .SelectMany(grouped => ResolveSalePaymentRows(grouped.ToArray()))
-            .ToArray();
-
-    private static IReadOnlyCollection<NewPaymentSaleRow> ResolveSalePaymentRows(
-        IReadOnlyList<NewPaymentSaleRow> saleRows)
-    {
-        if (saleRows.Count == 0)
-        {
-            return Array.Empty<NewPaymentSaleRow>();
-        }
-
-        var orderedRows = saleRows
-            .OrderBy(row => row.PaymentId)
-            .ToArray();
-        var saleTotal = orderedRows[0].SaleTotal;
-
-        if (AmountsMatch(orderedRows.Sum(row => row.Amount), saleTotal))
-        {
-            return orderedRows;
-        }
-
-        var matchingSubset = FindPaymentSubsetMatchingTotal(orderedRows, saleTotal);
-
-        if (matchingSubset is not null)
-        {
-            return matchingSubset;
-        }
-
-        return orderedRows
-            .GroupBy(row => new
-            {
-                row.Method,
-                Amount = ToCents(row.Amount)
-            })
-            .Select(grouped => grouped.OrderBy(row => row.PaymentId).First())
-            .OrderBy(row => row.PaymentId)
-            .ToArray();
-    }
-
-    private static IReadOnlyCollection<NewPaymentSaleRow>? FindPaymentSubsetMatchingTotal(
-        IReadOnlyList<NewPaymentSaleRow> rows,
-        double total)
-    {
-        var target = ToCents(total);
-
-        if (target <= 0 || rows.Count > 24)
-        {
-            return null;
-        }
-
-        var orderedRows = rows
-            .OrderByDescending(row => ToCents(row.Amount))
-            .ThenBy(row => row.PaymentId)
-            .ToArray();
-        var selectedRows = new List<NewPaymentSaleRow>();
-
-        if (!TryFindPaymentSubset(0, 0))
-        {
-            return null;
-        }
-
-        return selectedRows
-            .OrderBy(row => row.PaymentId)
-            .ToArray();
-
-        bool TryFindPaymentSubset(int index, long totalInCents)
-        {
-            if (totalInCents == target)
-            {
-                return true;
-            }
-
-            if (totalInCents > target || index >= orderedRows.Length)
-            {
-                return false;
-            }
-
-            var row = orderedRows[index];
-            selectedRows.Add(row);
-
-            if (TryFindPaymentSubset(index + 1, totalInCents + ToCents(row.Amount)))
-            {
-                return true;
-            }
-
-            selectedRows.RemoveAt(selectedRows.Count - 1);
-
-            return TryFindPaymentSubset(index + 1, totalInCents);
-        }
-    }
-
-    private static bool AmountsMatch(double left, double right) =>
-        Math.Abs(Round(left) - Round(right)) <= 0.01d;
-
-    private static long ToCents(double value) =>
-        Convert.ToInt64(Math.Round(value * 100d, MidpointRounding.AwayFromZero));
-
-    private static string NormalizeToken(string? value) =>
-        string.IsNullOrWhiteSpace(value)
-            ? string.Empty
-            : new string(value
-                .Trim()
-                .Where(character => !char.IsWhiteSpace(character) && character != '-' && character != '_')
-                .ToArray())
-            .ToLowerInvariant();
-
     private sealed record EmployeeName(
         string FirstName,
         string LastName);
@@ -1465,7 +1286,7 @@ public sealed partial class CashTurnoverQueryExecutor(
         string Region);
 
     private sealed record PaymentMethodInfo(
-        int? Id, string Name, int? PavoType, int? PavoMediator, PaymentCategory Category);
+        int? Id, string Name, int? PavoType, int? PavoMediator, ShopigoPaymentCategory Category);
 
     private sealed record SalesSummarySqlRow(
         DateTime BusinessDate,
@@ -1491,7 +1312,6 @@ public sealed partial class CashTurnoverQueryExecutor(
         string ShiftCode,
         string CashierCode,
         string SaleUuid,
-        double SaleTotal,
         int PaymentId,
         MethodKey Method,
         double Amount);
@@ -1551,18 +1371,7 @@ public sealed partial class CashTurnoverQueryExecutor(
         bool PaymentDataMissing)
     {
         public IReadOnlyCollection<YeniKasaPaymentMethodItemDto> PaymentMethods { get; init; } = [];
+        public IReadOnlyCollection<CashTurnoverReceiptGapDto> ReceiptGaps { get; init; } = [];
         public IReadOnlyCollection<CashTurnoverTrendDto> Trend { get; init; } = [];
-    }
-
-    private enum PaymentCategory
-    {
-        None = 0,
-        Cash = 1,
-        Credit = 2,
-        GiftCard = 3,
-        Online,
-        StoreCard,
-        Unknown,
-        Other
     }
 }

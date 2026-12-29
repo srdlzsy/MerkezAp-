@@ -94,10 +94,14 @@ Rapor, Shopigo fiş başlığında kampanya numarası bulunan tamamlanmış ve s
 - Geçerli satırların bir kısmı seçilerek fark sıfırlanmaz. Fazla ödeme görünen fişlerde tekrar yükleme, eksik satır ve iade kayıtlarını kontrol edin. Fark tek başına kasa açığını kanıtlamaz.
 - **Fiş Mutabakatı** ve **Anomaliler** listelerinde varsayılan sınır 500, en yüksek sınır 2.000 satırdır. Bu sekmelerin özetleri getirilen satırları kapsar. Tam dönem tutarları için **Ciro Özeti** veya **Kasa Özeti** kullanın.
 - Şube kullanıcıları yalnız kendi depolarına erişir. Tüm depolar için ilgili ekranın `all-warehouses` yetkisi veya yönetici erişimi gerekir.
-- Ayrı **Kasa Ciroları** modülü ödeme satırı seçimi için farklı kurallar kullanır. Tekrarlanan ödemelerde iki raporun sonuçları farklı olabilir.
+- İki modül aynı ödeme sınıflandırmasını kullanır. Yöntem kimliği yoksa veya sıfırsa ve kod boş ya da `0` ise çek numarası bulunan ödeme hediye çeki sayılır. Çek numarası da eksikse ödeme tanımsız kalır. Mağaza kartına bağlı bir yöntem kimliği varsa kimlik önceliklidir.
+- Yeni Kasa Analizleri satışı öncelikle UUID ile izler. Kasa Ciroları aynı gün, şube ve kasadaki fiş numarasını esas alır. Aynı numara farklı UUID'lerde tekrar ederse Yeni Kasa Analizleri'ndeki tekrarlı fiş uyarısını inceleyin.
 
 ## Kasa Ciroları ekranındaki özet
 
+- Yeni kasa özetinde satış ve ödemeler tek sorguda okunur. Ayrı ödeme kimlikleri aynı tutarda olsa da korunur. 3.000 TL'lik bir fişte aynı kart yöntemiyle üç kez 1.000 TL ödendiyse o yöntemde bir fiş ve üç ödeme satırı görünür.
+- `receiptGaps` şubenin fark bulunan yeni kasa fişlerini içerir. Her satırda tarih, kasa, fiş numarası, brüt satış, tahsilat ve fark bulunur. Toplam fark sıfır olsa da birbirini dengeleyen fişler incelenebilir. Eski kasa için yalnız toplam fark gösterilebilir.
+- `netSalesTotal` brüt satıştan iade veya gider pusulası tutarı çıkarılarak hesaplanır. İade mutabakat farkından tekrar düşülmez. Yeni Kasa Analizleri seçilen satışlara bağlı iadeleri, Kasa Ciroları ise seçilen dönemde yapılan iadeleri gösterir.
 - `paymentMethods` yeni kasanın ödeme yöntemi, tutar, tahsilat, ödeme satırı ve fiş sayılarını verir.
   Bir fiş iki farklı yöntemle ödenmişse her yöntemde bir kez sayılır. Bu sayıları toplamak müşteri sayısını vermez.
   Öncelik `payment_method_id` alanındadır. Ortak aracı kodundan tek başına sağlayıcı seçilmez.

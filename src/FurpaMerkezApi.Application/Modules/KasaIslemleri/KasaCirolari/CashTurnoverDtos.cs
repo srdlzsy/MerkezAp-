@@ -75,6 +75,10 @@ public sealed record CashTurnoverOverviewDto(
     int DailyPaymentDataMissingBranchCount,
     IReadOnlyCollection<CashTurnoverBranchOverviewItemDto> SubeCirolari)
 {
+    public double DailyStoreCardPayment { get; init; }
+    public double DailyOtherPayment { get; init; }
+    public double DailyUnknownPayment { get; init; }
+    public double DailyNetSalesTotal => Math.Round(DailyGrossSalesTotal - DailyExpenseNoteTotal, 2, MidpointRounding.AwayFromZero);
     public IReadOnlyCollection<KasaCiroAktarimi.KasaCiroBranchDto> MissingBranches { get; init; } = [];
     public IReadOnlyCollection<YeniKasaPaymentMethodItemDto> PaymentMethods { get; init; } = [];
     public IReadOnlyCollection<CashTurnoverTrendDto> HourlyTotals { get; init; } = [];
@@ -106,5 +110,18 @@ public sealed record CashTurnoverBranchOverviewItemDto(
     bool PaymentDataMissing)
 {
     public IReadOnlyCollection<YeniKasaPaymentMethodItemDto> PaymentMethods { get; init; } = [];
+    public double StoreCardTotal { get; init; }
+    public double OtherPaymentTotal { get; init; }
+    public double UnknownPaymentTotal { get; init; }
+    public double NetSalesTotal => Math.Round(GrossSalesTotal - ExpenseNoteTotal, 2, MidpointRounding.AwayFromZero);
+    public IReadOnlyCollection<CashTurnoverReceiptGapDto> ReceiptGaps { get; init; } = [];
     public IReadOnlyCollection<CashTurnoverTrendDto> Trend { get; init; } = [];
 }
+
+public sealed record CashTurnoverReceiptGapDto(
+    DateTime ReceivedAt,
+    string RegisterNo,
+    string ReceiptNo,
+    double SalesAmount,
+    double CollectionAmount,
+    double Difference);

@@ -7,7 +7,7 @@ Kapsam: kayitli HTTP method/route ve alias'lar, binding kaynagi, request alanlar
 
 `bildirilmemis` response tipi, runtime cevabinin bos oldugu anlamina gelmez. Anonim endpointler konfigurasyon/ag/servis kontrollerine tabi olabilir. JWT fallback policy, acik Authorize olmasa da uygulanir.
 
-Endpoint sayisi (method + route): 956. Model sayisi: 997.
+Endpoint sayisi (method + route): 956. Model sayisi: 998.
 
 Bunlara ek olarak EndpointDataSource uzerinden dogrulanan iki health route'u vardir: `/health/live`, `/health/ready`. Bu middleware route'larinda method kisiti yoktur; istemci GET kullanmalidir. Anonimdir, JSON dondurur; Healthy/Degraded=200, Unhealthy=503. `live` yalniz prosesi, `ready` core_dependencies, operations_export_path ve background_workers kontrollerini olcer. Alanlar: status (string), durationMilliseconds (number), checks (ad -> status/durationMilliseconds/description/data). Tum runtime route'lari envanterde yer alir; yeni ve ApiExplorer disinda kalan route eklenirse test basarisiz olur.
 
@@ -6838,11 +6838,16 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `giftCardTotal` | number (double) | Hayir |  |
 | `grossSalesTotal` | number (double) | Hayir |  |
 | `lastBillTime` | string | Hayir | nullable |
+| `netSalesTotal` | number (double) | Hayir |  |
+| `otherPaymentTotal` | number (double) | Hayir |  |
 | `overallTotal` | number (double) | Hayir |  |
 | `paymentDataMissing` | boolean | Hayir |  |
 | `paymentMethods` | FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaPaymentMethodItemDto[] | Hayir | nullable |
+| `receiptGaps` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverReceiptGapDto[] | Hayir | nullable |
 | `region` | string | Hayir | nullable |
+| `storeCardTotal` | number (double) | Hayir |  |
 | `trend` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverTrendDto[] | Hayir | nullable |
+| `unknownPaymentTotal` | number (double) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverDetailDto
 
@@ -6915,9 +6920,13 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `dailyFuturesSalesTotal` | number (double) | Hayir |  |
 | `dailyGiftCardPayment` | number (double) | Hayir |  |
 | `dailyGrossSalesTotal` | number (double) | Hayir |  |
+| `dailyNetSalesTotal` | number (double) | Hayir |  |
+| `dailyOtherPayment` | number (double) | Hayir |  |
 | `dailyPaymentDataMissingBranchCount` | integer (int32) | Hayir |  |
+| `dailyStoreCardPayment` | number (double) | Hayir |  |
 | `dailyTotal` | number (double) | Hayir |  |
 | `dailyTotals` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverTrendDto[] | Hayir | nullable |
+| `dailyUnknownPayment` | number (double) | Hayir |  |
 | `hourlyTotals` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverTrendDto[] | Hayir | nullable |
 | `missingBranches` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCiroAktarimi.KasaCiroBranchDto[] | Hayir | nullable |
 | `paymentMethods` | FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaPaymentMethodItemDto[] | Hayir | nullable |
@@ -6936,6 +6945,17 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `paymentTypeName` | string | Hayir | nullable |
 | `paymentTypeNo` | integer (int32) | Hayir |  |
 | `source` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverReceiptGapDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `collectionAmount` | number (double) | Hayir |  |
+| `difference` | number (double) | Hayir |  |
+| `receiptNo` | string | Hayir | nullable |
+| `receivedAt` | string (date-time) | Hayir |  |
+| `registerNo` | string | Hayir | nullable |
+| `salesAmount` | number (double) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverTrendDto
 

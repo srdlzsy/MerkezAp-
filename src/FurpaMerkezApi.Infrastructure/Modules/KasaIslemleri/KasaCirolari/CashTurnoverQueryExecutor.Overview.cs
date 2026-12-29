@@ -15,7 +15,7 @@ public sealed partial class CashTurnoverQueryExecutor
         var id = paymentMethodId is > 0 ? paymentMethodId : null;
         var code = paymentMethodCode?.Trim() ?? string.Empty;
 
-        if (!id.HasValue && (code.Length == 0 || code == "0") && !string.IsNullOrWhiteSpace(cekNo))
+        if (ShopigoPaymentClassifier.IsVoucher(id, code, cekNo))
         {
             return new MethodKey(null, CheckVoucherMethodCode);
         }
@@ -59,7 +59,7 @@ public sealed partial class CashTurnoverQueryExecutor
         {
             if (!key.Id.HasValue && string.Equals(key.Code, CheckVoucherMethodCode, StringComparison.Ordinal))
             {
-                return new PaymentMethodInfo(null, CheckVoucherMethodName, null, null, PaymentCategory.GiftCard);
+                return new PaymentMethodInfo(null, CheckVoucherMethodName, null, null, ShopigoPaymentCategory.GiftCard);
             }
 
             var row = methods.FirstOrDefault(m => m.Id == key.Id);
@@ -67,36 +67,21 @@ public sealed partial class CashTurnoverQueryExecutor
             {
                 var candidates = methods.Where(m => m.PavoMediator == code).ToArray();
                 if (candidates.Length == 1) row = candidates[0];
-                else if (candidates.Length > 1 && candidates.All(m => m.PavoType == 22))
-                    return new PaymentMethodInfo(null, "Online (sağlayıcı belirsiz)", 22, code, PaymentCategory.Online);
             }
 
             var name = FirstNonEmpty(row?.Name, $"Tanımsız ({key.Id?.ToString() ?? key.Code})");
-            var category = row?.PavoType switch
-            {
-                1 => PaymentCategory.Cash,
-                2 => PaymentCategory.Credit,
-                3 or 13 => PaymentCategory.GiftCard,
-                14 => PaymentCategory.None,
-                22 => PaymentCategory.Online,
-                _ => ClassifyName(row?.Name ?? key.Code, row != null)
-            };
+            var category = ShopigoPaymentClassifier.Classify(row?.PavoType, row?.Name);
             return new PaymentMethodInfo(row?.Id ?? key.Id, name, row?.PavoType, row?.PavoMediator, category);
         });
     }
 
-    private static PaymentCategory ClassifyName(string value, bool known)
+    // Kasa Ciroları mevcut kategori adlarını kullanmaya devam eder.
+    private static string OverviewCategory(ShopigoPaymentCategory category) => category switch
     {
-        var name = NormalizeToken(value).Replace('ı', 'i').Replace('ö', 'o').Replace('ğ', 'g');
-        if (name.Contains("odemesiz")) return PaymentCategory.None;
-        if (name.Contains("nakit") || name == "cash") return PaymentCategory.Cash;
-        if (name.Contains("online") || name.Contains("vadeli")) return PaymentCategory.Online;
-        if (name.Contains("furpa") || name.Contains("magazakart")) return PaymentCategory.StoreCard;
-        if (name.Contains("kredikart") || name.Contains("creditcard")) return PaymentCategory.Credit;
-        if (new[] { "multinet", "ticket", "metropol", "gift", "setcard", "tokenflex", "pluxee", "yemekkart" }.Any(name.Contains))
-            return PaymentCategory.GiftCard;
-        return known ? PaymentCategory.Other : PaymentCategory.Unknown;
-    }
+        ShopigoPaymentCategory.CreditCard => "Credit",
+        ShopigoPaymentCategory.None => "NonCollection",
+        _ => category.ToString()
+    };
 
     private static YeniKasaPaymentMethodItemDto[] SummarizeMethods(
         IEnumerable<NewPaymentSaleRow> rows, IReadOnlyDictionary<MethodKey, PaymentMethodInfo> methods) =>
@@ -105,11 +90,11 @@ public sealed partial class CashTurnoverQueryExecutor
             var info = methods[group.Key];
             var amount = Round(group.Sum(row => row.Amount));
             return new YeniKasaPaymentMethodItemDto(group.Key.Code, info.Name,
-                info.Category == PaymentCategory.None ? "NonCollection" : info.Category.ToString(),
+                OverviewCategory(info.Category),
                 info.Id, info.PavoMediator, info.PavoType, group.Count(), amount,
-                info.Category != PaymentCategory.Unknown,
+                info.Category != ShopigoPaymentCategory.Unknown,
                 group.Select(row => row.SaleUuid).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
-                info.Category == PaymentCategory.None ? 0d : amount);
+                info.Category == ShopigoPaymentCategory.None ? 0d : amount);
         }).OrderByDescending(item => item.Amount).ToArray();
 
     private static YeniKasaPaymentMethodItemDto[] MergeMethods(IEnumerable<YeniKasaPaymentMethodItemDto> items) =>

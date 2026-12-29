@@ -228,7 +228,7 @@ public sealed partial class YeniKasaAnalizleriService(
                     amount,
                     first.IsKnown,
                     grouped.Select(item => item.SaleUuid).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
-                    category == PaymentCategory.None ? 0d : amount);
+                    category == ShopigoPaymentCategory.None ? 0d : amount);
             })
             .OrderBy(item => item.Category, StringComparer.OrdinalIgnoreCase)
             .ThenBy(item => item.PaymentMethodName, StringComparer.OrdinalIgnoreCase)
@@ -409,7 +409,7 @@ public sealed partial class YeniKasaAnalizleriService(
                         paymentMethod?.PavoMediator,
                         paymentMethod?.PavoType,
                         item.Amount,
-                        category != PaymentCategory.None);
+                        category != ShopigoPaymentCategory.None);
                 })
                 .ToArray(),
             refunds,
@@ -652,9 +652,7 @@ public sealed partial class YeniKasaAnalizleriService(
             rows.AddRange(chunkRows.Select(payment =>
             {
                 var code = payment.PaymentMethodCode.Trim();
-                var isCheckVoucher = !(payment.PaymentMethodId is > 0) &&
-                                     (code.Length == 0 || code == "0") &&
-                                     !string.IsNullOrWhiteSpace(payment.CekNo);
+                var isCheckVoucher = ShopigoPaymentClassifier.IsVoucher(payment.PaymentMethodId, code, payment.CekNo);
 
                 return new PaymentRow(
                     payment.Id,
@@ -692,7 +690,7 @@ public sealed partial class YeniKasaAnalizleriService(
             {
                 row.Method = byId.GetValueOrDefault(row.PaymentMethodId.Value);
             }
-            else if (int.TryParse(row.PaymentMethodCode, out var mediator))
+            else if (int.TryParse(row.PaymentMethodCode, out var mediator) && mediator > 0)
             {
                 row.Method = uniqueMediators.GetValueOrDefault(mediator);
             }
@@ -994,7 +992,7 @@ public sealed partial class YeniKasaAnalizleriService(
         {
             var category = row.Category;
             totals[(int)category] += (decimal)row.Amount;
-            if (category != PaymentCategory.None)
+            if (category != ShopigoPaymentCategory.None)
             {
                 collected += (decimal)row.Amount;
             }
@@ -1018,84 +1016,17 @@ public sealed partial class YeniKasaAnalizleriService(
         return new PaymentTotals(
             rows.Length,
             Amount(collected),
-            Amount(totals[(int)PaymentCategory.Cash]),
-            Amount(totals[(int)PaymentCategory.CreditCard]),
-            Amount(totals[(int)PaymentCategory.GiftCard]),
-            Amount(totals[(int)PaymentCategory.Other]),
-            Amount(totals[(int)PaymentCategory.Unknown]),
-            Amount(totals[(int)PaymentCategory.None]),
-            Amount(totals[(int)PaymentCategory.Online]),
-            Amount(totals[(int)PaymentCategory.StoreCard]),
+            Amount(totals[(int)ShopigoPaymentCategory.Cash]),
+            Amount(totals[(int)ShopigoPaymentCategory.CreditCard]),
+            Amount(totals[(int)ShopigoPaymentCategory.GiftCard]),
+            Amount(totals[(int)ShopigoPaymentCategory.Other]),
+            Amount(totals[(int)ShopigoPaymentCategory.Unknown]),
+            Amount(totals[(int)ShopigoPaymentCategory.None]),
+            Amount(totals[(int)ShopigoPaymentCategory.Online]),
+            Amount(totals[(int)ShopigoPaymentCategory.StoreCard]),
             unknown,
             summary,
             methodCount);
-    }
-
-    private static PaymentCategory ClassifyPaymentMethod(
-        PaymentMethodInfo? paymentMethod,
-        string paymentMethodCode)
-    {
-        if (paymentMethod is null)
-        {
-            return string.IsNullOrWhiteSpace(paymentMethodCode)
-                ? PaymentCategory.Unknown
-                : ClassifyPaymentMethodByName(paymentMethodCode, PaymentCategory.Unknown);
-        }
-
-        return paymentMethod.PavoType switch
-        {
-            1 => PaymentCategory.Cash,
-            2 => PaymentCategory.CreditCard,
-            3 or 13 => PaymentCategory.GiftCard,
-            22 => PaymentCategory.Online,
-            0 when NormalizeToken(paymentMethod.Name).Contains("furpa") => PaymentCategory.StoreCard,
-            14 when NormalizeToken(paymentMethod.Name).Contains("odemesiz", StringComparison.OrdinalIgnoreCase) => PaymentCategory.None,
-            _ => ClassifyPaymentMethodByName(paymentMethod.Name, PaymentCategory.Other)
-        };
-    }
-
-    private static PaymentCategory ClassifyPaymentMethodByName(
-        string paymentMethodName,
-        PaymentCategory fallback)
-    {
-        var normalized = NormalizeToken(paymentMethodName);
-
-        if (string.IsNullOrWhiteSpace(normalized))
-        {
-            return fallback;
-        }
-
-        if (normalized.Contains("odemesiz", StringComparison.OrdinalIgnoreCase))
-        {
-            return PaymentCategory.None;
-        }
-
-        if (normalized.Contains("nakit", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("cash", StringComparison.OrdinalIgnoreCase))
-        {
-            return PaymentCategory.Cash;
-        }
-
-        if (normalized.Contains("multinet", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("ticket", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("metropol", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("setcard", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("pluxee", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("sodexo", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("gift", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("yemek", StringComparison.OrdinalIgnoreCase))
-        {
-            return PaymentCategory.GiftCard;
-        }
-
-        if (normalized.Contains("kredi", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("credit", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("kart", StringComparison.OrdinalIgnoreCase))
-        {
-            return PaymentCategory.CreditCard;
-        }
-
-        return fallback;
     }
 
     private static string ResolveIssueDescription(string issue, YeniKasaFisMutabakatItemDto item) =>
@@ -1268,15 +1199,6 @@ public sealed partial class YeniKasaAnalizleriService(
     private static double Round(double value) =>
         (double)Math.Round((decimal)value, 2, MidpointRounding.AwayFromZero);
 
-    private static string NormalizeToken(string? value) =>
-        string.IsNullOrWhiteSpace(value)
-            ? string.Empty
-            : new string(value
-                .Trim()
-                .Where(character => !char.IsWhiteSpace(character) && character != '-' && character != '_')
-                .ToArray())
-            .ToLowerInvariant().Replace('ö', 'o');
-
     private sealed record AnalysisData(
         IReadOnlyCollection<SaleRow> Sales,
         IReadOnlyCollection<ReceiptRow> Receipts,
@@ -1348,7 +1270,7 @@ public sealed partial class YeniKasaAnalizleriService(
         bool IsCheckVoucher = false)
     {
         public PaymentMethodInfo? Method { get; set; }
-        public PaymentCategory Category => IsCheckVoucher ? PaymentCategory.GiftCard : ClassifyPaymentMethod(Method, PaymentMethodCode);
+        public ShopigoPaymentCategory Category => IsCheckVoucher ? ShopigoPaymentCategory.GiftCard : Method?.Category ?? ShopigoPaymentCategory.Unknown;
         public string Name => IsCheckVoucher ? CheckVoucherMethodName : FirstNonEmpty(Method?.Name, $"Tanımsız ({PaymentMethodCode})");
         public int? MethodId => Method?.Id ?? PaymentMethodId;
         public bool IsKnown => IsCheckVoucher || Method is not null;
@@ -1384,19 +1306,10 @@ public sealed partial class YeniKasaAnalizleriService(
         int Id,
         string Name,
         int PavoType,
-        int PavoMediator);
-
-    private static readonly int PaymentCategoryCount = Enum.GetValues<PaymentCategory>().Length;
-
-    private enum PaymentCategory
+        int PavoMediator)
     {
-        None,
-        Cash,
-        CreditCard,
-        GiftCard,
-        Online,
-        StoreCard,
-        Other,
-        Unknown
+        public ShopigoPaymentCategory Category { get; } = ShopigoPaymentClassifier.Classify(PavoType, Name);
     }
+
+    private static readonly int PaymentCategoryCount = Enum.GetValues<ShopigoPaymentCategory>().Length;
 }

@@ -13801,13 +13801,12 @@ Not:
 - response modeli `CashTurnoverOverviewDto` doner
 - `subeCirolari` listesi branch bazli toplamlari icerir
 - yeni kasa tarafinda `customerCount` alani yalnizca tamamlanmis (`status = 4`) `received_sales` fislerinden hesaplanir; fisler `receipt_number`, bu bos ise `uuid` bazinda ve gun/kasa kiriliminda tekillestirilir
-- yeni kasa tarafinda `discountCardCustomerCount`, `furparaCardCustomerCount`, `expenseNoteTotal`, `expenseNoteCount`, `futuresSalesTotal` ve `futuresSalesCount` alanlari kaynakta dogrudan olmadigi icin `0` doner
-- yeni kasa odeme kiriliminda `Nakit` nakit, yemek/gift kart tipleri `giftCardTotal`, diger tahsilat tipleri `creditTotal` tarafina yazilir
-- `overallTotal` ve `grossSalesTotal` satis/brut ciro toplamidir; `averageBasketAmount` bu toplam uzerinden hesaplanir.
-- `collectionTotal` tahsilat toplamidir; nakit, kredi/kart ve yemek/gift kart toplamlarindan olusur.
-- `comparisonTotal` icmal ile karsilastirilmesi gereken toplamdir. UI icmal farki hesaplarken `overallTotal` yerine bu alani kullanmalidir.
-- `futuresSalesTotal` veresiye/acik hesap gibi tahsilata girmeyen eski POS satisidir; satis analizinde gosterilebilir ama icmal farkina katilmamalidir.
-- yeni kasa tarafinda satis olup odeme satiri yoksa `paymentDataMissing=true` doner ve `comparisonTotal` 0 kalir; bu durumda fark "ciro eksik" degil, "odeme verisi eksik" olarak ele alinmalidir.
+- Yeni kasa satış ve ödemeleri aynı sorguda okunur. Şube kart sayaçları müşteri kodu ve grup bilgisine dayanır.
+- `overallTotal` ve `grossSalesTotal` brüt satış toplamıdır. `averageBasketAmount` brüt satış üzerinden hesaplanır.
+- Yeni kasa tahsilatına nakit, kart, yemek ve hediye çeki, online satış, mağaza kartı, diğer ve tanımsız ödemeler girer. Tahsilat dışı satırlar hariç tutulur. Eski kasa tahsilatı nakit, kart ve yemek veya hediye çeki toplamıdır. Eski kasa vadeli satışları ayrı izlenir.
+- Şubedeki `storeCardTotal`, `otherPaymentTotal`, `unknownPaymentTotal` alanlarının dönem toplamları sırasıyla `dailyStoreCardPayment`, `dailyOtherPayment`, `dailyUnknownPayment` alanlarıdır.
+- `netSalesTotal` ve `dailyNetSalesTotal` brüt satıştan dönemin iade veya gider pusulası tutarı çıkarılarak hesaplanır. Mutabakat farkı brüt satış eksi `comparisonTotal` olarak hesaplanır.
+- Bir yeni kasa fişinin geçerli ödemesi yoksa `paymentDataMissing=true` döner. Diğer fişlerin tahsilatı korunur. Şube bazında `receiptGaps` yeni kasadaki farkları fiş bazında gösterir. [Ödeme ve iade kuralları](YENI_KASA_ANALIZLERI.md).
 
 Response:
 
@@ -13990,7 +13989,7 @@ Not:
 - Fis tekillestirme once `uuid`, yoksa `receipt_number`, o da yoksa satir `id` uzerinden yapilir.
 - `saleTotal` satis header toplamidir.
 - `productLineCount` ve `productQuantity` silinmemis/iade edilmemis `sale_items` satirlarindan gelir.
-- `paymentTotal` silinmemis/iade edilmemis, duplicate cozulmus ve tahsilata giren `payments` satirlarindan gelir. `Odemesiz` gibi tahsilata girmeyen tipler bu toplama dahil edilmez.
+- `paymentTotal` geçerli tahsilat satırlarının toplamıdır. Silinen, iade edilen ve tahsilat dışı satırlar hariç tutulur. Eşit tutarlı ayrı ödemeler korunur.
 - `difference = saleTotal - paymentTotal` olarak hesaplanir.
 
 Response:
@@ -32868,11 +32867,16 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `giftCardTotal` | number (double) | Hayir |  |
 | `grossSalesTotal` | number (double) | Hayir |  |
 | `lastBillTime` | string | Hayir | nullable |
+| `netSalesTotal` | number (double) | Hayir |  |
+| `otherPaymentTotal` | number (double) | Hayir |  |
 | `overallTotal` | number (double) | Hayir |  |
 | `paymentDataMissing` | boolean | Hayir |  |
 | `paymentMethods` | FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaPaymentMethodItemDto[] | Hayir | nullable |
+| `receiptGaps` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverReceiptGapDto[] | Hayir | nullable |
 | `region` | string | Hayir | nullable |
+| `storeCardTotal` | number (double) | Hayir |  |
 | `trend` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverTrendDto[] | Hayir | nullable |
+| `unknownPaymentTotal` | number (double) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverDetailDto
 
@@ -32945,9 +32949,13 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `dailyFuturesSalesTotal` | number (double) | Hayir |  |
 | `dailyGiftCardPayment` | number (double) | Hayir |  |
 | `dailyGrossSalesTotal` | number (double) | Hayir |  |
+| `dailyNetSalesTotal` | number (double) | Hayir |  |
+| `dailyOtherPayment` | number (double) | Hayir |  |
 | `dailyPaymentDataMissingBranchCount` | integer (int32) | Hayir |  |
+| `dailyStoreCardPayment` | number (double) | Hayir |  |
 | `dailyTotal` | number (double) | Hayir |  |
 | `dailyTotals` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverTrendDto[] | Hayir | nullable |
+| `dailyUnknownPayment` | number (double) | Hayir |  |
 | `hourlyTotals` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverTrendDto[] | Hayir | nullable |
 | `missingBranches` | FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCiroAktarimi.KasaCiroBranchDto[] | Hayir | nullable |
 | `paymentMethods` | FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaPaymentMethodItemDto[] | Hayir | nullable |
@@ -32966,6 +32974,17 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `paymentTypeName` | string | Hayir | nullable |
 | `paymentTypeNo` | integer (int32) | Hayir |  |
 | `source` | string | Hayir | nullable |
+
+### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverReceiptGapDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `collectionAmount` | number (double) | Hayir |  |
+| `difference` | number (double) | Hayir |  |
+| `receiptNo` | string | Hayir | nullable |
+| `receivedAt` | string (date-time) | Hayir |  |
+| `registerNo` | string | Hayir | nullable |
+| `salesAmount` | number (double) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverTrendDto
 
