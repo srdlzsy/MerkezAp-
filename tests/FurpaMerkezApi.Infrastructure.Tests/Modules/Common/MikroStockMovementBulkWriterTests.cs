@@ -1,6 +1,9 @@
 using FurpaMerkezApi.Infrastructure.Modules.Common;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro.Models;
+using FurpaMerkezApi.Infrastructure.Modules.SiparisIslemleri.Common;
+using FurpaMerkezApi.Infrastructure.Tests.Infrastructure;
+using FurpaMerkezApi.Infrastructure.Tests.OfflineSync;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -188,6 +191,49 @@ public sealed class MikroStockMovementBulkWriterTests
                 movement.sth_eticaret_kanal_kodu == traceKey);
 
         Assert.Equal(0, persistedLineCount);
+    }
+
+    [Fact]
+    public void Extras_BulkRequiresOptInParentAndThreshold()
+    {
+        var options = new MikroWriteBatchingOptions { MovementExtraBulkEnabled = true };
+        Assert.False(MikroStockMovementBulkWriter.ShouldBulkWriteExtras(new(), true, 120));
+        Assert.False(MikroStockMovementBulkWriter.ShouldBulkWriteExtras(options, false, 120));
+        Assert.False(MikroStockMovementBulkWriter.ShouldBulkWriteExtras(options, true, 29));
+        Assert.True(MikroStockMovementBulkWriter.ShouldBulkWriteExtras(options, true, 30));
+    }
+
+    [SqlServerFact]
+    public async Task Extras_KeepAllMappingsAndRollbackAcrossBatches()
+    {
+        await using var database = await TemporarySqlServerDatabase.CreateAsync();
+        await using var db = new MikroWriteDbContext(new DbContextOptionsBuilder<MikroWriteDbContext>()
+            .UseSqlServer(database.ConnectionString).Options);
+        var create = db.Database.GenerateCreateScript().Split("\nGO", StringSplitOptions.RemoveEmptyEntries)
+            .Single(sql => sql.Contains("CREATE TABLE [STOK_HAREKETLERI_EK]"));
+        await db.Database.ExecuteSqlRawAsync(create);
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE dbo.STOK_HAREKETLERI_EK ADD FutureColumn int NULL");
+        var rows = Enumerable.Range(0, 131).Select(_ => AutomaticWarehouseOrderFactory.CreateMovementExtra(
+            Guid.NewGuid(), Guid.NewGuid(), new DateTime(2026, 12, 29))).ToArray();
+        var options = new MikroWriteBatchingOptions { MovementExtraBulkEnabled = true };
+        await using (var tx = await db.Database.BeginTransactionAsync())
+        {
+            await MikroStockMovementBulkWriter.WriteExtrasAsync(db, rows, options, default);
+            var actual = await db.STOK_HAREKETLERI_EKs.AsNoTracking().ToDictionaryAsync(x => x.sthek_Guid);
+            Assert.Equal(rows.Length, actual.Count);
+            foreach (var row in rows)
+                foreach (var prop in typeof(STOK_HAREKETLERI_EK).GetProperties())
+                    Assert.Equal(prop.GetValue(row), prop.GetValue(actual[row.sthek_Guid]));
+            await tx.RollbackAsync();
+        }
+        Assert.Empty(await db.STOK_HAREKETLERI_EKs.ToArrayAsync());
+        await using (var tx = await db.Database.BeginTransactionAsync())
+        {
+            await Assert.ThrowsAsync<SqlException>(() => MikroStockMovementBulkWriter.WriteExtrasAsync(
+                db, rows.Append(rows[0]).ToArray(), options, default));
+            await tx.RollbackAsync();
+        }
+        Assert.Empty(await db.STOK_HAREKETLERI_EKs.ToArrayAsync());
     }
 
     private static MikroWriteDbContext CreateDbContext()

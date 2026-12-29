@@ -141,3 +141,25 @@ lock ve kurulum boyunca ciddi IO/CPU kullanimi olabilir.
   gerekceli aksiyonuyla son secenek olarak kullanilir.
 - Mikro vendor trigger'i canlida dogrudan degistirilmez veya kapatilmaz. Ozet
   stok tutarliligi bu trigger'a baglidir.
+
+## Depolar arası sevk ve depo iadesinde ek satırlar
+
+**Ayar İşlemleri → API Ayarları → Mikro Yazım Paketleme** bölümünde
+**Ek stok hareketlerini toplu yaz** seçeneğini ve **Toplu yazma için en az ek satır sayısı**
+alanını kullanın. Kaydettiğiniz ayarlar API yeniden başlatılmadan yeni işlemlere uygulanır.
+
+`MikroWriteBatching:MovementExtraBulkEnabled` varsayılan olarak kapalıdır.
+Açıldığında ilgili akışın ana hareket toplu yazımı da açık olmalıdır
+(`InterWarehouseShipmentEnabled` veya `WarehouseReturnEnabled`).
+`MovementExtraBulkThreshold` varsayılan olarak 30 ek satırdır. Daha küçük evraklar
+mevcut EF yolunda kalır. Mikro şeması ve GUID üretimi değişmez.
+
+`STOK_HAREKETLERI_EK` satırları aynı işlem içinde en fazla 100 satırlık paketlerle
+yazılır. Kısıtlar ve tetikleyiciler çalışır. Etkinleştirmeden önce özel tetikleyicilerin
+çok satırlı `inserted` kümesini desteklediğini kontrol edin. Bir hata olursa evrak
+işlemi geri alınır. Normal akışa dönmek için seçeneği kapatın.
+
+Toplu yazım etkin olduğunda `Mikro EK toplu yazım` logunda `EkMs` ek satırların
+hazırlık ve yazma süresini, `KalanEFMs` sonraki `SaveChangesAsync` süresini verir.
+Kalan sürede bağlı sipariş güncellemeleri dahil tüm bekleyen EF işlemleri yer alır.
+Commit ve kilit bekleme süreleri ayrıdır.

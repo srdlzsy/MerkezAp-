@@ -19,6 +19,31 @@ public sealed class ApiRuntimeSettingsServiceTests
     private static readonly DateTime Now = new(2026, 12, 1, 6, 0, 0, DateTimeKind.Utc);
 
     [Fact]
+    public async Task MovementExtras_CatalogExposesSwitchAndValidatesThreshold()
+    {
+        await using var db = CreateDbContext();
+        var service = CreateService(db, CreateConfiguration(), new FakeRefresher());
+        const string section = "MikroWriteBatching";
+        var initial = Assert.Single(await service.ListAsync(default), item => item.SectionName == section);
+        Assert.Contains(initial.Fields, field => field.Path == "movementExtraBulkEnabled");
+        Assert.Contains(initial.Fields, field => field.Path == "movementExtraBulkThreshold");
+        Assert.False(initial.EffectiveValue.GetProperty("movementExtraBulkEnabled").GetBoolean());
+        Assert.Equal(30, initial.EffectiveValue.GetProperty("movementExtraBulkThreshold").GetInt32());
+
+        await Assert.ThrowsAsync<ArgumentException>(() => service.UpdateAsync(section,
+            new ApiRuntimeSettingUpdateRequest(Json("""{"movementExtraBulkThreshold":0}"""),
+                null, "Geçersiz ek satır sınırı"), "admin", default));
+        Assert.Empty(await db.ApiRuntimeSettings.ToArrayAsync());
+
+        var updated = await service.UpdateAsync(section,
+            new ApiRuntimeSettingUpdateRequest(
+                Json("""{"movementExtraBulkEnabled":true,"movementExtraBulkThreshold":50}"""),
+                null, "Ek satırlarda toplu yazımı aç"), "admin", default);
+        Assert.True(updated.EffectiveValue.GetProperty("movementExtraBulkEnabled").GetBoolean());
+        Assert.Equal(50, updated.EffectiveValue.GetProperty("movementExtraBulkThreshold").GetInt32());
+    }
+
+    [Fact]
     public async Task UnwrittenExpiry_DefaultsTo24Hours_AndCanBeDisabledOrExtended()
     {
         await using var db = CreateDbContext();

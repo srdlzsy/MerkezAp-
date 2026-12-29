@@ -17,12 +17,28 @@ internal static class MikroStockMovementBulkWriter
         SqlBulkCopyOptions.CheckConstraints |
         SqlBulkCopyOptions.FireTriggers;
 
-    public static async Task WriteAsync(
+    public static Task WriteAsync(
         MikroWriteDbContext dbContext,
         IReadOnlyCollection<STOK_HAREKETLERI> movements,
         int timeoutSeconds,
         int lockWaitTimeoutSeconds,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken) =>
+        WriteRowsAsync(dbContext, movements, timeoutSeconds, lockWaitTimeoutSeconds,
+            "[dbo].[STOK_HAREKETLERI]", TriggerBatchSize, RequiredOptions, cancellationToken);
+
+    internal static bool ShouldBulkWriteExtras(MikroWriteBatchingOptions options, bool bulkMovements, int count) =>
+        bulkMovements && options.MovementExtraBulkEnabled &&
+        count >= Math.Max(1, options.MovementExtraBulkThreshold);
+
+    internal static Task WriteExtrasAsync(MikroWriteDbContext dbContext,
+        IReadOnlyCollection<STOK_HAREKETLERI_EK> extras, MikroWriteBatchingOptions options,
+        CancellationToken cancellationToken) =>
+        WriteRowsAsync(dbContext, extras, options.BulkCopyTimeoutSeconds, options.LockWaitTimeoutSeconds,
+            "[dbo].[STOK_HAREKETLERI_EK]", 100, RequiredOptions | SqlBulkCopyOptions.KeepNulls, cancellationToken);
+
+    private static async Task WriteRowsAsync<T>(MikroWriteDbContext dbContext, IReadOnlyCollection<T> movements,
+        int timeoutSeconds, int lockWaitTimeoutSeconds, string destination, int batchSize,
+        SqlBulkCopyOptions copyOptions, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         ArgumentNullException.ThrowIfNull(movements);
@@ -53,10 +69,10 @@ internal static class MikroStockMovementBulkWriter
             transaction,
             lockWaitTimeoutSeconds,
             cancellationToken);
-        using var bulkCopy = new SqlBulkCopy(connection, RequiredOptions, transaction)
+        using var bulkCopy = new SqlBulkCopy(connection, copyOptions, transaction)
         {
-            DestinationTableName = "[dbo].[STOK_HAREKETLERI]",
-            BatchSize = TriggerBatchSize,
+            DestinationTableName = destination,
+            BatchSize = batchSize,
             BulkCopyTimeout = Math.Clamp(timeoutSeconds, 1, 1_800)
         };
 
@@ -81,17 +97,17 @@ internal static class MikroStockMovementBulkWriter
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    internal static DataTable BuildDataTable(
+    internal static DataTable BuildDataTable<T>(
         MikroWriteDbContext dbContext,
-        IReadOnlyCollection<STOK_HAREKETLERI> movements)
+        IReadOnlyCollection<T> movements)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
         ArgumentNullException.ThrowIfNull(movements);
 
-        var entityType = dbContext.Model.FindEntityType(typeof(STOK_HAREKETLERI))
-            ?? throw new InvalidOperationException("STOK_HAREKETLERI metadata was not found.");
+        var entityType = dbContext.Model.FindEntityType(typeof(T))
+            ?? throw new InvalidOperationException($"{typeof(T).Name} metadata was not found.");
         var storeObject = StoreObjectIdentifier.Table(
-            entityType.GetTableName() ?? "STOK_HAREKETLERI",
+            entityType.GetTableName() ?? typeof(T).Name,
             entityType.GetSchema());
         var properties = entityType
             .GetProperties()
@@ -106,7 +122,7 @@ internal static class MikroStockMovementBulkWriter
                 property.PropertyInfo!))
             .ToArray();
 
-        var table = new DataTable(entityType.GetTableName() ?? "STOK_HAREKETLERI");
+        var table = new DataTable(entityType.GetTableName() ?? typeof(T).Name);
         foreach (var property in properties)
         {
             table.Columns.Add(property.ColumnName, property.DataType);

@@ -6,6 +6,9 @@ public sealed class MikroWriteBatchingOptions
 
     public bool InterWarehouseShipmentEnabled { get; init; }
 
+    public bool MovementExtraBulkEnabled { get; init; }
+    public int MovementExtraBulkThreshold { get; init; } = 30;
+
     public bool WarehouseReturnEnabled { get; init; }
 
     public bool CompanyReceivingEnabled { get; init; }

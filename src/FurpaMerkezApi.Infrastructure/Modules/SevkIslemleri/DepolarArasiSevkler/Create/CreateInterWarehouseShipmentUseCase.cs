@@ -383,22 +383,39 @@ public sealed class CreateInterWarehouseShipmentUseCase(
                     await mikroWriteDbContext.STOK_HAREKETLERIs.AddRangeAsync(movements, cancellationToken);
                 }
 
-                if (movementExtras.Count > 0)
+                var bulkExtras = MikroStockMovementBulkWriter.ShouldBulkWriteExtras(
+                    batchingOptions, useBulkMovementWrite, movementExtras.Count);
+                var extrasStarted = Stopwatch.GetTimestamp();
+                if (bulkExtras)
+                {
+                    await MikroStockMovementBulkWriter.WriteExtrasAsync(
+                        mikroWriteDbContext, movementExtras, batchingOptions, cancellationToken);
+                }
+                else if (movementExtras.Count > 0)
                 {
                     await mikroWriteDbContext.STOK_HAREKETLERI_EKs.AddRangeAsync(movementExtras, cancellationToken);
                 }
+                var extrasElapsed = Stopwatch.GetElapsedTime(extrasStarted);
 
                 if (ShouldUpdateLinkedOrderDeliveredQuantities(request, lines))
                 {
                     ApplyLinkedOrderDeliveredQuantities(lines, linkedOrderLines, now);
                 }
                 LogCreatePhase(
-                    useBulkMovementWrite ? "track-related-entities" : "track-entities",
+                    bulkExtras ? "bulk-insert-movement-extras" : useBulkMovementWrite ? "track-related-entities" : "track-entities",
                     movements.Count);
 
+                var saveStarted = Stopwatch.GetTimestamp();
                 await mikroWriteDbContext.SaveChangesAsync(cancellationToken);
+                if (bulkExtras)
+                {
+                    logger.LogInformation(
+                        "Mikro EK toplu yazım. Seri={Serie} Sıra={OrderNo} Satır={Count} EkMs={ExtraMs} KalanEFMs={RemainingSaveMs}",
+                        documentSerie, documentOrderNo, movementExtras.Count, extrasElapsed.TotalMilliseconds,
+                        Stopwatch.GetElapsedTime(saveStarted).TotalMilliseconds);
+                }
                 LogCreatePhase(
-                    useBulkMovementWrite ? "save-related-entities" : "save-changes",
+                    bulkExtras ? "save-after-extras" : useBulkMovementWrite ? "save-related-entities" : "save-changes",
                     movements.Count);
                 await transaction.CommitAsync(cancellationToken);
                 LogCreatePhase("commit", movements.Count);

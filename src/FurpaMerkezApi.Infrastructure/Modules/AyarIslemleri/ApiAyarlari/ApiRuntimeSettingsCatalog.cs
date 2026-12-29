@@ -102,6 +102,8 @@ public sealed partial class ApiRuntimeSettingsCatalog
                 [
                     Bool("interWarehouseShipmentEnabled", "Depolar arasi sevk", description: "Sevk satirlarini Mikro trigger yukunu azaltan guvenli writer ile yazar."),
                     Bool("warehouseReturnEnabled", "Depo iadesi", description: "Depo iadesi satirlarini guvenli writer ile yazar."),
+                    Bool("movementExtraBulkEnabled", "Ek stok hareketlerini toplu yaz", true, "Depolar arası sevk ve depo iadesinde ilgili yazım seçeneği de açıksa STOK_HAREKETLERI_EK kayıtlarını 100 satırlık paketlerle yazar."),
+                    Number("movementExtraBulkThreshold", "Toplu yazma için en az ek satır sayısı", 1, int.MaxValue, "Varsayılan 30 ek satırdır. Eşiğin altında mevcut yazma yöntemi kullanılır."),
                     Bool("companyReceivingEnabled", "Firma mal kabul", description: "Firma mal kabul satirlarini guvenli writer ile yazar."),
                     Bool("companyReturnEnabled", "Firma iadesi", description: "Firma iadesi satirlarini guvenli writer ile yazar."),
                     Bool("stockReceiptEnabled", "Stok giris ve zayiat", description: "Stok girisi ve zayiat satirlarini guvenli writer ile yazar."),
@@ -382,6 +384,7 @@ public sealed partial class ApiRuntimeSettingsCatalog
 
     private static void ValidateBatching(MikroWriteBatchingOptions value)
     {
+        Require(value.MovementExtraBulkThreshold >= 1, "Toplu yazma için ek satır sayısı en az 1 olmalıdır.");
         Require(value.BulkCopyTimeoutSeconds is >= 30 and <= 1800, "Yazim zaman asimi 30-1800 saniye arasinda olmalidir.");
         Require(value.LockWaitTimeoutSeconds is >= 5 and <= 300, "Kilit bekleme siniri 5-300 saniye arasinda olmalidir.");
         Require(value.StockMovementWriteCoordinationTimeoutSeconds is >= 5 and <= 300, "Ortak yazim kuyrugu bekleme siniri 5-300 saniye arasinda olmalidir.");
