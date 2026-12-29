@@ -13,7 +13,8 @@ namespace FurpaMerkezApi.Infrastructure.Modules.AramaIslemleri.SearchProducts;
 public sealed class SearchProductsUseCase(
     MikroDbContext mikroDbContext,
     IMemoryCache cache,
-    IOptionsMonitor<CompanyReceivingRulesOptions> companyReceivingRulesOptions) : ISearchProductsUseCase
+    IOptionsMonitor<CompanyReceivingRulesOptions> companyReceivingRulesOptions,
+    MikroWaitDiagnostics? diagnostics = null) : ISearchProductsUseCase
 {
     private const int DefaultTake = 150;
     private const int MaxTake = 150;
@@ -65,6 +66,7 @@ public sealed class SearchProductsUseCase(
         var lookupTake = request.IncludeDelisted
             ? take
             : Math.Min(MaxTake, Math.Max(take, take * 3));
+        using var observation = diagnostics?.WatchRead(mikroDbContext, "Ürün arama / Fiyat Gör", request.WarehouseNo);
         var connection = mikroDbContext.Database.GetDbConnection();
         var closeConnection = connection.State == ConnectionState.Closed;
 

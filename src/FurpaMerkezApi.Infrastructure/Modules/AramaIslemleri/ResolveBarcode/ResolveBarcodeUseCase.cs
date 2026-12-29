@@ -17,7 +17,8 @@ namespace FurpaMerkezApi.Infrastructure.Modules.AramaIslemleri.ResolveBarcode;
 public sealed class ResolveBarcodeUseCase(
     MikroDbContext mikroDbContext,
     IOptionsMonitor<CompanyReceivingRulesOptions> companyReceivingRulesOptions,
-    ILogger<ResolveBarcodeUseCase>? logger = null) : IResolveBarcodeUseCase
+    ILogger<ResolveBarcodeUseCase>? logger = null,
+    MikroWaitDiagnostics? diagnostics = null) : IResolveBarcodeUseCase
 {
     internal static readonly TimeSpan ResolutionTimeout = TimeSpan.FromSeconds(15);
     private const int RawSqlTimeoutSeconds = 30;
@@ -47,6 +48,7 @@ public sealed class ResolveBarcodeUseCase(
         var supplierCode = NormalizeOrNull(request.SupplierCode);
 
         var timing = new BarcodeResolutionTimingTracker();
+        using var observation = diagnostics?.WatchRead(mikroDbContext, "Barkod çözümleme", request.WarehouseNo);
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutCts.CancelAfter(ResolutionTimeout);
 
@@ -668,15 +670,23 @@ public sealed class ResolveBarcodeUseCase(
             .ToListAsync(cancellationToken);
     }
 
-    private async Task<BarcodeStockReferenceMatch?> FindStockSeedAsync(
+    internal async Task<BarcodeStockReferenceMatch?> FindStockSeedAsync(
         IReadOnlyCollection<string> lookupCandidates,
         CancellationToken cancellationToken)
     {
-        var rows = await mikroDbContext.STOKLARs
-            .AsNoTracking()
-            .Where(stock =>
-                lookupCandidates.Contains(stock.sto_kod) ||
-                lookupCandidates.Contains(stock.sto_kuresel_urun_numarasi))
+        var stocks = mikroDbContext.STOKLARs.AsNoTracking();
+        // Keep the indexed lookup separate. SQL collation can match a non-identical
+        // code, so only an ordinal code match may skip the GTIN fallback.
+        var codeRows = await stocks
+            .Where(stock => lookupCandidates.Contains(stock.sto_kod))
+            .Select(stock => new BarcodeStockReference(stock.sto_kod, stock.sto_kuresel_urun_numarasi))
+            .ToListAsync(cancellationToken);
+        var code = BarcodeResolutionLookupRules.SelectStockCode(codeRows, lookupCandidates);
+        if (code is not null)
+            return code;
+
+        var rows = await stocks
+            .Where(stock => lookupCandidates.Contains(stock.sto_kuresel_urun_numarasi))
             .Select(stock => new BarcodeStockReference(
                 stock.sto_kod,
                 stock.sto_kuresel_urun_numarasi))
@@ -1447,7 +1457,7 @@ internal sealed record BarcodeStockReferenceMatch(
 
 internal static class BarcodeResolutionLookupRules
 {
-    internal static BarcodeStockReferenceMatch? SelectStockReference(
+    internal static BarcodeStockReferenceMatch? SelectStockCode(
         IReadOnlyCollection<BarcodeStockReference> stockReferences,
         IReadOnlyCollection<string> lookupCandidates)
     {
@@ -1463,6 +1473,16 @@ internal static class BarcodeResolutionLookupRules
                     stockCodeMatch.StockCode);
             }
         }
+
+        return null;
+    }
+
+    internal static BarcodeStockReferenceMatch? SelectStockReference(
+        IReadOnlyCollection<BarcodeStockReference> stockReferences,
+        IReadOnlyCollection<string> lookupCandidates)
+    {
+        var code = SelectStockCode(stockReferences, lookupCandidates);
+        if (code is not null) return code;
 
         foreach (var candidate in lookupCandidates)
         {

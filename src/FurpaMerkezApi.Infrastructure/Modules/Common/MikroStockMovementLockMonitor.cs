@@ -9,16 +9,20 @@ namespace FurpaMerkezApi.Infrastructure.Modules.Common;
 // The SQL application lock belongs to the transaction, not to the request or DbContext.
 internal sealed class MikroStockMovementLockMonitor : DbTransactionInterceptor
 {
-    private sealed record Owner(string Operation, int Session, ILogger Logger, long Started);
+    private sealed record Owner(string Operation, int Session, ILogger Logger, long Started, IDisposable? Observation);
     private static readonly ConditionalWeakTable<DbTransaction, Owner> Owners = new();
 
-    internal static void Track(DbTransaction transaction, string operation, int session, ILogger logger) =>
-        Owners.TryAdd(transaction, new Owner(operation, session, logger, Stopwatch.GetTimestamp()));
+    internal static void Track(DbTransaction transaction, string operation, int session, ILogger logger, IDisposable? observation = null)
+    {
+        if (!Owners.TryAdd(transaction, new Owner(operation, session, logger, Stopwatch.GetTimestamp(), observation)))
+            observation?.Dispose();
+    }
 
     private static void End(DbTransaction transaction, string outcome)
     {
         if (!Owners.TryGetValue(transaction, out var owner) || !Owners.Remove(transaction)) return;
 
+        owner.Observation?.Dispose();
         var duration = Stopwatch.GetElapsedTime(owner.Started);
         if (duration.TotalSeconds >= 2)
             owner.Logger.LogWarning(

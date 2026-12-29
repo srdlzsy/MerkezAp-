@@ -76,7 +76,9 @@ internal static class MikroStockMovementWriteCoordinator
         var logger = dbContext.GetService<ILoggerFactory>().CreateLogger("Mikro.StockMovementWrite");
         var started = Stopwatch.GetTimestamp();
         var session = connection.ServerProcessId;
-        var result = Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken));
+        int result;
+        using (dbContext.WaitDiagnostics?.Watch(connection, operation + ".Kilit", null, true))
+            result = Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken));
         var elapsed = Stopwatch.GetElapsedTime(started);
         if (result < 0 || elapsed.TotalSeconds >= 1)
         {
@@ -84,7 +86,8 @@ internal static class MikroStockMovementWriteCoordinator
                 operation, session, elapsed.TotalMilliseconds, result);
         }
         ThrowIfAcquireFailed(result, options.StockMovementWriteCoordinationTimeoutSeconds);
-        MikroStockMovementLockMonitor.Track(transaction, operation, session, logger);
+        MikroStockMovementLockMonitor.Track(transaction, operation, session, logger,
+            dbContext.WaitDiagnostics?.Watch(connection, operation, null, true));
     }
 
     internal static void ThrowIfAcquireFailed(int result, int timeoutSeconds)

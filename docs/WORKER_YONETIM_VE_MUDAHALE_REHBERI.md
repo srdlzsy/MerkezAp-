@@ -227,6 +227,33 @@ Kod: `operations-file-generation`.
 
 Kod: `database-incident-collector`.
 
+Varsayılan olarak worker 15 saniyede bir örnek alır. Örnek alındığı sırada
+en az 5 saniyedir kilit bekleyen veya en az 15 saniyedir çalışan istekler
+olay listesine girer. İki örnek arasında biten istekler bu listede görünmeyebilir.
+Yayında `DatabaseMonitoring` bölümünde `CollectionIntervalSeconds=15`,
+`BlockingThresholdSeconds=5` ve `LongRunningThresholdSeconds=15` değerlerini
+kontrol edin. Production dosyası veya API Ayarları varsayılanları ezebilir.
+
+### Kısa beklemeleri araştırma
+
+`DatabaseMonitoring.Enabled` açıkken barkod, ürün arama, Fiyat Gör ve etiket
+detayı okumalarında 2 saniye, ortak stok kilidini alma ve kilit altındaki
+yazma aşamalarında 5 saniye geçince API ayrı bir bağlantıyla ilgili oturuma
+bakar. Her aşamada en fazla bir örnek alır. İşlem bitmişse veya iki tanı
+bağlantısı zaten kullanımdaysa yeni sorgu bekletilmez. Bu eşikler asıl
+işlemin zaman aşımını veya tekrar deneme kurallarını değiştirmez.
+
+- Uyarı logunda `Mikro SQL bekleme örneği` ifadesini arayın. Aynı
+  `CorrelationId` ile işlem sonucuna ve sürelerine bakın.
+- Pozitif `EngelleyenSQL` değeri o andaki engelleyen oturumu gösterir.
+  Oturum numaraları yeniden kullanılabilir. Olayın saatini, uygulamayı ve
+  bilgisayarı birlikte karşılaştırın. Kaynak adı sorguda geçen bilinen
+  nesnedir. Kilitlenen tabloyu tek başına kanıtlamaz.
+- Tanı örnekleri dosya loguna yazılır. Ham SQL ve parametreler kaydedilmez.
+  `Mikro bekleme örneği alınamadı` mesajında izleme bağlantısını ve DMV
+  görünürlüğünü kontrol edin. Görünmeyen veya sona ermiş istekler için
+  örnek çıkmayabilir. Bir örneğin gelmemesi işlemin hızlı olduğunu göstermez.
+
 - **Belirti:** SQL olaylari guncellenmiyor veya yetki hatasi gorunuyor.
 - **Kontrol:** `DatabaseMonitoring.Enabled`, son ornekleme tarihi, DB erisimi ve SQL Server surumune uygun DMV okuma yetkileri.
 - **Mudahale:** DBA ile gereken en dar izleme yetkisini verin; collector ve guvenli yazma workerinin birlikte etkilenebilecegini kontrol edin.

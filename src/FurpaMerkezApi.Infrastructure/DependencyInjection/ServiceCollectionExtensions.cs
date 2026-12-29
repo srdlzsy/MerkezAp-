@@ -503,6 +503,11 @@ public static class ServiceCollectionExtensions
                 });
         });
 
+        services.AddSingleton(provider => new MikroWaitDiagnostics(
+            mikroConnection, mikroWriteConnection,
+            provider.GetRequiredService<IOptionsMonitor<DatabaseMonitoringOptions>>(),
+            provider.GetRequiredService<Microsoft.Extensions.Logging.ILogger<MikroWaitDiagnostics>>()));
+
         services.AddDbContext<MikroDbContext>(options =>
             options.UseSqlServer(
                 mikroConnection,
