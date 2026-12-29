@@ -2,6 +2,10 @@ namespace FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri;
 
 public interface IYeniKasaAnalizleriService
 {
+    Task<YeniKasaDashboardOzetDto> GetDashboardOzetiAsync(
+        YeniKasaAnalizRequest request,
+        CancellationToken cancellationToken);
+
     Task<IReadOnlyCollection<YeniKasaCiroOzetItemDto>> GetCiroOzetiAsync(
         YeniKasaAnalizRequest request,
         CancellationToken cancellationToken);

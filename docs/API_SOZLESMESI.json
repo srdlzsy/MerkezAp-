@@ -112589,6 +112589,187 @@
         ]
       }
     },
+    "/api/kasa-islemleri/yeni-kasa-analizleri/dashboard-ozet": {
+      "get": {
+        "tags": [
+          "YeniKasaAnalizleri"
+        ],
+        "parameters": [
+          {
+            "name": "WarehouseNo",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "StartDate",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "EndDate",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "CashRegisterNo",
+            "in": "query",
+            "schema": {
+              "maxLength": 40,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "CashierCode",
+            "in": "query",
+            "schema": {
+              "maxLength": 25,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "ReceiptNumber",
+            "in": "query",
+            "schema": {
+              "maxLength": 80,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "PromotionId",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "Take",
+            "in": "query",
+            "schema": {
+              "maximum": 2000,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "OnlyProblematic",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaDashboardOzetDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaDashboardOzetDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaDashboardOzetDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ],
+        "x-permissions": [
+          "kasa-islemleri.yeni-kasa-analizleri.list"
+        ]
+      }
+    },
     "/api/kasa-islemleri/yeni-kasa-analizleri/ciro-ozeti": {
       "get": {
         "tags": [
@@ -141303,6 +141484,142 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "refundCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "refundTotal": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaDashboardOzetDto": {
+        "type": "object",
+        "properties": {
+          "startDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "receiptCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "problemReceiptCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "criticalProblemCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "anomalyCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unknownPaymentMethodCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unknownPaymentReceiptCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unknownPaymentTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "paymentMethodCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cashierSummaryCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "registerCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "healthyRegisterCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warningRegisterCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "criticalRegisterCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "saleTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "paymentTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "differenceTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "netDifference": {
+            "type": "number",
+            "format": "double"
+          },
+          "refundCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "refundTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "lastSaleAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "topIssues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaIssueCountDto"
+            },
+            "nullable": true
+          },
+          "hourlyTotals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaHourlyTotalDto"
+            },
+            "nullable": true
+          },
+          "silentRegisters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaSilentRegisterDto"
+            },
+            "nullable": true
+          },
+          "registerHealth": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaSaglikOzetItemDto"
+            },
+            "nullable": true
+          },
+          "silentRegisterCount": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
           }
         },
         "additionalProperties": false
@@ -141700,6 +142017,50 @@
         },
         "additionalProperties": false
       },
+      "FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaHourlyTotalDto": {
+        "type": "object",
+        "properties": {
+          "hour": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "receiptCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "problemReceiptCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "saleTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "paymentTotal": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaIssueCountDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "nullable": true
+          },
+          "severity": {
+            "type": "string",
+            "nullable": true
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaKasaOzetItemDto": {
         "type": "object",
         "properties": {
@@ -141777,6 +142138,14 @@
             "format": "double"
           },
           "storeCardTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "refundCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "refundTotal": {
             "type": "number",
             "format": "double"
           }
@@ -141892,6 +142261,32 @@
             "items": {
               "type": "string"
             },
+            "nullable": true
+          },
+          "refundCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "refundTotal": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaSilentRegisterDto": {
+        "type": "object",
+        "properties": {
+          "warehouseNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "warehouseName": {
+            "type": "string",
+            "nullable": true
+          },
+          "cashRegisterNo": {
+            "type": "string",
             "nullable": true
           }
         },

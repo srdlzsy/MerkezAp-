@@ -2,6 +2,62 @@
 
 Kasa İşlemleri → Yeni Kasa Analizleri ekranı Shopigo'daki tamamlanmış satışları inceler. Satış, tahsilat ve iade kayıtlarını değiştirmez.
 
+## Genel özet ve Angular bağlantısı
+
+İlk açılışta ve otomatik yenilemede tek istek yeterlidir.
+
+```http
+GET /api/kasa-islemleri/yeni-kasa-analizleri/dashboard-ozet?startDate=2026-12-29&endDate=2026-12-29&warehouseNo=101
+```
+
+Bugünün özeti ve şube veya detay filtresi uygulanan sorgular her istekte yeniden hesaplanır. Tüm şubelerin filtresiz geçmiş gün özetleri API belleğinde 5 dakika tutulur. Geç gelen fiş ve iadeler bu sürenin sonunda özete yansır. Fiş ayrıntıları önbelleğe alınmaz.
+
+Sağlık sekmesi için `registerHealth` dizisini kullanın. Aynı filtrelerle tekrar `saglik-ozeti` çağırmayın. Diğer sekmeleri açıldığında yükleyin. `list` ve `all-warehouses` kapsamı diğer sekmelerle aynıdır. Promosyon analizi kendi yetkisini kullanmaya devam eder.
+
+| Alan | Ekranda nasıl kullanılmalı? |
+| --- | --- |
+| `registerCount`, `healthyRegisterCount`, `warningRegisterCount`, `criticalRegisterCount` | Satış görülen şube ve kasa çiftleri. Birden fazla gün seçildiğinde her kasa en yüksek günlük riskiyle bir kez sayılır. |
+| `receiptCount`, `problemReceiptCount`, `criticalProblemCount` | Tüm fişler, en az bir sorunu olanlar ve yüksek önem düzeyinde sorunu olanlar. |
+| `anomalyCount`, `topIssues[]` | Her sorun ayrı sayılır. Türler sıklık sırasıyla `type`, `severity` ve `count` içerir. |
+| `cashierSummaryCount`, `registerHealth.length`, `paymentMethodCount` | Ciro, kasa ve ödeme tipi sekmelerinin filtrelenen dönemdeki satır sayıları. |
+| `unknownPaymentMethodCount`, `unknownPaymentReceiptCount`, `unknownPaymentTotal` | Eşleşmeyen farklı ödeme yöntemi sayısı, etkilenen fişler ve yalnızca eşleşmeyen ödeme satırlarının tutarı. |
+| `saleTotal`, `paymentTotal`, `differenceTotal`, `netDifference` | Satış, tahsilat, fiş bazında mutlak farkların toplamı ve satış eksi tahsilat. |
+| `refundCount`, `refundTotal` | Seçili satışlara bağlı iade belge sayısı ve tutarı. Aynı alanlar ciro, kasa ve sağlık satırlarında da bulunur. |
+| `lastSaleAt` | Son satışın Shopigo kayıt zamanı. Fiş yoksa `null`. |
+| `hourlyTotals[]` | 0–23 arasında 24 öğe. Birden çok günde aynı saatler toplanır. `hour`, `receiptCount`, `problemReceiptCount`, `saleTotal` ve `paymentTotal` döner. |
+| `silentRegisterCount`, `silentRegisters[]` | Seçilen dönemde hiç tamamlanmış fiş göndermeyen tanımlı kasalar. Bunları sağlık grafiğinden ayrı gösterin. |
+
+Örnek yanıtın kısaltılmış bir bölümü aşağıdadır. Uygulamada saat dizisi her zaman 24 öğedir.
+
+```json
+{
+  "receiptCount": 2,
+  "problemReceiptCount": 1,
+  "anomalyCount": 2,
+  "saleTotal": 200,
+  "paymentTotal": 190,
+  "differenceTotal": 10,
+  "netDifference": 10,
+  "refundCount": 1,
+  "refundTotal": 12.5,
+  "topIssues": [
+    { "type": "MissingPaymentAmount", "severity": "High", "count": 1 },
+    { "type": "UnknownPaymentMethod", "severity": "Medium", "count": 1 }
+  ],
+  "hourlyTotals": [
+    { "hour": 15, "receiptCount": 2, "problemReceiptCount": 1, "saleTotal": 200, "paymentTotal": 190 }
+  ],
+  "silentRegisterCount": 1,
+  "silentRegisters": [
+    { "warehouseNo": 101, "warehouseName": "Kaplıkaya", "cashRegisterNo": "2" }
+  ]
+}
+```
+
+- Tarih, şube, kasa, kasiyer, fiş numarası veya UUID ve kampanya filtreleri satış özetine uygulanır. `take` ve `onlyProblematic` özet tutarlarını ve sayaçlarını daraltmaz.
+- **Fiş gelmeyen kasa** için güncel Shopigo şubesi, Furpa `CashRegistryDetails` ve `Sube_Kasa_Tanimlari` içindeki PAV cihazı şube ve kasa numarasıyla eşleştirilir. Bu gösterge tarih, şube ve kasa ile sınırlıdır. Bir kasiyer, fiş veya kampanya seçmek diğer kasaları sessiz göstermez. Geçmiş dönemlerde de güncel tanımlar kullanılır. Bu tablo ağ bağlantısının kesildiğini kanıtlamaz.
+- **İadeler** özgün satışın tarihine, kasasına ve kasiyerine bağlanır. `sale_refunds.sale_uuid` ile eşleşen ve silinmemiş her iade bir kez sayılır. Sonradan yapılan iadeler eski satışın özetinde görünür. Satıştan veya tahsilattan ikinci kez düşülmez.
+
 ## Promosyon analizi
 
 **Promosyon Analizi** sekmesinde tarih ve şube seçin. Kampanya numarasıyla sonuçları daraltabilirsiniz. **Fişleri gör** aynı kampanya, şube ve uygulanan filtrelerle Fiş Mutabakatı ekranını açar. Fiş listesi seçili limitle sınırlıdır.

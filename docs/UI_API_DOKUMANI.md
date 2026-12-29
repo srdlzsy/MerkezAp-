@@ -13961,6 +13961,8 @@ Endpoint ozeti:
 
 | Endpoint | Request kaynagi | Request modeli | Response | Yetki |
 |---|---|---|---|---|
+| `GET /api/kasa-islemleri/yeni-kasa-analizleri/dashboard-ozet` | query | `YeniKasaAnalizHttpRequest` | `YeniKasaDashboardOzetDto` | `list` |
+| `GET /api/kasa-islemleri/yeni-kasa-analizleri/promosyon-analizi` | query | `YeniKasaAnalizHttpRequest` | `PromotionSales[]` | `list` ve `promosyon-analizi` |
 | `GET /api/kasa-islemleri/yeni-kasa-analizleri/ciro-ozeti` | query | `YeniKasaAnalizHttpRequest` | `YeniKasaCiroOzetItemDto[]` | `list` |
 | `GET /api/kasa-islemleri/yeni-kasa-analizleri/kasa-ozeti` | query | `YeniKasaAnalizHttpRequest` | `YeniKasaKasaOzetItemDto[]` | `list` |
 | `GET /api/kasa-islemleri/yeni-kasa-analizleri/fis-mutabakat` | query | `YeniKasaAnalizHttpRequest` | `YeniKasaFisMutabakatItemDto[]` | `list` |
@@ -13968,6 +13970,12 @@ Endpoint ozeti:
 | `GET /api/kasa-islemleri/yeni-kasa-analizleri/odeme-tipleri` | query | `YeniKasaAnalizHttpRequest` | `YeniKasaPaymentMethodItemDto[]` | `list` |
 | `GET /api/kasa-islemleri/yeni-kasa-analizleri/saglik-ozeti` | query | `YeniKasaAnalizHttpRequest` | `YeniKasaSaglikOzetItemDto[]` | `list` |
 | `GET /api/kasa-islemleri/yeni-kasa-analizleri/fis-detay` | query | `YeniKasaFisDetayHttpRequest` | `YeniKasaFisDetayDto` | `list` |
+
+#### Yeni Kasa Genel Özeti
+
+`GET /api/kasa-islemleri/yeni-kasa-analizleri/dashboard-ozet?startDate=2026-12-29&endDate=2026-12-29&warehouseNo=101`
+
+İlk yüklemede `registerHealth` sağlık sekmesini, `hourlyTotals` saatlik grafiği ve `silentRegisters` seçilen dönemde hiç fiş göndermeyen tanımlı kasaları verir. Ciro, kasa ve sağlık özetleri ile genel özet `refundCount` ve `refundTotal` döndürür. [Alanlar, filtre kuralları ve örnek yanıt](YENI_KASA_ANALIZLERI.md).
 
 #### Yeni Kasa Ciro Ozeti
 
@@ -26669,6 +26677,7 @@ Bu bolum test hostundaki ApiExplorer ve Swagger metadata'sindan otomatik uretili
 | GET | `/api/kasa-islemleri/manav-mal-kabul-etiket/suppliers/by-name` | JWT + kasa-islemleri.manav-mal-kabul-etiket.list | query: name / string (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: ManavMalKabulVeEtiketSupplierSuggestionDto<br>404: ProblemDetails |
 | GET | `/api/kasa-islemleri/yeni-kasa-analizleri/anomaliler` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CashRegisterNo / string<br>query: CashierCode / string<br>query: ReceiptNumber / string<br>query: PromotionId / integer (int32)<br>query: Take / integer (int32)<br>query: OnlyProblematic / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;YeniKasaAnomalyItemDto&gt;<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/yeni-kasa-analizleri/ciro-ozeti` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CashRegisterNo / string<br>query: CashierCode / string<br>query: ReceiptNumber / string<br>query: PromotionId / integer (int32)<br>query: Take / integer (int32)<br>query: OnlyProblematic / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;YeniKasaCiroOzetItemDto&gt;<br>400: ProblemDetails |
+| GET | `/api/kasa-islemleri/yeni-kasa-analizleri/dashboard-ozet` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CashRegisterNo / string<br>query: CashierCode / string<br>query: ReceiptNumber / string<br>query: PromotionId / integer (int32)<br>query: Take / integer (int32)<br>query: OnlyProblematic / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: YeniKasaDashboardOzetDto<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/yeni-kasa-analizleri/fis-detay` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: Uuid / string<br>query: BusinessDate / string (date-time)<br>query: WarehouseNo / integer (int32)<br>query: CashRegisterNo / string<br>query: ReceiptNumber / string | 401: ProblemDetails<br>403: ProblemDetails<br>200: YeniKasaFisDetayDto<br>400: ProblemDetails<br>404: ProblemDetails |
 | GET | `/api/kasa-islemleri/yeni-kasa-analizleri/fis-mutabakat` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CashRegisterNo / string<br>query: CashierCode / string<br>query: ReceiptNumber / string<br>query: PromotionId / integer (int32)<br>query: Take / integer (int32)<br>query: OnlyProblematic / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;YeniKasaFisMutabakatItemDto&gt;<br>400: ProblemDetails |
 | GET | `/api/kasa-islemleri/yeni-kasa-analizleri/kasa-ozeti` | JWT + kasa-islemleri.yeni-kasa-analizleri.list | query: WarehouseNo / integer (int32)<br>query: StartDate / string (date-time) (zorunlu)<br>query: EndDate / string (date-time) (zorunlu)<br>query: CashRegisterNo / string<br>query: CashierCode / string<br>query: ReceiptNumber / string<br>query: PromotionId / integer (int32)<br>query: Take / integer (int32)<br>query: OnlyProblematic / boolean | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;YeniKasaKasaOzetItemDto&gt;<br>400: ProblemDetails |
@@ -34416,10 +34425,44 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `productLineCount` | integer (int32) | Hayir |  |
 | `productQuantity` | number (double) | Hayir |  |
 | `receiptCount` | integer (int32) | Hayir |  |
+| `refundCount` | integer (int32) | Hayir |  |
+| `refundTotal` | number (double) | Hayir |  |
 | `saleRowCount` | integer (int32) | Hayir |  |
 | `saleTotal` | number (double) | Hayir |  |
 | `warehouseName` | string | Hayir | nullable |
 | `warehouseNo` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaDashboardOzetDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `anomalyCount` | integer (int32) | Hayir |  |
+| `cashierSummaryCount` | integer (int32) | Hayir |  |
+| `criticalProblemCount` | integer (int32) | Hayir |  |
+| `criticalRegisterCount` | integer (int32) | Hayir |  |
+| `differenceTotal` | number (double) | Hayir |  |
+| `endDate` | string (date-time) | Hayir |  |
+| `healthyRegisterCount` | integer (int32) | Hayir |  |
+| `hourlyTotals` | FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaHourlyTotalDto[] | Hayir | nullable |
+| `lastSaleAt` | string (date-time) | Hayir | nullable |
+| `netDifference` | number (double) | Hayir |  |
+| `paymentMethodCount` | integer (int32) | Hayir |  |
+| `paymentTotal` | number (double) | Hayir |  |
+| `problemReceiptCount` | integer (int32) | Hayir |  |
+| `receiptCount` | integer (int32) | Hayir |  |
+| `refundCount` | integer (int32) | Hayir |  |
+| `refundTotal` | number (double) | Hayir |  |
+| `registerCount` | integer (int32) | Hayir |  |
+| `registerHealth` | FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaSaglikOzetItemDto[] | Hayir | nullable |
+| `saleTotal` | number (double) | Hayir |  |
+| `silentRegisterCount` | integer (int32) | Hayir |  |
+| `silentRegisters` | FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaSilentRegisterDto[] | Hayir | nullable |
+| `startDate` | string (date-time) | Hayir |  |
+| `topIssues` | FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaIssueCountDto[] | Hayir | nullable |
+| `unknownPaymentMethodCount` | integer (int32) | Hayir |  |
+| `unknownPaymentReceiptCount` | integer (int32) | Hayir |  |
+| `unknownPaymentTotal` | number (double) | Hayir |  |
+| `warningRegisterCount` | integer (int32) | Hayir |  |
 
 ### FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaFisDetayDto
 
@@ -34533,6 +34576,24 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `totalPrice` | number (double) | Hayir |  |
 | `unitPrice` | number (double) | Hayir | nullable |
 
+### FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaHourlyTotalDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `hour` | integer (int32) | Hayir |  |
+| `paymentTotal` | number (double) | Hayir |  |
+| `problemReceiptCount` | integer (int32) | Hayir |  |
+| `receiptCount` | integer (int32) | Hayir |  |
+| `saleTotal` | number (double) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaIssueCountDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `count` | integer (int32) | Hayir |  |
+| `severity` | string | Hayir | nullable |
+| `type` | string | Hayir | nullable |
+
 ### FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaKasaOzetItemDto
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
@@ -34550,6 +34611,8 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `otherPaymentTotal` | number (double) | Hayir |  |
 | `paymentTotal` | number (double) | Hayir |  |
 | `receiptCount` | integer (int32) | Hayir |  |
+| `refundCount` | integer (int32) | Hayir |  |
+| `refundTotal` | number (double) | Hayir |  |
 | `saleRowCount` | integer (int32) | Hayir |  |
 | `saleTotal` | number (double) | Hayir |  |
 | `storeCardTotal` | number (double) | Hayir |  |
@@ -34585,9 +34648,19 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `paymentTotal` | number (double) | Hayir |  |
 | `problemReceiptCount` | integer (int32) | Hayir |  |
 | `receiptCount` | integer (int32) | Hayir |  |
+| `refundCount` | integer (int32) | Hayir |  |
+| `refundTotal` | number (double) | Hayir |  |
 | `riskLevel` | string | Hayir | nullable |
 | `saleTotal` | number (double) | Hayir |  |
 | `topIssues` | string[] | Hayir | nullable |
+| `warehouseName` | string | Hayir | nullable |
+| `warehouseNo` | integer (int32) | Hayir |  |
+
+### FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaSilentRegisterDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `cashRegisterNo` | string | Hayir | nullable |
 | `warehouseName` | string | Hayir | nullable |
 | `warehouseNo` | integer (int32) | Hayir |  |
 

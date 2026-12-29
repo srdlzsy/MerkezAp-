@@ -37,7 +37,8 @@ public sealed class YeniKasaAnalizleriControllerTests
 
         await controller.OdemeTipleri(new() { StartDate = DateTime.Today, EndDate = DateTime.Today }, default);
         await controller.FisDetay(new() { Uuid = "abc" }, default);
-        Assert.Equal(new int?[] { expected, expected }, capture.Scopes);
+        await controller.DashboardOzeti(new() { StartDate = DateTime.Today, EndDate = DateTime.Today }, default);
+        Assert.Equal(new int?[] { expected, expected, expected }, capture.Scopes);
         if (expected.HasValue)
         {
             await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
@@ -58,6 +59,10 @@ public sealed class YeniKasaAnalizleriControllerTests
             }
 
             Scopes.Add(((YeniKasaAnalizRequest)args[0]!).WarehouseNo);
+            if (targetMethod!.Name == nameof(IYeniKasaAnalizleriService.GetDashboardOzetiAsync))
+            {
+                return Task.FromResult<YeniKasaDashboardOzetDto>(null!);
+            }
             return Task.FromResult<IReadOnlyCollection<YeniKasaPaymentMethodItemDto>>([]);
         }
     }

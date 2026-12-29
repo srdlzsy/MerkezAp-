@@ -34,7 +34,9 @@ public sealed record YeniKasaCiroOzetItemDto(
     double PaymentTotal,
     double Difference,
     DateTime? FirstSaleAt,
-    DateTime? LastSaleAt);
+    DateTime? LastSaleAt,
+    int RefundCount = 0,
+    double RefundTotal = 0);
 
 public sealed record YeniKasaKasaOzetItemDto(
     DateTime BusinessDate,
@@ -55,7 +57,9 @@ public sealed record YeniKasaKasaOzetItemDto(
     int CashierCount,
     DateTime? LastSaleAt,
     double OnlineTotal,
-    double StoreCardTotal);
+    double StoreCardTotal,
+    int RefundCount = 0,
+    double RefundTotal = 0);
 
 public sealed record YeniKasaFisMutabakatItemDto(
     DateTime BusinessDate,
@@ -123,7 +127,9 @@ public sealed record YeniKasaSaglikOzetItemDto(
     double DifferenceTotal,
     DateTime? LastSaleAt,
     string RiskLevel,
-    IReadOnlyCollection<string> TopIssues);
+    IReadOnlyCollection<string> TopIssues,
+    int RefundCount = 0,
+    double RefundTotal = 0);
 
 public sealed record YeniKasaFisDetayDto(
     string Uuid,
@@ -193,3 +199,41 @@ public sealed record YeniKasaFisOdemeSatiriDto(
     int? PavoType,
     double Amount,
     bool IsIncludedInTotals);
+
+public sealed record YeniKasaDashboardOzetDto(
+    DateTime StartDate,
+    DateTime EndDate,
+    int ReceiptCount,
+    int ProblemReceiptCount,
+    int CriticalProblemCount,
+    int AnomalyCount,
+    int UnknownPaymentMethodCount,
+    int UnknownPaymentReceiptCount,
+    double UnknownPaymentTotal,
+    int PaymentMethodCount,
+    int CashierSummaryCount,
+    int RegisterCount,
+    int HealthyRegisterCount,
+    int WarningRegisterCount,
+    int CriticalRegisterCount,
+    double SaleTotal,
+    double PaymentTotal,
+    double DifferenceTotal,
+    double NetDifference,
+    int RefundCount,
+    double RefundTotal,
+    DateTime? LastSaleAt,
+    IReadOnlyCollection<YeniKasaIssueCountDto> TopIssues,
+    IReadOnlyCollection<YeniKasaHourlyTotalDto> HourlyTotals,
+    IReadOnlyCollection<YeniKasaSilentRegisterDto> SilentRegisters,
+    IReadOnlyCollection<YeniKasaSaglikOzetItemDto> RegisterHealth)
+{
+    public int SilentRegisterCount => SilentRegisters.Count;
+}
+
+public sealed record YeniKasaIssueCountDto(string Type, string Severity, int Count);
+
+public sealed record YeniKasaHourlyTotalDto(
+    int Hour, int ReceiptCount, int ProblemReceiptCount, double SaleTotal, double PaymentTotal);
+
+public sealed record YeniKasaSilentRegisterDto(int WarehouseNo, string WarehouseName, string CashRegisterNo);

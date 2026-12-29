@@ -1,14 +1,18 @@
 using System.Globalization;
 using FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri;
+using FurpaMerkezApi.Infrastructure.Persistence.Furpa;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using FurpaMerkezApi.Infrastructure.Persistence.Shopigo;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.KasaIslemleri.YeniKasaAnalizleri;
 
-public sealed class YeniKasaAnalizleriService(
+public sealed partial class YeniKasaAnalizleriService(
     ShopigoCiroDbContext shopigoCiroDbContext,
-    MikroDbContext mikroDbContext)
+    MikroDbContext mikroDbContext,
+    FurpaDbContext furpaDbContext,
+    IMemoryCache? dashboardCache = null)
     : IYeniKasaAnalizleriService
 {
     private const string CompletedReceivedSaleStatus = "4";
@@ -20,7 +24,9 @@ public sealed class YeniKasaAnalizleriService(
         YeniKasaAnalizRequest request,
         CancellationToken cancellationToken)
     {
-        var data = await LoadAnalysisDataAsync(NormalizeRequest(request), cancellationToken);
+        var normalized = NormalizeRequest(request);
+        var data = await LoadAnalysisDataAsync(normalized, cancellationToken);
+        var refunds = await LoadRefundsAsync(normalized, cancellationToken);
 
         return data.Receipts
             .GroupBy(receipt => new
@@ -39,6 +45,7 @@ public sealed class YeniKasaAnalizleriService(
                     .ToArray();
                 var itemTotals = SumItems(data.ItemTotalsBySaleUuid, saleUuids);
                 var paymentTotals = SumPayments(data.PaymentTotalsBySaleUuid, saleUuids);
+                var refund = SumRefunds(refunds, saleUuids);
                 data.BranchNames.TryGetValue(grouped.Key.WarehouseNo, out var branchName);
                 data.EmployeeNames.TryGetValue(grouped.Key.CashierCode, out var cashierName);
                 var saleTotal = Round(grouped.Sum(item => item.SaleTotal));
@@ -60,7 +67,7 @@ public sealed class YeniKasaAnalizleriService(
                     paymentTotal,
                     Round(saleTotal - paymentTotal),
                     grouped.Min(item => item.FirstReceivedAt),
-                    grouped.Max(item => item.LastReceivedAt));
+                    grouped.Max(item => item.LastReceivedAt), refund.Count, refund.Total);
             })
             .OrderBy(item => item.BusinessDate)
             .ThenBy(item => item.WarehouseNo)
@@ -73,7 +80,9 @@ public sealed class YeniKasaAnalizleriService(
         YeniKasaAnalizRequest request,
         CancellationToken cancellationToken)
     {
-        var data = await LoadAnalysisDataAsync(CreateSalesQuery(NormalizeRequest(request)), cancellationToken, kasaOnly: true);
+        var normalized = NormalizeRequest(request);
+        var data = await LoadAnalysisDataAsync(CreateSalesQuery(normalized), cancellationToken, kasaOnly: true);
+        var refunds = await LoadRefundsAsync(normalized, cancellationToken);
 
         return data.Receipts
             .GroupBy(receipt => new
@@ -90,6 +99,7 @@ public sealed class YeniKasaAnalizleriService(
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray();
                 var paymentTotals = SumPayments(data.PaymentTotalsBySaleUuid, saleUuids);
+                var refund = SumRefunds(refunds, saleUuids);
                 data.BranchNames.TryGetValue(grouped.Key.WarehouseNo, out var branchName);
                 var saleTotal = Round(grouped.Sum(item => item.SaleTotal));
                 var paymentTotal = Round(paymentTotals.TotalAmount);
@@ -117,7 +127,7 @@ public sealed class YeniKasaAnalizleriService(
                         .Count(),
                     grouped.Max(item => item.LastReceivedAt),
                     paymentTotals.OnlineTotal,
-                    paymentTotals.StoreCardTotal);
+                    paymentTotals.StoreCardTotal, refund.Count, refund.Total);
             })
             .OrderBy(item => item.BusinessDate)
             .ThenBy(item => item.WarehouseNo)
@@ -229,10 +239,15 @@ public sealed class YeniKasaAnalizleriService(
         YeniKasaAnalizRequest request,
         CancellationToken cancellationToken)
     {
-        var data = await LoadAnalysisDataAsync(NormalizeRequest(request), cancellationToken);
+        var normalized = NormalizeRequest(request);
+        var data = await LoadAnalysisDataAsync(CreateSalesQuery(normalized), cancellationToken, healthOnly: true);
+        var refunds = await LoadRefundsAsync(normalized, cancellationToken);
+        return SortHealth(CreateHealthRows(CreateReconciliationItems(data), refunds));
+    }
 
-        return CreateReconciliationItems(data)
-            .GroupBy(item => new
+    private static IEnumerable<YeniKasaSaglikOzetItemDto> CreateHealthRows(
+        IEnumerable<YeniKasaFisMutabakatItemDto> items, IReadOnlyDictionary<string, RefundTotals> refunds) =>
+        items.GroupBy(item => new
             {
                 item.BusinessDate,
                 item.WarehouseNo,
@@ -242,6 +257,7 @@ public sealed class YeniKasaAnalizleriService(
             .Select(grouped =>
             {
                 var rows = grouped.ToArray();
+                var refund = SumRefunds(refunds, rows.Select(item => item.Uuid).Distinct(StringComparer.OrdinalIgnoreCase));
                 var problemReceiptCount = rows.Count(item => item.Issues.Count > 0);
                 var criticalProblemCount = rows.Count(item => item.Issues.Any(issue => ResolveSeverity(issue) == "High"));
                 var saleTotal = Round(rows.Sum(item => item.SaleTotal));
@@ -269,14 +285,15 @@ public sealed class YeniKasaAnalizleriService(
                     differenceTotal,
                     rows.Max(item => item.ReceivedAt),
                     ResolveRiskLevel(problemReceiptCount, criticalProblemCount, differenceTotal),
-                    topIssues);
-            })
-            .OrderByDescending(item => RiskRank(item.RiskLevel))
+                    topIssues, refund.Count, refund.Total);
+            });
+
+    private static YeniKasaSaglikOzetItemDto[] SortHealth(IEnumerable<YeniKasaSaglikOzetItemDto> rows) =>
+        rows.OrderByDescending(item => RiskRank(item.RiskLevel))
             .ThenBy(item => item.BusinessDate)
             .ThenBy(item => item.WarehouseNo)
             .ThenBy(item => item.CashRegisterNo, StringComparer.OrdinalIgnoreCase)
             .ToArray();
-    }
 
     public async Task<YeniKasaFisDetayDto?> GetFisDetayiAsync(
         YeniKasaFisDetayRequest request,
@@ -410,7 +427,8 @@ public sealed class YeniKasaAnalizleriService(
         CancellationToken cancellationToken,
         bool detail = false,
         bool kasaOnly = false,
-        bool paymentSummary = false)
+        bool paymentSummary = false,
+        bool healthOnly = false)
     {
         var sales = await query
             .Select(sale => new SaleRow(
@@ -441,17 +459,27 @@ public sealed class YeniKasaAnalizleriService(
             .Where(value => !string.IsNullOrWhiteSpace(value))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
+        // Büyük günlerde UUID listesini her 1.000 fişte tekrar SQL Server'a göndermeyelim.
+        var scopedUuids = healthOnly && saleUuids.Length > 1000
+            ? query.Where(sale => sale.Uuid != null && sale.Uuid != "").Select(sale => sale.Uuid!)
+            : null;
         var saleItems = kasaOnly
             ? Array.Empty<SaleItemRow>()
-            : await LoadSaleItemsAsync(saleUuids, cancellationToken, detail);
-        var payments = await LoadPaymentsAsync(saleUuids, cancellationToken);
+            : await LoadSaleItemsAsync(saleUuids, cancellationToken, detail, scopedUuids);
+        var payments = await LoadPaymentsAsync(saleUuids, cancellationToken, scopedUuids);
+        if (scopedUuids != null)
+        {
+            // A sale arriving between the header and payment queries belongs in the next refresh.
+            var loaded = saleUuids.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            payments = payments.Where(row => loaded.Contains(row.SaleUuid)).ToArray();
+        }
         var warehouseNos = receipts
             .Select(item => item.WarehouseNo)
             .Where(value => value > 0)
             .Distinct()
             .ToArray();
         var branchNames = await LoadBranchNamesAsync(warehouseNos, cancellationToken);
-        var employeeNames = kasaOnly
+        var employeeNames = kasaOnly || healthOnly
             ? new Dictionary<string, string>()
             : await LoadEmployeeNamesAsync(receipts.Select(item => item.CashierCode), cancellationToken);
         var itemTotalsBySaleUuid = saleItems
@@ -561,14 +589,17 @@ public sealed class YeniKasaAnalizleriService(
     private async Task<IReadOnlyCollection<SaleItemRow>> LoadSaleItemsAsync(
         IReadOnlyCollection<string> saleUuids,
         CancellationToken cancellationToken,
-        bool detail)
+        bool detail,
+        IQueryable<string>? scopedUuids)
     {
         var rows = new List<SaleItemRow>();
-        foreach (var chunk in saleUuids.Chunk(1000))
+        foreach (var chunk in SaleBatches(saleUuids, scopedUuids))
         {
-            var query = shopigoCiroDbContext.SaleItems.AsNoTracking()
-                .Where(item => item.DeletedAt == null && item.Refunded == 0 &&
-                    item.SaleUuid != null && chunk.Contains(item.SaleUuid));
+            var valid = shopigoCiroDbContext.SaleItems.AsNoTracking()
+                .Where(item => item.DeletedAt == null && item.Refunded == 0 && item.SaleUuid != null);
+            var query = scopedUuids != null
+                ? valid.Where(item => scopedUuids.Contains(item.SaleUuid!))
+                : valid.Where(item => chunk.Contains(item.SaleUuid!));
 
             if (detail)
             {
@@ -590,21 +621,24 @@ public sealed class YeniKasaAnalizleriService(
         return rows;
     }
 
+    private static IEnumerable<string[]> SaleBatches(IReadOnlyCollection<string> ids, IQueryable<string>? scopedUuids) =>
+        scopedUuids == null ? ids.Chunk(1000) : [Array.Empty<string>()];
+
     private async Task<IReadOnlyCollection<PaymentRow>> LoadPaymentsAsync(
         IReadOnlyCollection<string> saleUuids,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IQueryable<string>? scopedUuids = null)
     {
         var rows = new List<PaymentRow>();
 
-        foreach (var chunk in saleUuids.Chunk(1000))
+        foreach (var chunk in SaleBatches(saleUuids, scopedUuids))
         {
-            var currentChunk = chunk.ToArray();
-            rows.AddRange(await shopigoCiroDbContext.Payments.AsNoTracking()
-                .Where(payment =>
-                    payment.DeletedAt == null &&
-                    payment.Refunded == 0 &&
-                    payment.SaleUuid != null &&
-                    currentChunk.Contains(payment.SaleUuid))
+            var valid = shopigoCiroDbContext.Payments.AsNoTracking()
+                .Where(payment => payment.DeletedAt == null && payment.Refunded == 0 && payment.SaleUuid != null);
+            var query = scopedUuids != null
+                ? valid.Where(payment => scopedUuids.Contains(payment.SaleUuid!))
+                : valid.Where(payment => chunk.Contains(payment.SaleUuid!));
+            var chunkRows = await query
                 .Select(payment => new
                 {
                     payment.Id,
@@ -614,24 +648,22 @@ public sealed class YeniKasaAnalizleriService(
                     payment.PaymentMethodId,
                     payment.CekNo
                 })
-                .ToListAsync(cancellationToken)
-                is var chunkRows
-                ? chunkRows.Select(payment =>
-                {
-                    var code = payment.PaymentMethodCode.Trim();
-                    var isCheckVoucher = !(payment.PaymentMethodId is > 0) &&
-                                         (code.Length == 0 || code == "0") &&
-                                         !string.IsNullOrWhiteSpace(payment.CekNo);
+                .ToListAsync(cancellationToken);
+            rows.AddRange(chunkRows.Select(payment =>
+            {
+                var code = payment.PaymentMethodCode.Trim();
+                var isCheckVoucher = !(payment.PaymentMethodId is > 0) &&
+                                     (code.Length == 0 || code == "0") &&
+                                     !string.IsNullOrWhiteSpace(payment.CekNo);
 
-                    return new PaymentRow(
-                        payment.Id,
-                        payment.SaleUuid,
-                        isCheckVoucher ? CheckVoucherMethodCode : code,
-                        payment.Amount,
-                        payment.PaymentMethodId,
-                        isCheckVoucher);
-                })
-                : []);
+                return new PaymentRow(
+                    payment.Id,
+                    payment.SaleUuid,
+                    isCheckVoucher ? CheckVoucherMethodCode : code,
+                    payment.Amount,
+                    payment.PaymentMethodId,
+                    isCheckVoucher);
+            }));
         }
 
         if (rows.Count == 0)

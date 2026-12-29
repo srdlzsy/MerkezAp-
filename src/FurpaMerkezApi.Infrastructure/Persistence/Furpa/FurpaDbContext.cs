@@ -19,6 +19,8 @@ public sealed class FurpaDbContext(DbContextOptions<FurpaDbContext> options) : D
 
     public DbSet<CashierDefinitionEntity> CashierDefinitions => Set<CashierDefinitionEntity>();
 
+    public DbSet<BranchRegisterDevice> BranchRegisterDevices => Set<BranchRegisterDevice>();
+
     public DbSet<CashRegistryDetailEntity> CashRegistryDetails => Set<CashRegistryDetailEntity>();
 
     public DbSet<CashRegisterDetailEntity> CashRegisterDetails => Set<CashRegisterDetailEntity>();
@@ -109,6 +111,15 @@ public sealed class FurpaDbContext(DbContextOptions<FurpaDbContext> options) : D
             entity.Property(item => item.Address).HasColumnName("Adres").HasMaxLength(500);
             entity.Property(item => item.Phone).HasColumnName("Telefon").HasMaxLength(100);
             entity.Property(item => item.PasswordKey).HasColumnName("sifre_anahtari").HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<BranchRegisterDevice>(entity =>
+        {
+            entity.ToTable("Sube_Kasa_Tanimlari", table => table.ExcludeFromMigrations());
+            entity.HasKey(item => item.Id);
+            entity.Property(item => item.BranchNo).HasColumnName("Sube_No");
+            entity.Property(item => item.CashRegisterNo).HasColumnName("Kasa_No");
+            entity.Property(item => item.SerialNumber).HasColumnName("Cihaz_Seri_No");
         });
 
         modelBuilder.Entity<CashRegistryDetailEntity>(entity =>

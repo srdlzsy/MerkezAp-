@@ -1,9 +1,14 @@
 using FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri;
 using FurpaMerkezApi.Infrastructure.Modules.KasaIslemleri.YeniKasaAnalizleri;
+using FurpaMerkezApi.Infrastructure.Persistence.Furpa;
+using FurpaMerkezApi.Infrastructure.Persistence.Furpa.Models;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using FurpaMerkezApi.Infrastructure.Persistence.Shopigo;
 using FurpaMerkezApi.Infrastructure.Persistence.Shopigo.Models;
+using FurpaMerkezApi.Infrastructure.Tests.Infrastructure;
+using FurpaMerkezApi.Infrastructure.Tests.OfflineSync;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Xunit;
 
 namespace FurpaMerkezApi.Infrastructure.Tests.Modules.KasaIslemleri.YeniKasaAnalizleri;
@@ -17,11 +22,13 @@ public sealed class YeniKasaAnalizleriTests : IDisposable
         .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
     private readonly MikroDbContext mikro = new(new DbContextOptionsBuilder<MikroDbContext>()
         .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+    private readonly FurpaDbContext furpa = new(new DbContextOptionsBuilder<FurpaDbContext>()
+        .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
     private readonly YeniKasaAnalizleriService service;
 
     public YeniKasaAnalizleriTests()
     {
-        service = new(db, mikro);
+        service = new(db, mikro, furpa);
         db.Branches.Add(new ShopigoBranch { DepoId = 101, Name = "Test" });
         db.PaymentMethods.AddRange(
             new ShopigoPaymentMethod { Id = 2, PavoMediator = 1, PavoType = 1, Name = "Nakit" },
@@ -163,9 +170,150 @@ public sealed class YeniKasaAnalizleriTests : IDisposable
         Assert.Empty(await service.GetFisMutabakatiAsync(Request with { PromotionId = 84 },default));
     }
 
+    [Fact]
+    public async Task RefundsFollowOriginalSaleAcrossTabsWithoutChangingRevenue()
+    {
+        db.Payments.AddRange(Pay(2, "1", 40), Pay(2, "1", 60));
+        db.SaleRefunds.AddRange(
+            new ShopigoSaleRefund { Uuid = "r1", SaleUuid = "a", ReceivedAt = Day.AddDays(1), TotalRefundAmount = 10.25 },
+            new ShopigoSaleRefund { Uuid = "r2", SaleUuid = "a", TotalRefundAmount = 5 },
+            new ShopigoSaleRefund { Uuid = "r3", SaleUuid = "a", TotalRefundAmount = 40, DeletedAt = Day },
+            new ShopigoSaleRefund { Uuid = "r4", SaleUuid = "unrelated", TotalRefundAmount = 70 });
+        await db.SaveChangesAsync();
+        var dashboard = await service.GetDashboardOzetiAsync(Request, default);
+        var register = Assert.Single(await service.GetKasaOzetiAsync(Request, default));
+        var cashier = Assert.Single(await service.GetCiroOzetiAsync(Request, default));
+        var health = Assert.Single(await service.GetSaglikOzetiAsync(Request, default));
+        Assert.Equal((2, 15.25), (dashboard.RefundCount, dashboard.RefundTotal));
+        Assert.Equal((2, 15.25), (register.RefundCount, register.RefundTotal));
+        Assert.Equal((2, 15.25), (cashier.RefundCount, cashier.RefundTotal));
+        Assert.Equal((2, 15.25), (health.RefundCount, health.RefundTotal));
+        Assert.Equal(100, dashboard.SaleTotal);
+        Assert.Equal(100, dashboard.PaymentTotal);
+        Assert.Equal(1, dashboard.HealthyRegisterCount);
+        Assert.Equal(0, dashboard.ProblemReceiptCount);
+        Assert.Equal(0, (await service.GetDashboardOzetiAsync(Request with { CashierCode = "9" }, default)).RefundCount);
+    }
+
+    [Fact]
+    public async Task DashboardCountsAllIssuesBeforeTakeAndUsesWorstDailyRiskPerRegister()
+    {
+        db.Payments.Add(Pay(2, "1", 90));
+        var second = Sale("b");
+        second.ReceivedAt = Day.AddDays(1).AddHours(15);
+        db.ReceivedSales.Add(second);
+        var payment = Pay(null, "999", 110);
+        payment.SaleUuid = "b";
+        db.Payments.Add(payment);
+        await db.SaveChangesAsync();
+        var scope = Request with { EndDate = Day.AddDays(1), Take = 1 };
+        var dashboard = await service.GetDashboardOzetiAsync(scope, default);
+        var anomalies = await service.GetAnomalilerAsync(scope with { Take = 100 }, default);
+        Assert.Equal(2, dashboard.ReceiptCount);
+        Assert.Equal(2, dashboard.ProblemReceiptCount);
+        Assert.Equal(2, dashboard.RegisterHealth.Count);
+        Assert.Equal(1, dashboard.CriticalRegisterCount);
+        Assert.Equal(1, dashboard.RegisterCount);
+        Assert.Equal(20, dashboard.DifferenceTotal);
+        Assert.Equal(0, dashboard.NetDifference);
+        Assert.Equal(1, dashboard.UnknownPaymentMethodCount);
+        Assert.Equal(1, dashboard.UnknownPaymentReceiptCount);
+        Assert.Equal(110, dashboard.UnknownPaymentTotal);
+        Assert.Equal(anomalies.Count, dashboard.AnomalyCount);
+        Assert.Equal(anomalies.Count, dashboard.TopIssues.Sum(x => x.Count));
+        Assert.Equal(24, dashboard.HourlyTotals.Count);
+        var hour = Assert.Single(dashboard.HourlyTotals, h => h.ReceiptCount > 0);
+        Assert.Equal((15, 2, 2, 200d), (hour.Hour, hour.ReceiptCount, hour.ProblemReceiptCount, hour.SaleTotal));
+    }
+
+    [Fact]
+    public async Task SilentRegister_RequiresBothSourcesAndIgnoresReceiptLevelFilters()
+    {
+        db.Branches.Add(new ShopigoBranch { DepoId = 102, Name = "Other" });
+        foreach (var no in new[] { 1, 2, 3, 4 })
+        {
+            furpa.CashRegistryDetails.Add(new CashRegistryDetailEntity { BranchNo = 101, CashRegisterNo = no });
+        }
+        foreach (var no in new[] { 1, 2, 4, 5 })
+        {
+            furpa.BranchRegisterDevices.Add(new BranchRegisterDevice
+                { BranchNo = 101, CashRegisterNo = no, SerialNumber = no == 4 ? "UB" : $"PAV{no}" });
+        }
+        furpa.CashRegistryDetails.Add(new CashRegistryDetailEntity { BranchNo = 102, CashRegisterNo = 2 });
+        furpa.BranchRegisterDevices.Add(new BranchRegisterDevice { BranchNo = 102, CashRegisterNo = 2, SerialNumber = "PAV6" });
+        await db.SaveChangesAsync();
+        await furpa.SaveChangesAsync();
+
+        var empty = await service.GetDashboardOzetiAsync(Request with { ReceiptNumber = "none" }, default);
+        Assert.Equal(0, empty.ReceiptCount);
+        Assert.Null(empty.LastSaleAt);
+        Assert.Equal(new YeniKasaSilentRegisterDto(101, "Test", "2"), Assert.Single(empty.SilentRegisters));
+        Assert.Empty((await service.GetDashboardOzetiAsync(Request with { CashRegisterNo = "1" }, default)).SilentRegisters);
+        Assert.Equal(2, (await service.GetDashboardOzetiAsync(Request with { WarehouseNo = null }, default)).SilentRegisterCount);
+    }
+
+    [Fact]
+    public async Task HistoricalOverviewCache_DoesNotCrossScopesOrCacheToday()
+    {
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var cached = new YeniKasaAnalizleriService(db, mikro, furpa, cache);
+        var yesterday = DateTime.Today.AddDays(-1);
+        db.ReceivedSales.Local.Single().ReceivedAt = yesterday.AddHours(8);
+        await db.SaveChangesAsync();
+        var scope = Request with { WarehouseNo = null, StartDate = yesterday, EndDate = DateTime.Today };
+        Assert.Equal(1, (await cached.GetDashboardOzetiAsync(scope, default)).ReceiptCount);
+        var other = Sale("b");
+        other.ReceivedAt = yesterday.AddHours(12);
+        var today = Sale("c");
+        today.ReceivedAt = DateTime.Today;
+        db.AddRange(other, today);
+        await db.SaveChangesAsync();
+        Assert.Equal(2, (await cached.GetDashboardOzetiAsync(scope, default)).ReceiptCount);
+        Assert.Equal(3, (await cached.GetDashboardOzetiAsync(scope with { WarehouseNo = 101 }, default)).ReceiptCount);
+        Assert.Equal(0, (await cached.GetDashboardOzetiAsync(scope with { WarehouseNo = 102 }, default)).ReceiptCount);
+        Assert.Equal(1, (await cached.GetDashboardOzetiAsync(scope with { ReceiptNumber = "b" }, default)).ReceiptCount);
+    }
+
+    [SqlServerFact]
+    public async Task DashboardSqlServer_LargeDayIncludesAllPaymentsLinesAndRefunds()
+    {
+        await using var database = await TemporarySqlServerDatabase.CreateAsync();
+        await using var shop = new ShopigoCiroDbContext(new DbContextOptionsBuilder<ShopigoCiroDbContext>()
+            .UseSqlServer(database.ConnectionString).Options);
+        await using var registry = new FurpaDbContext(new DbContextOptionsBuilder<FurpaDbContext>()
+            .UseSqlServer(database.ConnectionString).Options);
+        await shop.Database.EnsureCreatedAsync();
+        await shop.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE CashRegistryDetails (DetailId int, BranchNo int, CashRegisterNo int);
+            CREATE TABLE Sube_Kasa_Tanimlari (Id bigint, Sube_No int, Kasa_No int, Cihaz_Seri_No nvarchar(40));
+            INSERT CashRegistryDetails VALUES (1,101,1),(2,101,2);
+            INSERT Sube_Kasa_Tanimlari VALUES (1,101,1,'PAV1'),(2,101,2,'PAV2');
+            """);
+        shop.Branches.Add(new ShopigoBranch { DepoId = 101, Name = "Test" });
+        shop.PaymentMethods.Add(new ShopigoPaymentMethod { PavoMediator = 1, Name = "Nakit", PavoType = 1 });
+        for (var i = 1; i <= 1001; i++)
+        {
+            var sale = Sale($"sale-{i}");
+            sale.ReceiptNumber = $"R{i}";
+            shop.ReceivedSales.Add(sale);
+            shop.SaleItems.Add(new ShopigoSaleItem { SaleUuid = sale.Uuid, Quantity = 1, TotalPrice = 100 });
+            shop.Payments.Add(new ShopigoPayment { SaleUuid = sale.Uuid, PaymentMethod = "1", Amount = 100 });
+        }
+        shop.SaleRefunds.Add(new ShopigoSaleRefund { Uuid = "r", SaleUuid = "sale-1001", TotalRefundAmount = 5 });
+        await shop.SaveChangesAsync();
+        var overview = await new YeniKasaAnalizleriService(shop, mikro, registry)
+            .GetDashboardOzetiAsync(Request with { EndDate = Day.AddDays(1) }, default);
+        Assert.Equal(1001, overview.ReceiptCount);
+        Assert.Equal(100100, overview.PaymentTotal);
+        Assert.Equal(0, overview.AnomalyCount);
+        Assert.Equal(5, overview.RefundTotal);
+        Assert.Equal("2", Assert.Single(overview.SilentRegisters).CashRegisterNo);
+    }
+
     public void Dispose()
     {
         db.Dispose();
         mikro.Dispose();
+        furpa.Dispose();
     }
 }

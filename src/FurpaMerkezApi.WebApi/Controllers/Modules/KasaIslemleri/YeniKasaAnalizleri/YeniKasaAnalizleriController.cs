@@ -35,6 +35,15 @@ public sealed class YeniKasaAnalizleriController(
             scope.CashRegisterNo, scope.CashierCode, scope.ReceiptNumber, scope.PromotionId, cancellationToken));
     }
 
+    [HttpGet("dashboard-ozet")]
+    [Authorize(Policy = ListPolicy)]
+    [ProducesResponseType(typeof(YeniKasaDashboardOzetDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<YeniKasaDashboardOzetDto>> DashboardOzeti(
+        [FromQuery] YeniKasaAnalizHttpRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(await yeniKasaAnalizleriService.GetDashboardOzetiAsync(ToRequest(request), cancellationToken));
+
     [HttpGet("ciro-ozeti")]
     [Authorize(Policy = ListPolicy)]
     [ProducesResponseType(typeof(IReadOnlyCollection<YeniKasaCiroOzetItemDto>), StatusCodes.Status200OK)]
