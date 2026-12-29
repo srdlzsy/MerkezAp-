@@ -19,12 +19,14 @@ Mevcut sevk secimi, kalem listesi ve miktar alanlari korunur. Miktarlar eskisi g
 ## Terminal Akisi
 
 1. Bekleyen sevk secilir. Kabul miktarlari bos ve satirlar bekliyor durumundadir.
-2. Barkod mevcut cozumleme servisiyle stok koduna cevrilir; sadece secilen sevkin satirlariyla eslestirilir.
-3. Normal sevkte ilk barkod dogrulamasinda birim numarasi ve adi eslesirse bos miktar alanina evrak miktari onerilir. Satir kendiliginden onaylanmaz. Kullanici Tam Kabul ile onaylar veya miktari duzeltip onaylar. Ayni barkodu yeniden okutmak miktari artirmaz ve elle degistirilen sayimi ezmez. Okutulan satir gorunur alana getirilir.
+2. Terminal yalnız seçilen sevkteki ürünleri gösterir. Girilen kod evraktaki bir stok koduyla tam eşleşirse ve barkod servisi farklı bir ürün bulursa veya ürün bulamazsa terminal kullanıcıdan ürünü doğrulamasını ister. İki ürün de evraktaysa doğru satırı seçin. Bağlantı hatasında yeniden okutun.
+3. İlk doğrulamada terminal sevk ve iade satırları için evrak miktarını önerir. Fiziksel sayımı kontrol edip gerekirse miktarı düzeltin ve onaylayın. Tekrar okutmak miktarı artırmaz ve elle girilen sayımı değiştirmez.
 4. Ayni stok birden cok satirdaysa parti/lot ve satir kimligiyle secilir. Barkod birimi farkliysa otomatik miktar cevirisi yapilmaz.
 5. Her satir acikca onaylanmalidir. Bos satir sifir sayilmaz; sifir kabul ayri bir onaydir.
 6. Eksik fark varsa gonderimden once urun, miktar ve olusacak depo iadesi ozetlenir; kullanici ayrica onaylar. Satirdaki miktar onayi bu son onayin yerine gecmez. Kabulden sonra fark satirlari tek depo iade evragina aktarilir.
 7. Yerel taslak kullanici, depo ve evrak kapsaminda saklanir. Miktar degisirse onceki satir onayi gecersizlesir.
+8. Terminal gönderilmemiş taslağı açarken evrakı sunucudan yeniden okur. E-irsaliye sonradan kesildiyse kabul ekranında **Durumu Yenile** simgesine dokunun. Satırlar aynıysa miktarlar ve onaylar korunur. Bağlantı kurulamazsa, sevk satırları değişirse veya evrak artık bekleyenlerde yoksa taslak korunur ve kabul durdurulur.
+9. Gönderim sonucu belirsizse veya fark iadesi bekliyorsa ilk istek korunur. Yeni kabul başlatmayın. Ekrandaki aynı isteği tekrar deneme veya fark raporunu inceleme adımını izleyin.
 
 Gelen depo iadelerinde yeniden fark iadesi uretimi yapilmaz. Bu belgelerde mevcut fark kaydi davranisi korunur. Otomatik iade modunda kabul miktari sevk miktarini asamaz; fazla icin ayri sevk gerekir. Ana birim disindaki kaynak sevk satirlari otomatik iadeye alinmadan once birim donusumu kontrolu gerektirir; belirsiz miktar sessizce ana birime cevrilmez.
 
