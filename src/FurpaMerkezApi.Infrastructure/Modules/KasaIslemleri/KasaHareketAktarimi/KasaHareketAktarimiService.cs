@@ -1050,97 +1050,18 @@ public sealed partial class KasaHareketAktarimiService(
             cancellationToken);
 
         var mikroMs = timer.ElapsedMilliseconds;
-        const string furpaSql = """
-            WITH MovementTotals AS (
-                SELECT
-                    TRY_CONVERT(int, line.Sube) AS BranchNo,
-                    SUM(CASE
-                        WHEN TRY_CONVERT(int, invoice.BelgeTuru) = 1
-                            THEN ISNULL(line.NetTutar, 0) + ISNULL(line.KdvTutari, 0)
-                        ELSE 0
-                    END) AS RetailTransferredAmount,
-                    SUM(CASE
-                        WHEN TRY_CONVERT(int, invoice.BelgeTuru) = 3
-                            THEN ISNULL(line.NetTutar, 0) + ISNULL(line.KdvTutari, 0)
-                        ELSE 0
-                    END) AS InvoiceTransferredAmount,
-                    SUM(CASE
-                        WHEN TRY_CONVERT(int, invoice.BelgeTuru) = 4
-                            THEN ISNULL(line.NetTutar, 0) + ISNULL(line.KdvTutari, 0)
-                        ELSE 0
-                    END) AS ExpenseSlipTransferredAmount
-                FROM dbo.PosFaturaSatirs AS line WITH (READUNCOMMITTED)
-                INNER JOIN dbo.PosFaturas AS invoice WITH (READUNCOMMITTED)
-                    ON invoice.FaturaGuid = line.FaturaGuid
-                WHERE line.Tarih >= @date
-                  AND line.Tarih < @nextDate
-                  AND TRY_CONVERT(int, line.Sube) BETWEEN 101 AND 999
-                  AND TRY_CONVERT(int, invoice.BelgeTuru) IN (1, 3, 4)
-                  AND (@branchNo IS NULL OR TRY_CONVERT(int, line.Sube) = @branchNo)
-                GROUP BY TRY_CONVERT(int, line.Sube)
-            ),
-            HeaderTotals AS (
-                SELECT
-                    TRY_CONVERT(int, invoice.Sube) AS BranchNo,
-                    SUM(CASE
-                        WHEN TRY_CONVERT(int, invoice.BelgeTuru) = 1
-                            THEN ISNULL(invoice.Toplam, 0) + ISNULL(invoice.ToplamKdv, 0)
-                        ELSE 0
-                    END) AS RetailHeaderAmount,
-                    SUM(CASE
-                        WHEN TRY_CONVERT(int, invoice.BelgeTuru) = 3
-                            THEN ISNULL(invoice.Toplam, 0) + ISNULL(invoice.ToplamKdv, 0)
-                        ELSE 0
-                    END) AS InvoiceHeaderAmount,
-                    SUM(CASE
-                        WHEN TRY_CONVERT(int, invoice.BelgeTuru) = 4
-                            THEN ISNULL(invoice.Toplam, 0) + ISNULL(invoice.ToplamKdv, 0)
-                        ELSE 0
-                    END) AS ExpenseSlipHeaderAmount
-                FROM dbo.PosFaturas AS invoice WITH (READUNCOMMITTED)
-                WHERE invoice.Tarih >= @date
-                  AND invoice.Tarih < @nextDate
-                  AND TRY_CONVERT(int, invoice.Sube) BETWEEN 101 AND 999
-                  AND TRY_CONVERT(int, invoice.BelgeTuru) IN (1, 3, 4)
-                  AND (@branchNo IS NULL OR TRY_CONVERT(int, invoice.Sube) = @branchNo)
-                GROUP BY TRY_CONVERT(int, invoice.Sube)
-            ),
-            CheckTotals AS (
-                SELECT
-                    TRY_CONVERT(int, payment.Sube) AS BranchNo,
-                    SUM(ISNULL(payment.Tutar, 0)) AS CheckAmount
-                FROM dbo.PosFaturaOdemes AS payment WITH (READUNCOMMITTED)
-                WHERE payment.Tarih >= @date
-                  AND payment.Tarih < @nextDate
-                  AND TRY_CONVERT(int, payment.Sube) BETWEEN 101 AND 999
-                  AND TRY_CONVERT(int, payment.OdemeTipi) = 4
-                  AND (@branchNo IS NULL OR TRY_CONVERT(int, payment.Sube) = @branchNo)
-                GROUP BY TRY_CONVERT(int, payment.Sube)
-            )
-            SELECT
-                COALESCE(movement.BranchNo, headerTotal.BranchNo, checkTotal.BranchNo) AS BranchNo,
-                ISNULL(movement.RetailTransferredAmount, 0) AS RetailTransferredAmount,
-                ISNULL(movement.InvoiceTransferredAmount, 0) AS InvoiceTransferredAmount,
-                ISNULL(movement.ExpenseSlipTransferredAmount, 0) AS ExpenseSlipTransferredAmount,
-                ISNULL(headerTotal.RetailHeaderAmount, 0) AS RetailHeaderAmount,
-                ISNULL(headerTotal.InvoiceHeaderAmount, 0) AS InvoiceHeaderAmount,
-                ISNULL(headerTotal.ExpenseSlipHeaderAmount, 0) AS ExpenseSlipHeaderAmount,
-                ISNULL(checkTotal.CheckAmount, 0) AS CheckAmount
-            FROM MovementTotals AS movement
-            FULL OUTER JOIN HeaderTotals AS headerTotal ON headerTotal.BranchNo = movement.BranchNo
-            FULL OUTER JOIN CheckTotals AS checkTotal
-                ON checkTotal.BranchNo = COALESCE(movement.BranchNo, headerTotal.BranchNo)
-            OPTION (RECOMPILE);
-            """;
-
+        var furpaSql = request.BranchNo.HasValue
+            ? SalesComparisonSql.SingleBranch
+            : SalesComparisonSql.AllBranches;
         var furpaRows = await ExecuteReaderAsync(
             furpaDbContext.Database.GetDbConnection(),
             furpaSql,
             command =>
             {
-                AddParameter(command, "@date", businessDate);
-                AddParameter(command, "@nextDate", nextDate);
-                AddParameter(command, "@branchNo", request.BranchNo);
+                AddDateParameter(command, "@date", businessDate);
+                AddDateParameter(command, "@nextDate", nextDate);
+                if (request.BranchNo is int branchNo)
+                    AddParameter(command, "@branchNo", branchNo);
             },
             reader => new SalesComparisonFurpaSqlRow(
                 ReadInt(reader, "BranchNo"),
@@ -5543,6 +5464,15 @@ public sealed partial class KasaHareketAktarimiService(
         ("@MusteriCariKodu", receipt.CustomerCurrentCode),
         ("@IslemSonuc", receipt.ProcessResult)
     ];
+
+    private static void AddDateParameter(DbCommand command, string name, DateTime value)
+    {
+        var parameter = command.CreateParameter();
+        parameter.ParameterName = name;
+        parameter.DbType = DbType.Date;
+        parameter.Value = value.Date;
+        command.Parameters.Add(parameter);
+    }
 
     private static void AddParameter(DbCommand command, string name, object? value)
     {

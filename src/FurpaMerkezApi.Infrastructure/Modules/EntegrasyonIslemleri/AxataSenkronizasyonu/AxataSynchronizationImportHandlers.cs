@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FurpaMerkezApi.Application.Common.Errors;
 using FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.AxataSenkronizasyonu;
 using Microsoft.Extensions.Options;
 
@@ -104,9 +105,11 @@ internal abstract class AxataOutboundDeliveryImportTaskHandler(
                 $"AXATA {MovementType} aktariminda {infrastructureFailures.Length} altyapi hatasi olustu. Basarili={result.SucceededDocumentCount}. Nedenler: {FormatFailures(infrastructureFailures)}");
         }
 
+        var waiting = businessFailures.Count(x => x.ErrorMessage == AxataOutboundDeliveryImportService.WaitingForEDespatch);
+        var pendingNote = waiting == 0 ? "" : $" E-irsaliye bekleyen={waiting}.";
         return new AxataSynchronizationTaskExecutionResult(
             result.SucceededDocumentCount,
-            $"{result.SucceededDocumentCount} AXATA {MovementType} belgesi tamamlandi. Satir={result.CreatedMovementLineCount}, Veri bekleyen={businessFailures.Length}, Ertelenen={deferredDocumentKeys.Count}.",
+            $"{result.SucceededDocumentCount} AXATA {MovementType} belgesi tamamlandi. Satir={result.CreatedMovementLineCount}, Veri bekleyen={businessFailures.Length - waiting}, Ertelenen={deferredDocumentKeys.Count}.{pendingNote}",
             Array.Empty<AxataSynchronizationJobArtifactDto>());
     }
 
@@ -233,6 +236,8 @@ internal sealed class G02InboundDeliveryImportTaskHandler(
     public override string Code => "g02-inbound-delivery-import";
 
     protected override string MovementType => "G02";
+    protected override IReadOnlyCollection<string> RecoverableHistoricalFailureReasons =>
+        [OperationConflictMessages.WarehouseReceivingEDespatchRequired];
 
     protected override Task<AxataOutboundDeliveryImportPreviewDto> PreviewImportAsync(
         AxataOutboundDeliveryImportPreviewRequest request,

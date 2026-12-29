@@ -1,4 +1,6 @@
 using System.Net;
+using FurpaMerkezApi.Domain.Entities;
+using Microsoft.Extensions.Caching.Memory;
 using System.Text;
 using System.Text.Json;
 using FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo;
@@ -193,7 +195,42 @@ public sealed class TrendyolGoIntegrationServiceTests
         Assert.Contains("not configured", exception.Message);
     }
 
-    private static TrendyolGoIntegrationService CreateService(CapturingHandler handler)
+    [Fact]
+    public async Task TrackedBatch_OnlyUsesFinalSummaryForMissingLiveDetail()
+    {
+        await using var db = new AuthDbContext(new DbContextOptionsBuilder<AuthDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var now = DateTime.UtcNow;
+        var batch = new TrendyolGoBatchFollowUpTask(Guid.NewGuid(), TrendyolGoBatchFollowUpKind.PriceStock,
+            "expired", 402535, 110, "{}", now);
+        db.TrendyolGoBatchFollowUpTasks.Add(batch);
+        await db.SaveChangesAsync();
+        var handler = new CapturingHandler("{}", HttpStatusCode.NotFound);
+        var service = CreateService(handler, db, cache);
+        var token = CancellationToken.None;
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.GetTrackedProductBatchResultAsync("expired", token));
+        batch.MarkPartiallySucceeded("Basarili=951, Hatali=3. Bekleyen=0.", "Kısmi hata", now);
+        await db.SaveChangesAsync();
+        var response = await service.GetTrackedProductBatchResultAsync("expired", token);
+        Assert.False(response.GetProperty("detailAvailable").GetBoolean());
+        Assert.Equal(954, response.GetProperty("itemCount").GetInt32());
+        Assert.Equal(3, response.GetProperty("failedItemCount").GetInt32());
+        Assert.Equal("stored_summary", response.GetProperty("reporting").GetProperty("source").GetString());
+        await service.GetTrackedProductBatchResultAsync("expired", token);
+        Assert.Equal(2, handler.Calls);
+        await Assert.ThrowsAsync<KeyNotFoundException>(() => service.GetTrackedProductBatchResultAsync("other", token));
+        await Assert.ThrowsAsync<HttpRequestException>(() => service.GetProductBatchResultAsync("expired", token));
+        Assert.Equal(4, handler.Calls);
+        var broken = CreateService(new CapturingHandler("{}", HttpStatusCode.BadGateway), db);
+        await Assert.ThrowsAsync<HttpRequestException>(() => broken.GetTrackedProductBatchResultAsync("expired", token));
+        var live = CreateService(new CapturingHandler("""{"status":"PROCESSING"}"""), db);
+        var result = await live.GetTrackedProductBatchResultAsync("expired", token);
+        Assert.Equal("PROCESSING", result.GetProperty("status").GetString());
+    }
+
+    private static TrendyolGoIntegrationService CreateService(CapturingHandler handler,
+        AuthDbContext? history = null, IMemoryCache? cache = null)
     {
         var options = new StaticOptionsMonitor<TrendyolGoOptions>(new TrendyolGoOptions
         {
@@ -227,19 +264,21 @@ public sealed class TrendyolGoIntegrationServiceTests
                     new DbContextOptionsBuilder<AuthDbContext>()
                         .UseInMemoryDatabase($"trendyol-go-integration-{Guid.NewGuid():N}")
                         .Options),
-                options));
+                options), history, cache);
     }
 
     private sealed class CapturingHandler(
         string responseBody,
         HttpStatusCode responseStatusCode = HttpStatusCode.OK) : HttpMessageHandler
     {
+        public int Calls { get; private set; }
         public CapturedRequest? Request { get; private set; }
 
         protected override async Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
+            Calls++;
             Request = new CapturedRequest(
                 request.Method,
                 request.RequestUri!.PathAndQuery,

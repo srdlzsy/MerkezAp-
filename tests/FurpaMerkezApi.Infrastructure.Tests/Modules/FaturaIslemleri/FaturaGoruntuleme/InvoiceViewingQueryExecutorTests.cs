@@ -164,6 +164,37 @@ public sealed class InvoiceViewingQueryExecutorTests
     }
 
     [SqlServerFact]
+    public async Task FilteredSqlPage_RetainsSearchScopeStableOrderAndEmptyPageTotals()
+    {
+        await using var database = await TemporarySqlServerDatabase.CreateAsync();
+        await using var db = new AuthDbContext(new DbContextOptionsBuilder<AuthDbContext>()
+            .UseSqlServer(database.ConnectionString).Options);
+        await db.Database.ExecuteSqlRawAsync(db.Database.GenerateCreateScript()
+            .Split("\nGO", StringSplitOptions.RemoveEmptyEntries)
+            .Single(sql => sql.Contains("CREATE TABLE [uyumsoft_inbox_invoices]")));
+        var now = new DateTime(2026, 7, 29);
+        db.UyumsoftInboxInvoices.AddRange(
+            CreateInvoice("A", "ABCD1", now.AddMonths(-3), now),
+            CreateInvoice("B", "ABCD2", now, now),
+            CreateInvoice("C", "ABCD3", now, now),
+            CreateInvoice("X", "OTHER", now, now));
+        await db.SaveChangesAsync();
+
+        var executor = new InvoiceViewingQueryExecutor(db, new FixedClock(now));
+        var request = CreateRequest(null, "abcd") with { Paginate = true, PageSize = 2 };
+        var page = await executor.ListAsync(request, default);
+        Assert.Equal(3, page.TotalCount);
+        Assert.Equal(new[] { "C", "B" }, page.Items.Select(x => x.DocumentId));
+        var second = await executor.ListAsync(request with { PageNumber = 2 }, default);
+        Assert.Equal("A", Assert.Single(second.Items).DocumentId);
+        var empty = await executor.ListAsync(request with { PageNumber = 3 }, default);
+        Assert.Equal(3, empty.TotalCount);
+        Assert.Empty(empty.Items);
+        Assert.Empty((await executor.ListAsync(request with { SearchText = "XYZ" }, default)).Items);
+        Assert.Equal(2, (await executor.ListAsync(request with { ApplyDateFilterWithSearch = true }, default)).TotalCount);
+    }
+
+    [SqlServerFact]
     public async Task MikroMatching_RetainsUuidDocumentAndOrderCandidatesWithoutMultiplyingTotals()
     {
         await using var database = await TemporarySqlServerDatabase.CreateAsync();

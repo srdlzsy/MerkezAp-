@@ -19,7 +19,7 @@ internal sealed class AxataProductSynchronizationService(
     private const string DefaultUnitCode = "AD";
     private const int DefaultTake = 100;
     private const int MaxTake = 100000;
-    private const int DispatchBatchSize = 100;
+    internal const int DispatchBatchSize = 100;
 
     public async Task<AxataProductSynchronizationPreviewDto> PreviewAsync(
         string? productCode,
@@ -124,6 +124,12 @@ internal sealed class AxataProductSynchronizationService(
                 {
                     break;
                 }
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                if (client is not null)
+                    AbortClient(client);
+                throw;
             }
             catch (Exception exception)
             {

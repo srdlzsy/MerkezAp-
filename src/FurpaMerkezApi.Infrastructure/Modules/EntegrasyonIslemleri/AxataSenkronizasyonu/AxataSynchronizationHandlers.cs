@@ -7,6 +7,7 @@ using FurpaMerkezApi.Infrastructure.Modules.Common.CompanyMovements;
 using FurpaMerkezApi.Infrastructure.Modules.SiparisIslemleri.Common;
 using FurpaMerkezApi.Infrastructure.Modules.StokIslemleri.Common;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
+using FurpaMerkezApi.Infrastructure.Persistence.Mikro.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -164,6 +165,7 @@ internal sealed class ProductMasterSyncTaskHandler(
     MikroDbContext mikroDbContext,
     AxataSynchronizationOutboxWriter outboxWriter,
     IAxataProductSynchronizationService productSynchronizationService,
+    AxataSynchronizationDocumentStateService documentStates,
     IOptionsMonitor<AxataSynchronizationOptions> options)
     : IAxataSynchronizationTaskHandler
 {
@@ -199,8 +201,8 @@ internal sealed class ProductMasterSyncTaskHandler(
     {
         if (context.ExecutionMode == AxataSynchronizationJobExecutionMode.Live)
         {
-            var changedProductCodes = await CreateChangedProductCodesQuery()
-                .ToArrayAsync(cancellationToken);
+            var changed = await CreateChangedProductCodesQuery().ToArrayAsync(cancellationToken);
+            var changedProductCodes = await documentStates.PrepareProductsAsync(Code, changed, cancellationToken);
             if (changedProductCodes.Length == 0)
             {
                 return new AxataSynchronizationTaskExecutionResult(
@@ -212,13 +214,36 @@ internal sealed class ProductMasterSyncTaskHandler(
             var succeededCount = 0;
             var failedCount = 0;
             var failedResults = new List<AxataProductSynchronizationResultDto>();
-            foreach (var productCodeBatch in changedProductCodes.Chunk(GetBatchSize(options.CurrentValue, Code)))
+            var batchSize = Math.Min(GetBatchSize(options.CurrentValue, Code), AxataProductSynchronizationService.DispatchBatchSize);
+            var recent = changed.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var pending in changedProductCodes.Chunk(batchSize))
             {
+                cancellationToken.ThrowIfCancellationRequested();
+                var recovered = pending.Where(code => !recent.Contains(code)).ToArray();
+                var productCodeBatch = pending;
+                if (recovered.Length > 0)
+                {
+                    var eligible = await EligibleStocks().Where(x => recovered.Contains(x.sto_kod))
+                        .Select(x => x.sto_kod).ToArrayAsync(cancellationToken);
+                    var inactive = recovered.Except(eligible, StringComparer.OrdinalIgnoreCase).ToArray();
+                    if (inactive.Length > 0)
+                    {
+                        await documentStates.RecordOutcomeAsync(Code, inactive, [], cancellationToken);
+                        productCodeBatch = pending.Except(inactive, StringComparer.OrdinalIgnoreCase).ToArray();
+                        if (productCodeBatch.Length == 0)
+                            continue;
+                    }
+                }
                 var dispatch = await productSynchronizationService.DispatchAsync(
                     new AxataProductSynchronizationDispatchRequest(
                         productCodeBatch,
                         productCodeBatch.Length,
                         true),
+                    cancellationToken);
+                await documentStates.RecordOutcomeAsync(Code,
+                    dispatch.Results.Where(x => x.IsSuccess).Select(x => x.ProductCode),
+                    dispatch.Results.Where(x => !x.IsSuccess).Select(x => new AxataSynchronizationDocumentFailure(
+                        x.ProductCode, string.IsNullOrWhiteSpace(x.ServiceMessage) ? "Ürün aktarımı başarısız." : x.ServiceMessage)),
                     cancellationToken);
                 succeededCount += dispatch.SucceededProductCount;
                 failedCount += dispatch.FailedProductCount;
@@ -323,6 +348,18 @@ internal sealed class ProductMasterSyncTaskHandler(
     private IQueryable<string> CreateChangedProductCodesQuery()
     {
         var changedAfter = DateTime.Now.AddMinutes(-GetChangeLookbackMinutes(options.CurrentValue, Code));
+        return EligibleStocks().Where(stock =>
+                (stock.sto_lastup_date ?? stock.sto_create_date) >= changedAfter ||
+                 mikroDbContext.BARKOD_TANIMLARIs.Any(barcode =>
+                     barcode.bar_iptal != true &&
+                     barcode.bar_stokkodu == stock.sto_kod &&
+                     (barcode.bar_lastup_date ?? barcode.bar_create_date) >= changedAfter))
+            .OrderBy(stock => stock.sto_kod)
+            .Select(stock => stock.sto_kod);
+    }
+
+    private IQueryable<STOKLAR> EligibleStocks()
+    {
         var supportedModelCodes = new[] { "01", "02", "03", "04", "20" };
 
         return mikroDbContext.STOKLARs
@@ -331,14 +368,7 @@ internal sealed class ProductMasterSyncTaskHandler(
                 stock.sto_iptal != true &&
                 !(stock.sto_pasif_fl ?? false) &&
                 stock.sto_kod != null &&
-                supportedModelCodes.Contains(stock.sto_model_kodu!) &&
-                ((stock.sto_lastup_date ?? stock.sto_create_date) >= changedAfter ||
-                 mikroDbContext.BARKOD_TANIMLARIs.Any(barcode =>
-                     barcode.bar_iptal != true &&
-                     barcode.bar_stokkodu == stock.sto_kod &&
-                     (barcode.bar_lastup_date ?? barcode.bar_create_date) >= changedAfter)))
-            .OrderBy(stock => stock.sto_kod)
-            .Select(stock => stock.sto_kod);
+                supportedModelCodes.Contains(stock.sto_model_kodu!));
     }
 
     private static int GetChangeLookbackMinutes(AxataSynchronizationOptions currentOptions, string taskCode) =>

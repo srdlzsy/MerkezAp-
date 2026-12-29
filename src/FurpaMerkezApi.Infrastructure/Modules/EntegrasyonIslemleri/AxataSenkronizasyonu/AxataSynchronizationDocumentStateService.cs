@@ -37,6 +37,36 @@ internal sealed class AxataSynchronizationDocumentStateService(
         return keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
+    // Keep only the product keys while sending. Interrupted batches can outlive the Mikro lookback.
+    internal async Task<string[]> PrepareProductsAsync(
+        string taskCode, string[] changed, CancellationToken token)
+    {
+        if (!IsEnabled())
+            return changed;
+
+        var task = Normalize(taskCode);
+        var now = clock.UtcNow;
+        var existing = await authDbContext.AxataSynchronizationDocumentStates.AsNoTracking()
+            .Where(x => x.TaskCode == task)
+            .Select(x => new { x.DocumentKey, x.FailureCount, x.NextAttemptAtUtc })
+            .ToArrayAsync(token);
+        var known = existing.Select(x => x.DocumentKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var limit = ResolveManualReviewAfterFailureCount();
+        var ready = existing.Where(x => x.NextAttemptAtUtc <= now && x.FailureCount < limit)
+            .Select(x => x.DocumentKey).ToList();
+        foreach (var code in changed.Where(x => !string.IsNullOrWhiteSpace(x)).Select(Normalize))
+        {
+            if (!known.Add(code))
+                continue;
+            authDbContext.AxataSynchronizationDocumentStates.Add(AxataSynchronizationDocumentState.Pending(
+                task, code, "Ürün aktarımı bekliyor.", now, TimeSpan.Zero));
+            ready.Add(code);
+        }
+        if (known.Count > existing.Length)
+            await authDbContext.SaveChangesAsync(token);
+        return ready.ToArray();
+    }
+
     public async Task ClearFailuresByExactReasonAsync(
         string taskCode,
         IReadOnlyCollection<string> reasons,
@@ -161,6 +191,18 @@ internal sealed class AxataSynchronizationDocumentStateService(
 
         foreach (var failure in failures)
         {
+            if (normalizedTaskCode == "G02-INBOUND-DELIVERY-IMPORT" &&
+                failure.Value == AxataOutboundDeliveryImportService.WaitingForEDespatch)
+            {
+                var delay = TimeSpan.FromMinutes(5);
+                if (statesByKey.TryGetValue(failure.Key, out var waiting))
+                    waiting.MarkPending(failure.Value, now, delay);
+                else
+                    authDbContext.AxataSynchronizationDocumentStates.Add(AxataSynchronizationDocumentState.Pending(
+                        normalizedTaskCode, failure.Key, failure.Value, now, delay));
+                continue;
+            }
+
             if (statesByKey.TryGetValue(failure.Key, out var state))
             {
                 if (RequiresManualReview(state))
@@ -190,7 +232,8 @@ internal sealed class AxataSynchronizationDocumentStateService(
             await authDbContext.SaveChangesAsync(cancellationToken);
         }
 
-        await CleanupStaleStatesAsync(normalizedTaskCode, now, cancellationToken);
+        if (normalizedTaskCode != "PRODUCT-MASTER-SYNC")
+            await CleanupStaleStatesAsync(normalizedTaskCode, now, cancellationToken);
     }
 
     private async Task CleanupStaleStatesAsync(

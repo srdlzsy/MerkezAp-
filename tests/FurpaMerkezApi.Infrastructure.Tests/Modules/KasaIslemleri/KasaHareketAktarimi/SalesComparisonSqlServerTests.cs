@@ -28,10 +28,10 @@ public sealed class SalesComparisonSqlServerTests
             CREATE TABLE CARI_HESAP_HAREKETLERI(cha_create_user int, cha_tarihi date, cha_meblag money,
                 cha_evrak_tip int, cha_pos_hareketi int, cha_evrakno_seri varchar(10), cha_tip int,
                 cha_cinsi int, cha_special1 varchar(10), cha_kod varchar(10), cha_aciklama varchar(50));
-            CREATE TABLE PosFaturas(FaturaGuid int, Sube int, KasaNo int, BelgeTuru int, Tarih date,
+            CREATE TABLE PosFaturas(FaturaGuid int PRIMARY KEY, Sube nvarchar(50), KasaNo int, BelgeTuru nvarchar(50), Tarih date,
                 Toplam money, ToplamKdv money);
-            CREATE TABLE PosFaturaSatirs(FaturaGuid int, Sube int, Tarih date, NetTutar money, KdvTutari money);
-            CREATE TABLE PosFaturaOdemes(Sube int, Tarih date, OdemeTipi int, Tutar money);
+            CREATE TABLE PosFaturaSatirs(FaturaGuid int, Sube nvarchar(3), Tarih date, NetTutar money, KdvTutari money);
+            CREATE TABLE PosFaturaOdemes(Sube nvarchar(50), Tarih date, OdemeTipi nvarchar(50), Tutar money);
             INSERT DEPOLAR VALUES (101,'A'),(102,'B'),(103,'C'),(104,'D'),(105,'E'),(106,'F'),(107,'G');
             INSERT STOK_HAREKETLERI VALUES
                 (101,'PS101',1,1,4,0,'20261226',100,10,0,0,0,0,0,0),
@@ -44,12 +44,26 @@ public sealed class SalesComparisonSqlServerTests
             INSERT PosFaturas VALUES (1,101,1,1,'20261226',100,10),(2,105,2,3,'20261226',50,5);
             INSERT PosFaturaSatirs VALUES (1,101,'20261226',70,7),(1,101,'20261226',30,3),
                 (2,106,'20261226',60,6),(1,101,'20261227',10,1);
-            INSERT PosFaturaOdemes VALUES (101,'20261226',4,10),(107,'20261226',4,70);
+            INSERT PosFaturaOdemes VALUES ('101','20261226','4',10),('0107','20261226','04',70),
+                ('x','20261226','4',31),('107','20261226','x',40);
             """);
 
         var service = new KasaHareketAktarimiService(furpa, mikro, new ConfigurationBuilder().Build(), null!);
         var date = new DateTime(2026, 12, 26);
         var report = await service.GetSalesComparisonAsync(new(date, null), default);
+        const string script = "KASA_SATIS_KARSILASTIRMA_INDEKSLERI.sql";
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root != null && !File.Exists(Path.Combine(root.FullName, "docs", script)))
+            root = root.Parent;
+        Assert.NotNull(root);
+        var sql = await File.ReadAllTextAsync(Path.Combine(root.FullName, "docs", script));
+        var name = furpa.Database.GetDbConnection().Database;
+        Assert.StartsWith("FurpaTest_", name);
+        sql = sql.Replace("N'Furpa'", $"N'{name}'");
+        await furpa.Database.ExecuteSqlRawAsync(sql);
+        await furpa.Database.ExecuteSqlRawAsync(sql);
+        var indexed = await service.GetSalesComparisonAsync(new(date, null), default);
+        Assert.Equal(report.Rows.ToArray(), indexed.Rows.ToArray());
         var rows = report.Rows.ToDictionary(x => x.BranchNo);
         Assert.Equal(7, rows.Count);
         Assert.Equal(110m, rows[101].RetailStockAmount);

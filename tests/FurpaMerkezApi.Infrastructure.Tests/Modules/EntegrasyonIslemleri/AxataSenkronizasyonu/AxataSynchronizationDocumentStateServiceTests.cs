@@ -11,6 +11,50 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.EntegrasyonIslemleri.Axata
 public sealed class AxataSynchronizationDocumentStateServiceTests
 {
     [Fact]
+    public async Task Products_ResumeUnfinishedCodesAndRespectRetryDelay()
+    {
+        await using var db = CreateDbContext();
+        var clock = new MutableClock(DateTime.UtcNow);
+        var service = CreateService(db, clock);
+        const string code = "product-master-sync";
+        var token = CancellationToken.None;
+        Assert.Equal(new[] { "A", "B", "C" }, await service.PrepareProductsAsync(code, ["A", "B", "b", "C"], token));
+        await service.RecordOutcomeAsync(code, ["A"], [new("B", "error")], token);
+        db.ChangeTracker.Clear();
+        service = CreateService(db, clock);
+        clock.UtcNow = clock.UtcNow.AddMinutes(11);
+        Assert.Equal(new[] { "C" }, await service.PrepareProductsAsync(code, ["B"], token));
+        await service.RecordOutcomeAsync(code, ["C"], [], token);
+        clock.UtcNow = clock.UtcNow.AddMinutes(5);
+        Assert.Equal(new[] { "B" }, await service.PrepareProductsAsync(code, [], token));
+        await service.RecordOutcomeAsync(code, ["B"], [], token);
+        Assert.Empty(await service.PrepareProductsAsync(code, [], token));
+    }
+
+    [Fact]
+    public async Task G02_MissingMarkerWaitsWithoutExhaustingFailureBudget()
+    {
+        Assert.False(AxataOutboundDeliveryImportService.HasG02Marker(null, null));
+        Assert.False(AxataOutboundDeliveryImportService.HasG02Marker("FRM123", "invalid"));
+        Assert.True(AxataOutboundDeliveryImportService.HasG02Marker(" frm123 ", Guid.NewGuid().ToString()));
+        await using var db = CreateDbContext();
+        var clock = new MutableClock(DateTime.UtcNow);
+        var service = CreateService(db, clock);
+        const string code = "g02-inbound-delivery-import";
+        var token = CancellationToken.None;
+        for (int n = 0; n < 14; n++)
+        {
+            await service.RecordOutcomeAsync(code, [], [new("134086", AxataOutboundDeliveryImportService.WaitingForEDespatch)], token);
+            Assert.Contains("134086", await service.GetDeferredDocumentKeysAsync(code, token));
+            clock.UtcNow = clock.UtcNow.AddMinutes(5);
+            Assert.Empty(await service.GetDeferredDocumentKeysAsync(code, token));
+        }
+        Assert.Equal(0, (await db.AxataSynchronizationDocumentStates.SingleAsync()).FailureCount);
+        await service.RecordOutcomeAsync(code, ["134086"], [], token);
+        Assert.Empty(await db.AxataSynchronizationDocumentStates.ToArrayAsync());
+    }
+
+    [Fact]
     public async Task RecordOutcomeAsync_DefersRepeatedBusinessFailureWithBackoff()
     {
         await using var dbContext = CreateDbContext();

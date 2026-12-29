@@ -44,6 +44,22 @@ public sealed class AxataSynchronizationDocumentState
 
     public DateTime NextAttemptAtUtc { get; private set; }
 
+    public static AxataSynchronizationDocumentState Pending(
+        string taskCode, string key, string reason, DateTime now, TimeSpan delay)
+    {
+        var state = new AxataSynchronizationDocumentState(Guid.NewGuid(), taskCode, key, reason, now);
+        state.MarkPending(reason, now, delay);
+        return state;
+    }
+
+    public void MarkPending(string reason, DateTime now, TimeSpan delay)
+    {
+        FailureCount = 0;
+        LastError = NormalizeRequired(reason, nameof(reason), 2000);
+        LastFailedAtUtc = NormalizeUtc(now);
+        NextAttemptAtUtc = LastFailedAtUtc.Add(delay);
+    }
+
     public void RegisterFailure(string error, DateTime failedAtUtc)
     {
         var failedAt = NormalizeUtc(failedAtUtc);

@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.FaturaIslemleri.FaturaGoruntuleme;
 
-public sealed class InvoiceViewingQueryExecutor(
+public sealed partial class InvoiceViewingQueryExecutor(
     AuthDbContext authDbContext,
     IClock clock,
     IConfiguration? configuration = null,
@@ -41,7 +41,17 @@ public sealed class InvoiceViewingQueryExecutor(
 
         var started = Stopwatch.GetTimestamp();
         // Use the same Mikro matching window on every page, including searches outside the selected dates.
-        var summary = request.Paginate
+        var searchPage = request.Paginate && HasTextSearchCriteria(request) && authDbContext.Database.IsSqlServer()
+            ? await InvoiceSearchPage.LoadAsync(authDbContext, query, request.PageNumber, request.PageSize, cancellationToken)
+            : null;
+        if (searchPage is not null)
+        {
+            if (searchPage.Ids.Count == 0)
+                return new InvoiceViewingListResponse(searchPage.Count, request.PageNumber, request.PageSize, []);
+            query = authDbContext.UyumsoftInboxInvoices.AsNoTracking().Where(x => searchPage.Ids.Contains(x.Id));
+        }
+
+        var summary = request.Paginate && searchPage is null
             ? await query.GroupBy(_ => 1).Select(g => new
             {
                 Count = g.Count(),
@@ -53,8 +63,9 @@ public sealed class InvoiceViewingQueryExecutor(
         query = query
             .OrderByDescending(item => item.InvoiceDate ?? item.CreateDate)
             .ThenByDescending(item => item.CreateDate)
-            .ThenByDescending(item => item.DocumentId);
-        if (request.Paginate)
+            .ThenByDescending(item => item.DocumentId)
+            .ThenByDescending(item => item.Id);
+        if (request.Paginate && searchPage is null)
         {
             query = query.Skip((request.PageNumber - 1) * request.PageSize).Take(request.PageSize);
         }
@@ -114,11 +125,11 @@ public sealed class InvoiceViewingQueryExecutor(
         var mikroStarted = Stopwatch.GetTimestamp();
         if (request.CheckMikroStatus)
         {
-            items = await EnrichWithMikroStatusAsync(items, summary?.First, summary?.Last,
+            items = await EnrichWithMikroStatusAsync(items, searchPage?.First ?? summary?.First, searchPage?.Last ?? summary?.Last,
                 request.StartDate, request.EndDate, cancellationToken);
         }
 
-        var totalCount = summary?.Count ?? items.Count;
+        var totalCount = searchPage?.Count ?? summary?.Count ?? items.Count;
         var mikroMs = Stopwatch.GetElapsedTime(mikroStarted).TotalMilliseconds;
         if (authMs + mikroMs >= 1000)
         {
@@ -133,135 +144,6 @@ public sealed class InvoiceViewingQueryExecutor(
             request.Paginate ? request.PageSize : totalCount,
             items);
     }
-
-    private static IQueryable<UyumsoftInboxInvoice> ApplySearchQuery(
-        IQueryable<UyumsoftInboxInvoice> query,
-        InvoiceViewingListRequest request)
-    {
-        if (string.IsNullOrWhiteSpace(request.SearchText))
-        {
-            return query;
-        }
-
-        var searchText = request.SearchText.Trim();
-        var pattern = BuildLikePattern(searchText);
-
-        return request.SearchField switch
-        {
-            InvoiceViewingSearchField.InvoiceDate =>
-                TryParseDate(searchText, out var invoiceDate)
-                    ? ApplyEffectiveDateFilter(query, invoiceDate)
-                    : query.Where(_ => false),
-            InvoiceViewingSearchField.InvoiceId =>
-                query.Where(item => EF.Functions.Like(item.InvoiceId.ToUpper(), pattern)),
-            InvoiceViewingSearchField.DocumentId =>
-                query.Where(item => EF.Functions.Like(item.DocumentId.ToUpper(), pattern)),
-            InvoiceViewingSearchField.CustomerTitle =>
-                query.Where(item => EF.Functions.Like(item.CustomerTitle.ToUpper(), pattern)),
-            InvoiceViewingSearchField.CustomerTcknVkn =>
-                query.Where(item => EF.Functions.Like(item.CustomerTcknVkn.ToUpper(), pattern)),
-            InvoiceViewingSearchField.InvoiceTotal =>
-                TryParseDecimal(searchText, out var invoiceTotal)
-                    ? query.Where(item => item.InvoiceTotal == invoiceTotal)
-                    : query.Where(_ => false),
-            InvoiceViewingSearchField.DespatchId =>
-                query.Where(item => EF.Functions.Like(item.DespatchId.ToUpper(), pattern)),
-            InvoiceViewingSearchField.Status =>
-                query.Where(item =>
-                    EF.Functions.Like(item.Status.ToUpper(), pattern) ||
-                    EF.Functions.Like(item.StatusCode.ToUpper(), pattern) ||
-                    (item.EnvelopeStatusCode != null &&
-                     EF.Functions.Like(item.EnvelopeStatusCode.ToUpper(), pattern))),
-            InvoiceViewingSearchField.InvoiceType =>
-                query.Where(item => EF.Functions.Like(item.InvoiceType.ToUpper(), pattern)),
-            InvoiceViewingSearchField.EnvelopeIdentifier =>
-                query.Where(item => EF.Functions.Like(item.EnvelopeIdentifier.ToUpper(), pattern)),
-            InvoiceViewingSearchField.OrderDocumentId =>
-                query.Where(item => EF.Functions.Like(item.OrderDocumentId.ToUpper(), pattern)),
-            InvoiceViewingSearchField.Message =>
-                query.Where(item => EF.Functions.Like(item.Message.ToUpper(), pattern)),
-            InvoiceViewingSearchField.Any or null => ApplyAnySearchQuery(query, searchText, pattern),
-            _ => ApplyAnySearchQuery(query, searchText, pattern)
-        };
-    }
-
-    private static IQueryable<UyumsoftInboxInvoice> ApplyAnySearchQuery(
-        IQueryable<UyumsoftInboxInvoice> query,
-        string searchText,
-        string pattern)
-    {
-        var hasDate = TryParseDate(searchText, out var invoiceDate);
-        var dateStart = invoiceDate.Date;
-        var dateEndExclusive = dateStart.AddDays(1);
-        var hasTotal = TryParseDecimal(searchText, out var invoiceTotal);
-
-        return query.Where(item =>
-            EF.Functions.Like(item.InvoiceId.ToUpper(), pattern) ||
-            EF.Functions.Like(item.DocumentId.ToUpper(), pattern) ||
-            EF.Functions.Like(item.CustomerTitle.ToUpper(), pattern) ||
-            EF.Functions.Like(item.CustomerTcknVkn.ToUpper(), pattern) ||
-            EF.Functions.Like(item.InvoiceType.ToUpper(), pattern) ||
-            EF.Functions.Like(item.DespatchId.ToUpper(), pattern) ||
-            EF.Functions.Like(item.OrderDocumentId.ToUpper(), pattern) ||
-            EF.Functions.Like(item.Status.ToUpper(), pattern) ||
-            EF.Functions.Like(item.StatusCode.ToUpper(), pattern) ||
-            EF.Functions.Like(item.EnvelopeIdentifier.ToUpper(), pattern) ||
-            (item.EnvelopeStatusCode != null &&
-             EF.Functions.Like(item.EnvelopeStatusCode.ToUpper(), pattern)) ||
-            EF.Functions.Like(item.Message.ToUpper(), pattern) ||
-            (hasDate &&
-             (item.InvoiceDate ?? item.CreateDate) >= dateStart &&
-             (item.InvoiceDate ?? item.CreateDate) < dateEndExclusive) ||
-            (hasTotal && item.InvoiceTotal == invoiceTotal));
-    }
-
-    private static IQueryable<UyumsoftInboxInvoice> ApplyEffectiveDateFilter(
-        IQueryable<UyumsoftInboxInvoice> query,
-        DateTime invoiceDate)
-    {
-        var dateStart = invoiceDate.Date;
-        var dateEndExclusive = dateStart.AddDays(1);
-
-        return query.Where(item =>
-            (item.InvoiceDate ?? item.CreateDate) >= dateStart &&
-            (item.InvoiceDate ?? item.CreateDate) < dateEndExclusive);
-    }
-
-    private IQueryable<UyumsoftInboxInvoice> BuildListQuery(InvoiceViewingListRequest request)
-    {
-        var query = authDbContext.UyumsoftInboxInvoices
-            .AsNoTracking();
-
-        if (!HasTextSearchCriteria(request) || request.ApplyDateFilterWithSearch)
-        {
-            var startDate = request.StartDate.Date;
-            var endDateExclusive = request.EndDate.Date.AddDays(1);
-
-            query = query.Where(item =>
-                (item.InvoiceDate.HasValue &&
-                 item.InvoiceDate.Value >= startDate &&
-                 item.InvoiceDate.Value < endDateExclusive) ||
-                (!item.InvoiceDate.HasValue &&
-                 item.CreateDate.HasValue &&
-                 item.CreateDate.Value >= startDate &&
-                 item.CreateDate.Value < endDateExclusive));
-        }
-
-        query = ApplyStructuredFilters(query, request);
-
-        return query;
-    }
-
-    private static bool HasTextSearchCriteria(InvoiceViewingListRequest request) =>
-        !string.IsNullOrWhiteSpace(request.SearchText) ||
-        !string.IsNullOrWhiteSpace(request.InvoiceId) ||
-        !string.IsNullOrWhiteSpace(request.DespatchId) ||
-        !string.IsNullOrWhiteSpace(request.CustomerTitle) ||
-        !string.IsNullOrWhiteSpace(request.CustomerTcknVkn) ||
-        !string.IsNullOrWhiteSpace(request.DocumentId) ||
-        !string.IsNullOrWhiteSpace(request.OrderDocumentId) ||
-        !string.IsNullOrWhiteSpace(request.Status) ||
-        !string.IsNullOrWhiteSpace(request.InvoiceType);
 
     public async Task<InvoiceViewingListItemDto> GetByDocumentIdAsync(
         string documentId,
@@ -416,91 +298,6 @@ public sealed class InvoiceViewingQueryExecutor(
             throw new ArgumentException("Maximum invoice total can not be lower than minimum invoice total.", nameof(request.MaxInvoiceTotal));
         }
     }
-
-    private static IQueryable<UyumsoftInboxInvoice> ApplyStructuredFilters(
-        IQueryable<UyumsoftInboxInvoice> query,
-        InvoiceViewingListRequest request)
-    {
-        query = ApplyTextFilter(query, request.InvoiceId, item => item.InvoiceId);
-        query = ApplyTextFilter(query, request.DespatchId, item => item.DespatchId);
-        query = ApplyTextFilter(query, request.CustomerTitle, item => item.CustomerTitle);
-        query = ApplyTextFilter(query, request.CustomerTcknVkn, item => item.CustomerTcknVkn);
-        query = ApplyTextFilter(query, request.OrderDocumentId, item => item.OrderDocumentId);
-        query = ApplyTextFilter(query, request.InvoiceType, item => item.InvoiceType);
-
-        if (!string.IsNullOrWhiteSpace(request.DocumentId))
-        {
-            var pattern = BuildLikePattern(request.DocumentId);
-            query = query.Where(item =>
-                EF.Functions.Like(item.DocumentId.ToUpper(), pattern) ||
-                (item.ServiceDocumentId != null && EF.Functions.Like(item.ServiceDocumentId.ToUpper(), pattern)) ||
-                (item.LocalDocumentId != null && EF.Functions.Like(item.LocalDocumentId.ToUpper(), pattern)));
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.Status))
-        {
-            var pattern = BuildLikePattern(request.Status);
-            query = query.Where(item =>
-                EF.Functions.Like(item.Status.ToUpper(), pattern) ||
-                EF.Functions.Like(item.StatusCode.ToUpper(), pattern) ||
-                (item.EnvelopeStatusCode != null && EF.Functions.Like(item.EnvelopeStatusCode.ToUpper(), pattern)));
-        }
-
-        if (request.MinInvoiceTotal.HasValue)
-        {
-            query = query.Where(item => item.InvoiceTotal >= request.MinInvoiceTotal.Value);
-        }
-
-        if (request.MaxInvoiceTotal.HasValue)
-        {
-            query = query.Where(item => item.InvoiceTotal <= request.MaxInvoiceTotal.Value);
-        }
-
-        if (request.HasDespatchId.HasValue)
-        {
-            query = request.HasDespatchId.Value
-                ? query.Where(item =>
-                    item.DespatchId != string.Empty &&
-                    item.DespatchId != "-" &&
-                    item.DespatchId != "--" &&
-                    item.DespatchId != "---")
-                : query.Where(item =>
-                    item.DespatchId == string.Empty ||
-                    item.DespatchId == "-" ||
-                    item.DespatchId == "--" ||
-                    item.DespatchId == "---");
-        }
-
-        return query;
-    }
-
-    private static IQueryable<UyumsoftInboxInvoice> ApplyTextFilter(
-        IQueryable<UyumsoftInboxInvoice> query,
-        string? value,
-        System.Linq.Expressions.Expression<Func<UyumsoftInboxInvoice, string>> propertySelector)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return query;
-        }
-
-        var pattern = BuildLikePattern(value);
-        return query.Where(item => EF.Functions.Like(EF.Property<string>(item, GetPropertyName(propertySelector)).ToUpper(), pattern));
-    }
-
-    private static string GetPropertyName(
-        System.Linq.Expressions.Expression<Func<UyumsoftInboxInvoice, string>> propertySelector)
-    {
-        if (propertySelector.Body is System.Linq.Expressions.MemberExpression memberExpression)
-        {
-            return memberExpression.Member.Name;
-        }
-
-        throw new ArgumentException("Property selector must point to a string property.", nameof(propertySelector));
-    }
-
-    private static string BuildLikePattern(string value) =>
-        $"%{value.Trim().ToUpperInvariant()}%";
 
     private static string NormalizeCustomerTitle(string value) =>
         string.IsNullOrWhiteSpace(value)

@@ -45,6 +45,9 @@ public interface ITrendyolGoIntegrationService
 
     Task<JsonElement> GetProductBatchResultAsync(string batchRequestId, CancellationToken cancellationToken);
 
+    Task<JsonElement> GetTrackedProductBatchResultAsync(string batchRequestId, CancellationToken cancellationToken)
+        => GetProductBatchResultAsync(batchRequestId, cancellationToken);
+
     Task<JsonElement> ListProductsAsync(
         TrendyolGoProductListRequest request,
         CancellationToken cancellationToken);

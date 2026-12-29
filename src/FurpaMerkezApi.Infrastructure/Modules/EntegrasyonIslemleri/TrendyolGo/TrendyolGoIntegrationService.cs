@@ -1,14 +1,18 @@
 using System.Globalization;
 using System.Text.Json;
 using FurpaMerkezApi.Application.Modules.EntegrasyonIslemleri.TrendyolGo;
+using FurpaMerkezApi.Infrastructure.Persistence;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.TrendyolGo;
 
-internal sealed class TrendyolGoIntegrationService(
+internal sealed partial class TrendyolGoIntegrationService(
     TrendyolGoApiClient apiClient,
     IOptionsMonitor<TrendyolGoOptions> options,
-    TrendyolGoRuntimeSettingsProvider runtimeSettingsProvider)
+    TrendyolGoRuntimeSettingsProvider runtimeSettingsProvider,
+    AuthDbContext? history = null,
+    IMemoryCache? cache = null)
     : ITrendyolGoIntegrationService
 {
     private static readonly HashSet<string> AllowedStatuses = new(StringComparer.OrdinalIgnoreCase)
@@ -389,18 +393,6 @@ internal sealed class TrendyolGoIntegrationService(
         return ReadOptionalJson(
             await apiClient.PostAsync($"{ProductRootPath()}/price-and-inventory", payload, cancellationToken),
             "Price and inventory update");
-    }
-
-    public async Task<JsonElement> GetProductBatchResultAsync(
-        string batchRequestId,
-        CancellationToken cancellationToken)
-    {
-        batchRequestId = RequireIdentifier(batchRequestId, nameof(batchRequestId));
-        return TrendyolGoBatchReporting.Append(ReadRequiredJson(
-            await apiClient.GetAsync(
-                $"{ProductRootPath()}/batch-requests/{Uri.EscapeDataString(batchRequestId)}",
-                cancellationToken),
-            "Product batch result"));
     }
 
     public async Task<JsonElement> ListProductsAsync(

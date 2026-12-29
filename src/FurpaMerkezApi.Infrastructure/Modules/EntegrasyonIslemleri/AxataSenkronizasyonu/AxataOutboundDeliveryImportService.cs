@@ -44,6 +44,7 @@ internal sealed class AxataOutboundDeliveryImportService(
     private const string C03MovementType = "C03";
     private const string C04LegacyMovementType = "C4";
     private const string G02MovementType = "G02";
+    internal const string WaitingForEDespatch = "G02 için sevkin e-irsaliyesi bekleniyor.";
     private const string CompanyCode = "01";
     private const string WarehouseCode = "01";
     private const int TransitWarehouseNo = 60;
@@ -1009,6 +1010,16 @@ internal sealed class AxataOutboundDeliveryImportService(
                 {
                     break;
                 }
+            }
+            catch (OperationConflictException exception) when (
+                exception.ErrorCode == OperationConflictErrorCodes.WarehouseReceivingEDespatchRequired)
+            {
+                // A marker can be present but not yet confirmed when acceptance rechecks it.
+                skippedDocumentCount++;
+                failures.Add(new AxataOutboundDeliveryImportFailureDto(
+                    analysis.Document.AxataSequenceNo, analysis.Document.AxataDeliveryNo, WaitingForEDespatch));
+                if (!request.ContinueOnError)
+                    break;
             }
             catch (Exception exception)
             {
@@ -4209,7 +4220,9 @@ internal sealed class AxataOutboundDeliveryImportService(
                 movement.sth_giris_depo_no ?? 0,
                 movement.sth_nakliyedeposu ?? 0,
                 movement.sth_nakliyedurumu ?? 0,
-                movement.sth_normal_iade ?? NormalMovement))
+                movement.sth_normal_iade ?? NormalMovement,
+                movement.sth_belge_no,
+                movement.sth_aciklama))
             .ToArrayAsync(cancellationToken);
     }
 
@@ -4352,6 +4365,9 @@ internal sealed class AxataOutboundDeliveryImportService(
         return result;
     }
 
+    internal static bool HasG02Marker(string? number, string? uuid) =>
+        number?.Trim().StartsWith("FRM", StringComparison.OrdinalIgnoreCase) == true && Guid.TryParse(uuid, out _);
+
     private static string? BuildG02Warning(
         AxataOutboundDeliveryDocument document,
         IReadOnlyCollection<DEPOLAR_ARASI_SIPARISLER> orderLines,
@@ -4466,7 +4482,9 @@ internal sealed class AxataOutboundDeliveryImportService(
             return "Mikro sevk fisi hedef depo icin bekleyen mal kabul durumunda degil.";
         }
 
-        return null;
+        // The acceptance service still verifies the lock and can repair it from a completed submission.
+        return matchedLines.Any(x => !HasG02Marker(x.ShipmentLine.DocumentNo, x.ShipmentLine.Description))
+            ? WaitingForEDespatch : null;
     }
 
     private static bool CanAcknowledgeExistingG02Receiving(G02DeliveryAnalysis analysis) =>
@@ -7192,7 +7210,9 @@ internal sealed record LinkedWarehouseShipmentLine(
     int CurrentWarehouseNo,
     int TransitWarehouseNo,
     byte ShippingState,
-    byte NormalReturn);
+    byte NormalReturn,
+    string? DocumentNo,
+    string? Description);
 
 internal sealed record OutboundDeliveryAuditFetchResult(
     bool IsSuccess,

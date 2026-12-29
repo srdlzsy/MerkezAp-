@@ -519,7 +519,7 @@ public sealed class TrendyolGoController(
     public async Task<ActionResult<JsonElement>> GetProductBatchResult(
         string batchRequestId,
         CancellationToken cancellationToken) =>
-        Ok(await service.GetProductBatchResultAsync(batchRequestId, cancellationToken));
+        Ok(await service.GetTrackedProductBatchResultAsync(batchRequestId, cancellationToken));
 
     [HttpPut("products/sale-on")]
     [Authorize(Policy = StoreProductsManagePolicy)]
