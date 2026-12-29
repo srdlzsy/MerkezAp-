@@ -95,4 +95,57 @@ public sealed class CashTurnoverQueryTests
         Assert.Equal(20, detail.Header.FuturesSalesTotal);
         Assert.Equal(old.TotalCollectionAmount, detail.Header.TotalCollectionAmount);
     }
+
+    [SqlServerFact]
+    public async Task Overview_ClassifiesCheckVoucherPaymentsWithMethodZeroAsGiftCard()
+    {
+        await using var db = await TemporarySqlServerDatabase.CreateAsync();
+        await using var shop = new ShopigoCiroDbContext(new DbContextOptionsBuilder<ShopigoCiroDbContext>()
+            .UseSqlServer(db.ConnectionString).Options);
+        await using var mikro = new MikroDbContext(new DbContextOptionsBuilder<MikroDbContext>()
+            .UseSqlServer(db.ConnectionString).Options);
+        await shop.Database.EnsureCreatedAsync();
+        await shop.Database.ExecuteSqlRawAsync("""
+            CREATE TABLE groups_data (code nvarchar(30), type nvarchar(20));
+            CREATE TABLE DEPOLAR (dep_no int,dep_adi nvarchar(30),dep_bolge_kodu nvarchar(30),dep_iptal bit,dep_hidden bit);
+            INSERT DEPOLAR VALUES (116,'OZLUCE','2',0,0);
+            SET IDENTITY_INSERT payment_methods ON;
+            INSERT payment_methods (id,name,pavo_type,pavo_mediator,status)
+            VALUES (2,'Nakit',1,1,1),(17,'Furpa Birlik Kart',0,0,1);
+            SET IDENTITY_INSERT payment_methods OFF;
+            """);
+
+        var date = new DateTime(2026, 11, 8);
+        shop.Branches.Add(new ShopigoBranch { DepoId = 116, Name = "OZLUCE" });
+        shop.ReceivedSales.AddRange(
+            new ShopigoReceivedSale { Subeno = "116", Kasano = "1", ReceivedAt = date.AddHours(10), TotalPrice = 1500, Status = "4", Uuid = "s-cek", ReceiptNumber = "0001" },
+            new ShopigoReceivedSale { Subeno = "116", Kasano = "1", ReceivedAt = date.AddHours(11), TotalPrice = 250, Status = "4", Uuid = "s-unk", ReceiptNumber = "0002" },
+            new ShopigoReceivedSale { Subeno = "116", Kasano = "1", ReceivedAt = date.AddHours(12), TotalPrice = 100, Status = "4", Uuid = "s-store", ReceiptNumber = "0003" });
+        shop.Payments.AddRange(
+            new ShopigoPayment { SaleUuid = "s-cek", PaymentMethodId = null, PaymentMethod = "0", CekNo = "2475451605000579", Amount = 1500 },
+            new ShopigoPayment { SaleUuid = "s-unk", PaymentMethodId = null, PaymentMethod = "0", CekNo = null, Amount = 250 },
+            new ShopigoPayment { SaleUuid = "s-store", PaymentMethodId = 17, PaymentMethod = "0", CekNo = "3877201605001567", Amount = 100 });
+        await shop.SaveChangesAsync();
+
+        var executor = new CashTurnoverQueryExecutor(shop, mikro);
+        var overview = await executor.GetOverviewAsync(new(116, date, date, CashTurnoverSource.New), default);
+
+        Assert.Equal(1500, overview.DailyGiftCardPayment);
+        Assert.Equal(1850, overview.DailyCollectionTotal);
+
+        var checkMethod = Assert.Single(overview.PaymentMethods, m => m.PaymentMethodCode == "CEK");
+        Assert.Equal("Hediye / Alışveriş Çeki", checkMethod.PaymentMethodName);
+        Assert.Equal("GiftCard", checkMethod.Category);
+        Assert.True(checkMethod.IsKnown);
+        Assert.Equal(1500, checkMethod.Amount);
+
+        var unknownMethod = Assert.Single(overview.PaymentMethods, m => m.PaymentMethodCode == "0" && m.PaymentMethodId == null);
+        Assert.Equal("Unknown", unknownMethod.Category);
+        Assert.False(unknownMethod.IsKnown);
+        Assert.Equal(250, unknownMethod.Amount);
+
+        var storeCardMethod = Assert.Single(overview.PaymentMethods, m => m.PaymentMethodId == 17);
+        Assert.Equal("StoreCard", storeCardMethod.Category);
+        Assert.Equal(100, storeCardMethod.Amount);
+    }
 }

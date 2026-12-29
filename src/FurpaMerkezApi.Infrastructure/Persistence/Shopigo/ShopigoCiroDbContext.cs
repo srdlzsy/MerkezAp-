@@ -63,6 +63,7 @@ public sealed class ShopigoCiroDbContext(DbContextOptions<ShopigoCiroDbContext> 
             entity.Property(item => item.SaleUuid).HasColumnName("sale_uuid");
             entity.Property(item => item.PaymentMethod).HasColumnName("payment_method");
             entity.Property(item => item.PaymentMethodId).HasColumnName("payment_method_id");
+            entity.Property(item => item.CekNo).HasColumnName("cek_no");
             entity.Property(item => item.Amount).HasColumnName("amount");
             entity.Property(item => item.Refunded).HasColumnName("refunded");
             entity.Property(item => item.DeletedAt).HasColumnName("deleted_at");

@@ -12,6 +12,8 @@ public sealed class YeniKasaAnalizleriService(
     : IYeniKasaAnalizleriService
 {
     private const string CompletedReceivedSaleStatus = "4";
+    private const string CheckVoucherMethodCode = "CEK";
+    private const string CheckVoucherMethodName = "Hediye / Alışveriş Çeki";
     private const int MaxTake = 2000;
 
     public async Task<IReadOnlyCollection<YeniKasaCiroOzetItemDto>> GetCiroOzetiAsync(
@@ -214,7 +216,7 @@ public sealed class YeniKasaAnalizleriService(
                     paymentMethod?.PavoType,
                     grouped.Count(),
                     amount,
-                    paymentMethod is not null,
+                    first.IsKnown,
                     grouped.Select(item => item.SaleUuid).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
                     category == PaymentCategory.None ? 0d : amount);
             })
@@ -378,7 +380,7 @@ public sealed class YeniKasaAnalizleriService(
                 .Select(item =>
                 {
                     var paymentMethod = item.Method;
-                    var category = ClassifyPaymentMethod(paymentMethod, item.PaymentMethodCode);
+                    var category = item.Category;
 
                     return new YeniKasaFisOdemeSatiriDto(
                         item.Id,
@@ -603,13 +605,33 @@ public sealed class YeniKasaAnalizleriService(
                     payment.Refunded == 0 &&
                     payment.SaleUuid != null &&
                     currentChunk.Contains(payment.SaleUuid))
-                .Select(payment => new PaymentRow(
+                .Select(payment => new
+                {
                     payment.Id,
-                    payment.SaleUuid ?? string.Empty,
-                    payment.PaymentMethod ?? string.Empty,
-                    payment.Amount ?? 0d,
-                    payment.PaymentMethodId))
-                .ToListAsync(cancellationToken));
+                    SaleUuid = payment.SaleUuid ?? string.Empty,
+                    PaymentMethodCode = payment.PaymentMethod ?? string.Empty,
+                    Amount = payment.Amount ?? 0d,
+                    payment.PaymentMethodId,
+                    payment.CekNo
+                })
+                .ToListAsync(cancellationToken)
+                is var chunkRows
+                ? chunkRows.Select(payment =>
+                {
+                    var code = payment.PaymentMethodCode.Trim();
+                    var isCheckVoucher = !(payment.PaymentMethodId is > 0) &&
+                                         (code.Length == 0 || code == "0") &&
+                                         !string.IsNullOrWhiteSpace(payment.CekNo);
+
+                    return new PaymentRow(
+                        payment.Id,
+                        payment.SaleUuid,
+                        isCheckVoucher ? CheckVoucherMethodCode : code,
+                        payment.Amount,
+                        payment.PaymentMethodId,
+                        isCheckVoucher);
+                })
+                : []);
         }
 
         if (rows.Count == 0)
@@ -629,6 +651,11 @@ public sealed class YeniKasaAnalizleriService(
 
         foreach (var row in rows)
         {
+            if (row.IsCheckVoucher)
+            {
+                continue;
+            }
+
             if (row.PaymentMethodId is > 0)
             {
                 row.Method = byId.GetValueOrDefault(row.PaymentMethodId.Value);
@@ -939,7 +966,7 @@ public sealed class YeniKasaAnalizleriService(
             {
                 collected += (decimal)row.Amount;
             }
-            unknown |= row.Method is null;
+            unknown |= !row.IsKnown;
         }
 
         static double Amount(decimal amount) => (double)Math.Round(amount, 2, MidpointRounding.AwayFromZero);
@@ -1285,12 +1312,14 @@ public sealed class YeniKasaAnalizleriService(
         string SaleUuid,
         string PaymentMethodCode,
         double Amount,
-        int? PaymentMethodId)
+        int? PaymentMethodId,
+        bool IsCheckVoucher = false)
     {
         public PaymentMethodInfo? Method { get; set; }
-        public PaymentCategory Category => ClassifyPaymentMethod(Method, PaymentMethodCode);
-        public string Name => FirstNonEmpty(Method?.Name, $"Tanımsız ({PaymentMethodCode})");
+        public PaymentCategory Category => IsCheckVoucher ? PaymentCategory.GiftCard : ClassifyPaymentMethod(Method, PaymentMethodCode);
+        public string Name => IsCheckVoucher ? CheckVoucherMethodName : FirstNonEmpty(Method?.Name, $"Tanımsız ({PaymentMethodCode})");
         public int? MethodId => Method?.Id ?? PaymentMethodId;
+        public bool IsKnown => IsCheckVoucher || Method is not null;
     }
 
     private sealed record ItemTotals(

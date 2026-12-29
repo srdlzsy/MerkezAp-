@@ -105,6 +105,26 @@ public sealed class YeniKasaAnalizleriTests : IDisposable
     }
 
     [Fact]
+    public async Task CheckVoucherPayment_WithMethodZeroAndCekNo_IsClassifiedAsKnownGiftCard()
+    {
+        var payment = Pay(null, "0", 100);
+        payment.CekNo = "2475451605000579";
+        db.Payments.Add(payment);
+        await db.SaveChangesAsync();
+
+        Assert.Empty(await service.GetAnomalilerAsync(Request, default));
+        var kasa = Assert.Single(await service.GetKasaOzetiAsync(Request, default));
+        Assert.Equal(100, kasa.GiftCardTotal);
+        Assert.Equal(0, kasa.UnknownPaymentTotal);
+
+        var method = Assert.Single(await service.GetOdemeTipleriAsync(Request, default));
+        Assert.Equal("CEK", method.PaymentMethodCode);
+        Assert.Equal("Hediye / Alışveriş Çeki", method.PaymentMethodName);
+        Assert.Equal("GiftCard", method.Category);
+        Assert.True(method.IsKnown);
+    }
+
+    [Fact]
     public async Task UuidLookup_EnforcesWarehouseAndReceiptSearchPrecedesLimit()
     {
         db.ReceivedSales.Add(Sale("b"));

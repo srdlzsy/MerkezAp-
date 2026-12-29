@@ -12,6 +12,8 @@ public sealed class ShopigoPayment
 
     public int? PaymentMethodId { get; set; }
 
+    public string? CekNo { get; set; }
+
     public int Refunded { get; set; }
 
     public DateTime? DeletedAt { get; set; }

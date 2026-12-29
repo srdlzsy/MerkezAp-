@@ -827,6 +827,7 @@ public sealed partial class CashTurnoverQueryExecutor(
                 PaymentId = payment.Id,
                 payment.PaymentMethodId,
                 PaymentMethodCode = payment.PaymentMethod ?? string.Empty,
+                payment.CekNo,
                 Amount = payment.Amount ?? 0d
             })
             .ToListAsync(cancellationToken);
@@ -839,7 +840,7 @@ public sealed partial class CashTurnoverQueryExecutor(
             row.SaleUuid,
             row.SaleTotal,
             row.PaymentId,
-            new MethodKey(row.PaymentMethodId is > 0 ? row.PaymentMethodId : null, row.PaymentMethodCode.Trim()),
+            BuildMethodKey(row.PaymentMethodId, row.PaymentMethodCode, row.CekNo),
             row.Amount)));
     }
 

@@ -7,6 +7,22 @@ namespace FurpaMerkezApi.Infrastructure.Modules.KasaIslemleri.KasaCirolari;
 
 public sealed partial class CashTurnoverQueryExecutor
 {
+    private const string CheckVoucherMethodCode = "CEK";
+    private const string CheckVoucherMethodName = "Hediye / Alışveriş Çeki";
+
+    private static MethodKey BuildMethodKey(int? paymentMethodId, string? paymentMethodCode, string? cekNo)
+    {
+        var id = paymentMethodId is > 0 ? paymentMethodId : null;
+        var code = paymentMethodCode?.Trim() ?? string.Empty;
+
+        if (!id.HasValue && (code.Length == 0 || code == "0") && !string.IsNullOrWhiteSpace(cekNo))
+        {
+            return new MethodKey(null, CheckVoucherMethodCode);
+        }
+
+        return new MethodKey(id, code);
+    }
+
     private async Task<KasaCiroBranchDto[]> LoadMissingBranchesAsync(
         CashTurnoverOverviewRequest request, IReadOnlyCollection<CashTurnoverBranchOverviewItemDto> rows,
         CancellationToken cancellationToken)
@@ -41,6 +57,11 @@ public sealed partial class CashTurnoverQueryExecutor
         var methods = await shopigoCiroDbContext.PaymentMethods.AsNoTracking().ToArrayAsync(cancellationToken);
         return requested.ToDictionary(key => key, key =>
         {
+            if (!key.Id.HasValue && string.Equals(key.Code, CheckVoucherMethodCode, StringComparison.Ordinal))
+            {
+                return new PaymentMethodInfo(null, CheckVoucherMethodName, null, null, PaymentCategory.GiftCard);
+            }
+
             var row = methods.FirstOrDefault(m => m.Id == key.Id);
             if (row == null && !key.Id.HasValue && int.TryParse(key.Code, out var code) && code > 0)
             {
