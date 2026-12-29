@@ -150,23 +150,10 @@ public sealed class WarehouseMovementMikroSnapshotReader(
         }
 
         (List<WarehouseMovementProjection> WarehouseRows, List<CompanyMovementProjection> CompanyRows) rows;
-        if (!IsSqlServerProvider())
-        {
-            rows = (await QueryAsync(), await QueryCompanyMovementsAsync());
-        }
-        else
-        {
-            var executionStrategy = mikroDbContext.Database.CreateExecutionStrategy();
-            rows = await executionStrategy.ExecuteAsync(async () =>
-            {
-                await using var transaction = await mikroDbContext.Database.BeginTransactionAsync(
-                    IsolationLevel.ReadUncommitted,
-                    cancellationToken);
-                var result = (await QueryAsync(), await QueryCompanyMovementsAsync());
-                await transaction.CommitAsync(cancellationToken);
-                return result;
-            });
-        }
+        rows = await mikroDbContext.WithIsolationAsync(
+            IsolationLevel.ReadUncommitted,
+            async () => (await QueryAsync(), await QueryCompanyMovementsAsync()),
+            cancellationToken);
 
         var warehouseRows = rows.WarehouseRows
             .Where(row => row.SourceWarehouseNo > 0 && row.DocumentDate.HasValue)
@@ -204,8 +191,6 @@ public sealed class WarehouseMovementMikroSnapshotReader(
         return new MovementQueryResult(warehouseRows, companyRows);
     }
 
-    private bool IsSqlServerProvider() =>
-        mikroDbContext.Database.ProviderName?.Contains("SqlServer", StringComparison.OrdinalIgnoreCase) == true;
 
     private sealed record WarehouseMovementProjection(
         string DocumentSerie,

@@ -140,7 +140,7 @@ public sealed class CompanyOrderListQueryExecutor(MikroDbContext mikroDbContext)
             .ThenBy(document => document.sip_evrakno_seri)
             .ThenBy(document => document.sip_evrakno_sira);
 
-        var documents = await query.ToListAsync(cancellationToken);
+        var documents = await query.ToCommittedListAsync(mikroDbContext, cancellationToken);
 
         return documents
             .Select(document => new CompanyOrderListItemDto(

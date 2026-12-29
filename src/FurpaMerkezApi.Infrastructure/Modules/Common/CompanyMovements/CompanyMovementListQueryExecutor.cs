@@ -308,27 +308,12 @@ public sealed class CompanyMovementListQueryExecutor(MikroDbContext mikroDbConte
         IQueryable<T> query,
         CancellationToken cancellationToken)
     {
-        if (!IsSqlServerProvider())
-        {
-            return await query.ToListAsync(cancellationToken);
-        }
-
-        var executionStrategy = mikroDbContext.Database.CreateExecutionStrategy();
-
-        return await executionStrategy.ExecuteAsync(async () =>
-        {
-            await using var readTransaction = await mikroDbContext.Database.BeginTransactionAsync(
-                IsolationLevel.ReadUncommitted,
-                cancellationToken);
-            var result = await query.ToListAsync(cancellationToken);
-            await readTransaction.CommitAsync(cancellationToken);
-
-            return result;
-        });
+        return await mikroDbContext.WithIsolationAsync(
+            IsolationLevel.ReadUncommitted,
+            () => query.ToListAsync(cancellationToken),
+            cancellationToken);
     }
 
-    private bool IsSqlServerProvider() =>
-        mikroDbContext.Database.ProviderName?.Contains("SqlServer", StringComparison.OrdinalIgnoreCase) == true;
 
     private sealed record DocumentIdentity(
         DateTime? DocumentDate,

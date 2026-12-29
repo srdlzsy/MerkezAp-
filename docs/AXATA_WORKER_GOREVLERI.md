@@ -34,6 +34,14 @@ Siparis AXATA'ya basariyla ulastiginda Mikro kaynak satirlari gonderildi olarak 
 
 Basarili C01, C02, G01 ve G02 siparis gonderimleri Belge Akis Takibine `AXATA Siparisi Gonderildi` adimiyla yazilir. Kaynak ve hedef depolar fiziksel hareket yonunde kaydedilir.
 
+### Kısmi sipariş aktarımını önleme
+
+- C01, C02, G01 ve G02 için manuel gönderim ve worker aynı kontrolleri kullanır. Mikro sipariş listesi ve detayı tamamlanmış kayıtları okur.
+- Gönderimden hemen önce API, hazırlanan evrakı Mikro satırlarıyla yeniden karşılaştırır. Satır kimliği, stok, miktar veya depo/cari değişirse gönderim durur.
+- AXATA yanıtından sonra çıkışlar ENT000/ENT001, girişler ENT013_MST/ENT013 üzerinden doğrulanır. Eksik veya farklı içerik başarı sayılmaz.
+- API, Mikro satırlarını yeniden kontrol eder ve yalnız pakete giren satır kimliklerini işaretler. Doğrudan veritabanı yolunda son kontrol ve işaretleme tek kısa işlemde yapılır. AXATA yanıtı beklenirken Mikro kilidi tutulmaz.
+- Uyuşmazlıkta evrak numarasıyla Mikro ve AXATA satırlarını karşılaştırın. Gönderim işaretlerini elle topluca değiştirmeyin. AXATA’da mevcut ve eşleşen kayıt tekrar gönderilmeden doğrulanabilir. Bu kontrol geçmişte tamamen işaretlenmiş siparişleri yeniden açmaz.
+
 ### G01 Siparislerinde Seri Kontrolu
 
 - Firma siparisi liste anahtari, detay sorgusu ve AXATA G01 mal kabul donusu ayni seri kuralini kullanir: `null`, bos veya yalniz bosluk olan seri desteklenmez.

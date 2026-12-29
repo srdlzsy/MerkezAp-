@@ -872,8 +872,6 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             : string.Empty;
 
         return $"""
-                    SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
-
                     WITH {cteBlock}
                     SELECT {topClause}
                         {barcodeExpression} AS Barcode,

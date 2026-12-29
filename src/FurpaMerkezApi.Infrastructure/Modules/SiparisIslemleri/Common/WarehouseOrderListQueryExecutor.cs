@@ -83,7 +83,7 @@ public sealed class WarehouseOrderListQueryExecutor(MikroDbContext mikroDbContex
                 DeliveryDate = grouped.Max(item => item.order.ssip_teslim_tarih)
             };
 
-        var documents = await query.ToListAsync(cancellationToken);
+        var documents = await query.ToCommittedListAsync(mikroDbContext, cancellationToken);
 
         return documents
             .Where(document => !request.ExcludeAxataSent || document.AxataSentLineCount < document.LineCount)

@@ -255,24 +255,10 @@ public sealed class CompanyDocumentTrackingService(
         IQueryable<T> query,
         CancellationToken cancellationToken)
     {
-        if (!IsSqlServerProvider())
-        {
-            return await query.ToListAsync(cancellationToken);
-        }
-
-        var executionStrategy = mikroDbContext.Database.CreateExecutionStrategy();
-
-        return await executionStrategy.ExecuteAsync(async () =>
-        {
-            await using var transaction = await mikroDbContext.Database.BeginTransactionAsync(
-                IsolationLevel.ReadUncommitted,
-                cancellationToken);
-            var result = await query.ToListAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-            return result;
-        });
+        return await mikroDbContext.WithIsolationAsync(
+            IsolationLevel.ReadUncommitted,
+            () => query.ToListAsync(cancellationToken),
+            cancellationToken);
     }
 
-    private bool IsSqlServerProvider() =>
-        mikroDbContext.Database.ProviderName?.Contains("SqlServer", StringComparison.OrdinalIgnoreCase) == true;
 }

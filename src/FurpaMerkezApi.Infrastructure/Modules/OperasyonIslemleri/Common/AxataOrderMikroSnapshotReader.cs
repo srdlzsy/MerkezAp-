@@ -155,23 +155,10 @@ public sealed class AxataOrderMikroSnapshotReader(
         }
 
         (List<WarehouseOrderProjection> WarehouseRows, List<CompanyOrderProjection> CompanyRows) result;
-        if (!IsSqlServerProvider())
-        {
-            result = (await QueryWarehouseOrdersAsync(), await QueryCompanyOrdersAsync());
-        }
-        else
-        {
-            var strategy = mikroDbContext.Database.CreateExecutionStrategy();
-            result = await strategy.ExecuteAsync(async () =>
-            {
-                await using var transaction = await mikroDbContext.Database.BeginTransactionAsync(
-                    IsolationLevel.ReadUncommitted,
-                    cancellationToken);
-                var rows = (await QueryWarehouseOrdersAsync(), await QueryCompanyOrdersAsync());
-                await transaction.CommitAsync(cancellationToken);
-                return rows;
-            });
-        }
+        result = await mikroDbContext.WithIsolationAsync(
+            IsolationLevel.ReadCommitted,
+            async () => (await QueryWarehouseOrdersAsync(), await QueryCompanyOrdersAsync()),
+            cancellationToken);
 
         var rows = new List<AxataOrderMikroRow>();
         foreach (var order in result.WarehouseRows)
@@ -283,8 +270,6 @@ public sealed class AxataOrderMikroSnapshotReader(
             WarehouseFor(CompanyReceivingTask));
     }
 
-    private bool IsSqlServerProvider() =>
-        mikroDbContext.Database.ProviderName?.Contains("SqlServer", StringComparison.OrdinalIgnoreCase) == true;
 
     private sealed record WarehouseOrderProjection(
         string DocumentSerie,

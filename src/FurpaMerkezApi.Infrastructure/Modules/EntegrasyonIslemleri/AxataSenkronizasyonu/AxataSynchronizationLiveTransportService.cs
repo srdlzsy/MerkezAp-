@@ -6,6 +6,7 @@ using FurpaMerkezApi.Application.Modules.Common.CompanyMovements;
 using FurpaMerkezApi.Application.Modules.SiparisIslemleri.Common;
 using Microsoft.Extensions.Options;
 using FurpaMerkezApi.Infrastructure.Persistence.Axata;
+using FurpaMerkezApi.Infrastructure.Modules.SiparisIslemleri.Common;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using AxataInbound = FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.AxataSenkronizasyonu.ServiceReferences.Main.WMSServiceCore.Models.Inbounds;
@@ -18,6 +19,7 @@ namespace FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.AxataSenkro
 internal sealed class AxataSynchronizationLiveTransportService(
     IOptionsMonitor<AxataSynchronizationOptions> options,
     AxataDbContext axataDbContext,
+    AxataOrderSentFlagService sentFlagService,
     ILogger<AxataSynchronizationLiveTransportService> logger)
 {
     private const string DefaultBranchCode = "01";
@@ -134,6 +136,8 @@ internal sealed class AxataSynchronizationLiveTransportService(
                 EnsureNoOutboundOrderConflict(payload, existingOrder);
 
                 ValidateOutboundOrderPayload(payload);
+                await sentFlagService.ValidateBeforeSendAsync(
+                    AxataOrderSnapshot.From(detail, WarehouseOrderListDirection.Received), cancellationToken);
 
                 try
                 {
@@ -178,7 +182,7 @@ internal sealed class AxataSynchronizationLiveTransportService(
                 {
                     throw;
                 }
-                catch (Exception exception)
+                catch (Exception exception) when (exception is not AxataOutboundOrderValidationException)
                 {
                     if (await RecoverExistingOutboundOrderAsync(payload, cancellationToken))
                     {
@@ -303,7 +307,7 @@ internal sealed class AxataSynchronizationLiveTransportService(
                 ValuesEqual(existing.LineNo, expected.S01KALN.ToString(CultureInfo.InvariantCulture)) &&
                 ValuesEqual(existing.StockCode, expected.S01SKU) &&
                 ValuesEqual(existing.WarehouseCode, expected.S01DEPO) &&
-                Math.Abs((existing.Quantity ?? decimal.MinValue) - Convert.ToDecimal(expected.S01MIKT, CultureInfo.InvariantCulture)) <= 0.000001m);
+                existing.Quantity.HasValue && Math.Abs(existing.Quantity.Value - Convert.ToDecimal(expected.S01MIKT, CultureInfo.InvariantCulture)) <= 0.000001m);
             if (matchIndex < 0)
             {
                 return false;
@@ -455,6 +459,8 @@ internal sealed class AxataSynchronizationLiveTransportService(
                 EnsureNoOutboundOrderConflict(payload, existingOrder);
 
                 ValidateOutboundOrderPayload(payload);
+                await sentFlagService.ValidateBeforeSendAsync(
+                    AxataOrderSnapshot.From(detail, CompanyOrderListDirection.Received), cancellationToken);
 
                 try
                 {
@@ -500,7 +506,7 @@ internal sealed class AxataSynchronizationLiveTransportService(
                 {
                     throw;
                 }
-                catch (Exception exception)
+                catch (Exception exception) when (exception is not AxataOutboundOrderValidationException)
                 {
                     if (await RecoverExistingOutboundOrderAsync(payload, cancellationToken))
                     {
@@ -530,6 +536,7 @@ internal sealed class AxataSynchronizationLiveTransportService(
             configuration,
             operationName,
             payload,
+            AxataOrderSnapshot.From(detail, CompanyOrderListDirection.Issued),
             $"G01 satici/tedarikci kodu {detail.Header.CustomerCode} olarak gonderildi.",
             cancellationToken);
     }
@@ -547,6 +554,7 @@ internal sealed class AxataSynchronizationLiveTransportService(
             configuration,
             operationName,
             payload,
+            AxataOrderSnapshot.From(detail, WarehouseOrderListDirection.Issued),
             $"G02 firma/depo kodu kaynak depo {detail.Header.OutWarehouseNo} olarak gonderildi.",
             cancellationToken);
     }
@@ -555,6 +563,7 @@ internal sealed class AxataSynchronizationLiveTransportService(
         AxataSynchronizationLiveTransportConfiguration configuration,
         string operationName,
         AxataLegacyInboundOrderPayload payload,
+        AxataOrderSnapshot snapshot,
         string detailNote,
         CancellationToken cancellationToken) =>
         await ExecuteWithOutboundOrderLockAsync(
@@ -562,11 +571,8 @@ internal sealed class AxataSynchronizationLiveTransportService(
             payload.DocumentNumber,
             async () =>
             {
-                var existingOrder = await GetAxataInboundOrderPresenceAsync(
-                    payload.DocumentNumber,
-                    payload.MovementCode,
-                    cancellationToken);
-                if (existingOrder.HeaderExists && existingOrder.LineCount > 0)
+                var existingOrder = await GetAxataInboundOrderPresenceAsync(payload, cancellationToken);
+                if (existingOrder.MatchesPayload)
                 {
                     logger.LogInformation(
                         "AXATA {MovementCode} inbound order {DocumentNumber} already exists. Duplicate dispatch was skipped and Mikro sent flag will be reconciled.",
@@ -582,6 +588,7 @@ internal sealed class AxataSynchronizationLiveTransportService(
                 }
 
                 ValidateInboundOrderPayload(payload);
+                await sentFlagService.ValidateBeforeSendAsync(snapshot, cancellationToken);
 
                 try
                 {
@@ -592,11 +599,14 @@ internal sealed class AxataSynchronizationLiveTransportService(
                         cancellationToken);
                     var serviceResponse = ToServiceResponse(response.State, response.Message, operationName);
 
-                    if (!serviceResponse.IsSuccess &&
-                        await RecoverExistingInboundOrderAsync(
-                            payload.DocumentNumber,
-                            payload.MovementCode,
-                            cancellationToken))
+                    var persisted = await RecoverExistingInboundOrderAsync(payload, cancellationToken);
+                    if (serviceResponse.IsSuccess && !persisted)
+                    {
+                        throw new AxataOutboundOrderValidationException(
+                            $"AXATA {payload.MovementCode} {payload.DocumentNumber} için {payload.Lines.Count} satır doğrulanamadı. Mikro işaretlenmedi.");
+                    }
+
+                    if (!serviceResponse.IsSuccess && persisted)
                     {
                         logger.LogWarning(
                             "AXATA {MovementCode} dispatch for {DocumentNumber} returned State={State}, but the inbound order was found in AXATA. Mikro sent flag will be reconciled.",
@@ -625,12 +635,9 @@ internal sealed class AxataSynchronizationLiveTransportService(
                 {
                     throw;
                 }
-                catch (Exception exception)
+                catch (Exception exception) when (exception is not AxataOutboundOrderValidationException)
                 {
-                    if (await RecoverExistingInboundOrderAsync(
-                            payload.DocumentNumber,
-                            payload.MovementCode,
-                            cancellationToken))
+                    if (await RecoverExistingInboundOrderAsync(payload, cancellationToken))
                     {
                         logger.LogWarning(
                             exception,
@@ -666,51 +673,54 @@ internal sealed class AxataSynchronizationLiveTransportService(
     }
 
     private async Task<AxataOutboundOrderPresence> GetAxataInboundOrderPresenceAsync(
-        string documentNumber,
-        string movementCode,
-        CancellationToken cancellationToken)
+        AxataLegacyInboundOrderPayload payload, CancellationToken cancellationToken)
     {
-        var headerExists = await AxataInboundOrderExistsAsync(
-            documentNumber,
-            movementCode,
-            cancellationToken);
-        var lineCount = await axataDbContext.ENT013s
-            .AsNoTracking()
-            .CountAsync(line =>
-                line.S13BNUM != null &&
-                line.S13BNUM.Trim() == documentNumber &&
-                line.S13HKOD != null &&
-                line.S13HKOD.Trim() == movementCode,
-                cancellationToken);
+        var firms = await axataDbContext.ENT013_MSTs.AsNoTracking()
+            .Where(h => h.S13BNUM != null && h.S13BNUM.Trim() == payload.DocumentNumber &&
+                        h.S13HKOD != null && h.S13HKOD.Trim() == payload.MovementCode)
+            .Select(h => h.S13FIRM)
+            .ToListAsync(cancellationToken);
+        var lines = await axataDbContext.ENT013s.AsNoTracking()
+            .Where(l => l.S13BNUM != null && l.S13BNUM.Trim() == payload.DocumentNumber &&
+                        l.S13HKOD != null && l.S13HKOD.Trim() == payload.MovementCode)
+            .Select(l => new AxataExistingInboundOrderLine(l.S13KALN, l.S13SKU, l.S13FIRM, l.S13MIKT))
+            .ToListAsync(cancellationToken);
 
-        return new AxataOutboundOrderPresence(headerExists, lineCount);
+        return new(firms.Count > 0, lines.Count, MatchesExistingInboundOrder(payload, firms, lines));
     }
 
-    private async Task<bool> AxataInboundOrderExistsAsync(
-        string documentNumber,
-        string movementCode,
-        CancellationToken cancellationToken) =>
-        await axataDbContext.ENT013_MSTs
-            .AsNoTracking()
-            .AnyAsync(header =>
-                header.S13BNUM != null &&
-                header.S13BNUM.Trim() == documentNumber &&
-                header.S13HKOD != null &&
-                header.S13HKOD.Trim() == movementCode,
-                cancellationToken);
+    internal static bool MatchesExistingInboundOrder(
+        AxataLegacyInboundOrderPayload payload, IReadOnlyList<string?> firms,
+        IReadOnlyCollection<AxataExistingInboundOrderLine> lines)
+    {
+        if (firms.Count != 1 || !ValuesEqual(firms[0], payload.Master.S13FIRM) ||
+            lines.Count == 0 || lines.Count != payload.Lines.Count)
+        {
+            return false;
+        }
+
+        var expected = new Dictionary<string, AxataLegacyInboundOrderLine>();
+        foreach (var line in payload.Lines)
+        {
+            if (!expected.TryAdd(line.S13KALN.ToString(CultureInfo.InvariantCulture), line))
+            {
+                return false;
+            }
+        }
+
+        return lines.All(line =>
+            expected.Remove(NormalizeAxataValue(line.LineNo), out var item) &&
+            ValuesEqual(line.StockCode, item.S13SKU) && ValuesEqual(line.Firm, item.S13FIRM) &&
+            line.Quantity == decimal.Round((decimal)item.S13MIKT, 3, MidpointRounding.AwayFromZero));
+    }
 
     private async Task<bool> RecoverExistingInboundOrderAsync(
-        string documentNumber,
-        string movementCode,
-        CancellationToken cancellationToken)
+        AxataLegacyInboundOrderPayload payload, CancellationToken cancellationToken)
     {
         for (var attempt = 1; attempt <= 3; attempt++)
         {
-            var presence = await GetAxataInboundOrderPresenceAsync(
-                documentNumber,
-                movementCode,
-                cancellationToken);
-            if (presence.HeaderExists && presence.LineCount > 0)
+            var presence = await GetAxataInboundOrderPresenceAsync(payload, cancellationToken);
+            if (presence.MatchesPayload)
             {
                 return true;
             }
@@ -825,7 +835,7 @@ internal sealed class AxataSynchronizationLiveTransportService(
                 movementCode),
             detail.Items
                 .OrderBy(item => item.LineNo)
-                .Where(item => item.RemainingQuantity > 0d)
+                .Where(item => AxataOrderSnapshot.IncludeCompanyLine(item, CompanyOrderListDirection.Received))
                 .Select(item => new AxataLegacyOutboundOrderLine(
                     DefaultBranchCode,
                     documentNumber,
@@ -882,7 +892,7 @@ internal sealed class AxataSynchronizationLiveTransportService(
                 deliveryDate.ToString("yyyyMMdd", CultureInfo.InvariantCulture)),
             detail.Items
                 .OrderBy(item => item.LineNo)
-                .Where(item => item.RemainingQuantity > 0d || item.Quantity > 0d)
+                .Where(item => AxataOrderSnapshot.IncludeCompanyLine(item, CompanyOrderListDirection.Issued))
                 .Select(item => new AxataLegacyInboundOrderLine(
                     DefaultBranchCode,
                     movementCode,
@@ -1319,6 +1329,9 @@ internal sealed record AxataOutboundOrderPresence(
     int LineCount,
     bool MatchesPayload = false,
     string? ExistingCustomerCode = null);
+
+internal sealed record AxataExistingInboundOrderLine(
+    string? LineNo, string? StockCode, string? Firm, decimal? Quantity);
 
 internal sealed record AxataExistingOutboundOrderHeader(
     string? BranchCode,

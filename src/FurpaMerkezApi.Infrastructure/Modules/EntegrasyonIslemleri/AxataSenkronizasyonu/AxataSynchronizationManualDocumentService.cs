@@ -4,11 +4,6 @@ using FurpaMerkezApi.Application.Modules.SiparisIslemleri.Common;
 using FurpaMerkezApi.Application.Modules.StokIslemleri.SayimSonuclari;
 using FurpaMerkezApi.Infrastructure.Modules.SiparisIslemleri.Common;
 using FurpaMerkezApi.Infrastructure.Modules.StokIslemleri.Common;
-using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
-using FurpaMerkezApi.Infrastructure.Services.MikroApi;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.AxataSenkronizasyonu;
 
@@ -22,21 +17,12 @@ internal sealed class AxataSynchronizationManualDocumentService(
     AxataSynchronizationOutboxWriter outboxWriter,
     AxataSynchronizationLiveTransportService liveTransportService,
     AxataOrderSentFlagService sentFlagService,
-    AxataOrderDocumentFlowRecorder documentFlowRecorder,
-    MikroWriteDbContext mikroWriteDbContext,
-    IOptionsMonitor<MikroWriteRoutingOptions> mikroWriteRoutingOptions,
-    MikroApiClient mikroApiClient,
-    ILogger<AxataSynchronizationManualDocumentService> logger)
+    AxataOrderDocumentFlowRecorder documentFlowRecorder)
 {
     private const WarehouseOrderListDirection AxataOutboundWarehouseOrderDirection = WarehouseOrderListDirection.Received;
     private const WarehouseOrderListDirection AxataInboundWarehouseOrderDirection = WarehouseOrderListDirection.Issued;
     private const CompanyOrderListDirection AxataReceivedCompanyOrderDirection = CompanyOrderListDirection.Received;
     private const CompanyOrderListDirection AxataIssuedCompanyOrderDirection = CompanyOrderListDirection.Issued;
-    private const short MikroUserNo = 39;
-    private const string CompletedStatus = "1";
-    private const string DepolarArasiSiparisDuzeltPath = "/Api/apiMethods/DepolarArasiSiparisDuzeltV2";
-    private const int MikroApiRecoveryAttemptCount = 5;
-    private const int MikroApiRecoveryDelayMilliseconds = 250;
 
     public Task<AxataSynchronizationManualDocumentCandidatesDto> ListCandidatesAsync(
         AxataSynchronizationTaskExecutionContext context,
@@ -530,21 +516,15 @@ internal sealed class AxataSynchronizationManualDocumentService(
 
                 if (dispatchResult.IsSuccess)
                 {
-                    var markResult = await MarkWarehouseOrderAsSentAsync(
-                        detailRequest,
-                        AxataOutboundWarehouseOrderDirection,
+                    var markResult = await sentFlagService.MarkAsync(
+                        AxataOrderSnapshot.From(detail, AxataOutboundWarehouseOrderDirection),
                         cancellationToken);
-                    if (markResult.LineCount > 0)
-                    {
-                        await documentFlowRecorder.RecordWarehouseOrderSentAsync(
-                            detail,
-                            "C01",
-                            context.RequestedByUserId,
-                            cancellationToken);
-                    }
-                    notes.Add(markResult.LineCount > 0
-                        ? $"{markResult.LineCount} Mikro siparis satirinda ssip_special1=1 olarak isaretlendi ({markResult.WriteChannel})."
-                        : "UYARI: AXATA Success dondu ancak Mikro ssip_special1 bayragi icin eslesen satir bulunamadi.");
+                    await documentFlowRecorder.RecordWarehouseOrderSentAsync(
+                        detail,
+                        "C01",
+                        context.RequestedByUserId,
+                        cancellationToken);
+                    notes.Add($"{markResult.LineCount} sipariş satırının Mikro gönderim işareti doğrulandı ({markResult.WriteChannel}).");
                 }
 
                 break;
@@ -566,21 +546,15 @@ internal sealed class AxataSynchronizationManualDocumentService(
 
                 if (dispatchResult.IsSuccess)
                 {
-                    var markResult = await MarkWarehouseOrderAsSentAsync(
-                        detailRequest,
-                        AxataInboundWarehouseOrderDirection,
+                    var markResult = await sentFlagService.MarkAsync(
+                        AxataOrderSnapshot.From(detail, AxataInboundWarehouseOrderDirection),
                         cancellationToken);
-                    if (markResult.LineCount > 0)
-                    {
-                        await documentFlowRecorder.RecordWarehouseOrderSentAsync(
-                            detail,
-                            "G02",
-                            context.RequestedByUserId,
-                            cancellationToken);
-                    }
-                    notes.Add(markResult.LineCount > 0
-                        ? $"{markResult.LineCount} Mikro siparis satirinda ssip_special1=1 olarak isaretlendi ({markResult.WriteChannel})."
-                        : "UYARI: AXATA Success dondu ancak Mikro ssip_special1 bayragi icin eslesen G02 satiri bulunamadi.");
+                    await documentFlowRecorder.RecordWarehouseOrderSentAsync(
+                        detail,
+                        "G02",
+                        context.RequestedByUserId,
+                        cancellationToken);
+                    notes.Add($"{markResult.LineCount} sipariş satırının Mikro gönderim işareti doğrulandı ({markResult.WriteChannel}).");
                 }
 
                 break;
@@ -602,21 +576,15 @@ internal sealed class AxataSynchronizationManualDocumentService(
 
                 if (dispatchResult.IsSuccess)
                 {
-                    var markResult = await sentFlagService.MarkCompanyOrderAsSentAsync(
-                        detailRequest,
-                        AxataReceivedCompanyOrderDirection,
+                    var markResult = await sentFlagService.MarkAsync(
+                        AxataOrderSnapshot.From(detail, AxataReceivedCompanyOrderDirection),
                         cancellationToken);
-                    if (markResult.LineCount > 0)
-                    {
-                        await documentFlowRecorder.RecordCompanyOrderSentAsync(
-                            detail,
-                            "C02",
-                            context.RequestedByUserId,
-                            cancellationToken);
-                    }
-                    notes.Add(markResult.LineCount > 0
-                        ? $"{markResult.LineCount} Mikro siparis satirinda sip_special1=1 olarak isaretlendi ({markResult.WriteChannel})."
-                        : "UYARI: AXATA Success dondu ancak Mikro sip_special1 bayragi icin eslesen C02 satiri bulunamadi.");
+                    await documentFlowRecorder.RecordCompanyOrderSentAsync(
+                        detail,
+                        "C02",
+                        context.RequestedByUserId,
+                        cancellationToken);
+                    notes.Add($"{markResult.LineCount} sipariş satırının Mikro gönderim işareti doğrulandı ({markResult.WriteChannel}).");
                 }
 
                 break;
@@ -638,21 +606,15 @@ internal sealed class AxataSynchronizationManualDocumentService(
 
                 if (dispatchResult.IsSuccess)
                 {
-                    var markResult = await sentFlagService.MarkCompanyOrderAsSentAsync(
-                        detailRequest,
-                        AxataIssuedCompanyOrderDirection,
+                    var markResult = await sentFlagService.MarkAsync(
+                        AxataOrderSnapshot.From(detail, AxataIssuedCompanyOrderDirection),
                         cancellationToken);
-                    if (markResult.LineCount > 0)
-                    {
-                        await documentFlowRecorder.RecordCompanyOrderSentAsync(
-                            detail,
-                            "G01",
-                            context.RequestedByUserId,
-                            cancellationToken);
-                    }
-                    notes.Add(markResult.LineCount > 0
-                        ? $"{markResult.LineCount} Mikro siparis satirinda sip_special1=1 olarak isaretlendi ({markResult.WriteChannel})."
-                        : "UYARI: AXATA Success dondu ancak Mikro sip_special1 bayragi icin eslesen G01 satiri bulunamadi.");
+                    await documentFlowRecorder.RecordCompanyOrderSentAsync(
+                        detail,
+                        "G01",
+                        context.RequestedByUserId,
+                        cancellationToken);
+                    notes.Add($"{markResult.LineCount} sipariş satırının Mikro gönderim işareti doğrulandı ({markResult.WriteChannel}).");
                 }
 
                 break;
@@ -683,153 +645,6 @@ internal sealed class AxataSynchronizationManualDocumentService(
             dispatchResult.RequestPayloadJson,
             dispatchResult.ResponsePayloadJson,
             notes);
-    }
-
-    private async Task<WarehouseOrderSentFlagMarkResult> MarkWarehouseOrderAsSentAsync(
-        WarehouseOrderDetailRequest request,
-        WarehouseOrderListDirection direction,
-        CancellationToken cancellationToken)
-    {
-        return mikroWriteRoutingOptions.CurrentValue.WarehouseOrderSentFlag switch
-        {
-            MikroWriteMode.MikroApi => new WarehouseOrderSentFlagMarkResult(
-                await MarkWarehouseOrderAsSentWithMikroApiAsync(request, direction, cancellationToken),
-                "MikroApi:DepolarArasiSiparisDuzeltV2"),
-            MikroWriteMode.Database => new WarehouseOrderSentFlagMarkResult(
-                await MarkWarehouseOrderAsSentInDatabaseAsync(request, direction, cancellationToken),
-                "Database"),
-            MikroWriteMode.DualShadow => new WarehouseOrderSentFlagMarkResult(
-                await MarkWarehouseOrderAsSentInDatabaseAsync(request, direction, cancellationToken),
-                "Database:DualShadowFallback"),
-            var mode => throw new InvalidOperationException(
-                $"Unsupported MikroWriteRouting:WarehouseOrderSentFlag mode '{mode}'.")
-        };
-    }
-
-    private async Task<int> MarkWarehouseOrderAsSentInDatabaseAsync(
-        WarehouseOrderDetailRequest request,
-        WarehouseOrderListDirection direction,
-        CancellationToken cancellationToken)
-    {
-        var documentSerie = request.DocumentSerie.Trim();
-        var now = DateTime.Now;
-        var isInboundWarehouseOrder = direction == AxataInboundWarehouseOrderDirection;
-
-        return await mikroWriteDbContext.DEPOLAR_ARASI_SIPARISLERs
-            .Where(order =>
-                order.ssip_iptal != true &&
-                order.ssip_evrakno_seri == documentSerie &&
-                order.ssip_evrakno_sira == request.DocumentOrderNo &&
-                (isInboundWarehouseOrder
-                    ? order.ssip_girdepo == request.WarehouseNo
-                    : order.ssip_cikdepo == request.WarehouseNo))
-            .ExecuteUpdateAsync(setters => setters
-                .SetProperty(order => order.ssip_special1, CompletedStatus)
-                .SetProperty(order => order.ssip_lastup_user, MikroUserNo)
-                .SetProperty(order => order.ssip_lastup_date, now),
-                cancellationToken);
-    }
-
-    private async Task<int> MarkWarehouseOrderAsSentWithMikroApiAsync(
-        WarehouseOrderDetailRequest request,
-        WarehouseOrderListDirection direction,
-        CancellationToken cancellationToken)
-    {
-        var lines = await GetWarehouseOrderLinesAsync(request, direction, cancellationToken);
-
-        if (lines.Length == 0)
-        {
-            return 0;
-        }
-
-        var payload = AxataWarehouseOrderSentFlagMikroApiPayloadFactory.Create(
-            lines,
-            CompletedStatus);
-
-        logger.LogInformation(
-            "AXATA issued warehouse order sent flag is routed to Mikro API {Path}. DocumentSerie={DocumentSerie}, DocumentOrderNo={DocumentOrderNo}, WarehouseNo={WarehouseNo}, LineCount={LineCount}",
-            DepolarArasiSiparisDuzeltPath,
-            request.DocumentSerie,
-            request.DocumentOrderNo,
-            request.WarehouseNo,
-            lines.Length);
-
-        var result = await mikroApiClient.PostWithMikroPayloadAsync<JsonElement>(
-            DepolarArasiSiparisDuzeltPath,
-            payload,
-            cancellationToken);
-
-        if (result.IsError)
-        {
-            throw new InvalidOperationException(
-                result.ErrorMessage ?? "Mikro API issued warehouse order sent flag update failed.");
-        }
-
-        var markedLineCount = await RecoverMikroApiWarehouseOrderSentFlagAsync(
-            lines.Select(line => line.LineGuid).ToArray(),
-            cancellationToken);
-
-        await mikroApiClient.MarkRecoveredAsync(
-            result,
-            $"{request.DocumentSerie.Trim()}/{request.DocumentOrderNo}",
-            cancellationToken: cancellationToken);
-
-        return markedLineCount;
-    }
-
-    private async Task<AxataWarehouseOrderSentFlagSource[]> GetWarehouseOrderLinesAsync(
-        WarehouseOrderDetailRequest request,
-        WarehouseOrderListDirection direction,
-        CancellationToken cancellationToken)
-    {
-        var documentSerie = request.DocumentSerie.Trim();
-        var isInboundWarehouseOrder = direction == AxataInboundWarehouseOrderDirection;
-
-        return await mikroWriteDbContext.DEPOLAR_ARASI_SIPARISLERs
-            .AsNoTracking()
-            .Where(order =>
-                order.ssip_iptal != true &&
-                order.ssip_evrakno_seri == documentSerie &&
-                order.ssip_evrakno_sira == request.DocumentOrderNo &&
-                (isInboundWarehouseOrder
-                    ? order.ssip_girdepo == request.WarehouseNo
-                    : order.ssip_cikdepo == request.WarehouseNo))
-            .Select(order => new AxataWarehouseOrderSentFlagSource(
-                order.ssip_Guid,
-                order.ssip_lastup_date))
-            .ToArrayAsync(cancellationToken);
-    }
-
-    private async Task<int> RecoverMikroApiWarehouseOrderSentFlagAsync(
-        IReadOnlyCollection<Guid> lineGuids,
-        CancellationToken cancellationToken)
-    {
-        var lineGuidArray = lineGuids.ToArray();
-
-        for (var attempt = 1; attempt <= MikroApiRecoveryAttemptCount; attempt++)
-        {
-            var markedLineCount = await mikroWriteDbContext.DEPOLAR_ARASI_SIPARISLERs
-                .AsNoTracking()
-                .Where(order =>
-                    lineGuidArray.Contains(order.ssip_Guid) &&
-                    order.ssip_special1 == CompletedStatus)
-                .CountAsync(cancellationToken);
-
-            if (markedLineCount == lineGuids.Count)
-            {
-                return markedLineCount;
-            }
-
-            if (attempt < MikroApiRecoveryAttemptCount)
-            {
-                await Task.Delay(
-                    TimeSpan.FromMilliseconds(MikroApiRecoveryDelayMilliseconds * attempt),
-                    cancellationToken);
-            }
-        }
-
-        throw new InvalidOperationException(
-            "Mikro API issued warehouse order sent flag update succeeded, but ssip_special1=1 could not be verified for all order lines.");
     }
 
     private static string BuildDocumentReference(AxataSynchronizationManualDocumentInput input)
@@ -930,7 +745,3 @@ internal sealed record AxataSynchronizationManualDocumentCandidateCriteria(
     DateTime EndDate,
     int Skip,
     int Take);
-
-internal sealed record WarehouseOrderSentFlagMarkResult(
-    int LineCount,
-    string WriteChannel);

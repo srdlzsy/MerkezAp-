@@ -963,8 +963,6 @@ internal sealed class TrendyolGoCatalogWorkbench(
             command.CommandType = CommandType.Text;
             command.CommandTimeout = 60;
             command.CommandText = """
-                SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
-
                 SELECT LTRIM(RTRIM(b.mrk_kod)) AS Code,
                        COALESCE(NULLIF(LTRIM(RTRIM(b.mrk_ismi)), ''), LTRIM(RTRIM(b.mrk_kod))) AS Name,
                        COUNT(s.sto_kod) AS ProductCount
@@ -1070,8 +1068,6 @@ internal sealed class TrendyolGoCatalogWorkbench(
             command.CommandTimeout = 30;
             var barcodeExpression = TrendyolGoBarcodeRule.SqlBarcodeExpression("b.bar_kodu");
             command.CommandText = $"""
-                SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
-
                 SELECT TOP (@take)
                        LTRIM(RTRIM(s.sto_kod)) AS StockCode,
                        COALESCE(LTRIM(RTRIM(s.sto_isim)), '') AS ProductName,
@@ -1181,8 +1177,6 @@ internal sealed class TrendyolGoCatalogWorkbench(
                 }
 
                 command.CommandText = $"""
-                    SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
-
                     SELECT LTRIM(RTRIM(s.sto_kod)) AS StockCode,
                            COALESCE(LTRIM(RTRIM(s.sto_isim)), '') AS ProductName,
                            bc.Barcode,
@@ -1381,8 +1375,6 @@ internal sealed class TrendyolGoCatalogWorkbench(
             command.CommandTimeout = 30;
             var barcodeExpression = TrendyolGoBarcodeRule.SqlBarcodeExpression("barcode.bar_kodu");
             command.CommandText = $"""
-                SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
-
                 SELECT {barcodeExpression} AS Barcode,
                        stock.sto_kod AS StockCode,
                        COALESCE(stock.sto_isim, '') AS ProductName,
@@ -1456,8 +1448,6 @@ internal sealed class TrendyolGoCatalogWorkbench(
             var rankedBarcodesCte = TrendyolGoBarcodeRule.SqlRankedBarcodesCte(
                 "LTRIM(RTRIM(barcode.bar_kodu)) IN (SELECT CONVERT(nvarchar(100), [value]) FROM OPENJSON(@lookupBarcodesJson))");
             command.CommandText = $"""
-                SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
-
                 WITH {rankedBarcodesCte}
                 SELECT stock.sto_kod AS StockCode,
                        COALESCE(stock.sto_isim, '') AS ProductName,

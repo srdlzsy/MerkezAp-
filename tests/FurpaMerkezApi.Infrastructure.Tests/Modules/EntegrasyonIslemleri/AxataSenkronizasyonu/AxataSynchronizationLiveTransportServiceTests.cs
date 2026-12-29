@@ -178,6 +178,24 @@ public sealed class AxataSynchronizationLiveTransportServiceTests
         Assert.Contains("10000000", exception.Message);
     }
 
+    [Fact]
+    public void InboundOrder_RequiresCompleteMatchingHeaderAndLines()
+    {
+        var order = CreateInboundPayload("A.1", "F", [(0, "S1", 10), (1, "S2", 5)]);
+        var first = new AxataExistingInboundOrderLine("0", "S1", "F", 10m);
+        var last = new AxataExistingInboundOrderLine("1", "S2", "F", 5m);
+        bool Matches(params AxataExistingInboundOrderLine[] lines) =>
+            AxataSynchronizationLiveTransportService.MatchesExistingInboundOrder(order, ["F"], lines);
+
+        Assert.True(Matches(last, first));
+        Assert.False(Matches(first));
+        Assert.False(Matches(first, first));
+        Assert.False(Matches(first, last with { Quantity = 4m }));
+        Assert.False(Matches(first, last with { StockCode = "S3" }));
+        Assert.False(Matches(first, last with { Firm = "X" }));
+        Assert.False(AxataSynchronizationLiveTransportService.MatchesExistingInboundOrder(order, ["X"], [first, last]));
+    }
+
     private static AxataLegacyInboundOrderPayload CreateInboundPayload(
         string documentNumber,
         string supplierCode,

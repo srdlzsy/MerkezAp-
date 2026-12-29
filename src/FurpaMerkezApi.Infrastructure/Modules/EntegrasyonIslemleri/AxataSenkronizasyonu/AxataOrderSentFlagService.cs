@@ -1,5 +1,4 @@
-﻿using FurpaMerkezApi.Application.Modules.SiparisIslemleri.Common;
-using FurpaMerkezApi.Infrastructure.Modules.SiparisIslemleri.Common;
+using System.Data;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using FurpaMerkezApi.Infrastructure.Services.MikroApi;
 using Microsoft.EntityFrameworkCore;
@@ -21,301 +20,141 @@ internal sealed class AxataOrderSentFlagService(
     private const int MikroApiRecoveryAttemptCount = 5;
     private const int MikroApiRecoveryDelayMilliseconds = 250;
 
-    public async Task<AxataOrderSentFlagMarkResult> MarkWarehouseOrderAsSentAsync(
-        WarehouseOrderDetailRequest request,
-        WarehouseOrderListDirection direction,
-        CancellationToken cancellationToken)
+    public async Task ValidateBeforeSendAsync(AxataOrderSnapshot snapshot, CancellationToken cancellationToken)
     {
-        return mikroWriteRoutingOptions.CurrentValue.WarehouseOrderSentFlag switch
-        {
-            MikroWriteMode.MikroApi => new AxataOrderSentFlagMarkResult(
-                await MarkWarehouseOrderAsSentWithMikroApiAsync(request, direction, cancellationToken),
-                "MikroApi:DepolarArasiSiparisDuzeltV2"),
-            MikroWriteMode.Database => new AxataOrderSentFlagMarkResult(
-                await MarkWarehouseOrderAsSentInDatabaseAsync(request, direction, cancellationToken),
-                "Database"),
-            MikroWriteMode.DualShadow => new AxataOrderSentFlagMarkResult(
-                await MarkWarehouseOrderAsSentInDatabaseAsync(request, direction, cancellationToken),
-                "Database:DualShadowFallback"),
-            var mode => throw new InvalidOperationException(
-                $"Unsupported MikroWriteRouting:WarehouseOrderSentFlag mode '{mode}'.")
-        };
+        await ReadVerifiedAsync(snapshot, true, cancellationToken);
     }
 
-    public async Task<AxataOrderSentFlagMarkResult> MarkCompanyOrderAsSentAsync(
-        CompanyOrderDetailRequest request,
-        CompanyOrderListDirection direction,
-        CancellationToken cancellationToken)
+    private Task<AxataOrderSnapshot.CurrentLine[]> ReadVerifiedAsync(
+        AxataOrderSnapshot snapshot, bool beforeSend, CancellationToken cancellationToken) =>
+        mikroWriteDbContext.WithIsolationAsync(IsolationLevel.ReadCommitted,
+            () => VerifyAsync(snapshot, beforeSend, cancellationToken), cancellationToken);
+
+    private async Task<AxataOrderSnapshot.CurrentLine[]> VerifyAsync(
+        AxataOrderSnapshot snapshot, bool beforeSend, CancellationToken cancellationToken)
     {
-        return mikroWriteRoutingOptions.CurrentValue.CompanyOrderSentFlag switch
-        {
-            MikroWriteMode.MikroApi => new AxataOrderSentFlagMarkResult(
-                await MarkCompanyOrderAsSentWithMikroApiAsync(request, direction, cancellationToken),
-                "MikroApi:SiparisDuzeltV2"),
-            MikroWriteMode.Database => new AxataOrderSentFlagMarkResult(
-                await MarkCompanyOrderAsSentInDatabaseAsync(request, direction, cancellationToken),
-                "Database"),
-            MikroWriteMode.DualShadow => new AxataOrderSentFlagMarkResult(
-                await MarkCompanyOrderAsSentInDatabaseAsync(request, direction, cancellationToken),
-                "Database:DualShadowFallback"),
-            var mode => throw new InvalidOperationException(
-                $"Unsupported MikroWriteRouting:CompanyOrderSentFlag mode '{mode}'.")
-        };
+        var orderType = snapshot.IsIssued ? (byte)1 : (byte)0;
+        var rows = snapshot.IsWarehouse
+            ? await mikroWriteDbContext.DEPOLAR_ARASI_SIPARISLERs.AsNoTracking()
+                .Where(o => o.ssip_iptal != true && o.ssip_evrakno_seri == snapshot.Serie &&
+                    o.ssip_evrakno_sira == snapshot.Number &&
+                    (snapshot.IsIssued ? o.ssip_girdepo : o.ssip_cikdepo) == snapshot.WarehouseNo)
+                .Select(o => new AxataOrderSnapshot.CurrentLine(
+                    new AxataOrderSnapshot.Line(o.ssip_Guid, o.ssip_satirno ?? 0, o.ssip_stok_kod ?? "",
+                        o.ssip_miktar ?? 0, o.ssip_teslim_miktar ?? 0, o.ssip_cikdepo ?? 0, o.ssip_girdepo ?? 0, "",
+                        o.ssip_kapat_fl == true || (o.ssip_teslim_miktar ?? 0) + 0.000001d >= (o.ssip_miktar ?? 0)),
+                    o.ssip_special1 == CompletedStatus, o.ssip_lastup_date))
+                .ToArrayAsync(cancellationToken)
+            : await mikroWriteDbContext.SIPARISLERs.AsNoTracking()
+                .Where(o => o.sip_iptal != true && o.sip_tip == orderType && o.sip_cins == 0 &&
+                    o.sip_depono == snapshot.WarehouseNo && o.sip_evrakno_seri == snapshot.Serie &&
+                    o.sip_evrakno_sira == snapshot.Number)
+                .Select(o => new AxataOrderSnapshot.CurrentLine(
+                    new AxataOrderSnapshot.Line(o.sip_Guid, o.sip_satirno ?? 0, o.sip_stok_kod ?? "",
+                        o.sip_miktar ?? 0, o.sip_teslim_miktar ?? 0, 0, 0, o.sip_musteri_kod ?? "",
+                        o.sip_kapat_fl == true || (o.sip_teslim_miktar ?? 0) + 0.000001d >= (o.sip_miktar ?? 0)),
+                    o.sip_special1 == CompletedStatus, o.sip_lastup_date))
+                .ToArrayAsync(cancellationToken);
+
+        return snapshot.Validate(rows, beforeSend);
     }
 
-    private async Task<int> MarkCompanyOrderAsSentInDatabaseAsync(
-        CompanyOrderDetailRequest request,
-        CompanyOrderListDirection direction,
-        CancellationToken cancellationToken)
+    public async Task<AxataOrderSentFlagMarkResult> MarkAsync(
+        AxataOrderSnapshot snapshot, CancellationToken cancellationToken)
     {
-        var documentSerie = request.DocumentSerie.Trim();
-        var orderType = direction == CompanyOrderListDirection.Issued ? (byte)1 : (byte)0;
-        var now = DateTime.Now;
-
-        return await mikroWriteDbContext.SIPARISLERs
-            .Where(order =>
-                order.sip_iptal != true &&
-                order.sip_tip == orderType &&
-                order.sip_cins == 0 &&
-                order.sip_depono == request.WarehouseNo &&
-                order.sip_evrakno_seri == documentSerie &&
-                order.sip_evrakno_sira == request.DocumentOrderNo)
-            .ExecuteUpdateAsync(setters => setters
-                .SetProperty(order => order.sip_special1, CompletedStatus)
-                .SetProperty(order => order.sip_lastup_user, MikroUserNo)
-                .SetProperty(order => order.sip_lastup_date, now),
-                cancellationToken);
-    }
-
-    private async Task<int> MarkCompanyOrderAsSentWithMikroApiAsync(
-        CompanyOrderDetailRequest request,
-        CompanyOrderListDirection direction,
-        CancellationToken cancellationToken)
-    {
-        var lines = await GetCompanyOrderLinesAsync(request, direction, cancellationToken);
-
-        if (lines.Length == 0)
+        var options = mikroWriteRoutingOptions.CurrentValue;
+        var mode = snapshot.IsWarehouse ? options.WarehouseOrderSentFlag : options.CompanyOrderSentFlag;
+        if (mode == MikroWriteMode.MikroApi)
         {
-            return 0;
+            return await MarkWithMikroApiAsync(snapshot, cancellationToken);
         }
 
-        var payload = AxataCompanyOrderSentFlagMikroApiPayloadFactory.Create(
-            lines,
-            CompletedStatus);
+        if (mode is not (MikroWriteMode.Database or MikroWriteMode.DualShadow))
+        {
+            throw new InvalidOperationException($"Unsupported AXATA order sent flag mode '{mode}'.");
+        }
 
-        logger.LogInformation(
-            "AXATA company order sent flag is routed to Mikro API {Path}. DocumentSerie={DocumentSerie}, DocumentOrderNo={DocumentOrderNo}, WarehouseNo={WarehouseNo}, LineCount={LineCount}",
-            SiparisDuzeltPath,
-            request.DocumentSerie,
-            request.DocumentOrderNo,
-            request.WarehouseNo,
-            lines.Length);
+        // Recheck after AXATA, then guard the short local read/update against concurrent edits.
+        var count = await mikroWriteDbContext.WithIsolationAsync(IsolationLevel.Serializable, async () =>
+        {
+            var lines = await VerifyAsync(snapshot, false, cancellationToken);
+            var ids = lines.Where(line => !line.Sent).Select(line => line.Value.Id).ToArray();
+            if (ids.Length == 0)
+            {
+                return lines.Length;
+            }
 
+            var now = DateTime.Now;
+            var affected = snapshot.IsWarehouse
+                ? await mikroWriteDbContext.DEPOLAR_ARASI_SIPARISLERs
+                    .Where(o => ids.Contains(o.ssip_Guid))
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(o => o.ssip_special1, CompletedStatus)
+                        .SetProperty(o => o.ssip_lastup_user, MikroUserNo)
+                        .SetProperty(o => o.ssip_lastup_date, now), cancellationToken)
+                : await mikroWriteDbContext.SIPARISLERs
+                    .Where(o => ids.Contains(o.sip_Guid))
+                    .ExecuteUpdateAsync(setters => setters
+                        .SetProperty(o => o.sip_special1, CompletedStatus)
+                        .SetProperty(o => o.sip_lastup_user, MikroUserNo)
+                        .SetProperty(o => o.sip_lastup_date, now), cancellationToken);
+
+            if (affected != ids.Length)
+            {
+                throw new AxataOutboundOrderValidationException(
+                    $"Mikro gönderim işareti geri alındı. Belge={snapshot.Serie}.{snapshot.Number}, Beklenen={ids.Length}, Güncellenen={affected}");
+            }
+
+            return lines.Length;
+        }, cancellationToken);
+
+        return new(count, mode == MikroWriteMode.Database ? "Database" : "Database:DualShadowFallback");
+    }
+
+    private async Task<AxataOrderSentFlagMarkResult> MarkWithMikroApiAsync(
+        AxataOrderSnapshot snapshot, CancellationToken cancellationToken)
+    {
+        var path = snapshot.IsWarehouse ? DepolarArasiSiparisDuzeltPath : SiparisDuzeltPath;
+        var document = $"{snapshot.Serie.Trim()}/{snapshot.Number}";
+        var lines = await ReadVerifiedAsync(snapshot, false, cancellationToken);
+        var pending = lines.Where(line => !line.Sent).ToArray();
+        var success = new AxataOrderSentFlagMarkResult(lines.Length, $"MikroApi:{path.Split('/')[^1]}");
+        if (pending.Length == 0)
+        {
+            return success;
+        }
+
+        object payload = snapshot.IsWarehouse
+            ? AxataWarehouseOrderSentFlagMikroApiPayloadFactory.Create(
+                pending.Select(i => new AxataWarehouseOrderSentFlagSource(i.Value.Id, i.LastUpdate)).ToArray(), CompletedStatus)
+            : AxataCompanyOrderSentFlagMikroApiPayloadFactory.Create(
+                pending.Select(i => new AxataCompanyOrderSentFlagSource(i.Value.Id, i.LastUpdate)).ToArray(), CompletedStatus);
+
+        logger.LogInformation("AXATA sent flag via Mikro API {Path}. Document={Document}, LineCount={LineCount}",
+            path, document, pending.Length);
         var result = await mikroApiClient.PostWithMikroPayloadAsync<System.Text.Json.JsonElement>(
-            SiparisDuzeltPath,
-            payload,
-            cancellationToken);
-
+            path, payload, cancellationToken);
         if (result.IsError)
         {
-            throw new InvalidOperationException(
-                result.ErrorMessage ?? "Mikro API company order sent flag update failed.");
+            throw new InvalidOperationException(result.ErrorMessage ?? "Mikro API gönderim işaretini güncelleyemedi.");
         }
-
-        var markedLineCount = await RecoverMikroApiCompanyOrderSentFlagAsync(
-            lines.Select(line => line.LineGuid).ToArray(),
-            cancellationToken);
-
-        await mikroApiClient.MarkRecoveredAsync(
-            result,
-            $"{request.DocumentSerie.Trim()}/{request.DocumentOrderNo}",
-            cancellationToken: cancellationToken);
-
-        return markedLineCount;
-    }
-
-    private async Task<int> MarkWarehouseOrderAsSentInDatabaseAsync(
-        WarehouseOrderDetailRequest request,
-        WarehouseOrderListDirection direction,
-        CancellationToken cancellationToken)
-    {
-        var documentSerie = request.DocumentSerie.Trim();
-        var now = DateTime.Now;
-        var isInboundWarehouseOrder = direction == WarehouseOrderListDirection.Issued;
-
-        return await mikroWriteDbContext.DEPOLAR_ARASI_SIPARISLERs
-            .Where(order =>
-                order.ssip_iptal != true &&
-                order.ssip_evrakno_seri == documentSerie &&
-                order.ssip_evrakno_sira == request.DocumentOrderNo &&
-                (isInboundWarehouseOrder
-                    ? order.ssip_girdepo == request.WarehouseNo
-                    : order.ssip_cikdepo == request.WarehouseNo))
-            .ExecuteUpdateAsync(setters => setters
-                .SetProperty(order => order.ssip_special1, CompletedStatus)
-                .SetProperty(order => order.ssip_lastup_user, MikroUserNo)
-                .SetProperty(order => order.ssip_lastup_date, now),
-                cancellationToken);
-    }
-
-    private async Task<int> MarkWarehouseOrderAsSentWithMikroApiAsync(
-        WarehouseOrderDetailRequest request,
-        WarehouseOrderListDirection direction,
-        CancellationToken cancellationToken)
-    {
-        var lines = await GetWarehouseOrderLinesAsync(request, direction, cancellationToken);
-
-        if (lines.Length == 0)
-        {
-            return 0;
-        }
-
-        var payload = AxataWarehouseOrderSentFlagMikroApiPayloadFactory.Create(
-            lines,
-            CompletedStatus);
-
-        logger.LogInformation(
-            "AXATA warehouse order sent flag is routed to Mikro API {Path}. DocumentSerie={DocumentSerie}, DocumentOrderNo={DocumentOrderNo}, WarehouseNo={WarehouseNo}, LineCount={LineCount}",
-            DepolarArasiSiparisDuzeltPath,
-            request.DocumentSerie,
-            request.DocumentOrderNo,
-            request.WarehouseNo,
-            lines.Length);
-
-        var result = await mikroApiClient.PostWithMikroPayloadAsync<System.Text.Json.JsonElement>(
-            DepolarArasiSiparisDuzeltPath,
-            payload,
-            cancellationToken);
-
-        if (result.IsError)
-        {
-            throw new InvalidOperationException(
-                result.ErrorMessage ?? "Mikro API warehouse order sent flag update failed.");
-        }
-
-        var markedLineCount = await RecoverMikroApiWarehouseOrderSentFlagAsync(
-            lines.Select(line => line.LineGuid).ToArray(),
-            cancellationToken);
-
-        await mikroApiClient.MarkRecoveredAsync(
-            result,
-            $"{request.DocumentSerie.Trim()}/{request.DocumentOrderNo}",
-            cancellationToken: cancellationToken);
-
-        return markedLineCount;
-    }
-
-    private async Task<AxataWarehouseOrderSentFlagSource[]> GetWarehouseOrderLinesAsync(
-        WarehouseOrderDetailRequest request,
-        WarehouseOrderListDirection direction,
-        CancellationToken cancellationToken)
-    {
-        var documentSerie = request.DocumentSerie.Trim();
-        var isInboundWarehouseOrder = direction == WarehouseOrderListDirection.Issued;
-
-        return await mikroWriteDbContext.DEPOLAR_ARASI_SIPARISLERs
-            .AsNoTracking()
-            .Where(order =>
-                order.ssip_iptal != true &&
-                order.ssip_evrakno_seri == documentSerie &&
-                order.ssip_evrakno_sira == request.DocumentOrderNo &&
-                (isInboundWarehouseOrder
-                    ? order.ssip_girdepo == request.WarehouseNo
-                    : order.ssip_cikdepo == request.WarehouseNo))
-            .Select(order => new AxataWarehouseOrderSentFlagSource(
-                order.ssip_Guid,
-                order.ssip_lastup_date))
-            .ToArrayAsync(cancellationToken);
-    }
-
-    private async Task<AxataCompanyOrderSentFlagSource[]> GetCompanyOrderLinesAsync(
-        CompanyOrderDetailRequest request,
-        CompanyOrderListDirection direction,
-        CancellationToken cancellationToken)
-    {
-        var documentSerie = request.DocumentSerie.Trim();
-        var orderType = direction == CompanyOrderListDirection.Issued ? (byte)1 : (byte)0;
-
-        return await mikroWriteDbContext.SIPARISLERs
-            .AsNoTracking()
-            .Where(order =>
-                order.sip_iptal != true &&
-                order.sip_tip == orderType &&
-                order.sip_cins == 0 &&
-                order.sip_depono == request.WarehouseNo &&
-                order.sip_evrakno_seri == documentSerie &&
-                order.sip_evrakno_sira == request.DocumentOrderNo)
-            .Select(order => new AxataCompanyOrderSentFlagSource(
-                order.sip_Guid,
-                order.sip_lastup_date))
-            .ToArrayAsync(cancellationToken);
-    }
-
-    private async Task<int> RecoverMikroApiWarehouseOrderSentFlagAsync(
-        IReadOnlyCollection<Guid> lineGuids,
-        CancellationToken cancellationToken)
-    {
-        var lineGuidArray = lineGuids.ToArray();
 
         for (var attempt = 1; attempt <= MikroApiRecoveryAttemptCount; attempt++)
         {
-            var markedLineCount = await mikroWriteDbContext.DEPOLAR_ARASI_SIPARISLERs
-                .AsNoTracking()
-                .Where(order =>
-                    lineGuidArray.Contains(order.ssip_Guid) &&
-                    order.ssip_special1 == CompletedStatus)
-                .CountAsync(cancellationToken);
-
-            if (markedLineCount == lineGuids.Count)
+            if ((await ReadVerifiedAsync(snapshot, false, cancellationToken)).All(i => i.Sent))
             {
-                return markedLineCount;
+                await mikroApiClient.MarkRecoveredAsync(result, document, cancellationToken: cancellationToken);
+                return success;
             }
 
             if (attempt < MikroApiRecoveryAttemptCount)
             {
-                await Task.Delay(
-                    TimeSpan.FromMilliseconds(MikroApiRecoveryDelayMilliseconds * attempt),
-                    cancellationToken);
+                await Task.Delay(TimeSpan.FromMilliseconds(MikroApiRecoveryDelayMilliseconds * attempt), cancellationToken);
             }
         }
 
-        throw new InvalidOperationException(
-            "Mikro API warehouse order sent flag update succeeded, but ssip_special1=1 could not be verified for all order lines.");
-    }
-
-    private async Task<int> RecoverMikroApiCompanyOrderSentFlagAsync(
-        IReadOnlyCollection<Guid> lineGuids,
-        CancellationToken cancellationToken)
-    {
-        var lineGuidArray = lineGuids.ToArray();
-
-        for (var attempt = 1; attempt <= MikroApiRecoveryAttemptCount; attempt++)
-        {
-            var markedLineCount = await mikroWriteDbContext.SIPARISLERs
-                .AsNoTracking()
-                .Where(order =>
-                    lineGuidArray.Contains(order.sip_Guid) &&
-                    order.sip_special1 == CompletedStatus)
-                .CountAsync(cancellationToken);
-
-            if (markedLineCount == lineGuids.Count)
-            {
-                return markedLineCount;
-            }
-
-            if (attempt < MikroApiRecoveryAttemptCount)
-            {
-                await Task.Delay(
-                    TimeSpan.FromMilliseconds(MikroApiRecoveryDelayMilliseconds * attempt),
-                    cancellationToken);
-            }
-        }
-
-        throw new InvalidOperationException(
-            "Mikro API company order sent flag update succeeded, but sip_special1=1 could not be verified for all order lines.");
+        throw new InvalidOperationException($"Mikro API gönderim işaretleri doğrulanamadı. Belge={document}");
     }
 }
 
-internal sealed record AxataOrderSentFlagMarkResult(
-    int LineCount,
-    string WriteChannel);
+internal sealed record AxataOrderSentFlagMarkResult(int LineCount, string WriteChannel);

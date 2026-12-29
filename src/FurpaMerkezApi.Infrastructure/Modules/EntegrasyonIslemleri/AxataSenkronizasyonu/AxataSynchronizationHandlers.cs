@@ -501,19 +501,15 @@ internal sealed class IssuedWarehouseOrderSyncTaskHandler(
                             $"AXATA C01 cikis siparisi gonderilemedi. Belge={document.DocumentSerie}.{document.DocumentOrderNo}, State={dispatch.ServiceState}, Message={dispatch.ServiceMessage}");
                     }
 
-                    var markResult = await sentFlagService.MarkWarehouseOrderAsSentAsync(
-                        detailRequest,
-                        AxataWarehouseOrderDirection,
+                    var markResult = await sentFlagService.MarkAsync(
+                        AxataOrderSnapshot.From(detail, AxataWarehouseOrderDirection),
                         cancellationToken);
 
-                    if (markResult.LineCount > 0)
-                    {
-                        await documentFlowRecorder.RecordWarehouseOrderSentAsync(
-                            detail,
-                            "C01",
-                            context.RequestedByUserId,
-                            cancellationToken);
-                    }
+                    await documentFlowRecorder.RecordWarehouseOrderSentAsync(
+                        detail,
+                        "C01",
+                        context.RequestedByUserId,
+                        cancellationToken);
 
                     payloadDocuments.Add(new
                     {
@@ -729,19 +725,15 @@ internal sealed class ReceivedCompanyOrderSyncTaskHandler(
                             $"AXATA C02 cikis siparisi gonderilemedi. Belge={documentReference}, State={dispatch.ServiceState}, Message={dispatch.ServiceMessage}");
                     }
 
-                    var markResult = await sentFlagService.MarkCompanyOrderAsSentAsync(
-                        detailRequest,
-                        AxataCompanyOrderDirection,
+                    var markResult = await sentFlagService.MarkAsync(
+                        AxataOrderSnapshot.From(detail, AxataCompanyOrderDirection),
                         cancellationToken);
 
-                    if (markResult.LineCount > 0)
-                    {
-                        await documentFlowRecorder.RecordCompanyOrderSentAsync(
-                            detail,
-                            "C02",
-                            context.RequestedByUserId,
-                            cancellationToken);
-                    }
+                    await documentFlowRecorder.RecordCompanyOrderSentAsync(
+                        detail,
+                        "C02",
+                        context.RequestedByUserId,
+                        cancellationToken);
 
                     payloadDocuments.Add(new
                     {
@@ -966,19 +958,15 @@ internal sealed class WarehouseInboundOrderSyncTaskHandler(
                             $"AXATA G02 giris siparisi gonderilemedi. Belge={documentReference}, State={dispatch.ServiceState}, Message={dispatch.ServiceMessage}");
                     }
 
-                    var markResult = await sentFlagService.MarkWarehouseOrderAsSentAsync(
-                        detailRequest,
-                        AxataWarehouseOrderDirection,
+                    var markResult = await sentFlagService.MarkAsync(
+                        AxataOrderSnapshot.From(detail, AxataWarehouseOrderDirection),
                         cancellationToken);
 
-                    if (markResult.LineCount > 0)
-                    {
-                        await documentFlowRecorder.RecordWarehouseOrderSentAsync(
-                            detail,
-                            "G02",
-                            context.RequestedByUserId,
-                            cancellationToken);
-                    }
+                    await documentFlowRecorder.RecordWarehouseOrderSentAsync(
+                        detail,
+                        "G02",
+                        context.RequestedByUserId,
+                        cancellationToken);
 
                     payloadDocuments.Add(new
                     {
@@ -1233,19 +1221,15 @@ internal sealed class CompanyReceivingSyncTaskHandler(
                             $"AXATA G01 giris siparisi gonderilemedi. Belge={documentReference}, State={dispatch.ServiceState}, Message={dispatch.ServiceMessage}");
                     }
 
-                    var markResult = await sentFlagService.MarkCompanyOrderAsSentAsync(
-                        detailRequest,
-                        AxataCompanyOrderDirection,
+                    var markResult = await sentFlagService.MarkAsync(
+                        AxataOrderSnapshot.From(detail, AxataCompanyOrderDirection),
                         cancellationToken);
 
-                    if (markResult.LineCount > 0)
-                    {
-                        await documentFlowRecorder.RecordCompanyOrderSentAsync(
-                            detail,
-                            "G01",
-                            context.RequestedByUserId,
-                            cancellationToken);
-                    }
+                    await documentFlowRecorder.RecordCompanyOrderSentAsync(
+                        detail,
+                        "G01",
+                        context.RequestedByUserId,
+                        cancellationToken);
 
                     payloadDocuments.Add(new
                     {

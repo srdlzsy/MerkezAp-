@@ -116,7 +116,7 @@ public sealed class CompanyOrderDetailQueryExecutor(MikroDbContext mikroDbContex
                 order.sip_kapat_fl,
                 order.sip_paket_kod,
                 order.sip_projekodu
-            }).ToListAsync(cancellationToken);
+            }).ToCommittedListAsync(mikroDbContext, cancellationToken);
 
         if (rows.Count == 0)
         {

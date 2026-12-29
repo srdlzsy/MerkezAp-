@@ -702,7 +702,6 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
             command.CommandTimeout = 60;
             var formattedBarcode = TrendyolGoBarcodeRule.SqlBarcodeExpression("b.bar_kodu");
             command.CommandText = $"""
-                SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED;
                 SELECT DISTINCT
                     LTRIM(RTRIM(b.bar_stokkodu)) AS StockCode,
                     {formattedBarcode} AS Barcode,

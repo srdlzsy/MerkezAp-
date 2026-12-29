@@ -93,7 +93,7 @@ public sealed class WarehouseOrderDetailQueryExecutor(
                 InWarehouseName = inWarehouse.dep_adi,
                 order.ssip_cikdepo,
                 OutWarehouseName = outWarehouse.dep_adi
-            }).ToListAsync(cancellationToken);
+            }).ToCommittedListAsync(mikroDbContext, cancellationToken);
 
         if (rows.Count == 0)
         {
