@@ -1,3 +1,4 @@
+using FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri;
 namespace FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari;
 
 public sealed record CashTurnoverListItemDto(
@@ -72,7 +73,15 @@ public sealed record CashTurnoverOverviewDto(
     double DailyGrossSalesTotal,
     double DailyComparisonTotal,
     int DailyPaymentDataMissingBranchCount,
-    IReadOnlyCollection<CashTurnoverBranchOverviewItemDto> SubeCirolari);
+    IReadOnlyCollection<CashTurnoverBranchOverviewItemDto> SubeCirolari)
+{
+    public IReadOnlyCollection<KasaCiroAktarimi.KasaCiroBranchDto> MissingBranches { get; init; } = [];
+    public IReadOnlyCollection<YeniKasaPaymentMethodItemDto> PaymentMethods { get; init; } = [];
+    public IReadOnlyCollection<CashTurnoverTrendDto> HourlyTotals { get; init; } = [];
+    public IReadOnlyCollection<CashTurnoverTrendDto> DailyTotals { get; init; } = [];
+}
+
+public sealed record CashTurnoverTrendDto(DateTime Period, double Amount, int ReceiptCount);
 
 public sealed record CashTurnoverBranchOverviewItemDto(
     string Region,
@@ -94,4 +103,8 @@ public sealed record CashTurnoverBranchOverviewItemDto(
     double CollectionTotal,
     double GrossSalesTotal,
     double ComparisonTotal,
-    bool PaymentDataMissing);
+    bool PaymentDataMissing)
+{
+    public IReadOnlyCollection<YeniKasaPaymentMethodItemDto> PaymentMethods { get; init; } = [];
+    public IReadOnlyCollection<CashTurnoverTrendDto> Trend { get; init; } = [];
+}

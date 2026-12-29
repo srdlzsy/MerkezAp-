@@ -1,3 +1,4 @@
+using FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri;
 using System.Data;
 using System.Data.Common;
 using System.Globalization;
@@ -9,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.KasaIslemleri.KasaCirolari;
 
-public sealed class CashTurnoverQueryExecutor(
+public sealed partial class CashTurnoverQueryExecutor(
     ShopigoCiroDbContext shopigoCiroDbContext,
     MikroDbContext mikroDbContext)
 {
@@ -92,7 +93,13 @@ public sealed class CashTurnoverQueryExecutor(
             dailyGrossSalesTotal,
             dailyComparisonTotal,
             branchItems.Count(item => item.PaymentDataMissing),
-            branchItems);
+            branchItems)
+        {
+            MissingBranches = await LoadMissingBranchesAsync(request, branchItems, cancellationToken),
+            PaymentMethods = MergeMethods(branchItems.SelectMany(item => item.PaymentMethods)),
+            HourlyTotals = startDate.AddDays(1) == endDateExclusive ? MergeTrend(branchItems) : [],
+            DailyTotals = startDate.AddDays(1) != endDateExclusive ? MergeTrend(branchItems) : []
+        };
     }
 
     public async Task<CashTurnoverDetailDto> GetDetailAsync(
@@ -180,7 +187,7 @@ public sealed class CashTurnoverQueryExecutor(
                     CashTurnoverSource.New.ToApiValue(),
                     totalSalesAmount,
                     totalCollectionAmount,
-                    0d,
+                    Round(collectionRow?.FuturesSalesTotal ?? 0d),
                     salesRow is not null && collectionRow is null);
             })
             .ToArray();
@@ -273,8 +280,8 @@ public sealed class CashTurnoverQueryExecutor(
                     ReadInt(reader, "WarehouseNo"),
                     ReadString(reader, "WarehouseName"),
                     0,
-                    string.Empty,
-                    string.Empty,
+                    "GUNLUK",
+                    "Günlük şube toplamı",
                     0,
                     0d,
                     grossSalesTotal,
@@ -319,7 +326,7 @@ public sealed class CashTurnoverQueryExecutor(
             FirstNonEmpty(salesRow?.CashierFirstName, collectionRow?.CashierFirstName),
             FirstNonEmpty(salesRow?.CashierLastName, collectionRow?.CashierLastName));
         var totalSalesAmount = Round(salesRow?.TotalSalesAmount ?? 0d);
-        var totalCollectionAmount = Round(collectionRow?.TotalCollectionAmount ?? paymentRows.Sum(item => item.Amount));
+        var totalCollectionAmount = Round(collectionRow?.TotalCollectionAmount ?? paymentRows.Sum(item => item.NetAmount));
         var totalCustomerCommission = Round(collectionRow?.TotalCustomerCommission ?? paymentRows.Sum(item => item.CustomerCommission));
 
         return new CashTurnoverDetailDto(
@@ -340,7 +347,7 @@ public sealed class CashTurnoverQueryExecutor(
                 CashTurnoverSource.New.ToApiValue(),
                 totalSalesAmount,
                 totalCollectionAmount,
-                0d,
+                Round(collectionRow?.FuturesSalesTotal ?? 0d),
                 salesRow is not null && collectionRow is null && paymentRows.Count == 0),
             paymentRows
                 .OrderBy(item => item.PaymentTypeNo)
@@ -348,14 +355,24 @@ public sealed class CashTurnoverQueryExecutor(
                 .ToArray());
     }
 
-    private Task<CashTurnoverDetailDto?> TryGetOldDetailAsync(
-        CashTurnoverDetailRequest request,
-        CancellationToken cancellationToken)
+    private async Task<CashTurnoverDetailDto?> TryGetOldDetailAsync(
+        CashTurnoverDetailRequest request, CancellationToken cancellationToken)
     {
-        _ = request;
-        _ = cancellationToken;
-
-        return Task.FromResult<CashTurnoverDetailDto?>(null);
+        // Eski kaynak gün ve şube toplamı tutuyor. Kasiyer bazında kırılım bulunmuyor.
+        if (request.ShiftNo != 0 || request.CashierCode != "GUNLUK") return null;
+        var date = request.BusinessDate.Date;
+        var row = (await GetOldOverviewItemsAsync(request.WarehouseNo, date, date.AddDays(1), cancellationToken))
+            .SingleOrDefault();
+        if (row == null) return null;
+        var source = CashTurnoverSource.Old.ToApiValue();
+        var header = new CashTurnoverHeaderDto(date, row.BranchNo, row.BranchName, 0, "GUNLUK",
+            "Günlük şube toplamı", 0, 0, row.GrossSalesTotal, row.CustomerCount, row.CollectionTotal,
+            0, row.CollectionTotal, source, row.GrossSalesTotal, row.ComparisonTotal, row.FuturesSalesTotal, false);
+        var payments = new[] { ("Nakit", row.CashTotal), ("Kredi Kartı", row.CreditTotal),
+            ("Yemek / Hediye", row.GiftCardTotal) };
+        return new CashTurnoverDetailDto(header, payments.Where(item => item.Item2 != 0)
+            .Select(item => new CashTurnoverPaymentDetailItemDto(0, item.Item1, "", "", 0, item.Item2, 0,
+                item.Item2, source)).ToArray());
     }
 
     private async Task<IReadOnlyCollection<BranchOverviewRow>> GetOldOverviewItemsAsync(
@@ -484,9 +501,18 @@ public sealed class CashTurnoverQueryExecutor(
         }
 
         // Each receipt should count as a single customer even when the source contains repeated sale rows.
-        var salesRows = await salesQuery
-            .Select(sale => new
+        var hourly = startDate.AddDays(1) == endDateExclusive;
+        var cards = shopigoCiroDbContext.Set<ShopigoGroupCode>()
+            .Where(row => row.Type == "customer" && row.Code != null && row.Code != "")
+            .Select(row => row.Code).Distinct();
+        var salesRows = await (
+            from sale in salesQuery
+            join code in cards on sale.Customer equals code into matches
+            from card in matches.DefaultIfEmpty()
+            select new
             {
+                Furpara = sale.Customer != null && sale.Customer.Length >= 15 && sale.Customer.StartsWith("2012") ? 1 : 0,
+                DiscountCard = card != null ? 1 : 0,
                 BusinessDate = sale.ReceivedAt!.Value.Date,
                 WarehouseCode = sale.Subeno ?? string.Empty,
                 CashRegisterCode = sale.Kasano ?? string.Empty,
@@ -517,16 +543,40 @@ public sealed class CashTurnoverQueryExecutor(
             .Select(grouped => new
             {
                 grouped.Key.WarehouseCode,
+                grouped.Key.BusinessDate,
+                Furpara = grouped.Max(item => item.Furpara),
+                DiscountCard = grouped.Max(item => item.DiscountCard),
                 LastBillAt = grouped.Max(item => item.ReceivedAt),
                 OverallTotal = grouped.Max(item => item.TotalPrice)
             })
-            .GroupBy(sale => sale.WarehouseCode)
-            .Select(grouped => new NewBranchSalesSqlRow(
-                grouped.Key,
-                grouped.Count(),
-                grouped.Max(item => item.LastBillAt),
-                grouped.Sum(item => item.OverallTotal)))
+            .GroupBy(sale => new
+            {
+                sale.WarehouseCode,
+                sale.BusinessDate,
+                Hour = hourly ? sale.LastBillAt!.Value.Hour : 0
+            })
+            .Select(grouped => new
+            {
+                grouped.Key.WarehouseCode,
+                grouped.Key.BusinessDate,
+                grouped.Key.Hour,
+                CustomerCount = grouped.Count(),
+                Furpara = grouped.Sum(item => item.Furpara),
+                DiscountCard = grouped.Sum(item => item.Furpara == 1 ? 0 : item.DiscountCard),
+                LastBillAt = grouped.Max(item => item.LastBillAt),
+                OverallTotal = grouped.Sum(item => item.OverallTotal)
+            })
             .ToListAsync(cancellationToken);
+
+        var refunds = await shopigoCiroDbContext.SaleRefunds.AsNoTracking()
+            .Where(row => row.DeletedAt == null && row.ReceivedAt >= startDate && row.ReceivedAt < endDateExclusive &&
+                          (warehouseCode == null || row.MarketId == warehouseCode))
+            .GroupBy(row => new { row.MarketId, row.Uuid })
+            .Select(group => new { group.Key.MarketId, Amount = group.Max(item => item.TotalRefundAmount ?? 0d) })
+            .GroupBy(row => row.MarketId)
+            .Select(group => new { Code = group.Key, Count = group.Count(), Amount = group.Sum(item => item.Amount) })
+            .ToArrayAsync(cancellationToken);
+        var refundLookup = refunds.ToLookup(row => ParseInt(row.Code));
 
         var resolvedPaymentRows = await LoadResolvedNewPaymentRowsAsync(
             startDate,
@@ -535,20 +585,13 @@ public sealed class CashTurnoverQueryExecutor(
             null,
             null,
             cancellationToken);
-        var paymentRows = resolvedPaymentRows
-            .GroupBy(payment => new
-            {
-                payment.WarehouseCode,
-                payment.PaymentMethodCode
-            })
-            .Select(grouped => new NewBranchPaymentSqlRow(
-                grouped.Key.WarehouseCode,
-                grouped.Key.PaymentMethodCode,
-                grouped.Sum(item => item.Amount)))
-            .ToArray();
+        var methods = await LoadPaymentMethodLookupAsync(resolvedPaymentRows.Select(row => row.Method), cancellationToken);
+        var payments = resolvedPaymentRows.ToLookup(row => ParseInt(row.WarehouseCode));
+        var sales = salesRows.ToLookup(row => ParseInt(row.WarehouseCode));
         var warehouseNos = salesRows
             .Select(item => ParseInt(item.WarehouseCode))
-            .Concat(paymentRows.Select(item => ParseInt(item.WarehouseCode)))
+            .Concat(payments.Select(group => group.Key))
+            .Concat(refundLookup.Select(group => group.Key))
             .Where(value => value > 0)
             .Distinct()
             .OrderBy(value => value)
@@ -561,87 +604,53 @@ public sealed class CashTurnoverQueryExecutor(
 
         var shopigoBranchLookup = await LoadBranchLookupAsync(warehouseNos, cancellationToken);
         var legacyWarehouseLookup = await LoadLegacyWarehouseLookupAsync(warehouseNos, cancellationToken);
-        var paymentMethodLookup = await LoadPaymentMethodLookupAsync(
-            paymentRows.Select(item => item.PaymentMethodCode),
-            cancellationToken);
-        var salesByWarehouse = salesRows
-            .Select(item => new
-            {
-                WarehouseNo = ParseInt(item.WarehouseCode),
-                Row = item
-            })
-            .Where(item => item.WarehouseNo > 0)
-            .GroupBy(item => item.WarehouseNo)
-            .ToDictionary(
-                grouped => grouped.Key,
-                grouped => new NewBranchSalesSqlRow(
-                    grouped.First().Row.WarehouseCode,
-                    grouped.Sum(item => item.Row.CustomerCount),
-                    grouped.Max(item => item.Row.LastBillAt),
-                    grouped.Sum(item => item.Row.OverallTotal)));
-        var paymentTotalsByWarehouse = paymentRows
-            .Select(item =>
-            {
-                paymentMethodLookup.TryGetValue(item.PaymentMethodCode, out var paymentMethod);
-
-                return new
-                {
-                    WarehouseNo = ParseInt(item.WarehouseCode),
-                    Category = ClassifyNewPaymentMethod(paymentMethod, item.PaymentMethodCode),
-                    item.Amount
-                };
-            })
-            .Where(item => item.WarehouseNo > 0)
-            .GroupBy(item => item.WarehouseNo)
-            .ToDictionary(
-                grouped => grouped.Key,
-                grouped => new PaymentCategoryTotals(
-                    Round(grouped.Where(item => item.Category == PaymentCategory.Cash).Sum(item => item.Amount)),
-                    Round(grouped.Where(item => item.Category == PaymentCategory.Credit).Sum(item => item.Amount)),
-                    Round(grouped.Where(item => item.Category == PaymentCategory.GiftCard).Sum(item => item.Amount)),
-                    Round(grouped.Where(item => item.Category != PaymentCategory.None).Sum(item => item.Amount))));
-
         return warehouseNos
             .Select(currentWarehouseNo =>
             {
-                salesByWarehouse.TryGetValue(currentWarehouseNo, out var salesRow);
-                paymentTotalsByWarehouse.TryGetValue(currentWarehouseNo, out var paymentTotals);
+                var receipts = sales[currentWarehouseNo].ToArray();
+                var returns = refundLookup[currentWarehouseNo];
+                var rows = payments[currentWarehouseNo];
+                var breakdown = SummarizeMethods(rows, methods);
                 shopigoBranchLookup.TryGetValue(currentWarehouseNo, out var shopigoBranchName);
                 legacyWarehouseLookup.TryGetValue(currentWarehouseNo, out var legacyWarehouseInfo);
 
-                var grossSalesTotal = Round(salesRow?.OverallTotal ?? 0d);
-                var collectionTotal = Round(paymentTotals?.TotalAmount ?? 0d);
-                var customerCount = salesRow?.CustomerCount ?? 0;
-                var paymentDataMissing = salesRow is not null && paymentTotals is null;
+                var grossSalesTotal = Round(receipts.Sum(item => item.OverallTotal));
+                var collectionTotal = Round(breakdown.Sum(item => item.CollectionAmount));
+                var customerCount = receipts.Sum(item => item.CustomerCount);
+                var paymentDataMissing = customerCount > 0 && breakdown.Length == 0;
+                double Total(PaymentCategory category) =>
+                    Round(breakdown.Where(item => item.Category == category.ToString()).Sum(item => item.Amount));
 
                 return new BranchOverviewRow(
                     legacyWarehouseInfo?.Region ?? string.Empty,
                     currentWarehouseNo,
                     FirstNonEmpty(shopigoBranchName, legacyWarehouseInfo?.Name),
                     customerCount,
-                    0,
-                    0,
-                    salesRow?.LastBillAt?.TimeOfDay,
-                    paymentTotals?.CashTotal ?? 0d,
-                    paymentTotals?.CreditTotal ?? 0d,
-                    paymentTotals?.GiftCardTotal ?? 0d,
-                    0d,
-                    0,
+                    receipts.Sum(item => item.DiscountCard),
+                    receipts.Sum(item => item.Furpara),
+                    receipts.Max(item => item.LastBillAt)?.TimeOfDay,
+                    Total(PaymentCategory.Cash),
+                    Total(PaymentCategory.Credit),
+                    Total(PaymentCategory.GiftCard),
+                    Round(returns.Sum(item => item.Amount)),
+                    returns.Sum(item => item.Count),
                     grossSalesTotal,
-                    0d,
-                    0,
+                    Total(PaymentCategory.Online),
+                    rows.Where(row => methods[row.Method].Category == PaymentCategory.Online)
+                        .Select(row => row.SaleUuid).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
                     Divide(grossSalesTotal, customerCount),
                     collectionTotal,
                     grossSalesTotal,
                     collectionTotal,
-                    paymentDataMissing);
+                    paymentDataMissing)
+                {
+                    PaymentMethods = breakdown,
+                    Trend = receipts.Select(item => new CashTurnoverTrendDto(
+                            item.BusinessDate.AddHours(item.Hour), Round(item.OverallTotal), item.CustomerCount))
+                        .OrderBy(point => point.Period).ToArray()
+                };
             })
-            .Where(item =>
-                item.OverallTotal != 0 ||
-                item.CollectionTotal != 0 ||
-                item.CashTotal != 0 ||
-                item.CreditTotal != 0 ||
-                item.GiftCardTotal != 0)
+            .Where(item => item.OverallTotal != 0 || item.CollectionTotal != 0 || item.ExpenseNoteCount > 0)
             .ToArray();
     }
 
@@ -694,6 +703,7 @@ public sealed class CashTurnoverQueryExecutor(
             null,
             null,
             cancellationToken);
+        var methods = await LoadPaymentMethodLookupAsync(paymentRows.Select(row => row.Method), cancellationToken);
         var rows = paymentRows
             .GroupBy(payment => new
             {
@@ -708,7 +718,8 @@ public sealed class CashTurnoverQueryExecutor(
                 grouped.Key.ShiftCode,
                 grouped.Key.CashierCode,
                 grouped.Count(),
-                grouped.Sum(item => item.Amount)))
+                grouped.Where(item => methods[item.Method].Category != PaymentCategory.None).Sum(item => item.Amount),
+                grouped.Where(item => methods[item.Method].Category == PaymentCategory.Online).Sum(item => item.Amount)))
             .ToArray();
 
         return await MapCollectionSummaryRowsAsync(rows, cancellationToken);
@@ -732,7 +743,7 @@ public sealed class CashTurnoverQueryExecutor(
             cashierCode,
             cancellationToken);
         var rows = paymentRows
-            .GroupBy(payment => payment.PaymentMethodCode)
+            .GroupBy(payment => payment.Method)
             .Select(grouped => new PaymentDetailSqlRow(
                 grouped.Key,
                 grouped.Count(),
@@ -740,24 +751,24 @@ public sealed class CashTurnoverQueryExecutor(
             .ToArray();
 
         var paymentMethodLookup = await LoadPaymentMethodLookupAsync(
-            rows.Select(item => item.PaymentMethodCode),
+            rows.Select(item => item.Method),
             cancellationToken);
 
         return rows
             .Select(row =>
             {
-                paymentMethodLookup.TryGetValue(row.PaymentMethodCode, out var paymentMethod);
-                var resolvedPaymentMethodName = FirstNonEmpty(paymentMethod?.Name, row.PaymentMethodCode);
+                paymentMethodLookup.TryGetValue(row.Method, out var paymentMethod);
+                var resolvedPaymentMethodName = FirstNonEmpty(paymentMethod?.Name, row.Method.Code);
 
                 return new CashTurnoverPaymentDetailItemDto(
-                    ParseInt(row.PaymentMethodCode),
+                    ParseInt(row.Method.Code),
                     resolvedPaymentMethodName,
-                    row.PaymentMethodCode,
+                    row.Method.Code,
                     resolvedPaymentMethodName,
                     row.PaymentLineCount,
                     Round(row.Amount),
                     0d,
-                    Round(row.Amount),
+                    paymentMethod?.Category == PaymentCategory.None ? 0d : Round(row.Amount),
                     CashTurnoverSource.New.ToApiValue());
             })
             .ToArray();
@@ -814,6 +825,7 @@ public sealed class CashTurnoverQueryExecutor(
                 SaleUuid = sale.Uuid ?? string.Empty,
                 SaleTotal = sale.TotalPrice ?? 0d,
                 PaymentId = payment.Id,
+                payment.PaymentMethodId,
                 PaymentMethodCode = payment.PaymentMethod ?? string.Empty,
                 Amount = payment.Amount ?? 0d
             })
@@ -827,7 +839,7 @@ public sealed class CashTurnoverQueryExecutor(
             row.SaleUuid,
             row.SaleTotal,
             row.PaymentId,
-            row.PaymentMethodCode,
+            new MethodKey(row.PaymentMethodId is > 0 ? row.PaymentMethodId : null, row.PaymentMethodCode.Trim()),
             row.Amount)));
     }
 
@@ -913,7 +925,8 @@ public sealed class CashTurnoverQueryExecutor(
                     employeeName?.LastName ?? string.Empty,
                     row.PaymentLineCount,
                     row.TotalCollectionAmount,
-                    0d);
+                    0d,
+                    row.FuturesSalesTotal);
             })
             .GroupBy(row => row.Key)
             .Select(grouped => new CollectionSummaryRow(
@@ -923,7 +936,8 @@ public sealed class CashTurnoverQueryExecutor(
                 FirstNonEmpty(grouped.Select(item => item.CashierLastName).ToArray()),
                 grouped.Sum(item => item.PaymentLineCount),
                 grouped.Sum(item => item.TotalCollectionAmount),
-                0d))
+                0d,
+                grouped.Sum(item => item.FuturesSalesTotal)))
             .ToArray();
     }
 
@@ -1023,63 +1037,6 @@ public sealed class CashTurnoverQueryExecutor(
                     FirstNonEmpty(grouped.Select(item => item.Name).ToArray()),
                     FirstNonEmpty(grouped.Select(item => item.Surname).ToArray())),
                 StringComparer.OrdinalIgnoreCase);
-    }
-
-    private async Task<IReadOnlyDictionary<string, PaymentMethodInfo>> LoadPaymentMethodLookupAsync(
-        IEnumerable<string> paymentMethodCodes,
-        CancellationToken cancellationToken)
-    {
-        var paymentMethodNumbers = paymentMethodCodes
-            .Select(ParseInt)
-            .Where(value => value > 0)
-            .Distinct()
-            .ToArray();
-
-        if (paymentMethodNumbers.Length == 0)
-        {
-            return new Dictionary<string, PaymentMethodInfo>(StringComparer.OrdinalIgnoreCase);
-        }
-
-        var rows = await shopigoCiroDbContext.PaymentMethods.AsNoTracking()
-            .Where(method =>
-                method.Status == 1 &&
-                (paymentMethodNumbers.Contains(method.PavoMediator) || paymentMethodNumbers.Contains(method.Id)))
-            .Select(method => new
-            {
-                method.Id,
-                method.Name,
-                method.PavoType,
-                method.PavoMediator
-            })
-            .ToListAsync(cancellationToken);
-
-        var lookup = new Dictionary<string, PaymentMethodInfo>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var paymentMethodNumber in paymentMethodNumbers)
-        {
-            var row = rows
-                .Where(item => item.PavoMediator == paymentMethodNumber)
-                .OrderBy(item => item.Id == paymentMethodNumber ? 0 : 1)
-                .ThenBy(item => item.Id)
-                .FirstOrDefault()
-                ?? rows
-                    .Where(item => item.Id == paymentMethodNumber)
-                    .OrderBy(item => item.Id)
-                    .FirstOrDefault();
-
-            if (row is null)
-            {
-                continue;
-            }
-
-            lookup[paymentMethodNumber.ToString(CultureInfo.InvariantCulture)] = new PaymentMethodInfo(
-                row.Id,
-                row.Name?.Trim() ?? string.Empty,
-                row.PavoType,
-                row.PavoMediator);
-        }
-
-        return lookup;
     }
 
     private async Task<IReadOnlyCollection<T>> ExecuteLegacyReaderAsync<T>(
@@ -1208,7 +1165,11 @@ public sealed class CashTurnoverQueryExecutor(
                     collectionTotal,
                     grossSalesTotal,
                     comparisonTotal,
-                    grouped.Any(item => item.PaymentDataMissing));
+                    grouped.Any(item => item.PaymentDataMissing))
+                {
+                    PaymentMethods = grouped.SelectMany(item => item.PaymentMethods).ToArray(),
+                    Trend = grouped.SelectMany(item => item.Trend).ToArray()
+                };
             })
             .OrderBy(item => item.BranchName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(item => item.BranchNo)
@@ -1419,7 +1380,7 @@ public sealed class CashTurnoverQueryExecutor(
         return orderedRows
             .GroupBy(row => new
             {
-                row.PaymentMethodCode,
+                row.Method,
                 Amount = ToCents(row.Amount)
             })
             .Select(grouped => grouped.OrderBy(row => row.PaymentId).First())
@@ -1485,63 +1446,6 @@ public sealed class CashTurnoverQueryExecutor(
     private static long ToCents(double value) =>
         Convert.ToInt64(Math.Round(value * 100d, MidpointRounding.AwayFromZero));
 
-    private static PaymentCategory ClassifyNewPaymentMethod(
-        PaymentMethodInfo? paymentMethod,
-        string paymentMethodCode)
-    {
-        if (paymentMethod is null)
-        {
-            return ClassifyNewPaymentMethodByName(paymentMethodCode);
-        }
-
-        return paymentMethod.PavoType switch
-        {
-            1 => PaymentCategory.Cash,
-            2 => PaymentCategory.Credit,
-            3 => PaymentCategory.GiftCard,
-            14 when NormalizeToken(paymentMethod.Name).Contains("odemesiz", StringComparison.OrdinalIgnoreCase) => PaymentCategory.None,
-            _ => ClassifyNewPaymentMethodByName(paymentMethod.Name)
-        };
-    }
-
-    private static PaymentCategory ClassifyNewPaymentMethodByName(string paymentMethodName)
-    {
-        var normalized = NormalizeToken(paymentMethodName);
-
-        if (string.IsNullOrWhiteSpace(normalized))
-        {
-            return PaymentCategory.Credit;
-        }
-
-        if (normalized.Contains("odemesiz", StringComparison.OrdinalIgnoreCase))
-        {
-            return PaymentCategory.None;
-        }
-
-        if (normalized.Contains("nakit", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("cash", StringComparison.OrdinalIgnoreCase))
-        {
-            return PaymentCategory.Cash;
-        }
-
-        if (normalized.Contains("multinet", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("ticket", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("metropol", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("gift", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("setcard", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("tokenflex", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("birlikkart", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("premiumkart", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("pluxee", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("restaurant", StringComparison.OrdinalIgnoreCase) ||
-            normalized.Contains("yemekkarti", StringComparison.OrdinalIgnoreCase))
-        {
-            return PaymentCategory.GiftCard;
-        }
-
-        return PaymentCategory.Credit;
-    }
-
     private static string NormalizeToken(string? value) =>
         string.IsNullOrWhiteSpace(value)
             ? string.Empty
@@ -1560,10 +1464,7 @@ public sealed class CashTurnoverQueryExecutor(
         string Region);
 
     private sealed record PaymentMethodInfo(
-        int Id,
-        string Name,
-        int PavoType,
-        int PavoMediator);
+        int? Id, string Name, int? PavoType, int? PavoMediator, PaymentCategory Category);
 
     private sealed record SalesSummarySqlRow(
         DateTime BusinessDate,
@@ -1580,7 +1481,8 @@ public sealed class CashTurnoverQueryExecutor(
         string ShiftCode,
         string CashierCode,
         int PaymentLineCount,
-        double TotalCollectionAmount);
+        double TotalCollectionAmount,
+        double FuturesSalesTotal);
 
     private sealed record NewPaymentSaleRow(
         DateTime BusinessDate,
@@ -1590,24 +1492,15 @@ public sealed class CashTurnoverQueryExecutor(
         string SaleUuid,
         double SaleTotal,
         int PaymentId,
-        string PaymentMethodCode,
+        MethodKey Method,
         double Amount);
 
     private sealed record PaymentDetailSqlRow(
-        string PaymentMethodCode,
+        MethodKey Method,
         int PaymentLineCount,
         double Amount);
 
-    private sealed record NewBranchSalesSqlRow(
-        string WarehouseCode,
-        int CustomerCount,
-        DateTime? LastBillAt,
-        double OverallTotal);
-
-    private sealed record NewBranchPaymentSqlRow(
-        string WarehouseCode,
-        string PaymentMethodCode,
-        double Amount);
+    private readonly record struct MethodKey(int? Id, string Code);
 
     private sealed record CashTurnoverSummaryKey(
         DateTime BusinessDate,
@@ -1631,13 +1524,8 @@ public sealed class CashTurnoverQueryExecutor(
         string CashierLastName,
         int PaymentLineCount,
         double TotalCollectionAmount,
-        double TotalCustomerCommission);
-
-    private sealed record PaymentCategoryTotals(
-        double CashTotal,
-        double CreditTotal,
-        double GiftCardTotal,
-        double TotalAmount);
+        double TotalCustomerCommission,
+        double FuturesSalesTotal);
 
     private sealed record BranchOverviewRow(
         string Region,
@@ -1659,13 +1547,21 @@ public sealed class CashTurnoverQueryExecutor(
         double CollectionTotal,
         double GrossSalesTotal,
         double ComparisonTotal,
-        bool PaymentDataMissing);
+        bool PaymentDataMissing)
+    {
+        public IReadOnlyCollection<YeniKasaPaymentMethodItemDto> PaymentMethods { get; init; } = [];
+        public IReadOnlyCollection<CashTurnoverTrendDto> Trend { get; init; } = [];
+    }
 
     private enum PaymentCategory
     {
         None = 0,
         Cash = 1,
         Credit = 2,
-        GiftCard = 3
+        GiftCard = 3,
+        Online,
+        StoreCard,
+        Unknown,
+        Other
     }
 }

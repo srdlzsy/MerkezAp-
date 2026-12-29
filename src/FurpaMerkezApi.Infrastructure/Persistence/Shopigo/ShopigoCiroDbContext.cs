@@ -23,6 +23,13 @@ public sealed class ShopigoCiroDbContext(DbContextOptions<ShopigoCiroDbContext> 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<ShopigoGroupCode>(entity =>
+        {
+            entity.HasNoKey().ToView("groups_data");
+            entity.Property(item => item.Type).HasColumnName("type");
+            entity.Property(item => item.Code).HasColumnName("code");
+        });
+
         modelBuilder.Entity<ShopigoBranch>(entity =>
         {
             entity.ToTable("branches");

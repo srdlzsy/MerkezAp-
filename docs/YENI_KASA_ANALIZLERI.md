@@ -39,3 +39,21 @@ Rapor, Shopigo fiş başlığında kampanya numarası bulunan tamamlanmış ve s
 - **Fiş Mutabakatı** ve **Anomaliler** listelerinde varsayılan sınır 500, en yüksek sınır 2.000 satırdır. Bu sekmelerin özetleri getirilen satırları kapsar. Tam dönem tutarları için **Ciro Özeti** veya **Kasa Özeti** kullanın.
 - Şube kullanıcıları yalnız kendi depolarına erişir. Tüm depolar için ilgili ekranın `all-warehouses` yetkisi veya yönetici erişimi gerekir.
 - Ayrı **Kasa Ciroları** modülü ödeme satırı seçimi için farklı kurallar kullanır. Tekrarlanan ödemelerde iki raporun sonuçları farklı olabilir.
+
+## Kasa Ciroları ekranındaki özet
+
+- `paymentMethods` yeni kasanın ödeme yöntemi, tutar, tahsilat, ödeme satırı ve fiş sayılarını verir.
+  Bir fiş iki farklı yöntemle ödenmişse her yöntemde bir kez sayılır. Bu sayıları toplamak müşteri sayısını vermez.
+  Öncelik `payment_method_id` alanındadır. Ortak aracı kodundan tek başına sağlayıcı seçilmez.
+  Online satış tahsilata bir kez girer. Ödemesiz satır tahsilata girmez.
+- `missingBranches` yetki kapsamındaki görünür ve aktif 101–300 numaralı Mikro şubeleri içinde
+  pozitif brüt cirosu olmayanları içerir. Yeni kasa seçilirse ayrıca Shopigo şube kaydı aranır.
+- Yeni kasada indirim kartı için fişteki müşteri kodu `groups_data` tablosundaki müşteri grubuyla
+  eşleşmelidir. Furpara için eski sistemin `2012` öneki ve en az 15 karakter aranır.
+  Kart sayaçları fiş bazındadır. Birlik ve Premium ödeme yöntemleri ayrıca mağaza kartıdır.
+- Yeni kasada `expenseNoteTotal` ve `expenseNoteCount` alanları işlem tarihinde `sale_refunds`
+  tablosundaki silinmemiş iadeleri temsil eder. Bir gider pusulası düzenlendiğini kanıtlamaz.
+  Eski kasada bu alanlar gider pusulasıdır. İki kaynak birlikteyken ekranda ortak başlık kullanılır.
+- Yeni kasa hareketleri için tek gün `hourlyTotals`, birden fazla gün `dailyTotals` döner.
+  Yalnızca satış bulunan dilimler gösterilir. Eski kasada ayrıntı günlük şube toplamıdır.
+  Liste satırının döndürdüğü `shiftNo=0` ve `cashierCode=GUNLUK` ile çağrılır.
