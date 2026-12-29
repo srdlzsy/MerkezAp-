@@ -13,6 +13,8 @@ Bu modul magazadaki urunlerin rafta gorulen son kullanma tarihlerini ve miktarla
 
 ## Terminal Akisi
 
+Terminal, `/api/stok-islemleri/skt-raf-kontrolu` adresine `clientRequestId`, `warehouseNo`, `stockCode`, `barcode`, `note` ve `batches` alanlarıyla kayıt gönderir. Kapatma veya iptal için `POST /{checkId}/aksiyonlar` isteğine `batchId`, `type` ve `note` eklenir. Bu işlemde miktar gönderilmez.
+
 1. Kullanici `Stok Islemleri > SKT Raf Kontrolu` ekranini acar.
 2. Barkod veya stok kodu okutur.
 3. Rafta bulunan SKT tarihini ve miktari girer.

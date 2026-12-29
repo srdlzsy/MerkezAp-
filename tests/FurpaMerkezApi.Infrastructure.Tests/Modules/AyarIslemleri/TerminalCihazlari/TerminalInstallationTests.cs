@@ -3,6 +3,8 @@ using FurpaMerkezApi.Application.Modules.AyarIslemleri.TerminalCihazlari;
 using FurpaMerkezApi.Domain.Entities;
 using FurpaMerkezApi.Infrastructure.Modules.AyarIslemleri.TerminalCihazlari;
 using FurpaMerkezApi.Infrastructure.Persistence;
+using FurpaMerkezApi.Infrastructure.Tests.Infrastructure;
+using FurpaMerkezApi.Infrastructure.Tests.OfflineSync;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -99,6 +101,50 @@ public sealed class TerminalInstallationTests
         Assert.Null(summary.OutdatedInstallationCount);
         Assert.Null(Assert.Single(summary.Versions).IsCurrentVersion);
         Assert.Null(Assert.Single(summary.Warehouses).OutdatedCount);
+    }
+
+    [Fact]
+    public async Task Diagnostics_KeepLegacySnapshot_ScopeAndFilterBeforeLimit_ReplaceOnNextMeasurement()
+    {
+        using var services = CreateServices("{}");
+        using var scope = services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<TerminalInstallationService>();
+        var context = new TerminalHeartbeatContext("a", Guid.NewGuid(), 110, null);
+        var legacy = new TerminalHeartbeatRequest("1.1.120", 120, null, null, null, null, null);
+        var request = new TerminalInstallationListRequest(110, null, null, null, null, 1, Attention: "pending");
+        var measured = legacy with
+        {
+            AvailableStorageBytes = 0,
+            Diagnostics = new TerminalDiagnosticsDto
+            {
+                ScreenWidthPx = 720, UsableWidthDp = 360, BatteryPercent = 0, IsCharging = false,
+                PendingOfflineCount = 2, OldestPendingAtUtc = Now.AddDays(-2),
+                LastUpdateErrorCode = "INVALID_APK", LastUpdateErrorAtUtc = Now
+            }
+        };
+        var first = await service.RecordHeartbeatAsync(measured, context, default);
+        await service.RecordHeartbeatAsync(legacy, context, default);
+        await service.RecordHeartbeatAsync(legacy, context with { DeviceId = "b" }, default);
+        await service.RecordHeartbeatAsync(measured, context with { DeviceId = "c", WarehouseNo = 120 }, default);
+        var list = await service.ListAsync(request, default);
+        Assert.Equal(first.Diagnostics, Assert.Single(list).Diagnostics);
+        Assert.Equal(Now, (await service.GetAsync(first.Id, 110, default)).DiagnosticsMeasuredAtUtc);
+        var summary = await service.GetSummaryAsync(110, default);
+        Assert.Equal(1, summary.DiagnosedCount);
+        Assert.Equal(1, summary.LowStorageCount);
+        Assert.Equal(1, summary.UpdateErrorCount);
+        Assert.Equal(1, summary.AttentionCount);
+        Assert.Equal(2, summary.PendingOfflineTotal);
+        var next = await service.RecordHeartbeatAsync(legacy with
+        {
+            Diagnostics = new TerminalDiagnosticsDto { PendingOfflineCount = 0, OldestPendingAtUtc = Now }
+        }, context, default);
+        Assert.Null(next.Diagnostics!.OldestPendingAtUtc);
+        Assert.Null(next.Diagnostics.LastUpdateErrorCode);
+        Assert.Empty(await service.ListAsync(request, default));
+        Assert.Empty(await service.ListAsync(request with { Attention = "update" }, default));
+        var moved = await service.RecordHeartbeatAsync(legacy, context with { WarehouseNo = 120 }, default);
+        Assert.Null(moved.Diagnostics);
     }
 
     [Fact]
@@ -206,16 +252,59 @@ public sealed class TerminalInstallationTests
         Assert.Empty(await service.ListAsync(request, default));
     }
 
+    [SqlServerFact]
+    public async Task Diagnostics_SqlServerStoresSnapshotAndEvaluatesAttentionAcrossLegacyRows()
+    {
+        await using var database = await TemporarySqlServerDatabase.CreateAsync();
+        await using var services = CreateServices("{}", database.ConnectionString);
+        using var scope = services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AuthDbContext>();
+        await db.Database.EnsureCreatedAsync();
+        var user = Guid.NewGuid();
+        db.Users.Add(new AppUser(user, "test-terminal", "terminal@test.invalid", "Test", "Terminal", "110",
+            "Test", "test-hash", true, Now));
+        await db.SaveChangesAsync();
+        var service = scope.ServiceProvider.GetRequiredService<TerminalInstallationService>();
+        var context = new TerminalHeartbeatContext("a", user, 110, null);
+        var legacy = new TerminalHeartbeatRequest("1.1.121", 121, null, null, null, null, null);
+        await service.RecordHeartbeatAsync(legacy, context with { DeviceId = "b" }, default);
+        await service.RecordHeartbeatAsync(legacy with
+        {
+            Diagnostics = new TerminalDiagnosticsDto
+            {
+                SecurityPatch = new DateOnly(2026, 11, 1), PendingOfflineCount = 2,
+                BatteryPercent = 0, IsCharging = false, LastSuccessfulSyncAtUtc = Now.AddDays(-2)
+            }
+        }, context, default);
+        db.ChangeTracker.Clear();
+        var request = new TerminalInstallationListRequest(110, null, null, null, null, 1, Attention: "any");
+        var item = Assert.Single(await service.ListAsync(request, default));
+        Assert.Equal(0, item.Diagnostics!.BatteryPercent);
+        Assert.False(item.Diagnostics.IsCharging);
+        Assert.Equal(1, (await service.GetSummaryAsync(110, default)).AttentionCount);
+        await service.RecordHeartbeatAsync(legacy with
+        {
+            Diagnostics = new TerminalDiagnosticsDto { PendingOfflineCount = 0 }
+        }, context, default);
+        db.ChangeTracker.Clear();
+        Assert.Empty(await service.ListAsync(request, default));
+        Assert.Equal(0, (await service.GetAsync(item.Id, 110, default)).Diagnostics!.PendingOfflineCount);
+    }
+
     private static readonly DateTime Now = new(2026, 10, 8, 6, 0, 0, DateTimeKind.Utc);
 
     private static TerminalInstallation Installation(string version, int build, int warehouse, int minutesAgo) =>
         new(Guid.NewGuid(), $"device-{build}", version, build, warehouse, Guid.NewGuid(),
             null, null, null, null, string.Empty, null, Now.AddMinutes(-minutesAgo));
 
-    private static ServiceProvider CreateServices(string json)
+    private static ServiceProvider CreateServices(string json, string? connection = null)
     {
         var services = new ServiceCollection();
-        services.AddDbContext<AuthDbContext>(options => options.UseInMemoryDatabase(Guid.NewGuid().ToString()));
+        services.AddDbContext<AuthDbContext>(options =>
+        {
+            if (connection == null) options.UseInMemoryDatabase(Guid.NewGuid().ToString());
+            else options.UseSqlServer(connection);
+        });
         services.AddSingleton<IClock>(new FixedClock());
         services.AddMemoryCache();
         services.Configure<TerminalInstallationOptions>(options => options.VersionManifestUrl = "https://test.invalid/version.json");

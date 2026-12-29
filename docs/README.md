@@ -54,6 +54,7 @@ eklenir, sonra ana kataloga idempotent bolum olarak yazilir.
 - Veri ve bagimsizlik: `AUTH_DB_TABLO_ONCELIKLERI_VE_MIKRO_BAGIMSIZLIK_PLANI.md`
 - Barkod ve arama: `BARKOD_COZUMLEME_VE_ARAMA_REHBERI.md`
 - Yetki: `YENI_MENU_YETKI_MIGRATION_REHBERI.md`
+- [Terminal cihazlarını izleme](TERMINAL_CIHAZ_IZLEME.md) · [AuthDb cihaz ölçümleri geçişi](TERMINAL_TANI_AUTHDB.sql)
 - Guvenli create: `TERMINAL_GUVENLI_CREATE_AKISI.md`
 - Runtime ayarlar: `API_RUNTIME_AYAR_YONETIMI.md`
 

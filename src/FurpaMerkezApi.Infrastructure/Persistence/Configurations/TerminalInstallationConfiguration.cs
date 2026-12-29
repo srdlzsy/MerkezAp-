@@ -34,6 +34,29 @@ public sealed class TerminalInstallationConfiguration : IEntityTypeConfiguration
         builder.Property(item => item.AvailableStorageBytes).HasColumnName("available_storage_bytes");
         builder.Property(item => item.AllocatableStorageBytes).HasColumnName("allocatable_storage_bytes");
         builder.Property(item => item.StorageMeasuredAtUtc).HasColumnName("storage_measured_at_utc");
+        builder.OwnsOne(item => item.Diagnostics, diagnostics =>
+        {
+            diagnostics.Property(d => d.MeasuredAtUtc).HasColumnName("diagnostics_measured_at_utc");
+            diagnostics.Property(d => d.ScreenWidthPx).HasColumnName("screen_width_px");
+            diagnostics.Property(d => d.ScreenHeightPx).HasColumnName("screen_height_px");
+            diagnostics.Property(d => d.ViewportWidthDp).HasColumnName("viewport_width_dp");
+            diagnostics.Property(d => d.ViewportHeightDp).HasColumnName("viewport_height_dp");
+            diagnostics.Property(d => d.UsableWidthDp).HasColumnName("usable_width_dp");
+            diagnostics.Property(d => d.UsableHeightDp).HasColumnName("usable_height_dp");
+            diagnostics.Property(d => d.DensityDpi).HasColumnName("density_dpi");
+            diagnostics.Property(d => d.TextScale).HasColumnName("text_scale");
+            diagnostics.Property(d => d.TotalRamBytes).HasColumnName("total_ram_bytes");
+            diagnostics.Property(d => d.AppCacheBytes).HasColumnName("app_cache_bytes");
+            diagnostics.Property(d => d.BatteryPercent).HasColumnName("battery_percent");
+            diagnostics.Property(d => d.IsCharging).HasColumnName("is_charging");
+            diagnostics.Property(d => d.NetworkType).HasColumnName("network_type").HasMaxLength(32);
+            diagnostics.Property(d => d.SecurityPatch).HasColumnName("security_patch");
+            diagnostics.Property(d => d.PendingOfflineCount).HasColumnName("pending_offline_count");
+            diagnostics.Property(d => d.OldestPendingAtUtc).HasColumnName("oldest_pending_at_utc");
+            diagnostics.Property(d => d.LastSuccessfulSyncAtUtc).HasColumnName("last_successful_sync_at_utc");
+            diagnostics.Property(d => d.LastUpdateErrorCode).HasColumnName("last_update_error_code").HasMaxLength(32);
+            diagnostics.Property(d => d.LastUpdateErrorAtUtc).HasColumnName("last_update_error_at_utc");
+        });
 
         builder.HasOne<AppUser>()
             .WithMany()

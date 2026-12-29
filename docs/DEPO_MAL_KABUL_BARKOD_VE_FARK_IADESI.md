@@ -20,7 +20,7 @@ Mevcut sevk secimi, kalem listesi ve miktar alanlari korunur. Miktarlar eskisi g
 
 1. Bekleyen sevk secilir. Kabul miktarlari bos ve satirlar bekliyor durumundadir.
 2. Barkod mevcut cozumleme servisiyle stok koduna cevrilir; sadece secilen sevkin satirlariyla eslestirilir.
-3. Kullanici miktari girip onaylar. Ayni barkodu yeniden okutmak miktari artirmaz. Okutulan satir gorunur alana getirilir.
+3. Normal sevkte ilk barkod dogrulamasinda birim numarasi ve adi eslesirse bos miktar alanina evrak miktari onerilir. Satir kendiliginden onaylanmaz. Kullanici Tam Kabul ile onaylar veya miktari duzeltip onaylar. Ayni barkodu yeniden okutmak miktari artirmaz ve elle degistirilen sayimi ezmez. Okutulan satir gorunur alana getirilir.
 4. Ayni stok birden cok satirdaysa parti/lot ve satir kimligiyle secilir. Barkod birimi farkliysa otomatik miktar cevirisi yapilmaz.
 5. Her satir acikca onaylanmalidir. Bos satir sifir sayilmaz; sifir kabul ayri bir onaydir.
 6. Eksik fark varsa gonderimden once urun, miktar ve olusacak depo iadesi ozetlenir; kullanici ayrica onaylar. Satirdaki miktar onayi bu son onayin yerine gecmez. Kabulden sonra fark satirlari tek depo iade evragina aktarilir.

@@ -10,7 +10,8 @@ public sealed record TerminalHeartbeatRequest(
     IReadOnlyCollection<string>? SupportedAbis,
     long? TotalStorageBytes = null,
     long? AvailableStorageBytes = null,
-    long? AllocatableStorageBytes = null);
+    long? AllocatableStorageBytes = null,
+    TerminalDiagnosticsDto? Diagnostics = null);
 
 public sealed record TerminalHeartbeatContext(
     string DeviceId,
@@ -25,7 +26,8 @@ public sealed record TerminalInstallationListRequest(
     bool? IsCurrentVersion,
     int? ActiveWithinDays,
     int Take = 200,
-    long? AvailableStorageBelowBytes = null);
+    long? AvailableStorageBelowBytes = null,
+    string? Attention = null);
 
 public sealed record TerminalInstallationDto(
     Guid Id,
@@ -54,7 +56,9 @@ public sealed record TerminalInstallationDto(
     long? TotalStorageBytes = null,
     long? AvailableStorageBytes = null,
     long? AllocatableStorageBytes = null,
-    DateTime? StorageMeasuredAtUtc = null);
+    DateTime? StorageMeasuredAtUtc = null,
+    TerminalDiagnosticsDto? Diagnostics = null,
+    DateTime? DiagnosticsMeasuredAtUtc = null);
 
 public sealed record TerminalVersionDistributionDto(
     string AppVersion,
@@ -82,7 +86,13 @@ public sealed record TerminalInstallationSummaryDto(
     int? OutdatedInstallationCount,
     int WarehouseChangedInstallationCount,
     IReadOnlyCollection<TerminalVersionDistributionDto> Versions,
-    IReadOnlyCollection<TerminalWarehouseDistributionDto> Warehouses);
+    IReadOnlyCollection<TerminalWarehouseDistributionDto> Warehouses,
+    int DiagnosedCount = 0,
+    int LowStorageCount = 0,
+    int UpdateErrorCount = 0,
+    int PendingDeviceCount = 0,
+    long PendingOfflineTotal = 0,
+    int AttentionCount = 0);
 
 public interface ITerminalInstallationService
 {

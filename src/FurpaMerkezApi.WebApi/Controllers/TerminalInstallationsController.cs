@@ -81,7 +81,9 @@ public sealed class TerminalHeartbeatHttpRequest
     [Range(typeof(long), "0", "9223372036854775807")]
     public long? AllocatableStorageBytes { get; init; }
 
+    public TerminalDiagnosticsDto? Diagnostics { get; init; }
+
     public TerminalHeartbeatRequest ToApplicationRequest() =>
         new(AppVersion, BuildNumber, Manufacturer, DeviceModel, AndroidVersion, AndroidSdk, SupportedAbis,
-            TotalStorageBytes, AvailableStorageBytes, AllocatableStorageBytes);
+            TotalStorageBytes, AvailableStorageBytes, AllocatableStorageBytes, Diagnostics);
 }

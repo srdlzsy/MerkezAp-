@@ -33,6 +33,14 @@ public sealed class TerminalInstallation
     public long? AllocatableStorageBytes { get; private set; }
     public DateTime? StorageMeasuredAtUtc { get; private set; }
 
+    public TerminalDiagnostics? Diagnostics { get; private set; }
+
+    public void RecordDiagnostics(TerminalDiagnostics measurement)
+    {
+        if (measurement.MeasuredAtUtc < LastSeenAtUtc || Diagnostics?.MeasuredAtUtc > measurement.MeasuredAtUtc) return;
+        Diagnostics = measurement;
+    }
+
     public void RecordStorage(long? total, long? available, long? allocatable, DateTime measuredAt)
     {
         if (total is null && available is null && allocatable is null) return;
@@ -143,6 +151,9 @@ public sealed class TerminalInstallation
         {
             VersionChangedAtUtc = seenAtUtc;
         }
+        // Queue measurements belong to the signed-in user and warehouse.
+        if (!isInitial && (UserId != userId || WarehouseNo != warehouseNo))
+            Diagnostics = null;
         if (!isInitial && WarehouseNo != warehouseNo)
         {
             PreviousWarehouseNo = WarehouseNo;

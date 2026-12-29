@@ -16,6 +16,61 @@ public sealed class TerminalInstallationService(
     TerminalVersionManifestProvider manifestProvider) : ITerminalInstallationService
 {
     private const int MaxTake = 1000;
+    private const long LowStorageBytes = 500L * 1024 * 1024;
+
+    private static void RecordMeasurements(TerminalInstallation installation, TerminalHeartbeatRequest request, DateTime now)
+    {
+        installation.RecordStorage(request.TotalStorageBytes, request.AvailableStorageBytes,
+            request.AllocatableStorageBytes, now);
+        if (request.Diagnostics is not { } d || d == new TerminalDiagnosticsDto()) return;
+        installation.RecordDiagnostics(new TerminalDiagnostics
+        {
+            MeasuredAtUtc = DateTime.SpecifyKind(now, DateTimeKind.Utc),
+            ScreenWidthPx = d.ScreenWidthPx,
+            ScreenHeightPx = d.ScreenHeightPx,
+            ViewportWidthDp = d.ViewportWidthDp,
+            ViewportHeightDp = d.ViewportHeightDp,
+            UsableWidthDp = d.UsableWidthDp,
+            UsableHeightDp = d.UsableHeightDp,
+            DensityDpi = d.DensityDpi,
+            TextScale = d.TextScale,
+            TotalRamBytes = d.TotalRamBytes,
+            AppCacheBytes = d.AppCacheBytes,
+            BatteryPercent = d.BatteryPercent,
+            IsCharging = d.IsCharging,
+            NetworkType = d.NetworkType,
+            SecurityPatch = d.SecurityPatch,
+            PendingOfflineCount = d.PendingOfflineCount,
+            OldestPendingAtUtc = d.PendingOfflineCount > 0 ? d.OldestPendingAtUtc?.ToUniversalTime() : null,
+            LastSuccessfulSyncAtUtc = d.LastSuccessfulSyncAtUtc?.ToUniversalTime(),
+            LastUpdateErrorCode = d.LastUpdateErrorCode,
+            LastUpdateErrorAtUtc = d.LastUpdateErrorCode != null ? d.LastUpdateErrorAtUtc?.ToUniversalTime() : null,
+        });
+    }
+
+    private static TerminalDiagnosticsDto? ToDiagnostics(TerminalDiagnostics? d) =>
+        d == null ? null : new TerminalDiagnosticsDto
+        {
+            ScreenWidthPx = d.ScreenWidthPx,
+            ScreenHeightPx = d.ScreenHeightPx,
+            ViewportWidthDp = d.ViewportWidthDp,
+            ViewportHeightDp = d.ViewportHeightDp,
+            UsableWidthDp = d.UsableWidthDp,
+            UsableHeightDp = d.UsableHeightDp,
+            DensityDpi = d.DensityDpi,
+            TextScale = d.TextScale,
+            TotalRamBytes = d.TotalRamBytes,
+            AppCacheBytes = d.AppCacheBytes,
+            BatteryPercent = d.BatteryPercent,
+            IsCharging = d.IsCharging,
+            NetworkType = d.NetworkType,
+            SecurityPatch = d.SecurityPatch,
+            PendingOfflineCount = d.PendingOfflineCount,
+            OldestPendingAtUtc = d.OldestPendingAtUtc,
+            LastSuccessfulSyncAtUtc = d.LastSuccessfulSyncAtUtc,
+            LastUpdateErrorCode = d.LastUpdateErrorCode,
+            LastUpdateErrorAtUtc = d.LastUpdateErrorAtUtc,
+        };
 
     public async Task<TerminalInstallationDto> RecordHeartbeatAsync(
         TerminalHeartbeatRequest request,
@@ -64,8 +119,7 @@ public sealed class TerminalInstallationService(
                 now);
         }
 
-        installation.RecordStorage(request.TotalStorageBytes, request.AvailableStorageBytes,
-            request.AllocatableStorageBytes, now);
+        RecordMeasurements(installation, request, now);
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -89,8 +143,7 @@ public sealed class TerminalInstallationService(
                 supportedAbis,
                 context.IpAddress,
                 now);
-            installation.RecordStorage(request.TotalStorageBytes, request.AvailableStorageBytes,
-                request.AllocatableStorageBytes, now);
+            RecordMeasurements(installation, request, now);
             await dbContext.SaveChangesAsync(cancellationToken);
         }
 
@@ -165,7 +218,16 @@ public sealed class TerminalInstallationService(
 
         if (request.AvailableStorageBelowBytes is long limit)
             query = query.Where(item => item.AvailableStorageBytes.HasValue && item.AvailableStorageBytes < limit);
-        return query.OrderByDescending(item => item.LastSeenAtUtc);
+        query = request.Attention switch
+        {
+            "pending" => query.Where(x => x.Diagnostics!.PendingOfflineCount > 0),
+            "update" => query.Where(x => x.Diagnostics!.LastUpdateErrorCode != null),
+            "storage" => query.Where(x => x.AvailableStorageBytes < LowStorageBytes),
+            "any" => query.Where(x => x.AvailableStorageBytes < LowStorageBytes ||
+                x.Diagnostics!.PendingOfflineCount > 0 || x.Diagnostics.LastUpdateErrorCode != null),
+            _ => query
+        };
+        return query.OrderByDescending(item => item.LastSeenAtUtc).ThenBy(item => item.Id);
     }
 
     public async Task<TerminalInstallationDto> GetAsync(
@@ -193,6 +255,14 @@ public sealed class TerminalInstallationService(
         var now = clock.UtcNow;
         var installations = await dbContext.TerminalInstallations.AsNoTracking()
             .Where(item => !warehouseNo.HasValue || item.WarehouseNo == warehouseNo.Value)
+            .Select(item => new
+            {
+                item.AppVersion, item.BuildNumber, item.WarehouseNo, item.LastSeenAtUtc, item.WarehouseChangeCount,
+                Low = item.AvailableStorageBytes < LowStorageBytes,
+                Measured = item.Diagnostics != null,
+                Error = item.Diagnostics!.LastUpdateErrorCode != null,
+                Pending = item.Diagnostics == null ? null : item.Diagnostics.PendingOfflineCount
+            })
             .ToListAsync(cancellationToken);
         var manifest = await manifestProvider.GetAsync(cancellationToken);
         var comparison = new TerminalVersionComparison(manifest);
@@ -235,7 +305,13 @@ public sealed class TerminalInstallationService(
             comparison.CountOutdated(statuses.Select(item => item.IsCurrent)),
             installations.Count(item => item.WarehouseChangeCount > 0),
             versions,
-            warehouses);
+            warehouses,
+            installations.Count(x => x.Measured),
+            installations.Count(x => x.Low),
+            installations.Count(x => x.Error),
+            installations.Count(x => x.Pending > 0),
+            installations.Sum(x => (long?)x.Pending) ?? 0,
+            installations.Count(x => x.Low || x.Error || x.Pending > 0));
     }
 
     private async Task<IReadOnlyDictionary<Guid, UserProjection>> LoadUsersAsync(
@@ -287,7 +363,10 @@ public sealed class TerminalInstallationService(
             item.AvailableStorageBytes,
             item.AllocatableStorageBytes,
             item.StorageMeasuredAtUtc.HasValue
-                ? DateTime.SpecifyKind(item.StorageMeasuredAtUtc.Value, DateTimeKind.Utc) : null);
+                ? DateTime.SpecifyKind(item.StorageMeasuredAtUtc.Value, DateTimeKind.Utc) : null,
+            ToDiagnostics(item.Diagnostics),
+            item.Diagnostics is { } diagnostics
+                ? DateTime.SpecifyKind(diagnostics.MeasuredAtUtc, DateTimeKind.Utc) : null);
 
     private static string NormalizeAbis(IReadOnlyCollection<string>? values) =>
         string.Join(',', values?.Select(item => item.Trim().ToLowerInvariant())

@@ -9726,6 +9726,103 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.OwnsOne("FurpaMerkezApi.Domain.Entities.TerminalDiagnostics", "Diagnostics", b1 =>
+                        {
+                            b1.Property<Guid>("TerminalInstallationId")
+                                .HasColumnType("uniqueidentifier");
+
+                            b1.Property<long?>("AppCacheBytes")
+                                .HasColumnType("bigint")
+                                .HasColumnName("app_cache_bytes");
+
+                            b1.Property<int?>("BatteryPercent")
+                                .HasColumnType("int")
+                                .HasColumnName("battery_percent");
+
+                            b1.Property<int?>("DensityDpi")
+                                .HasColumnType("int")
+                                .HasColumnName("density_dpi");
+
+                            b1.Property<bool?>("IsCharging")
+                                .HasColumnType("bit")
+                                .HasColumnName("is_charging");
+
+                            b1.Property<DateTimeOffset?>("LastSuccessfulSyncAtUtc")
+                                .HasColumnType("datetimeoffset")
+                                .HasColumnName("last_successful_sync_at_utc");
+
+                            b1.Property<DateTimeOffset?>("LastUpdateErrorAtUtc")
+                                .HasColumnType("datetimeoffset")
+                                .HasColumnName("last_update_error_at_utc");
+
+                            b1.Property<string>("LastUpdateErrorCode")
+                                .HasMaxLength(32)
+                                .HasColumnType("nvarchar(32)")
+                                .HasColumnName("last_update_error_code");
+
+                            b1.Property<DateTime>("MeasuredAtUtc")
+                                .HasColumnType("datetime2")
+                                .HasColumnName("diagnostics_measured_at_utc");
+
+                            b1.Property<string>("NetworkType")
+                                .HasMaxLength(32)
+                                .HasColumnType("nvarchar(32)")
+                                .HasColumnName("network_type");
+
+                            b1.Property<DateTimeOffset?>("OldestPendingAtUtc")
+                                .HasColumnType("datetimeoffset")
+                                .HasColumnName("oldest_pending_at_utc");
+
+                            b1.Property<int?>("PendingOfflineCount")
+                                .HasColumnType("int")
+                                .HasColumnName("pending_offline_count");
+
+                            b1.Property<int?>("ScreenHeightPx")
+                                .HasColumnType("int")
+                                .HasColumnName("screen_height_px");
+
+                            b1.Property<int?>("ScreenWidthPx")
+                                .HasColumnType("int")
+                                .HasColumnName("screen_width_px");
+
+                            b1.Property<DateOnly?>("SecurityPatch")
+                                .HasColumnType("date")
+                                .HasColumnName("security_patch");
+
+                            b1.Property<double?>("TextScale")
+                                .HasColumnType("float")
+                                .HasColumnName("text_scale");
+
+                            b1.Property<long?>("TotalRamBytes")
+                                .HasColumnType("bigint")
+                                .HasColumnName("total_ram_bytes");
+
+                            b1.Property<int?>("UsableHeightDp")
+                                .HasColumnType("int")
+                                .HasColumnName("usable_height_dp");
+
+                            b1.Property<int?>("UsableWidthDp")
+                                .HasColumnType("int")
+                                .HasColumnName("usable_width_dp");
+
+                            b1.Property<int?>("ViewportHeightDp")
+                                .HasColumnType("int")
+                                .HasColumnName("viewport_height_dp");
+
+                            b1.Property<int?>("ViewportWidthDp")
+                                .HasColumnType("int")
+                                .HasColumnName("viewport_width_dp");
+
+                            b1.HasKey("TerminalInstallationId");
+
+                            b1.ToTable("terminal_installations");
+
+                            b1.WithOwner()
+                                .HasForeignKey("TerminalInstallationId");
+                        });
+
+                    b.Navigation("Diagnostics");
                 });
 
             modelBuilder.Entity("FurpaMerkezApi.Domain.Entities.Announcement", b =>

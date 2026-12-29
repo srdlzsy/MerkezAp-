@@ -7,7 +7,7 @@ Kapsam: kayitli HTTP method/route ve alias'lar, binding kaynagi, request alanlar
 
 `bildirilmemis` response tipi, runtime cevabinin bos oldugu anlamina gelmez. Anonim endpointler konfigurasyon/ag/servis kontrollerine tabi olabilir. JWT fallback policy, acik Authorize olmasa da uygulanir.
 
-Endpoint sayisi (method + route): 955. Model sayisi: 992.
+Endpoint sayisi (method + route): 955. Model sayisi: 993.
 
 Bunlara ek olarak EndpointDataSource uzerinden dogrulanan iki health route'u vardir: `/health/live`, `/health/ready`. Bu middleware route'larinda method kisiti yoktur; istemci GET kullanmalidir. Anonimdir, JSON dondurur; Healthy/Degraded=200, Unhealthy=503. `live` yalniz prosesi, `ready` core_dependencies, operations_export_path ve background_workers kontrollerini olcer. Alanlar: status (string), durationMilliseconds (number), checks (ad -> status/durationMilliseconds/description/data). Tum runtime route'lari envanterde yer alir; yeni ve ApiExplorer disinda kalan route eklenirse test basarisiz olur.
 
@@ -88,7 +88,7 @@ Ozel response'lar: `/` Hosting:ExposeDiagnosticsOnRoot=false iken yalniz service
 | GET | `/api/ayar-islemleri/sube-ayarlari/{branchNo}` | JWT + ayar-islemleri.sube-ayarlari.detail | path: branchNo / integer (int32) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: BranchDetailDto<br>400: ProblemDetails<br>404: ProblemDetails |
 | PUT | `/api/ayar-islemleri/sube-ayarlari/{branchNo}` | JWT + ayar-islemleri.sube-ayarlari.update | path: branchNo / integer (int32) (zorunlu)<br>body: request / UpdateBranchSettingsHttpRequest (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: BranchDetailDto<br>400: ProblemDetails<br>404: ProblemDetails |
 | GET | `/api/ayar-islemleri/sube-ayarlari/{branchNo}/kasalar` | JWT + ayar-islemleri.sube-ayarlari.detail | path: branchNo / integer (int32) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;CashRegistryDto&gt;<br>400: ProblemDetails |
-| GET | `/api/ayar-islemleri/terminal-cihazlari` | JWT + ayar-islemleri.terminal-cihazlari.list | query: WarehouseNo / integer (int32)<br>query: Search / string<br>query: AppVersion / string<br>query: IsCurrentVersion / boolean<br>query: ActiveWithinDays / integer (int32)<br>query: AvailableStorageBelowBytes / integer (int64)<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;TerminalInstallationDto&gt; |
+| GET | `/api/ayar-islemleri/terminal-cihazlari` | JWT + ayar-islemleri.terminal-cihazlari.list | query: WarehouseNo / integer (int32)<br>query: Search / string<br>query: AppVersion / string<br>query: IsCurrentVersion / boolean<br>query: ActiveWithinDays / integer (int32)<br>query: AvailableStorageBelowBytes / integer (int64)<br>query: Attention / string<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;TerminalInstallationDto&gt; |
 | GET | `/api/ayar-islemleri/terminal-cihazlari/ozet` | JWT + ayar-islemleri.terminal-cihazlari.list | query: warehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: TerminalInstallationSummaryDto |
 | GET | `/api/ayar-islemleri/terminal-cihazlari/{id}` | JWT + ayar-islemleri.terminal-cihazlari.detail | path: id / string (uuid) (zorunlu) | 401: ProblemDetails<br>403: ProblemDetails<br>200: TerminalInstallationDto<br>404: ProblemDetails |
 | GET | `/api/ayar-islemleri/veritabani-izleme/anlik` | JWT + ayar-islemleri.veritabani-izleme.list |  | 401: ProblemDetails<br>403: ProblemDetails<br>200: DatabaseMonitoringSnapshotDto |
@@ -1724,6 +1724,30 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `tckn` | string | Hayir | nullable |
 | `updatedAtUtc` | string (date-time) | Hayir | nullable |
 
+### FurpaMerkezApi.Application.Modules.AyarIslemleri.TerminalCihazlari.TerminalDiagnosticsDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `appCacheBytes` | integer (int64) | Hayir | min=0; max=9223372036854775807; nullable |
+| `batteryPercent` | integer (int32) | Hayir | min=0; max=100; nullable |
+| `densityDpi` | integer (int32) | Hayir | min=1; max=100000; nullable |
+| `isCharging` | boolean | Hayir | nullable |
+| `lastSuccessfulSyncAtUtc` | string (date-time) | Hayir | nullable |
+| `lastUpdateErrorAtUtc` | string (date-time) | Hayir | nullable |
+| `lastUpdateErrorCode` | string | Hayir | pattern=^(INSUFFICIENT_STORAGE\|INVALID_APK\|INSTALL_FAILED\|DOWNLOAD_FAILED\|INVALID_URL\|UPDATE_FAILED)$; nullable |
+| `networkType` | string | Hayir | pattern=^(wifi\|cellular\|ethernet\|vpn\|offline\|other)$; nullable |
+| `oldestPendingAtUtc` | string (date-time) | Hayir | nullable |
+| `pendingOfflineCount` | integer (int32) | Hayir | min=0; max=2147483647; nullable |
+| `screenHeightPx` | integer (int32) | Hayir | min=1; max=100000; nullable |
+| `screenWidthPx` | integer (int32) | Hayir | min=1; max=100000; nullable |
+| `securityPatch` | string (date) | Hayir | nullable |
+| `textScale` | number (double) | Hayir | min=0.01; max=20; nullable |
+| `totalRamBytes` | integer (int64) | Hayir | min=1; max=9223372036854775807; nullable |
+| `usableHeightDp` | integer (int32) | Hayir | min=1; max=100000; nullable |
+| `usableWidthDp` | integer (int32) | Hayir | min=1; max=100000; nullable |
+| `viewportHeightDp` | integer (int32) | Hayir | min=1; max=100000; nullable |
+| `viewportWidthDp` | integer (int32) | Hayir | min=1; max=100000; nullable |
+
 ### FurpaMerkezApi.Application.Modules.AyarIslemleri.TerminalCihazlari.TerminalInstallationDto
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
@@ -1736,6 +1760,8 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `buildNumber` | integer (int32) | Hayir |  |
 | `deviceId` | string | Hayir | nullable |
 | `deviceModel` | string | Hayir | nullable |
+| `diagnostics` | FurpaMerkezApi.Application.Modules.AyarIslemleri.TerminalCihazlari.TerminalDiagnosticsDto | Hayir |  |
+| `diagnosticsMeasuredAtUtc` | string (date-time) | Hayir | nullable |
 | `firstSeenAtUtc` | string (date-time) | Hayir |  |
 | `id` | string (uuid) | Hayir |  |
 | `isActiveLast24Hours` | boolean | Hayir |  |
@@ -1763,12 +1789,18 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `activeLast24HoursCount` | integer (int32) | Hayir |  |
 | `activeLast30DaysCount` | integer (int32) | Hayir |  |
 | `activeLast7DaysCount` | integer (int32) | Hayir |  |
+| `attentionCount` | integer (int32) | Hayir |  |
 | `currentAppVersion` | string | Hayir | nullable |
 | `currentBuildNumber` | integer (int32) | Hayir | nullable |
+| `diagnosedCount` | integer (int32) | Hayir |  |
 | `generatedAtUtc` | string (date-time) | Hayir |  |
 | `isVersionManifestAvailable` | boolean | Hayir |  |
+| `lowStorageCount` | integer (int32) | Hayir |  |
 | `outdatedInstallationCount` | integer (int32) | Hayir | nullable |
+| `pendingDeviceCount` | integer (int32) | Hayir |  |
+| `pendingOfflineTotal` | integer (int64) | Hayir |  |
 | `registeredInstallationCount` | integer (int32) | Hayir |  |
+| `updateErrorCount` | integer (int32) | Hayir |  |
 | `versionManifestCheckedAtUtc` | string (date-time) | Hayir | nullable |
 | `versions` | FurpaMerkezApi.Application.Modules.AyarIslemleri.TerminalCihazlari.TerminalVersionDistributionDto[] | Hayir | nullable |
 | `warehouseChangedInstallationCount` | integer (int32) | Hayir |  |
@@ -15192,6 +15224,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `availableStorageBytes` | integer (int64) | Hayir | min=0; max=9223372036854775807; nullable |
 | `buildNumber` | integer (int32) | Hayir | min=1; max=2147483647 |
 | `deviceModel` | string | Hayir | minLength=0; maxLength=150; nullable |
+| `diagnostics` | FurpaMerkezApi.Application.Modules.AyarIslemleri.TerminalCihazlari.TerminalDiagnosticsDto | Hayir |  |
 | `manufacturer` | string | Hayir | minLength=0; maxLength=100; nullable |
 | `supportedAbis` | string[] | Hayir | nullable |
 | `totalStorageBytes` | integer (int64) | Hayir | min=1; max=9223372036854775807; nullable |
