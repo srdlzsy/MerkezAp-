@@ -72,6 +72,16 @@ public sealed class TerminalHeartbeatHttpRequest
     [MaxLength(20)]
     public IReadOnlyCollection<string>? SupportedAbis { get; init; }
 
+    [Range(typeof(long), "1", "9223372036854775807")]
+    public long? TotalStorageBytes { get; init; }
+
+    [Range(typeof(long), "0", "9223372036854775807")]
+    public long? AvailableStorageBytes { get; init; }
+
+    [Range(typeof(long), "0", "9223372036854775807")]
+    public long? AllocatableStorageBytes { get; init; }
+
     public TerminalHeartbeatRequest ToApplicationRequest() =>
-        new(AppVersion, BuildNumber, Manufacturer, DeviceModel, AndroidVersion, AndroidSdk, SupportedAbis);
+        new(AppVersion, BuildNumber, Manufacturer, DeviceModel, AndroidVersion, AndroidSdk, SupportedAbis,
+            TotalStorageBytes, AvailableStorageBytes, AllocatableStorageBytes);
 }

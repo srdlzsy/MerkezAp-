@@ -8650,6 +8650,10 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         .HasColumnType("uniqueidentifier")
                         .HasColumnName("id");
 
+                    b.Property<long?>("AllocatableStorageBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("allocatable_storage_bytes");
+
                     b.Property<int?>("AndroidSdk")
                         .HasColumnType("int")
                         .HasColumnName("android_sdk");
@@ -8664,6 +8668,10 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)")
                         .HasColumnName("app_version");
+
+                    b.Property<long?>("AvailableStorageBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("available_storage_bytes");
 
                     b.Property<int>("BuildNumber")
                         .HasColumnType("int")
@@ -8702,11 +8710,19 @@ namespace FurpaMerkezApi.Infrastructure.Migrations
                         .HasColumnType("int")
                         .HasColumnName("previous_warehouse_no");
 
+                    b.Property<DateTime?>("StorageMeasuredAtUtc")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("storage_measured_at_utc");
+
                     b.Property<string>("SupportedAbis")
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)")
                         .HasColumnName("supported_abis");
+
+                    b.Property<long?>("TotalStorageBytes")
+                        .HasColumnType("bigint")
+                        .HasColumnName("total_storage_bytes");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier")

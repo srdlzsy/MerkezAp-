@@ -64,6 +64,8 @@ public sealed class TerminalInstallationService(
                 now);
         }
 
+        installation.RecordStorage(request.TotalStorageBytes, request.AvailableStorageBytes,
+            request.AllocatableStorageBytes, now);
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -87,6 +89,8 @@ public sealed class TerminalInstallationService(
                 supportedAbis,
                 context.IpAddress,
                 now);
+            installation.RecordStorage(request.TotalStorageBytes, request.AvailableStorageBytes,
+                request.AllocatableStorageBytes, now);
             await dbContext.SaveChangesAsync(cancellationToken);
         }
 
@@ -159,6 +163,8 @@ public sealed class TerminalInstallationService(
             query = query.Where(item => item.LastSeenAtUtc >= activeSince);
         }
 
+        if (request.AvailableStorageBelowBytes is long limit)
+            query = query.Where(item => item.AvailableStorageBytes.HasValue && item.AvailableStorageBytes < limit);
         return query.OrderByDescending(item => item.LastSeenAtUtc);
     }
 
@@ -276,7 +282,12 @@ public sealed class TerminalInstallationService(
             item.VersionChangedAtUtc,
             item.LastSeenAtUtc >= now.AddHours(-24),
             item.LastSeenAtUtc >= now.AddDays(-7),
-            isCurrent);
+            isCurrent,
+            item.TotalStorageBytes,
+            item.AvailableStorageBytes,
+            item.AllocatableStorageBytes,
+            item.StorageMeasuredAtUtc.HasValue
+                ? DateTime.SpecifyKind(item.StorageMeasuredAtUtc.Value, DateTimeKind.Utc) : null);
 
     private static string NormalizeAbis(IReadOnlyCollection<string>? values) =>
         string.Join(',', values?.Select(item => item.Trim().ToLowerInvariant())

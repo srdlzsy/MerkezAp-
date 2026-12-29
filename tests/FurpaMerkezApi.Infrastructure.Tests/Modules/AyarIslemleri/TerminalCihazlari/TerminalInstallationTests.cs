@@ -179,6 +179,33 @@ public sealed class TerminalInstallationTests
         Assert.Contains("EXISTS", sql, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public async Task Storage_UnknownIsNotZeroAndOlderClientsKeepLastMeasurement()
+    {
+        using var services = CreateServices("{}");
+        using var scope = services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<TerminalInstallationService>();
+        var context = new TerminalHeartbeatContext("a", Guid.NewGuid(), 110, null);
+        var legacy = new TerminalHeartbeatRequest("1.1.120", 120, null, null, null, null, null);
+        var request = new TerminalInstallationListRequest(110, null, null, null, null, AvailableStorageBelowBytes: 500);
+        var first = await service.RecordHeartbeatAsync(legacy, context, default);
+        Assert.Null(first.StorageMeasuredAtUtc);
+        Assert.Empty(await service.ListAsync(request, default));
+        await service.RecordHeartbeatAsync(legacy with
+        {
+            TotalStorageBytes = 68719476736L, AvailableStorageBytes = 0, AllocatableStorageBytes = 1024
+        }, context, default);
+        await service.RecordHeartbeatAsync(legacy, context, default);
+        var item = Assert.Single(await service.ListAsync(request, default));
+        Assert.Equal(0L, item.AvailableStorageBytes);
+        Assert.Equal(68719476736L, item.TotalStorageBytes);
+        Assert.Equal(Now, item.StorageMeasuredAtUtc);
+        var detail = await service.GetAsync(item.Id, 110, default);
+        Assert.Equal(1024L, detail.AllocatableStorageBytes);
+        await service.RecordHeartbeatAsync(legacy with { AvailableStorageBytes = 500 }, context, default);
+        Assert.Empty(await service.ListAsync(request, default));
+    }
+
     private static readonly DateTime Now = new(2026, 10, 8, 6, 0, 0, DateTimeKind.Utc);
 
     private static TerminalInstallation Installation(string version, int build, int warehouse, int minutesAgo) =>

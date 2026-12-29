@@ -28,6 +28,24 @@ public sealed class TerminalInstallation
     public int WarehouseChangeCount { get; private set; }
     public DateTime? VersionChangedAtUtc { get; private set; }
 
+    public long? TotalStorageBytes { get; private set; }
+    public long? AvailableStorageBytes { get; private set; }
+    public long? AllocatableStorageBytes { get; private set; }
+    public DateTime? StorageMeasuredAtUtc { get; private set; }
+
+    public void RecordStorage(long? total, long? available, long? allocatable, DateTime measuredAt)
+    {
+        if (total is null && available is null && allocatable is null) return;
+        if (total is <= 0 || available is < 0 || allocatable is < 0 || available > total)
+            throw new ArgumentException("Geçersiz cihaz depolama ölçümü.");
+        var utc = NormalizeUtc(measuredAt);
+        if (StorageMeasuredAtUtc > utc) return;
+        TotalStorageBytes = total;
+        AvailableStorageBytes = available;
+        AllocatableStorageBytes = allocatable;
+        StorageMeasuredAtUtc = utc;
+    }
+
     public TerminalInstallation(
         Guid id,
         string deviceId,

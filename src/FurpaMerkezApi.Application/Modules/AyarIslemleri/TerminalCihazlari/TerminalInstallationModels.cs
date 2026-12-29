@@ -7,7 +7,10 @@ public sealed record TerminalHeartbeatRequest(
     string? DeviceModel,
     string? AndroidVersion,
     int? AndroidSdk,
-    IReadOnlyCollection<string>? SupportedAbis);
+    IReadOnlyCollection<string>? SupportedAbis,
+    long? TotalStorageBytes = null,
+    long? AvailableStorageBytes = null,
+    long? AllocatableStorageBytes = null);
 
 public sealed record TerminalHeartbeatContext(
     string DeviceId,
@@ -21,7 +24,8 @@ public sealed record TerminalInstallationListRequest(
     string? AppVersion,
     bool? IsCurrentVersion,
     int? ActiveWithinDays,
-    int Take = 200);
+    int Take = 200,
+    long? AvailableStorageBelowBytes = null);
 
 public sealed record TerminalInstallationDto(
     Guid Id,
@@ -46,7 +50,11 @@ public sealed record TerminalInstallationDto(
     DateTime? VersionChangedAtUtc,
     bool IsActiveLast24Hours,
     bool IsActiveLast7Days,
-    bool? IsCurrentVersion);
+    bool? IsCurrentVersion,
+    long? TotalStorageBytes = null,
+    long? AvailableStorageBytes = null,
+    long? AllocatableStorageBytes = null,
+    DateTime? StorageMeasuredAtUtc = null);
 
 public sealed record TerminalVersionDistributionDto(
     string AppVersion,

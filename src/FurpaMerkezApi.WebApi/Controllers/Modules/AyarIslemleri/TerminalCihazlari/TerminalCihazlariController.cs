@@ -40,7 +40,7 @@ public sealed class TerminalCihazlariController(ITerminalInstallationService ser
                 request.AppVersion,
                 request.IsCurrentVersion,
                 request.ActiveWithinDays,
-                request.Take),
+                request.Take, request.AvailableStorageBelowBytes),
             cancellationToken));
 
     [HttpGet("{id:guid}")]
@@ -68,6 +68,9 @@ public sealed class TerminalInstallationListHttpRequest
 
     [Range(1, 3650)]
     public int? ActiveWithinDays { get; init; }
+
+    [Range(typeof(long), "1", "9223372036854775807")]
+    public long? AvailableStorageBelowBytes { get; init; }
 
     [Range(1, 1000)]
     public int Take { get; init; } = 200;

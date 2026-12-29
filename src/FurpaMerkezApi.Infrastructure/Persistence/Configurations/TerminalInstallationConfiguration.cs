@@ -30,6 +30,11 @@ public sealed class TerminalInstallationConfiguration : IEntityTypeConfiguration
         builder.Property(item => item.WarehouseChangeCount).HasColumnName("warehouse_change_count").IsRequired();
         builder.Property(item => item.VersionChangedAtUtc).HasColumnName("version_changed_at_utc");
 
+        builder.Property(item => item.TotalStorageBytes).HasColumnName("total_storage_bytes");
+        builder.Property(item => item.AvailableStorageBytes).HasColumnName("available_storage_bytes");
+        builder.Property(item => item.AllocatableStorageBytes).HasColumnName("allocatable_storage_bytes");
+        builder.Property(item => item.StorageMeasuredAtUtc).HasColumnName("storage_measured_at_utc");
+
         builder.HasOne<AppUser>()
             .WithMany()
             .HasForeignKey(item => item.UserId)

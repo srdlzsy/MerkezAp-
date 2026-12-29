@@ -96921,6 +96921,16 @@
             }
           },
           {
+            "name": "AvailableStorageBelowBytes",
+            "in": "query",
+            "schema": {
+              "maximum": 9223372036854775807,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
             "name": "Take",
             "in": "query",
             "schema": {
@@ -119997,6 +120007,26 @@
           "isCurrentVersion": {
             "type": "boolean",
             "nullable": true
+          },
+          "totalStorageBytes": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "availableStorageBytes": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "allocatableStorageBytes": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "storageMeasuredAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -136068,6 +136098,20 @@
           },
           "paymentDataMissing": {
             "type": "boolean"
+          },
+          "paymentMethods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaPaymentMethodItemDto"
+            },
+            "nullable": true
+          },
+          "trend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverTrendDto"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -136315,6 +136359,34 @@
               "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverBranchOverviewItemDto"
             },
             "nullable": true
+          },
+          "missingBranches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCiroAktarimi.KasaCiroBranchDto"
+            },
+            "nullable": true
+          },
+          "paymentMethods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaPaymentMethodItemDto"
+            },
+            "nullable": true
+          },
+          "hourlyTotals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverTrendDto"
+            },
+            "nullable": true
+          },
+          "dailyTotals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverTrendDto"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -136357,6 +136429,24 @@
           "source": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.KasaIslemleri.KasaCirolari.CashTurnoverTrendDto": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "receiptCount": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -164646,6 +164736,27 @@
             "items": {
               "type": "string"
             },
+            "nullable": true
+          },
+          "totalStorageBytes": {
+            "maximum": 9223372036854775807,
+            "minimum": 1,
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "availableStorageBytes": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "allocatableStorageBytes": {
+            "maximum": 9223372036854775807,
+            "minimum": 0,
+            "type": "integer",
+            "format": "int64",
             "nullable": true
           }
         },
