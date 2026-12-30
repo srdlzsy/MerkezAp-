@@ -6496,6 +6496,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
+| `despatchAction` | string | Hayir | nullable |
 | `documentDate` | string (date) | Hayir |  |
 | `documentOrderNo` | integer (int32) | Hayir |  |
 | `documentSerie` | string | Hayir | nullable |

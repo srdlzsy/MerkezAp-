@@ -52,6 +52,9 @@ public sealed class HomeWarehousePrioritiesServiceTests
         Assert.Equal(1, Assert.Single((await Page("pendingReceiving", 2)).Items).DocumentOrderNo);
         Assert.Equal(4, Assert.Single((await Page("despatchVerification")).Items).DocumentOrderNo);
         Assert.Equal(5, Assert.Single((await Page("despatchMissing")).Items).DocumentOrderNo);
+        Assert.Equal("none", Assert.Single((await Page("failedEDespatch")).Items).DespatchAction);
+        Assert.Equal("send", Assert.Single((await Page("failedEDespatch", 2)).Items).DespatchAction);
+        Assert.Equal("none", Assert.Single(pending.Items).DespatchAction);
         Assert.Empty((await Page("openOrder")).Items);
         Assert.Equal(4, (await Page("carryOver")).TotalCount);
         Assert.Equal(6, Assert.Single((await Page("todayReceiving")).Items).DocumentOrderNo);
@@ -400,6 +403,42 @@ public sealed class HomeWarehousePrioritiesServiceTests
             "/siparis-islemleri/verilen-depo-siparisleri?",
             openOrderPriority.Route,
             StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ReturnActions_FollowTheDocumentAcrossLists_AndBlockUncertainRetries()
+    {
+        using var auth = CreateAuthDbContext();
+        using var mikro = CreateMikroDbContext();
+        var end = new DateOnly(2026, 12, 30);
+        var now = end.ToDateTime(new TimeOnly(12, 0), DateTimeKind.Utc);
+        foreach (var number in new[] { 3648, 3649, 3650 })
+        {
+            var key = $"WarehouseReturn:120:F120:{number}";
+            var flow = new DocumentFlow(Guid.NewGuid(), key, DocumentFlowType.WarehouseReturn, 120, 50, "F120", number, now);
+            flow.Record(DocumentFlowStep.EDespatchSubmission, DocumentFlowStatus.Failed, "Hata", null, null, now,
+                externalDocumentNo: number == 3650 ? "FRM2026000001" : null);
+            auth.DocumentFlows.Add(flow);
+            if (number == 3649)
+                auth.EDespatchSubmissions.Add(new EDespatchSubmission(key, "F120-3649", Guid.NewGuid().ToString(), "{}", now));
+        }
+        await auth.SaveChangesAsync();
+        var reader = new StaticMikroSnapshotReader(new WarehouseMovementMikroSnapshot(true,
+        [
+            new("F120", 3647, true, 120, 50, end, now, null, false, false),
+            new("F120", 3648, true, 120, 50, end, now, null, false, false),
+            new("F120", 3649, true, 120, 50, end, now, null, false, false),
+            new("F120", 3650, true, 120, 50, end, now, null, false, false)
+        ]));
+        var service = new HomeWarehousePrioritiesService(auth, mikro, reader,
+            new StaticAxataOrderSnapshotReader(new AxataOrderMikroSnapshot(true, [])),
+            new FixedClock(now), NullLogger<HomeWarehousePrioritiesService>.Instance);
+        var request = new HomeWarehousePrioritiesRequest(end, 120, null, Guid.NewGuid(), end.AddDays(-29), end);
+        foreach (var code in new[] { "failedEDespatch", "warehouseReturnEDespatch", "carryOver" })
+        {
+            var page = await service.GetDocumentsAsync(request, code, 1, 50, CancellationToken.None);
+            Assert.Equal(new[] { "send", "retry", "none", "none" }, page.Items.Select(row => row.DespatchAction));
+        }
     }
 
     private static AuthDbContext CreateAuthDbContext()

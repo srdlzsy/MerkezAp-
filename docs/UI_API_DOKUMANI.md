@@ -429,6 +429,16 @@ Endpoint ozeti:
 | `GET /api/home/depo-oncelikleri` | query | `HomeWarehousePrioritiesHttpRequest` | `HomeWarehousePrioritiesDto` | login |
 | `GET /api/home/depo-oncelikleri/evraklar` | query | `HomePriorityDocumentsHttpRequest` | `HomePriorityPageDto` | login ve ilgili modül kapsamı |
 
+**Ana sayfada e-irsaliye işlemleri**
+
+Her satırdaki `despatchAction` alanı, karma listede ve geçmişten devreden evraklarda da geçerlidir. Durum metnine göre karar verilmez.
+
+- `send` ile gönderim kaydı bulunmayan evrakta **E-İrsaliye Gönder** görünür.
+- `retry` ile önceki gönderimi başarısız olan ve aktif gönderim kaydı bulunmayan evrakta **Tekrar Gönder** görünür.
+- `none` ile gönderim sunulmaz. Uyumsoft doğrulaması, manuel inceleme, eksik Mikro bilgileri ve doğrulanamayan kayıtlar bu kapsamdadır.
+
+İlgili giden evrakın detay yetkisi ve kaynak depo kapsamı korunur. Buton güncel evrakı kontrol ederek gönderim formunu açar. Kullanıcı formu onaylamadan gönderim yapılmaz. Eski API yanıtında alan yoksa yalnız `despatchMissing` listesi önceki davranışını sürdürür.
+
 Query:
 
 ```text
@@ -32574,6 +32584,7 @@ Enum degerleri JSON sozlesmesinde bulunur.
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
+| `despatchAction` | string | Hayir | nullable |
 | `documentDate` | string (date) | Hayir |  |
 | `documentOrderNo` | integer (int32) | Hayir |  |
 | `documentSerie` | string | Hayir | nullable |

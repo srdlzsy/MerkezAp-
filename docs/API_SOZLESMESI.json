@@ -135825,6 +135825,10 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "despatchAction": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

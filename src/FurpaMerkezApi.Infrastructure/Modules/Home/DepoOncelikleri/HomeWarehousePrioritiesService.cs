@@ -188,7 +188,7 @@ public sealed partial class HomeWarehousePrioritiesService(
                     flow.TargetWarehouseNo,
                     flow.Status,
                     flow.CurrentStep,
-                    flow.ExternalUuid,
+                    flow.ExternalUuid, flow.ExternalDocumentNo,
                     flow.CreatedAtUtc,
                     flow.UpdatedAtUtc))
                 .ToListAsync(cancellationToken);
@@ -830,7 +830,7 @@ public sealed partial class HomeWarehousePrioritiesService(
         int? TargetWarehouseNo,
         DocumentFlowStatus Status,
         DocumentFlowStep CurrentStep,
-        string? ExternalUuid,
+        string? ExternalUuid, string? ExternalDocumentNo,
         DateTime CreatedAtUtc,
         DateTime UpdatedAtUtc);
 

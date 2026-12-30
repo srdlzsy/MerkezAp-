@@ -40,7 +40,8 @@ public static class HomePriorityModules
 public sealed record HomePriorityDocumentDto(
     string Module, string DocumentType, string DocumentSerie, int DocumentOrderNo,
     int SourceWarehouseNo, int? TargetWarehouseNo, DateOnly DocumentDate,
-    string Status, int WaitingDays, string? FlowKey = null, Guid? FlowId = null);
+    string Status, int WaitingDays, string? FlowKey = null, Guid? FlowId = null,
+    string DespatchAction = "none");
 
 public sealed record HomePriorityPageDto(
     string PriorityCode, int Page, int PageSize, int TotalCount,

@@ -109,7 +109,7 @@ public sealed partial class HomeWarehousePrioritiesService
         var flows = await LoadFlowsAsync(request.WarehouseNo, ToUtc(start), ToUtc(activityStart), ToUtc(end.AddDays(1)),
             movements.IsAvailable && orders.IsAvailable, index, token);
         var failed = flows.Where(f => f.CurrentStep == DocumentFlowStep.EDespatchSubmission && f.Status == DocumentFlowStatus.Failed)
-            .Select(f => f.FlowKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            .ToDictionary(f => f.FlowKey, StringComparer.OrdinalIgnoreCase);
         var pending = new Dictionary<string, (int Kind, HomePriorityDocumentDto Row, bool Inconsistent)>(StringComparer.OrdinalIgnoreCase);
         HomePriorityDocumentDto Row(string module, DocumentFlowType type, string serie, int number,
             int source, int? target, DateOnly date, string status, bool waiting = true, string? flowKey = null) =>
@@ -208,11 +208,21 @@ public sealed partial class HomeWarehousePrioritiesService
                 EDespatchSubmissionStatus.PendingMetadata or EDespatchSubmissionStatus.Completed =>
                     ("despatchMetadata", "Mikro e-irsaliye bilgileri eksik"),
                 _ when inconsistent => ("despatchReview", "E-irsaliye bilgileri satırlar arasında uyuşmuyor"),
-                _ when failed.Contains(key) => ("despatchFailed", "Gönderim hatası"),
-                _ when index.MissingSubmissions => ("despatchReview", "Gönderim durumu doğrulanamadı"),
+                _ when index.MissingSubmissions || submissions.ContainsKey(key) =>
+                    ("despatchReview", "Gönderim durumu doğrulanamadı"),
+                _ when failed.TryGetValue(key, out var flow) && (flow.ExternalUuid != null || flow.ExternalDocumentNo != null) =>
+                    ("despatchReview", "Gönderim kaydı kontrol edilmeli"),
+                _ when failed.ContainsKey(key) => ("despatchFailed", "Gönderim hatası"),
                 _ => ("despatchMissing", "E-irsaliye oluşturulmamış")
             };
-            var document = row with { Status = status };
+            // The same row appears on mixed, type-specific and carry-over lists.
+            var action = movements.IsAvailable ? code switch
+            {
+                "despatchMissing" => "send",
+                "despatchFailed" => "retry",
+                _ => "none"
+            } : "none";
+            var document = row with { Status = status, DespatchAction = action };
             index.Add(document, "failedEDespatch", DespatchCodes[kind], code);
             if (code == "despatchFailed") index.Add(document, DespatchCodes[kind] + ".failed");
         }
