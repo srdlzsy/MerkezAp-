@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Data;
 using System.Data.Common;
 using System.Globalization;
@@ -39,7 +40,11 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         _ => TimeSpan.FromSeconds(20)
     };
 
-    public async Task<int> ProcessPendingAsync(CancellationToken cancellationToken)
+    internal sealed record Candidate(Guid Id, TrendyolGoBatchFollowUpStatus Status,
+        DateTime CreatedAtUtc, string BatchRequestId, int AttemptCount);
+
+    internal async Task<ConcurrentQueue<Candidate>> ReadRoundAsync(
+        CancellationToken cancellationToken)
     {
         var now = clock.UtcNow;
         var candidates = await authDbContext.TrendyolGoBatchFollowUpTasks
@@ -49,15 +54,23 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
                  item.Status == TrendyolGoBatchFollowUpStatus.Processing) &&
                 item.NextAttemptAtUtc <= now)
             .OrderBy(item => item.NextAttemptAtUtc).ThenBy(item => item.CreatedAtUtc).ThenBy(item => item.Id)
-            .Select(item => new { item.Id, item.Status, item.CreatedAtUtc, item.BatchRequestId, item.AttemptCount })
+            .Select(item => new Candidate(item.Id, item.Status, item.CreatedAtUtc, item.BatchRequestId, item.AttemptCount))
             .Take(20).ToArrayAsync(cancellationToken);
-        foreach (var candidate in candidates)
+        return new(candidates);
+    }
+
+    internal async Task<int> ProcessPendingAsync(CancellationToken cancellationToken,
+        ConcurrentQueue<Candidate>? round = null)
+    {
+        round ??= await ReadRoundAsync(cancellationToken);
+        while (round.TryDequeue(out var candidate))
         {
+            cancellationToken.ThrowIfCancellationRequested();
             await using var lease = await TrendyolGoBatchProcessingLock.TryAcquireAsync(
                 authDbContext, candidate.Id, cancellationToken);
             if (lease is null) continue;
             if (await ProcessClaimedAsync(candidate.Id, candidate.Status, candidate.CreatedAtUtc,
-                candidate.BatchRequestId, candidate.AttemptCount, now, lease.Token) != 0) return 1;
+                candidate.BatchRequestId, candidate.AttemptCount, clock.UtcNow, lease.Token) != 0) return 1;
         }
         return 0;
     }
@@ -68,6 +81,7 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         var claimed = await authDbContext.TrendyolGoBatchFollowUpTasks
             .Where(item => item.Id == id &&
                            item.Status == status &&
+                           item.AttemptCount == attempts &&
                            item.NextAttemptAtUtc <= now)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(item => item.Status, TrendyolGoBatchFollowUpStatus.Processing)

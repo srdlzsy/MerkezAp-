@@ -16,7 +16,7 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.KasaIslemleri.EtiketBelgel
 public sealed class LabelProductPromotionTests
 {
     [SqlServerFact]
-    public async Task SingleProduct_FiltersBothPriceSourcesBeforeRanking()
+    public async Task SingleProduct_SeeksLatestPriceAndChange()
     {
         await using var database = await TemporarySqlServerDatabase.CreateAsync();
         var capture = new LabelSqlCapture();
@@ -26,12 +26,14 @@ public sealed class LabelProductPromotionTests
 
         await executor.ExecuteAsync(149, ["006600", " 006600 "], 0, default);
 
+        Assert.DoesNotContain("ROW_NUMBER", capture.Sql);
+        Assert.Contains("TOP(1)", capture.Sql);
         Assert.Matches(@"\[sfiyat_stokkod\]\s*=\s*@", capture.Sql);
         Assert.Matches(@"\[fid_stok_kod\]\s*=\s*@", capture.Sql);
     }
 
     [SqlServerFact]
-    public async Task MultipleProducts_FilterBothPriceSourcesBeforeRanking()
+    public async Task MultipleProducts_SeekLatestPriceAndChange()
     {
         await using var database = await TemporarySqlServerDatabase.CreateAsync();
         var capture = new LabelSqlCapture();
@@ -41,6 +43,8 @@ public sealed class LabelProductPromotionTests
 
         await executor.ExecuteAsync(149, ["006600", " 006600 ", "000001"], 0, default);
 
+        Assert.DoesNotContain("ROW_NUMBER", capture.Sql);
+        Assert.Contains("TOP(1)", capture.Sql);
         Assert.Matches(@"\[sfiyat_stokkod\]\s+IN\s*\(", capture.Sql);
         Assert.Matches(@"\[fid_stok_kod\]\s+IN\s*\(", capture.Sql);
     }

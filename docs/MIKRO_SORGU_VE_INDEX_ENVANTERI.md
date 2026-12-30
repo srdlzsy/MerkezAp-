@@ -8,7 +8,7 @@ Bu sayfada tablo veya indeks adını arayın. **SQL dosyalarındaki indeksler** 
 
 | Kaynak | Kapsam | Uygulama kararı |
 |---|---|---|
-| [UYGULAMA_INDEXLERI.sql](UYGULAMA_INDEXLERI.sql) | Mikro hareket, sipariş ve fiyat sorguları, Furpa yardımcı tabloları, AuthDb e-irsaliye kuyruğu | Ana kurulum dosyası. Birden fazla `USE` içerir. Hedef veritabanlarını, tabloyu ve seçtiğiniz bloğun ön koşullarını doğrulayın. |
+| [UYGULAMA_INDEXLERI.sql](UYGULAMA_INDEXLERI.sql) | Mikro hareket, sipariş ve fiyat sorguları, Furpa yardımcı tabloları, AuthDb e-irsaliye ve Trendyol kuyrukları | Ana kurulum dosyası. Birden fazla `USE` içerir. Hedef veritabanlarını, tabloyu ve seçtiğiniz bloğun ön koşullarını doğrulayın. |
 | [KASA_SATIS_KARSILASTIRMA_INDEKSLERI.sql](KASA_SATIS_KARSILASTIRMA_INDEKSLERI.sql) | Furpa POS satış, satır ve ödeme tabloları | İsteğe bağlı performans çalışması. Aynı dönem ve şubede plan ile okumaları önce ve sonra karşılaştırın. |
 | [ETIKET_BELGESI_TEKRAR_KORUMASI.sql](ETIKET_BELGESI_TEKRAR_KORUMASI.sql) | Furpa `LabelDocuments` kolonları ve filtreli benzersiz indeks | Gönderim kimliğinin tekilliği kayıt güvenliğinin parçasıdır. Tek ürünün iki satırda bulunmasını engellemez. |
 | [AuthDb migration geçmişi](../src/FurpaMerkezApi.Infrastructure/Migrations) | EF tarafından yönetilen tablolar ve indeksler | Önce hedefte `__EFMigrationsHistory` kontrol edilir. Yeni ve eski ortam farkını bir migration planıyla kapatın. |
@@ -48,7 +48,10 @@ ORDER BY i.name, ic.is_included_column, ic.key_ordinal, ic.index_column_id;
 | Belirti | İlk kontrol |
 |---|---|
 | E-irsaliye numarası alınırken bekleme | [Numara sorgusu](../src/FurpaMerkezApi.Infrastructure/Services/EDespatchNumberQuery.cs) belge numarası üzerinde FRM + yıl aralığını ve uzunluğu kontrol eder. Belge tarihiyle kısıtlamayın. Planda `sth_belge_no` erişimini kontrol edin. |
-| Tek etiket yavaş | [Ürün sorgusu](../src/FurpaMerkezApi.Infrastructure/Modules/KasaIslemleri/EtiketBelgeleri/LabelProductQueryExecutor.cs) tek stokta hem `sfiyat_stokkod` hem `fid_stok_kod` ile daralır. Son gelen ürün listesi farklı bir sorgudur. |
+| Trendyol paketleri bekliyor | `IX_FR_TG_BatchDue` yalnız bekleyen ve işlenen görevleri kapsar. Worker her turda bir kez en fazla 20 aday okur. Planda görev seçimi için ana tabloya dönüş olup olmadığını, kilit kayıtlarında da okuma ve güncellemeyi karşılaştırın. Boş kuyrukta sıfır okuma normaldir. |
+| Barkod çözümlemede `stock-seed` yavaş | Önce stok kodu, tam eşleşme yoksa dolu GTIN değerleri aranır. İkinci sorgunun planında `IX_FR_STOKLAR_Gtin` kullanımını ve varsa Mikro kilitlerini kontrol edin. `BARKOD_TANIMLARI` sorgusu ayrıdır. |
+| Ürün aramada yüksek okuma | Birim bilgisi doğrudan stok kartının fiyat birimine karşılık gelen dört alandan alınır. Kaynak depo filtresi okuyucuda çalışıyorsa sonuç sınırı filtre sonrasında uygulanır. |
+| Tek etiket yavaş | [Ürün sorgusu](../src/FurpaMerkezApi.Infrastructure/Modules/KasaIslemleri/EtiketBelgeleri/LabelProductQueryExecutor.cs) stok başına satış fiyatı ve fiyat geçmişinden birer kayıt seçer. Planda `sfiyat_stokkod` ve `fid_stok_kod` filtrelerini, `TOP (1)` ve sıralama maliyetini kontrol edin. Son gelen ürün listesi farklı bir sorgudur. |
 | Gelen faturada Mikro durumu yavaş | [Eşleştirme](../src/FurpaMerkezApi.Infrastructure/Modules/FaturaIslemleri/FaturaGoruntuleme/InvoiceViewingQueryExecutor.cs) tarih, UUID, belge ve sıra adaylarını kullanır. Aynı anda gelen eşdeğer okumalar paylaşılır. Farklı isteklerde kalıcı sonuç önbelleği yoktur. Birden çok adayda tutarın çoğalmadığını da sınayın. |
 | Sevk veya kabul kaydı uzun sürüyor | Kilit beklemesini sorgu süresinden ayırın. Kaydetme sonrası iz sorgusu ile liste sorgusu farklı anahtarlara gider. [Kilit analizi](MIKRO_STOK_HAREKETLERI_KILIT_ANALIZI.md) |
 | AXATA siparişi eksik görünüyor | Önce kaynak ve hedef satırlarını karşılaştırın. Aktarımın bütünlüğünü belirleyen okumalar için kirli okuma kullanmayın. [AXATA görevleri](AXATA_WORKER_GOREVLERI.md) |
@@ -79,7 +82,7 @@ Bağlantı doğrudan tanıma gider. Tekrarlanan kurulum ve yükseltme blokları 
 | `Furpa.PosFaturaOdemes` | `IX_Furpa_PosFaturaOdemes_Tarih_Sube` | `Tarih, Sube` | Hayır | [16](KASA_SATIS_KARSILASTIRMA_INDEKSLERI.sql#L16) |
 | `Furpa.PosFaturas` | `IX_Furpa_PosFaturas_Tarih_Sube` | `Tarih, Sube` | Hayır | [22](KASA_SATIS_KARSILASTIRMA_INDEKSLERI.sql#L22) |
 
-### [UYGULAMA_INDEXLERI.sql](UYGULAMA_INDEXLERI.sql) · 31 indeks
+### [UYGULAMA_INDEXLERI.sql](UYGULAMA_INDEXLERI.sql) · 33 indeks
 
 | Veritabanı / tablo | İndeks | Sıralı anahtar | Benzersiz | SQL satırı |
 |---|---|---|---|---|
@@ -114,6 +117,8 @@ Bağlantı doğrudan tanıma gider. Tekrarlanan kurulum ve yükseltme blokları 
 | `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_Virman_Liste` | `sth_cikis_depo_no, sth_belge_tarih` | Hayır | [962](UYGULAMA_INDEXLERI.sql#L962) |
 | `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_DepoOncelik_Tarih` | `sth_tarih` | Hayır | [1008](UYGULAMA_INDEXLERI.sql#L1008) |
 | `MikroDesktop_FURPA_2024.CARI_HESAP_HAREKETLERI` | `IX_FR_CHA_GelenFatura_Tarih` | `cha_tarihi` | Hayır | [1033](UYGULAMA_INDEXLERI.sql#L1033) |
+| `FurpaMerkezDb.trendyol_go_batch_follow_up_tasks` | `IX_FR_TG_BatchDue` | `next_attempt_at_utc, created_at_utc, Id` | Hayır | [1060](UYGULAMA_INDEXLERI.sql#L1060) |
+| `MikroDesktop_FURPA_2024.STOKLAR` | `IX_FR_STOKLAR_Gtin` | `sto_kuresel_urun_numarasi` | Hayır | [1083](UYGULAMA_INDEXLERI.sql#L1083) |
 
 ## AuthDbContext modelindeki 105 indeks
 

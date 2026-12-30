@@ -592,7 +592,10 @@ public sealed class SearchProductsUseCase(
             stockCode,
             stockName,
             supplierCode,
-            includePurchaseHistory, scope.WarehouseOrder);
+            includePurchaseHistory, scope.WarehouseOrder, limitInSql: scope.SourceStockCodes is null);
+        // A source warehouse filter runs in the reader and may discard earlier rows.
+        if (scope.SourceStockCodes is null)
+            AddParameter(command, "@take", take);
         command.CommandType = CommandType.Text;
         command.CommandTimeout = 300;
 
@@ -676,8 +679,15 @@ public sealed class SearchProductsUseCase(
         string? stockName,
         string? supplierCode,
         bool includePurchaseHistory = false,
-        bool warehouseOrder = false)
+        bool warehouseOrder = false,
+        bool limitInSql = false)
     {
+        // Same four units and nonblank-name rule as Mikro's vertical unit view.
+        const string unitName = """
+            CASE price.sfiyat_birim_pntr
+                WHEN 1 THEN stock.sto_birim1_ad WHEN 2 THEN stock.sto_birim2_ad
+                WHEN 3 THEN stock.sto_birim3_ad WHEN 4 THEN stock.sto_birim4_ad END
+            """;
         var barcodeJoin = warehouseOrder && string.IsNullOrWhiteSpace(barcode)
             ? """
               CROSS APPLY (
@@ -696,15 +706,17 @@ public sealed class SearchProductsUseCase(
               """;
         var sql = new System.Text.StringBuilder(
             $"""
-            SELECT DISTINCT
+            SELECT DISTINCT{(limitInSql ? " TOP (@take)" : "")}
                 warehouse.sdp_depo_no AS DepoNo,
                 barcode.bar_kodu AS BarKodu,
                 price.sfiyat_stokkod AS StokKod,
                 stock.sto_isim AS StokIsim,
                 price.sfiyat_fiyati AS Fiyati,
                 price.sfiyat_birim_pntr AS FiyatTipKodu,
-                unit.sto_birim_ad AS BirimAd,
-                unit.sto_birim_katsayi AS BirimKatsayisi,
+                {unitName} AS BirimAd,
+                CASE price.sfiyat_birim_pntr
+                    WHEN 1 THEN stock.sto_birim1_katsayi WHEN 2 THEN stock.sto_birim2_katsayi
+                    WHEN 3 THEN stock.sto_birim3_katsayi WHEN 4 THEN stock.sto_birim4_katsayi END AS BirimKatsayisi,
                 stock.sto_birim1_ad AS AnaBirimAd,
                 stock.sto_birim2_ad AS BirimAd2,
                 stock.sto_birim2_katsayi * -1 AS BirimKatsayisi2,
@@ -718,11 +730,9 @@ public sealed class SearchProductsUseCase(
             INNER JOIN dbo.STOK_DEPO_DETAYLARI AS warehouse WITH (NOLOCK)
                 ON warehouse.sdp_depo_no = @warehouseNo
                AND warehouse.sdp_depo_kod = price.sfiyat_stokkod
-            INNER JOIN dbo.STOK_BIRIM_TANIMLARI_DIKEY AS unit WITH (NOLOCK)
-                ON unit.sto_kod = price.sfiyat_stokkod
-               AND unit.sto_birimID = price.sfiyat_birim_pntr
             {barcodeJoin}
             WHERE price.sfiyat_odemeplan = 0
+              AND LTRIM(RTRIM({unitName})) <> N''
               AND price.sfiyat_listesirano = 1
               AND price.sfiyat_deposirano = @warehouseNo
             """);
@@ -754,7 +764,7 @@ public sealed class SearchProductsUseCase(
                 useNoLock: true));
         }
 
-        sql.AppendLine("ORDER BY price.sfiyat_stokkod, barcode.bar_kodu;");
+        sql.AppendLine().AppendLine("ORDER BY price.sfiyat_stokkod, barcode.bar_kodu;");
         return sql.ToString();
     }
 

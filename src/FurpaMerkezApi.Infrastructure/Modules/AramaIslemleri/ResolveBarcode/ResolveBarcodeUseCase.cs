@@ -679,14 +679,16 @@ public sealed class ResolveBarcodeUseCase(
         // code, so only an ordinal code match may skip the GTIN fallback.
         var codeRows = await stocks
             .Where(stock => lookupCandidates.Contains(stock.sto_kod))
-            .Select(stock => new BarcodeStockReference(stock.sto_kod, stock.sto_kuresel_urun_numarasi))
+            .Select(stock => new BarcodeStockReference(stock.sto_kod, null))
             .ToListAsync(cancellationToken);
         var code = BarcodeResolutionLookupRules.SelectStockCode(codeRows, lookupCandidates);
         if (code is not null)
             return code;
 
         var rows = await stocks
-            .Where(stock => lookupCandidates.Contains(stock.sto_kuresel_urun_numarasi))
+            .Where(stock => stock.sto_kuresel_urun_numarasi != null &&
+                stock.sto_kuresel_urun_numarasi != "" &&
+                lookupCandidates.Contains(stock.sto_kuresel_urun_numarasi))
             .Select(stock => new BarcodeStockReference(
                 stock.sto_kod,
                 stock.sto_kuresel_urun_numarasi))

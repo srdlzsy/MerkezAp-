@@ -18,6 +18,8 @@ using Xunit;
 
 namespace FurpaMerkezApi.Infrastructure.Tests.Modules.EntegrasyonIslemleri.TrendyolGo;
 
+// Both suites use the same process-wide, non-blocking maintenance lease.
+[Collection("TrendyolGo queue maintenance")]
 public sealed class TrendyolGoQueueDeliveryTests
 {
     private static readonly TrendyolGoDeferredPriceStockItem A = new("A", "001", 100, 20, 1, "ADET", 0, 0, 0, null, null, 3);
@@ -52,6 +54,32 @@ public sealed class TrendyolGoQueueDeliveryTests
     }
 
     [SqlServerFact]
+    public async Task Sql_WorkflowPoll_AlwaysIncludesActiveBatchesWithOnePageOfHistory()
+    {
+        await using var database = await TemporarySqlServerDatabase.CreateAsync();
+        var commands = new List<string>();
+        await using var db = new AuthDbContext(new DbContextOptionsBuilder<AuthDbContext>()
+            .UseSqlServer(database.ConnectionString)
+            .LogTo(commands.Add, [Microsoft.EntityFrameworkCore.Diagnostics.RelationalEventId.CommandExecuted]).Options);
+        await db.Database.EnsureCreatedAsync();
+        var clock = new Clock();
+        var queue = new TrendyolGoBatchFollowUpQueue(db, clock);
+        var tasks = Enumerable.Range(0, 4).Select(i => new TrendyolGoBatchFollowUpTask(
+            Guid.NewGuid(), TrendyolGoBatchFollowUpKind.PriceStock, $"batch-{i}", 100, 116, "{}",
+            clock.UtcNow.AddMinutes(i - 4))).ToArray();
+        tasks[2].MarkSucceeded("ok", clock.UtcNow);
+        tasks[3].MarkSucceeded("ok", clock.UtcNow);
+        db.AddRange(tasks);
+        await db.SaveChangesAsync();
+        commands.Clear();
+
+        var page = await queue.ListAsync(1, default, historySkip: 1);
+
+        Assert.Equal(new[] { tasks[2].Id, tasks[1].Id, tasks[0].Id }, page.Select(row => row.Id));
+        Assert.DoesNotContain("payload_json", Assert.Single(commands));
+    }
+
+    [SqlServerFact]
     public async Task Sql_PendingThenPartial_DeliversOnlyVerifiedItemsOnce_AndPreservesHistory()
     {
         await using var database = await TemporarySqlServerDatabase.CreateAsync();
@@ -67,11 +95,16 @@ public sealed class TrendyolGoQueueDeliveryTests
             null!, clock, NullLogger<TrendyolGoBatchFollowUpProcessor>.Instance, settings, null!);
         var id = await queue.EnqueuePriceStockAsync("batch", 100, 116, [A,B], default);
         db.ChangeTracker.Clear();
-        Assert.Equal(1, await processor.ProcessPendingAsync(default));
+        var staleRound = await processor.ReadRoundAsync(default);
+        var round = await processor.ReadRoundAsync(default);
+        Assert.Equal(id, Assert.Single(round).Id);
+        Assert.Equal(1, await processor.ProcessPendingAsync(default, round));
+        Assert.Equal(0, await processor.ProcessPendingAsync(default, round));
         Assert.Empty(await db.TrendyolGoBranchPosPriceSyncTasks.ToListAsync());
         var pending = await db.TrendyolGoBatchFollowUpTasks.AsNoTracking().SingleAsync();
         Assert.Null(pending.LastError);
         clock.UtcNow = clock.UtcNow.AddMinutes(1);
+        Assert.Equal(0, await processor.ProcessPendingAsync(default, staleRound));
         Assert.Equal(1, await processor.ProcessPendingAsync(default));
         var source = await db.TrendyolGoBatchFollowUpTasks.AsNoTracking().SingleAsync();
         Assert.Equal(TrendyolGoBatchFollowUpStatus.PartiallySucceeded, source.Status);

@@ -31,10 +31,16 @@ internal sealed class TrendyolGoBatchFollowUpWorker(
 
                     for (var processed = 0; processed < cycleSize; processed += parallelism)
                     {
-                        var roundSize = Math.Min(parallelism, cycleSize - processed);
+                        // Finish the one ordered read before starting any claims. Each worker still
+                        // uses its own scope, distributed lease and conditional database update.
+                        await using var reader = scopeFactory.CreateAsyncScope();
+                        var round = await reader.ServiceProvider.GetRequiredService<TrendyolGoBatchFollowUpProcessor>()
+                            .ReadRoundAsync(stoppingToken);
+                        if (round.IsEmpty) break;
+                        var roundSize = Math.Min(round.Count, Math.Min(parallelism, cycleSize - processed));
                         var results = await Task.WhenAll(
                             Enumerable.Range(0, roundSize)
-                                .Select(_ => ProcessOneAsync(stoppingToken)));
+                                .Select(_ => ProcessOneAsync(round, stoppingToken)));
                         var processedThisRound = results.Sum();
                         total += processedThisRound;
                         if (processedThisRound == 0)
@@ -72,11 +78,13 @@ internal sealed class TrendyolGoBatchFollowUpWorker(
         }
     }
 
-    private async Task<int> ProcessOneAsync(CancellationToken cancellationToken)
+    private async Task<int> ProcessOneAsync(
+        System.Collections.Concurrent.ConcurrentQueue<TrendyolGoBatchFollowUpProcessor.Candidate> round,
+        CancellationToken cancellationToken)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
         return await scope.ServiceProvider
             .GetRequiredService<TrendyolGoBatchFollowUpProcessor>()
-            .ProcessPendingAsync(cancellationToken);
+            .ProcessPendingAsync(cancellationToken, round);
     }
 }

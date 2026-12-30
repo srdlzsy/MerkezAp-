@@ -9,6 +9,8 @@ using Xunit;
 
 namespace FurpaMerkezApi.Infrastructure.Tests.Modules.EntegrasyonIslemleri.TrendyolGo;
 
+// Both suites use the same process-wide, non-blocking maintenance lease.
+[Collection("TrendyolGo queue maintenance")]
 public sealed class TrendyolGoQueueMaintenanceTests
 {
     private static readonly DateTime Now = new(2026, 12, 23, 12, 0, 0, DateTimeKind.Utc);

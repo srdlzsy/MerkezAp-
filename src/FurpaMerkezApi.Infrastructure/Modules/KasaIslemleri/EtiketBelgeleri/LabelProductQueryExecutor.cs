@@ -321,7 +321,7 @@ public sealed class LabelProductQueryExecutor(
         var changes = mikroDbContext.STOK_FIYAT_DEGISIKLIKLERIs.AsNoTracking();
         if (normalizedCodes.Length == 1)
         {
-            // Limit each input before EF ranks prices per product, not just the outer stock query.
+            // Bind a single key directly, without a JSON list.
             var code = normalizedCodes[0];
             stocks = stocks.Where(stock => stock.sto_kod == code);
             prices = prices.Where(price => price.sfiyat_stokkod == code);
@@ -329,8 +329,6 @@ public sealed class LabelProductQueryExecutor(
         }
         else
         {
-            // EF ranks both price sources in separate subqueries. Filtering just the
-            // outer stock set still ranks every price and price change in the branch.
             stocks = stocks.Where(stock => normalizedCodes.Contains(stock.sto_kod));
             prices = prices.Where(price => normalizedCodes.Contains(price.sfiyat_stokkod));
             changes = changes.Where(change => normalizedCodes.Contains(change.fid_stok_kod));
@@ -351,7 +349,8 @@ public sealed class LabelProductQueryExecutor(
                 .ThenBy(item => item.bar_birimpntr ?? 0)
                 .Select(item => item.bar_kodu)
                 .FirstOrDefault()
-            let currentPrice = prices
+            // Select one key per stock so SQL Server can stop after TOP (1).
+            let priceId = prices
                 .Where(item =>
                     item.sfiyat_stokkod == stock.sto_kod &&
                     item.sfiyat_deposirano == warehouseNo &&
@@ -359,30 +358,23 @@ public sealed class LabelProductQueryExecutor(
                     item.sfiyat_birim_pntr == 1 &&
                     item.sfiyat_iptal != true)
                 .OrderByDescending(item => item.sfiyat_lastup_date ?? item.sfiyat_create_date)
-                .Select(item => new
-                {
-                    item.sfiyat_fiyati,
-                    item.sfiyat_lastup_date,
-                    item.sfiyat_create_date
-                })
+                .Select(item => (Guid?)item.sfiyat_Guid)
                 .FirstOrDefault()
-            let latestPriceChange = changes
+            join currentPriceRow in mikroDbContext.STOK_SATIS_FIYAT_LISTELERIs.AsNoTracking()
+                on priceId equals (Guid?)currentPriceRow.sfiyat_Guid into currentPriceGroup
+            from currentPrice in currentPriceGroup.DefaultIfEmpty()
+            let changeId = changes
                 .Where(item =>
                     item.fid_stok_kod == stock.sto_kod &&
                     item.fid_depo_no == warehouseNo &&
                     item.fid_fiyat_no == RetailSalesPriceListNo)
                 .OrderByDescending(item => item.fid_lastup_date)
                 .ThenByDescending(item => item.fid_lastup_date ?? item.fid_create_date)
-                .Select(item => new
-                {
-                    item.fid_eskifiy_tutar,
-                    item.fid_yenifiy_tutar,
-                    item.fid_lastup_date,
-                    item.fid_tarih,
-                    item.fid_belge_tarih,
-                    item.fid_create_date
-                })
+                .Select(item => (Guid?)item.fid_Guid)
                 .FirstOrDefault()
+            join latestPriceChangeRow in mikroDbContext.STOK_FIYAT_DEGISIKLIKLERIs.AsNoTracking()
+                on changeId equals (Guid?)latestPriceChangeRow.fid_Guid into latestPriceChangeGroup
+            from latestPriceChange in latestPriceChangeGroup.DefaultIfEmpty()
             select new
             {
                 stock.sto_kod,
@@ -416,8 +408,21 @@ public sealed class LabelProductQueryExecutor(
                 warehouseDetail.sdp_sipdursun,
                 warehouseDetail.sdp_malkabuldursun,
                 warehouseDetail.sdp_Pasif_fl,
-                CurrentPrice = currentPrice,
-                LatestPriceChange = latestPriceChange
+                CurrentPrice = currentPrice == null ? null : new
+                {
+                    currentPrice.sfiyat_fiyati,
+                    currentPrice.sfiyat_lastup_date,
+                    currentPrice.sfiyat_create_date
+                },
+                LatestPriceChange = latestPriceChange == null ? null : new
+                {
+                    latestPriceChange.fid_eskifiy_tutar,
+                    latestPriceChange.fid_yenifiy_tutar,
+                    latestPriceChange.fid_lastup_date,
+                    latestPriceChange.fid_tarih,
+                    latestPriceChange.fid_belge_tarih,
+                    latestPriceChange.fid_create_date
+                }
             }).ToListAsync(cancellationToken);
 
         var mikroMs = timer.ElapsedMilliseconds;

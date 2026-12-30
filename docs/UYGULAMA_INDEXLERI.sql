@@ -5,7 +5,7 @@
     Kapsam:
     - MikroDesktop_FURPA_2024: liste, safe-create/read-back ve AXATA G01
     - Furpa: kasa icmal ve yardimci hareket sorgulari
-    - FurpaMerkezDb: e-irsaliye kuyruk sorgulari
+    - FurpaMerkezDb: e-irsaliye ve Trendyol kuyruk sorgulari
 
     Bu dosya veri veya prosedur degistirmez. Yalniz eksik indexleri olusturur
     ve iki eski firma liste indexini gerekirse guncel INCLUDE yapisina tasir.
@@ -1039,6 +1039,58 @@ BEGIN
 END;
 GO
 
+/* ONLINE destekleyen SQL Server surumlerinde ayri bir oturumda calistirin.
+   Kilit beklemesi 5 saniyeyi asarsa kurulumu sakin bir saatte tekrarlayin. */
+SET LOCK_TIMEOUT 5000;
+USE [FurpaMerkezDb];
+GO
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET NUMERIC_ROUNDABORT OFF;
+
+IF DB_NAME() <> N'FurpaMerkezDb' THROW 51000, N'Beklenmeyen veritabani.', 1;
+IF OBJECT_ID(N'dbo.trendyol_go_batch_follow_up_tasks', N'U') IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE object_id = OBJECT_ID(N'dbo.trendyol_go_batch_follow_up_tasks') AND name = N'IX_FR_TG_BatchDue')
+BEGIN
+    CREATE NONCLUSTERED INDEX IX_FR_TG_BatchDue
+        ON dbo.trendyol_go_batch_follow_up_tasks (next_attempt_at_utc, created_at_utc, Id)
+        INCLUDE (status, batch_request_id, attempt_count)
+        WHERE status IN (1, 2)
+        WITH (ONLINE = ON, MAXDOP = 1);
+END;
+GO
+
+USE [MikroDesktop_FURPA_2024];
+GO
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET NUMERIC_ROUNDABORT OFF;
+
+IF DB_NAME() <> N'MikroDesktop_FURPA_2024' THROW 51000, N'Beklenmeyen veritabani.', 1;
+IF OBJECT_ID(N'dbo.STOKLAR', N'U') IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM sys.indexes
+    WHERE object_id = OBJECT_ID(N'dbo.STOKLAR') AND name = N'IX_FR_STOKLAR_Gtin')
+BEGIN
+    CREATE NONCLUSTERED INDEX IX_FR_STOKLAR_Gtin
+        ON dbo.STOKLAR (sto_kuresel_urun_numarasi)
+        INCLUDE (sto_kod)
+        WHERE sto_kuresel_urun_numarasi IS NOT NULL AND sto_kuresel_urun_numarasi <> N''
+        WITH (ONLINE = ON, MAXDOP = 1);
+END;
+GO
+
+SET LOCK_TIMEOUT -1;
+GO
+
 /* Tum katalog icin tek sonuc listesi. */
 SELECT
     q.database_name,
@@ -1085,7 +1137,7 @@ FROM
         i.is_disabled,
         i.has_filter
     FROM FurpaMerkezDb.sys.indexes AS i
-    WHERE i.name LIKE N'IX[_]edespatch[_]%'
+    WHERE i.name LIKE N'IX[_]edespatch[_]%' OR i.name = N'IX_FR_TG_BatchDue'
 ) AS q
 ORDER BY q.database_name, q.table_name, q.index_name;
 GO

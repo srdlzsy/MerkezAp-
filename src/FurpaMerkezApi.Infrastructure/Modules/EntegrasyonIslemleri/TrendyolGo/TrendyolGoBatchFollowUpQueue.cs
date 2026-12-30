@@ -112,16 +112,16 @@ internal sealed class TrendyolGoBatchFollowUpQueue(
                 item.Status, item.AttemptCount, item.NextAttemptAtUtc, item.LastError,
                 item.ResultSummary, item.CreatedAtUtc, item.CompletedAtUtc
             });
-        var active = await query.Where(item => item.Status == TrendyolGoBatchFollowUpStatus.Pending ||
-                item.Status == TrendyolGoBatchFollowUpStatus.Processing)
-            .ToArrayAsync(cancellationToken);
-        var history = await query.Where(item => item.Status != TrendyolGoBatchFollowUpStatus.Pending &&
+        var active = query.Where(item => item.Status == TrendyolGoBatchFollowUpStatus.Pending ||
+                item.Status == TrendyolGoBatchFollowUpStatus.Processing);
+        var history = query.Where(item => item.Status != TrendyolGoBatchFollowUpStatus.Pending &&
                 item.Status != TrendyolGoBatchFollowUpStatus.Processing)
             .OrderByDescending(item => item.CreatedAtUtc).ThenBy(item => item.Id)
-            .Skip(Math.Max(0, historySkip)).Take(take)
-            .ToArrayAsync(cancellationToken);
+            .Skip(Math.Max(0, historySkip)).Take(take);
 
-        return history.Concat(active).DistinctBy(item => item.Id).OrderByDescending(item => item.CreatedAtUtc)
+        // Page history in SQL; active rows must never consume the history limit.
+        var rows = await active.Concat(history).ToArrayAsync(cancellationToken);
+        return rows.DistinctBy(item => item.Id).OrderByDescending(item => item.CreatedAtUtc)
             .Select(item =>
             {
                 var summaryText = item.ResultSummary ?? string.Empty;

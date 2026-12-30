@@ -1,4 +1,5 @@
 using FurpaMerkezApi.Infrastructure.Modules.AramaIslemleri.ResolveBarcode;
+using FurpaMerkezApi.Infrastructure.Modules.AramaIslemleri.SearchProducts;
 using FurpaMerkezApi.Infrastructure.Modules.AyarIslemleri.VeritabaniIzleme;
 using FurpaMerkezApi.Infrastructure.Modules.Common;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
@@ -15,6 +16,42 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.AramaIslemleri;
 
 public sealed class MikroLookupSqlServerTests
 {
+    [SqlServerFact]
+    public async Task ProductSearch_UsesThePriceUnit_SkipsEmptyAndInvalidUnits_AndLimitsOnlyWhenRequested()
+    {
+        await using var database = await TemporarySqlServerDatabase.CreateAsync();
+        await using var connection = new SqlConnection(database.ConnectionString);
+        await connection.OpenAsync();
+        await using var cmd = connection.CreateCommand();
+        cmd.CommandText = """
+            CREATE TABLE dbo.STOKLAR (sto_kod nvarchar(25), sto_isim nvarchar(50), sto_urun_sorkod nvarchar(20),
+                sto_birim1_ad nvarchar(10), sto_birim1_katsayi float, sto_birim2_ad nvarchar(10), sto_birim2_katsayi float,
+                sto_birim3_ad nvarchar(10), sto_birim3_katsayi float, sto_birim4_ad nvarchar(10), sto_birim4_katsayi float);
+            INSERT INTO dbo.STOKLAR VALUES ('001','urun','a','Adet',1,'Koli',-12,'   ',0,'Paket',-6);
+            CREATE TABLE dbo.STOK_DEPO_DETAYLARI(sdp_depo_no int, sdp_depo_kod nvarchar(25),
+                sdp_satisdursun int, sdp_sipdursun int, sdp_malkabuldursun int);
+            INSERT INTO dbo.STOK_DEPO_DETAYLARI VALUES (101,'001',0,0,0);
+            SELECT '001' AS sfiyat_stokkod, 101 AS sfiyat_deposirano, 1 AS sfiyat_listesirano, 0 AS sfiyat_odemeplan,
+                10 AS sfiyat_fiyati, n AS sfiyat_birim_pntr INTO dbo.STOK_SATIS_FIYAT_LISTELERI
+                FROM (VALUES (1),(2),(3),(4),(5)) AS u(n);
+            SELECT '001' AS bar_stokkodu, sfiyat_birim_pntr AS bar_birimpntr, CONVERT(varchar(5),sfiyat_birim_pntr) AS bar_kodu
+                INTO dbo.BARKOD_TANIMLARI FROM dbo.STOK_SATIS_FIYAT_LISTELERI;
+            """;
+        await cmd.ExecuteNonQueryAsync();
+        cmd.Parameters.AddWithValue("@warehouseNo", 101);
+        cmd.Parameters.AddWithValue("@take", 2);
+        foreach (var limit in new[] { false, true })
+        {
+            cmd.CommandText = SearchProductsUseCase.BuildProductSearchSql(null, null, null, null, limitInSql: limit);
+            await using var reader = await cmd.ExecuteReaderAsync();
+            var units = new List<(string, double)>();
+            while (await reader.ReadAsync())
+                units.Add(((string)reader["BirimAd"], (double)reader["BirimKatsayisi"]));
+            var expected = new[] { ("Adet", 1d), ("Koli", -12d), ("Paket", -6d) };
+            Assert.Equal(expected.Take(limit ? 2 : 3), units);
+        }
+    }
+
     [SqlServerFact]
     public async Task ExactCodeUsesOneQuery_AndOrdinalMismatchStillChecksGtin()
     {
@@ -35,6 +72,7 @@ public sealed class MikroLookupSqlServerTests
         var code = await useCase.FindStockSeedAsync(["1234567890123", "013573"], default);
         Assert.Equal(new BarcodeStockReferenceMatch("013573", "stock-code", "013573"), code);
         Assert.DoesNotContain(" OR ", Assert.Single(queries));
+        Assert.DoesNotContain("sto_kuresel_urun_numarasi", queries[0]);
 
         queries.Clear();
         var gtin = await useCase.FindStockSeedAsync(["abc"], default);

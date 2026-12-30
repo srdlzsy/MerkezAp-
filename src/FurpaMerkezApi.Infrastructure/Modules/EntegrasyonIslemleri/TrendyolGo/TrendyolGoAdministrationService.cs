@@ -34,16 +34,16 @@ internal sealed class TrendyolGoAdministrationService(
             .Select(item => new { item.StoreId, item.StoreName })
             .ToDictionaryAsync(item => item.StoreId, item => item.StoreName, cancellationToken) : new Dictionary<long, string>();
         var query = BranchPosSummaryQuery();
-        var active = await query.Where(item => item.Status == TrendyolGoBranchPosPriceSyncStatus.Pending ||
-                item.Status == TrendyolGoBranchPosPriceSyncStatus.Processing)
-            .ToArrayAsync(cancellationToken);
-        var history = await query.Where(item => item.Status != TrendyolGoBranchPosPriceSyncStatus.Pending &&
+        var active = query.Where(item => item.Status == TrendyolGoBranchPosPriceSyncStatus.Pending ||
+                item.Status == TrendyolGoBranchPosPriceSyncStatus.Processing);
+        var history = query.Where(item => item.Status != TrendyolGoBranchPosPriceSyncStatus.Pending &&
                 item.Status != TrendyolGoBranchPosPriceSyncStatus.Processing)
             .OrderByDescending(item => item.CreatedAtUtc).ThenBy(item => item.Id)
-            .Skip(Math.Max(0, historySkip)).Take(take)
-            .ToArrayAsync(cancellationToken);
+            .Skip(Math.Max(0, historySkip)).Take(take);
 
-        return history.Concat(active).DistinctBy(item => item.Id).OrderByDescending(item => item.CreatedAtUtc).Select(item =>
+        // Page history in SQL; active rows must never consume the history limit.
+        var rows = await active.Concat(history).ToArrayAsync(cancellationToken);
+        return rows.DistinctBy(item => item.Id).OrderByDescending(item => item.CreatedAtUtc).Select(item =>
         {
             var payloadSummary = item.PayloadJson is null
                 ? new BranchPosPayloadSummary(item.ItemCount, item.BlockedItemCount)
