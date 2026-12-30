@@ -51,7 +51,7 @@ public sealed class TrendyolGoOptions
     // When true, reads warehouse stock from STOK_HAREKETLERI_OZET (fast set-based join) instead of scalar fn_DepodakiMiktar.
     public bool UseStockSummaryTable { get; init; } = true;
 
-    // Kept for configuration compatibility; snapshots now refresh in the background.
+    // Issue verification reuses only post-failure catalogs for up to 120 seconds. Zero disables reuse.
     public int PreviewCacheSeconds { get; init; } = 120;
 
     // Ready snapshots stay visible while a newer catalog is prepared in the background.

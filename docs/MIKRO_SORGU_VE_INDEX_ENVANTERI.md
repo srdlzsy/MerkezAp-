@@ -21,6 +21,10 @@ Ana sayfa ile depo operasyon paneli aynı sorguyu kullanır. İki saniyeyi aşan
 
 `IX_FR_STH_DepoOncelik_Tarih` isteğe bağlıdır. Kurulum dosyasında `@DepoOncelikTarihIndeksi = 0` ile kapalı gelir. Sevk sorgusunda tarih aralığına göre çok sayıda satır okunuyorsa önce test ortamında aynı tarih aralığının gerçek planını, mantıksal okumalarını ve süresini karşılaştırın. İndeksin disk alanını ve sevk yazma süresine etkisini de ölçün. Uygulama kararı verilirse hedef Mikro veritabanını ve çevrimiçi indeks desteğini doğrulayıp yalnız ilgili bloğu gerekli SET ayarlarıyla bakım penceresinde çalıştırın.
 
+`IX_FR_CHA_GelenFatura_Tarih` gelen fatura listesindeki Mikro kontrolünü destekler. Anahtar `cha_tarihi`, kapsam evrak tipi 0 ve 61 olan tarihli hareketlerdir. İptal alanı boş olan hareketler sorgudaki mevcut kurala göre geçerlidir. UUID, belge numarası ve evrak sırası eşleşmeleri ile VKN kontrolü korunur. Tarih aralığı değiştikçe SQL Server sorgu planını yeniden oluşturur.
+
+Kurulum için `UYGULAMA_INDEXLERI.sql` içindeki `@GelenFaturaTarihIndeksi` bloğu varsayılan olarak kapalıdır. Çevrimiçi indeks desteğini, boş alanı ve hedef veritabanını doğruladıktan sonra yalnız bu bloğu gerekli SET ayarları ile 1 yaparak çalıştırın. Aynı adla indeks varsa betik yeniden oluşturmaz. Ölçümde aynı tarihler ve anahtarlarla önce sonuçları, ardından mantıksal okumaları karşılaştırın. Liste süresinde AuthDb ve Mikro adımlarını ayrı değerlendirin.
+
 ### Salt okunur kontrol
 
 SSMS'de **inceleyeceğiniz veritabanına** bağlanın. Sadece tablo adını değiştirin. Boş sonuçta önce veritabanı, şema, tablo ismi ve metadata okuma yetkisini kontrol edin.
@@ -75,7 +79,7 @@ Bağlantı doğrudan tanıma gider. Tekrarlanan kurulum ve yükseltme blokları 
 | `Furpa.PosFaturaOdemes` | `IX_Furpa_PosFaturaOdemes_Tarih_Sube` | `Tarih, Sube` | Hayır | [16](KASA_SATIS_KARSILASTIRMA_INDEKSLERI.sql#L16) |
 | `Furpa.PosFaturas` | `IX_Furpa_PosFaturas_Tarih_Sube` | `Tarih, Sube` | Hayır | [22](KASA_SATIS_KARSILASTIRMA_INDEKSLERI.sql#L22) |
 
-### [UYGULAMA_INDEXLERI.sql](UYGULAMA_INDEXLERI.sql) · 30 indeks
+### [UYGULAMA_INDEXLERI.sql](UYGULAMA_INDEXLERI.sql) · 31 indeks
 
 | Veritabanı / tablo | İndeks | Sıralı anahtar | Benzersiz | SQL satırı |
 |---|---|---|---|---|
@@ -109,6 +113,7 @@ Bağlantı doğrudan tanıma gider. Tekrarlanan kurulum ve yükseltme blokları 
 | `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_StokFisi_Liste` | `sth_cikis_depo_no, sth_cins, sth_belge_tarih` | Hayır | [918](UYGULAMA_INDEXLERI.sql#L918) |
 | `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_Virman_Liste` | `sth_cikis_depo_no, sth_belge_tarih` | Hayır | [962](UYGULAMA_INDEXLERI.sql#L962) |
 | `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_DepoOncelik_Tarih` | `sth_tarih` | Hayır | [1008](UYGULAMA_INDEXLERI.sql#L1008) |
+| `MikroDesktop_FURPA_2024.CARI_HESAP_HAREKETLERI` | `IX_FR_CHA_GelenFatura_Tarih` | `cha_tarihi` | Hayır | [1033](UYGULAMA_INDEXLERI.sql#L1033) |
 
 ## AuthDbContext modelindeki 105 indeks
 

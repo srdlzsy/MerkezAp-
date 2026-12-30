@@ -830,6 +830,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ITrendyolGoBatchWorkflowQueries>(serviceProvider =>
             serviceProvider.GetRequiredService<TrendyolGoBatchFollowUpQueue>());
         services.AddScoped<ITrendyolGoIssueReview, TrendyolGoIssueReview>();
+        services.AddScoped<TrendyolGoProductChecks>();
         services.AddScoped<TrendyolGoBatchFollowUpProcessor>();
         services.AddScoped<TrendyolGoQueueMaintenance>();
         services.AddSingleton(new TrendyolGoPriceStockSnapshotCoordinator(executionMode == TrendyolGoOptions.Direct));

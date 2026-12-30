@@ -229,6 +229,25 @@ public sealed class TrendyolGoIntegrationServiceTests
         Assert.Equal("PROCESSING", result.GetProperty("status").GetString());
     }
 
+    [Fact]
+    public async Task Catalog_checks_share_stock_code_reads_only_inside_the_same_store_and_scope()
+    {
+        var handler = new CapturingHandler("""{"totalPages":1,"totalElements":1,"content":[{"barcode":"B1","stockCode":"S1"}]}""");
+        var service = CreateService(handler);
+        var checks = new TrendyolGoProductChecks(service);
+        Assert.Single(await checks.LookupAsync(1, ["S1", "S1"], false, default));
+        Assert.Single(await checks.LookupAsync(1, ["S1"], false, default));
+        Assert.Equal(1, handler.Calls);
+        await checks.LookupAsync(2, ["S1"], false, default);
+        await checks.LookupAsync(1, ["S1"], true, default);
+        await new TrendyolGoProductChecks(service).LookupAsync(1, ["S1"], false, default);
+        checks.RememberCatalog(1, []);
+        Assert.NotNull(checks.VerifiedCatalog(1));
+        Assert.Null(checks.VerifiedCatalog(2));
+        Assert.Null(new TrendyolGoProductChecks(service).VerifiedCatalog(1));
+        Assert.Equal(4, handler.Calls);
+    }
+
     private static TrendyolGoIntegrationService CreateService(CapturingHandler handler,
         AuthDbContext? history = null, IMemoryCache? cache = null)
     {

@@ -45,6 +45,15 @@ Trendyol'a 1000'lik gonderim, POS yazma transaction'i ve tekrar deneme
 politikasi degismez. Liste gosterimini duzeltmek canli sistemdeki retleri
 kendiliginden kaldirmaz.
 
+## Hata ve Eşleştirme Merkezi
+
+1. Gün veya canlı gönderim seçin. Ekranda depo, arama ve durum filtreleriyle kontrol edilecek mağazaları daraltın. Düğmedeki sayı mağaza sayısıdır. Kontrol seçilen mağazaların ilgili gün veya paketlerindeki hata satırlarını kapsar. Aynı anda en çok iki mağaza sorgulanır.
+2. Günlük kilitli satırlar için ayrıca katalog okunmaz. En fazla üç farklı barkodda doğrudan barkod aranır. Sonuç eksik veya belirsizse tam mağaza kataloğuna geçilir. Önce barkod, bulunamazsa stok kodu kullanılır. Birden fazla aday veya uyuşmayan stok kodu otomatik gönderime açılmaz.
+3. Aynı API örneği, aynı mağaza ve depo için hatadan sonra okumaya başladığı kataloğu en fazla 120 saniye kullanır. `TrendyolGo:PreviewCacheSeconds` değeri 0 ise tekrar kullanım kapanır. Mikro fiyatı, miktarı ve ana birimi her kontrolde yalnız eşleşme adayları için okunur. Katalog veya fiyat gönderimi ilgili kontrol verilerini geçersiz kılar.
+4. Durdur, doğrulama isteklerini iptal eder. Sonucu belirsiz veya pakete alınmış satırları İşlem Takibi üzerinden kontrol edin. Tekrar kontrol aynı ekran açıkken bu satırları yeniden gönderime açmaz.
+5. Gönderim yalnız hazır ve seçili barkodlar için yapılır. Hata kontrolü, mağazanın genel fiyat önizlemesini değiştirmez. Kontrol anahtarı tek kullanımlıktır ve en fazla 30 dakika geçerlidir. Aynı mağazada yeniden kontrol, API yeniden başlatma veya anahtarın süresinin dolması halinde tekrar kontrol edin. Gönderimden önce Mikro değerleri yeniden okunur. Paket numarası, kasa yazımını doğrulamaz.
+6. Arka planda bir paket işlenirken alternatif barkod ve katalog oluşturma adımları aynı stok kodu sorgusunu paylaşır. 51–250 anahtar için ilk sayfadan katalog boyutu okunur. Sayfa sayısı ve eşzamanlı sorgu sınırlarına göre daha az tur isteyen yöntem seçilir. Yeni paket kendi kontrolünü yapar. Eksik ürün yanıtıyla otomatik katalog oluşturulmaz.
+
 ## Şube bağlantı kontrolü
 
 **Trendyol Go → Şube Bağlantıları** ekranında kapsamı seçip **Bağlantıları kontrol et** düğmesine basın.

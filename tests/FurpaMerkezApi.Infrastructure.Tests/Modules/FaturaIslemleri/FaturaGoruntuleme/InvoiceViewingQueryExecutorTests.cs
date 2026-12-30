@@ -211,7 +211,8 @@ public sealed class InvoiceViewingQueryExecutorTests
             INSERT CARI_HESAP_HAREKETLERI VALUES
                 ('X',1,'','a',100,'20260729','A',0,0),
                 ('X',2,' INV-B ','',30,'20260729','A',61,0),
-                ('X',2,' INV-B ','',70,'20260729','A',61,0),
+                ('X',2,' INV-B ','',70,'20260729','A',61,NULL),
+                ('X',2,' INV-B ','',90,NULL,'A',61,0),
                 ('S9026',3,'','',100,'20260729','A',0,0),
                 ('X',4,'AMB','',50,'20260729','A',0,0),
                 ('X',5,'AMB','',60,'20260729','A',0,0),

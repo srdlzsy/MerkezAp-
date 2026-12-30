@@ -12,6 +12,40 @@ internal sealed class TrendyolGoPriceStockSnapshotCoordinator(bool onDemand = fa
     private readonly ConcurrentDictionary<long, byte> pendingStores = new();
     private readonly ConcurrentDictionary<long, SnapshotState> states = new();
 
+    private readonly ConcurrentDictionary<long, TrendyolGoIssueCatalog> catalogs = new();
+
+    internal TrendyolGoIssueCatalog Catalog(long storeId) => catalogs.GetOrAdd(storeId, _ => new());
+
+    internal void InvalidateReviews(System.Text.Json.JsonElement payload)
+    {
+        if (catalogs.IsEmpty) return;
+        var stores = new HashSet<long>();
+        foreach (var item in payload.GetProperty("items").EnumerateArray())
+        {
+            if (item.ValueKind != System.Text.Json.JsonValueKind.Object ||
+                !item.TryGetProperty("storeId", out var id) || id.ValueKind != System.Text.Json.JsonValueKind.Number ||
+                !id.TryGetInt64(out var storeId))
+            {
+                catalogs.Clear(); // Supplier-wide product change.
+                return;
+            }
+            stores.Add(storeId);
+        }
+        foreach (var store in stores) catalogs.TryRemove(store, out _);
+    }
+
+    internal TrendyolGoPriceStockSnapshot? ResolveDispatch(
+        long storeId, string hash, TrendyolGoPriceStockDispatchMode mode)
+    {
+        if (mode == TrendyolGoPriceStockDispatchMode.Selected && catalogs.TryGetValue(storeId, out var catalog)
+            && catalog.Retry is { } retry && string.Equals(retry.PreviewHash, hash, StringComparison.OrdinalIgnoreCase)
+            && retry.GeneratedAtUtc >= DateTime.UtcNow.AddMinutes(-30)
+            && catalog.TryConsume(retry))
+            return retry;
+
+        return GetState(storeId).Snapshot;
+    }
+
     public SnapshotState GetState(long storeId) =>
         states.GetOrAdd(storeId, static _ => SnapshotState.Empty);
 
@@ -119,6 +153,7 @@ internal sealed class TrendyolGoPriceStockSnapshotCoordinator(bool onDemand = fa
 
     public void Invalidate(long storeId)
     {
+        catalogs.TryRemove(storeId, out _);
         states.TryRemove(storeId, out _);
         RequestRefresh(storeId);
     }

@@ -27,9 +27,11 @@ internal sealed class TrendyolGoIssueReview(
         catch (JsonException) { return []; }
         if (saved is null) return [];
         var lines = saved.Products ?? saved.Items ?? [];
-        var counts = TrendyolGoBatchFollowUpQueue.ReadReporting(task.Status, task.ResultSummary, task.LastError);
-        if (saved.Format != "Rejected" && !saved.FailedOnly &&
-            (counts.FailedItemCount != lines.Length || counts.SucceededItemCount != 0)) return [];
+        if (saved.Format != "Rejected" && !saved.FailedOnly)
+        {
+            var counts = TrendyolGoBatchFollowUpQueue.ReadReporting(task.Status, task.ResultSummary, task.LastError);
+            if (counts.FailedItemCount != lines.Length || counts.SucceededItemCount != 0) return [];
+        }
         return lines.Where(x => x != null && !string.IsNullOrWhiteSpace(x.Barcode) && !string.IsNullOrWhiteSpace(x.StockCode))
             .Select(x => new TrendyolGoIssueRow(task.StoreId, task.WarehouseNo, x.Barcode, x.StockCode,
                 task.Kind.ToString(), saved.IssueCodes?.GetValueOrDefault(x.Barcode) ?? "UNKNOWN",
@@ -56,12 +58,15 @@ internal sealed class TrendyolGoIssueReview(
             query = query.Where(x => ids.Contains(x.BatchRequestId) || x.BatchRequestId.StartsWith("catalog/"));
         var rows = new Dictionary<(long, string, string, string), TrendyolGoIssueRow>();
         var unknown = 0;
-        await foreach (var task in query.OrderBy(x => x.CreatedAtUtc).AsAsyncEnumerable().WithCancellation(token))
+        var rejectedAt = DateTime.MinValue;
+        await foreach (var task in query.OrderBy(x => x.CreatedAtUtc).ThenBy(x => x.Id).AsAsyncEnumerable().WithCancellation(token))
         {
             if (requested != null && !requested.Contains(TrendyolGoBatchFollowUpQueue.ProviderId(task.BatchRequestId)))
                 continue;
             var rejected = ReadRows(task);
             if (rejected.Length == 0) unknown++;
+            var completed = task.CompletedAtUtc ?? task.CreatedAtUtc;
+            if (completed > rejectedAt) rejectedAt = completed;
             foreach (var item in rejected)
             {
                 var row = item.Cause == "DAILY_STOCK_LOCK" && task.CompletedAtUtc?.AddHours(3).Date == today.ToDateTime(TimeOnly.MinValue)
@@ -75,11 +80,11 @@ internal sealed class TrendyolGoIssueReview(
         var eligible = (await stores.ListAsync(token)).SingleOrDefault(x => x.StoreId == storeId);
         if (eligible is null || rows.Values.Any(x => x.WarehouseNo != eligible.WarehouseNo))
             throw new InvalidOperationException("Mağaza aktarım kapsamında değil veya deposu değişti.");
-        await prices.RefreshSnapshotAsync(storeId, token);
-        var snapshot = snapshots.GetState(storeId).Snapshot;
-        if (snapshot == null || snapshot.WarehouseNo != eligible.WarehouseNo ||
-            snapshot.TotalElements != snapshot.Products.Count || snapshot.Rows.Count != snapshot.Products.Count)
-            throw new InvalidOperationException("Katalog tam doğrulanamadı. Yenileyin.");
+        var pending = rows.Values.Where(r => r.State == "Unchecked").ToArray();
+        if (pending.Length == 0) return new(rows.Values.ToArray(), unknown, null, null);
+        var cache = snapshots.Catalog(storeId);
+        cache.Retry = null;
+        var snapshot = await prices.ReviewProductsAsync(storeId, eligible.WarehouseNo, pending, rejectedAt, cache, token);
         var byBarcode = snapshot.Products.ToLookup(x => x.Barcode, StringComparer.Ordinal);
         var byStock = snapshot.Products.Where(x => !string.IsNullOrWhiteSpace(x.StockCode))
             .ToLookup(x => x.StockCode!.Trim(), StringComparer.OrdinalIgnoreCase);
@@ -88,9 +93,21 @@ internal sealed class TrendyolGoIssueReview(
         {
             var exact = byBarcode[row.Barcode].ToArray();
             var candidates = exact.Length > 0 ? exact : byStock[row.StockCode].ToArray();
-            var value = candidates.Length == 1 ? preview[candidates[0].Barcode].FirstOrDefault() : null;
+            var value = candidates.Length == 1 && byBarcode[candidates[0].Barcode].Count() == 1
+                ? preview[candidates[0].Barcode].SingleOrDefault() : null;
             return Evaluate(row, candidates, value);
         }).ToArray();
+        token.ThrowIfCancellationRequested();
+        if (snapshots.Catalog(storeId) != cache)
+            throw new InvalidOperationException("Aktarım sırasında katalog değişti. Kontrolü tekrarlayın.");
+        var ready = verified.Where(r => r.State == "Ready").Select(r => r.TargetBarcode).ToHashSet(StringComparer.Ordinal);
+        if (ready.Count == 0) return new(verified, unknown, null, snapshot.GeneratedAtUtc);
+        cache.Retry = snapshot with
+        {
+            Products = snapshot.Products.Where(p => ready.Contains(p.Barcode)).ToArray(),
+            Rows = snapshot.Rows.Where(r => ready.Contains(r.Barcode)).ToArray(),
+            TotalElements = ready.Count
+        };
         return new(verified, unknown, snapshot.PreviewHash, snapshot.GeneratedAtUtc);
     }
 

@@ -1018,6 +1018,27 @@ BEGIN
 END;
 GO
 
+/* Opsiyonel. Gelen fatura listesinde Mikro durum kontrolü için yalnız bu bloğu
+   onaylanan bakım penceresinde 1 yaparak çalıştırın. ONLINE desteği gerekir.
+   İptal bilgisi NULL olan geçerli hareketleri korumak için bu sütun INCLUDE içindedir. */
+DECLARE @GelenFaturaTarihIndeksi bit = 0;
+IF @GelenFaturaTarihIndeksi = 1
+   AND DB_NAME() = N'MikroDesktop_FURPA_2024'
+   AND NOT EXISTS (
+       SELECT 1 FROM sys.indexes
+       WHERE object_id = OBJECT_ID(N'dbo.CARI_HESAP_HAREKETLERI')
+         AND name = N'IX_FR_CHA_GelenFatura_Tarih'
+   )
+BEGIN
+    CREATE NONCLUSTERED INDEX IX_FR_CHA_GelenFatura_Tarih
+    ON dbo.CARI_HESAP_HAREKETLERI (cha_tarihi)
+    INCLUDE (cha_evrak_tip, cha_iptal, cha_evrakno_seri, cha_evrakno_sira,
+             cha_belge_no, cha_uuid, cha_kod, cha_meblag)
+    WHERE cha_evrak_tip IN (0, 61) AND cha_tarihi IS NOT NULL
+    WITH (ONLINE = ON, MAXDOP = 2, SORT_IN_TEMPDB = OFF);
+END;
+GO
+
 /* Tum katalog icin tek sonuc listesi. */
 SELECT
     q.database_name,

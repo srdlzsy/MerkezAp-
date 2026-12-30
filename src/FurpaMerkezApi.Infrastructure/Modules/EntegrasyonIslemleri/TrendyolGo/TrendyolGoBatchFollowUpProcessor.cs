@@ -25,11 +25,12 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
     IClock clock,
     ILogger<TrendyolGoBatchFollowUpProcessor> logger,
     Microsoft.Extensions.Options.IOptionsMonitor<TrendyolGoOptions> options,
-    TrendyolGoPriceStockWorkbench workbench)
+    TrendyolGoPriceStockWorkbench workbench,
+    TrendyolGoProductChecks? checks = null)
 {
     private static readonly TimeSpan MaximumTrackingAge = TimeSpan.FromHours(3.75);
     private const int TargetedStockCodeLookupLimit = 250;
-    private const int TargetedStockCodeLookupParallelism = 6;
+    private readonly TrendyolGoProductChecks productChecks = checks ?? new(trendyol);
 
     internal static TimeSpan ResolvePollDelay(int attemptCount) => attemptCount switch
     {
@@ -529,78 +530,20 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
     {
         if (stockCodes.Count <= TargetedStockCodeLookupLimit)
         {
-            return await LookupTrendyolProductsByStockCodesAsync(storeId, stockCodes, cancellationToken);
+            var smaller = await workbench.TryLoadSmallerCatalogAsync(storeId, stockCodes.Count, cancellationToken);
+            if (smaller is null)
+                return await productChecks.LookupAsync(storeId, stockCodes, false, cancellationToken);
+
+            productChecks.RememberCatalog(storeId, smaller.Products);
+            return smaller.Products;
         }
 
         await snapshotRefresher.RefreshSnapshotAsync(storeId, cancellationToken);
         markSnapshotRefreshed();
-        return snapshotCoordinator.GetState(storeId).Snapshot?.Products ?? [];
-    }
-
-    private async Task<IReadOnlyCollection<TrendyolGoPriceStockWorkbench.TrendyolProduct>> LookupTrendyolProductsByStockCodesAsync(
-        long storeId,
-        IReadOnlyCollection<string> stockCodes,
-        CancellationToken cancellationToken)
-    {
-        using var gate = new SemaphoreSlim(TargetedStockCodeLookupParallelism, TargetedStockCodeLookupParallelism);
-        var tasks = stockCodes.Select(async stockCode =>
-        {
-            await gate.WaitAsync(cancellationToken);
-            try
-            {
-                var response = await trendyol.ListProductsAsync(
-                    new TrendyolGoProductListRequest(storeId, "ALL_PRODUCT", null, stockCode, null, null, [], 0, 50),
-                    cancellationToken);
-                if (!response.TryGetProperty("content", out var content) || content.ValueKind != JsonValueKind.Array)
-                {
-                    return [];
-                }
-
-                return content.EnumerateArray()
-                    .Select(TrendyolGoPriceStockWorkbench.ReadProduct)
-                    .ToArray();
-            }
-            finally
-            {
-                gate.Release();
-            }
-        });
-
-        var results = await Task.WhenAll(tasks);
-        return results.SelectMany(items => items).ToArray();
-    }
-
-    private async Task<IReadOnlyCollection<TrendyolGoPriceStockWorkbench.TrendyolProduct>> LookupTrendyolProductsByBarcodesAsync(
-        long storeId,
-        IReadOnlyCollection<string> barcodes,
-        CancellationToken cancellationToken)
-    {
-        using var gate = new SemaphoreSlim(TargetedStockCodeLookupParallelism, TargetedStockCodeLookupParallelism);
-        var tasks = barcodes.Select(async barcode =>
-        {
-            await gate.WaitAsync(cancellationToken);
-            try
-            {
-                var response = await trendyol.ListProductsAsync(
-                    new TrendyolGoProductListRequest(storeId, "ALL_PRODUCT", barcode, null, null, null, [], 0, 10),
-                    cancellationToken);
-                if (!response.TryGetProperty("content", out var content) || content.ValueKind != JsonValueKind.Array)
-                {
-                    return [];
-                }
-
-                return content.EnumerateArray()
-                    .Select(TrendyolGoPriceStockWorkbench.ReadProduct)
-                    .ToArray();
-            }
-            finally
-            {
-                gate.Release();
-            }
-        });
-
-        var results = await Task.WhenAll(tasks);
-        return results.SelectMany(items => items).DistinctBy(item => item.Barcode, StringComparer.Ordinal).ToArray();
+        var products = snapshotCoordinator.GetState(storeId).Snapshot?.Products
+            ?? throw new InvalidOperationException("Güncel mağaza kataloğu okunamadı.");
+        productChecks.RememberCatalog(storeId, products);
+        return products;
     }
 
     internal static bool ReportsMissingCatalog(IReadOnlyCollection<string> failureReasons)
@@ -792,8 +735,10 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         IReadOnlyCollection<TrendyolGoPriceStockWorkbench.TrendyolProduct> visibleProducts;
         if (expectedCatalogBarcodes.Count <= TargetedStockCodeLookupLimit)
         {
-            visibleProducts = await LookupTrendyolProductsByBarcodesAsync(
-                task.StoreId, expectedCatalogBarcodes, cancellationToken);
+            var smaller = await workbench.TryLoadSmallerCatalogAsync(
+                task.StoreId, expectedCatalogBarcodes.Count, cancellationToken);
+            visibleProducts = smaller?.Products ?? await productChecks.LookupAsync(
+                task.StoreId, expectedCatalogBarcodes, true, cancellationToken);
         }
         else
         {

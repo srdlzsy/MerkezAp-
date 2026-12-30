@@ -12,7 +12,8 @@ internal sealed partial class TrendyolGoIntegrationService(
     IOptionsMonitor<TrendyolGoOptions> options,
     TrendyolGoRuntimeSettingsProvider runtimeSettingsProvider,
     AuthDbContext? history = null,
-    IMemoryCache? cache = null)
+    IMemoryCache? cache = null,
+    TrendyolGoPriceStockSnapshotCoordinator? snapshots = null)
     : ITrendyolGoIntegrationService
 {
     private static readonly HashSet<string> AllowedStatuses = new(StringComparer.OrdinalIgnoreCase)
@@ -370,9 +371,13 @@ internal sealed partial class TrendyolGoIntegrationService(
         CancellationToken cancellationToken)
     {
         ValidateItemsPayload(payload, 1000, "Product create");
-        return ReadOptionalJson(
-            await apiClient.PostAsync(ProductRootPath(), payload, cancellationToken),
-            "Product create");
+        try
+        {
+            return ReadOptionalJson(
+                await apiClient.PostAsync(ProductRootPath(), payload, cancellationToken),
+                "Product create");
+        }
+        finally { snapshots?.InvalidateReviews(payload); }
     }
 
     public async Task<JsonElement?> UpdateProductsAsync(
@@ -380,9 +385,13 @@ internal sealed partial class TrendyolGoIntegrationService(
         CancellationToken cancellationToken)
     {
         ValidateItemsPayload(payload, 1000, "Product update");
-        return ReadOptionalJson(
-            await apiClient.PutAsync(ProductRootPath(), payload, cancellationToken),
-            "Product update");
+        try
+        {
+            return ReadOptionalJson(
+                await apiClient.PutAsync(ProductRootPath(), payload, cancellationToken),
+                "Product update");
+        }
+        finally { snapshots?.InvalidateReviews(payload); }
     }
 
     public async Task<JsonElement?> UpdatePriceAndInventoryAsync(
@@ -390,9 +399,13 @@ internal sealed partial class TrendyolGoIntegrationService(
         CancellationToken cancellationToken)
     {
         await ValidatePriceAndInventoryPayloadAsync(payload, cancellationToken);
-        return ReadOptionalJson(
-            await apiClient.PostAsync($"{ProductRootPath()}/price-and-inventory", payload, cancellationToken),
-            "Price and inventory update");
+        try
+        {
+            return ReadOptionalJson(
+                await apiClient.PostAsync($"{ProductRootPath()}/price-and-inventory", payload, cancellationToken),
+                "Price and inventory update");
+        }
+        finally { snapshots?.InvalidateReviews(payload); }
     }
 
     public async Task<JsonElement> ListProductsAsync(
@@ -437,12 +450,16 @@ internal sealed partial class TrendyolGoIntegrationService(
         CancellationToken cancellationToken)
     {
         ValidateItemsPayload(payload, 1000, enabled ? "Product sale-on" : "Product sale-off");
-        return ReadOptionalJson(
-            await apiClient.PutAsync(
-                $"{ProductRootPath()}/{(enabled ? "sale-on" : "sale-off")}",
-                payload,
-                cancellationToken),
-            enabled ? "Product sale-on" : "Product sale-off");
+        try
+        {
+            return ReadOptionalJson(
+                await apiClient.PutAsync(
+                    $"{ProductRootPath()}/{(enabled ? "sale-on" : "sale-off")}",
+                    payload,
+                    cancellationToken),
+                enabled ? "Product sale-on" : "Product sale-off");
+        }
+        finally { snapshots?.InvalidateReviews(payload); }
     }
 
     public async Task<JsonElement?> UpdateProductAttributesAsync(
@@ -645,6 +662,7 @@ internal sealed partial class TrendyolGoIntegrationService(
     {
         ValidateItemsPayload(payload, 1000, "Price and inventory update");
         var runtime = await runtimeSettingsProvider.GetAsync(cancellationToken);
+        var configured = runtime.Stores.Select(s => s.StoreId).ToHashSet();
         foreach (var item in payload.GetProperty("items").EnumerateArray())
         {
             if (item.ValueKind != JsonValueKind.Object ||
@@ -665,7 +683,7 @@ internal sealed partial class TrendyolGoIntegrationService(
                     throw new ArgumentException("storeId must be a positive integer when supplied.");
                 }
 
-                if (!runtime.Stores.Any(store => store.StoreId == value))
+                if (!configured.Contains(value))
                 {
                     throw new ArgumentException($"storeId {value} is not configured for Trendyol Go.");
                 }

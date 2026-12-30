@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.TrendyolGo;
 
-internal sealed class TrendyolGoPriceStockWorkbench(
+internal sealed partial class TrendyolGoPriceStockWorkbench(
     ITrendyolGoIntegrationService trendyol,
     MikroDbContext mikroDbContext,
     TrendyolGoBatchFollowUpQueue batchFollowUpQueue,
@@ -19,7 +19,8 @@ internal sealed class TrendyolGoPriceStockWorkbench(
     ITrendyolGoCatalogWorkbench catalogWorkbench,
     IOptionsMonitor<TrendyolGoOptions> options,
     TrendyolGoRuntimeSettingsProvider runtimeSettingsProvider,
-    ITrendyolGoBulkDispatchStores? bulkDispatchStores = null) :
+    ITrendyolGoBulkDispatchStores? bulkDispatchStores = null,
+    Microsoft.Extensions.Logging.ILogger<TrendyolGoPriceStockWorkbench>? logger = null) :
     ITrendyolGoPriceStockWorkbench,
     ITrendyolGoPriceStockSnapshotRefresher
 {
@@ -102,7 +103,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
         var runtime = await runtimeSettingsProvider.GetAsync(cancellationToken);
         var store = runtime.RequireStore(storeId);
         var stockReserveQuantity = runtime.ResolveStockReserveQuantity(store);
-        var snapshot = snapshotCoordinator.GetState(storeId).Snapshot
+        var snapshot = snapshotCoordinator.ResolveDispatch(storeId, previewHash, mode)
             ?? throw new InvalidOperationException(
                 "Price-stock preview is still preparing. Wait for the snapshot before sending.");
         if (!string.Equals(snapshot.PreviewHash, previewHash, StringComparison.OrdinalIgnoreCase))
@@ -919,10 +920,10 @@ internal sealed class TrendyolGoPriceStockWorkbench(
     }
 
     private async Task<CatalogPage> LoadCatalogPageAsync(
-        long storeId, int page, int size, CancellationToken cancellationToken)
+        long storeId, int page, int size, CancellationToken cancellationToken, string? barcode = null)
     {
         var catalog = await trendyol.ListProductsAsync(
-            new TrendyolGoProductListRequest(storeId, "ALL_PRODUCT", null, null, null, null, [], page, size),
+            new TrendyolGoProductListRequest(storeId, "ALL_PRODUCT", barcode, null, null, null, [], page, size),
             cancellationToken);
         if (!catalog.TryGetProperty("content", out var content) || content.ValueKind != JsonValueKind.Array)
         {
@@ -931,8 +932,8 @@ internal sealed class TrendyolGoPriceStockWorkbench(
 
         var products = content.EnumerateArray().Select(ReadProduct).ToArray();
         return new CatalogPage(
-            ReadInt(catalog, "totalPages") ?? 0,
-            ReadLong(catalog, "totalElements") ?? 0,
+            ReadInt(catalog, "totalPages") ?? throw new InvalidOperationException("Katalog sayfa sayısı eksik."),
+            ReadLong(catalog, "totalElements") ?? throw new InvalidOperationException("Katalog ürün sayısı eksik."),
             products);
     }
 
@@ -950,31 +951,11 @@ internal sealed class TrendyolGoPriceStockWorkbench(
         var store = runtime.RequireStore(storeId);
         var stockReserveQuantity = runtime.ResolveStockReserveQuantity(store);
         var fetchPageSize = Math.Clamp(config.PreviewFetchPageSize, 1, 100);
-        var firstPage = await LoadCatalogPageAsync(storeId, 0, fetchPageSize, cancellationToken);
-        var pageParallelism = Math.Clamp(config.PreviewPageParallelism, 1, 5);
-        using var pageGate = new SemaphoreSlim(pageParallelism, pageParallelism);
-        var otherPageTasks = Enumerable.Range(1, Math.Max(firstPage.TotalPages - 1, 0))
-            .Select(async page =>
-            {
-                await pageGate.WaitAsync(cancellationToken);
-                try
-                {
-                    return await LoadCatalogPageAsync(storeId, page, fetchPageSize, cancellationToken);
-                }
-                finally
-                {
-                    pageGate.Release();
-                }
-            })
-            .ToArray();
-
-        var pages = new List<CatalogPage> { firstPage };
-        if (otherPageTasks.Length > 0)
-        {
-            pages.AddRange(await Task.WhenAll(otherPageTasks));
-        }
-
-        var products = pages.SelectMany(item => item.Products).ToArray();
+        var catalog = await snapshotCoordinator.Catalog(storeId).ReadAsync(
+            config, store.WarehouseNo, DateTime.UtcNow, [],
+            (barcode, ct) => LoadCatalogPageAsync(storeId, 0, fetchPageSize, ct, barcode),
+            ct => LoadCompleteCatalogAsync(storeId, config, ct), cancellationToken);
+        var products = catalog.Products;
         var barcodes = products.Select(item => item.Barcode)
             .Where(item => !string.IsNullOrWhiteSpace(item))
             .Distinct(StringComparer.Ordinal)
@@ -996,13 +977,13 @@ internal sealed class TrendyolGoPriceStockWorkbench(
         {
             storeId,
             fetchPageSize,
-            firstPage.TotalPages,
-            firstPage.TotalElements,
+            catalog.TotalPages,
+            catalog.TotalElements,
             rows
         });
         return new TrendyolGoPriceStockSnapshot(
             storeId, store.WarehouseNo, store.StoreName, stockReserveQuantity,
-            firstPage.TotalPages, firstPage.TotalElements,
+            catalog.TotalPages, catalog.TotalElements,
             Convert.ToHexString(SHA256.HashData(hashData)), DateTime.UtcNow,
             products, rows);
     }
@@ -1060,9 +1041,10 @@ internal sealed class TrendyolGoPriceStockWorkbench(
         IReadOnlyDictionary<string, MikroProduct> mikro,
         int stockReserveQuantity)
     {
+        var byBarcode = products.ToLookup(item => item.Barcode, StringComparer.Ordinal);
         foreach (var selectedRow in selected)
         {
-            var product = products.Single(item => item.Barcode == selectedRow.Barcode);
+            var product = byBarcode[selectedRow.Barcode].Single();
             var currentRow = BuildRow(
                 product,
                 mikro.GetValueOrDefault(selectedRow.Barcode),
@@ -1080,7 +1062,8 @@ internal sealed class TrendyolGoPriceStockWorkbench(
     private static TrendyolGoPriceStockRow[] ResolveSelectedRows(
         IReadOnlyCollection<TrendyolGoPriceStockRow> rows, IReadOnlyCollection<string> barcodes)
     {
-        var selected = barcodes.Select(barcode => rows.SingleOrDefault(item => item.Barcode == barcode)
+        var lookup = rows.ToLookup(item => item.Barcode, StringComparer.Ordinal);
+        var selected = barcodes.Select(barcode => lookup[barcode].SingleOrDefault()
             ?? throw new ArgumentException($"Barcode {barcode} was not found in the preview.")).ToArray();
         if (selected.Any(item => item.Status != "Ready"))
         {
@@ -1489,6 +1472,6 @@ internal sealed class TrendyolGoPriceStockWorkbench(
         int GoodsAcceptanceBlocked = 0, DateTime? PriceUpdatedAtUtc = null,
         DateTime? WarehouseUpdatedAtUtc = null);
 
-    private sealed record CatalogPage(
+    internal sealed record CatalogPage(
         int TotalPages, long TotalElements, IReadOnlyCollection<TrendyolProduct> Products);
 }

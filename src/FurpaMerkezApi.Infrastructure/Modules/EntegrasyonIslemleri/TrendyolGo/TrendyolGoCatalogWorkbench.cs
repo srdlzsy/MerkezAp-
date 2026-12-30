@@ -20,12 +20,13 @@ internal sealed class TrendyolGoCatalogWorkbench(
     TrendyolGoPriceStockSnapshotCoordinator snapshotCoordinator,
     IOptionsMonitor<TrendyolGoOptions> options,
     TrendyolGoRuntimeSettingsProvider runtimeSettingsProvider,
-    Func<ITrendyolGoPriceStockSnapshotRefresher>? onDemandRefresher = null) : ITrendyolGoCatalogWorkbench
+    Func<ITrendyolGoPriceStockSnapshotRefresher>? onDemandRefresher = null,
+    TrendyolGoProductChecks? checks = null) : ITrendyolGoCatalogWorkbench
 {
     private static readonly HashSet<int> AllowedVatRates = [0, 1, 10, 20];
     private const string UnsupportedCharacters = "?/&%+^'*_";
     internal const int TargetedAutoCreateLookupLimit = 250;
-    private const int TargetedLookupParallelism = 6;
+    private readonly TrendyolGoProductChecks productChecks = checks ?? new(trendyol);
     private const int PeerSamplesPerCode = 3;
     private const int MaxTotalPeerLookups = 30;
 
@@ -229,6 +230,11 @@ internal sealed class TrendyolGoCatalogWorkbench(
         if (eligibleCandidates.Length == 0)
         {
             storeProducts = storeSnapshot?.Products ?? [];
+        }
+        else if (productChecks.VerifiedCatalog(storeId) is { } checkedCatalog)
+        {
+            storeProducts = checkedCatalog;
+            usedStoreSnapshot = true;
         }
         else if (ShouldVerifyCatalogCandidatesLive(candidateStockCodes.Length))
         {
@@ -722,75 +728,14 @@ internal sealed class TrendyolGoCatalogWorkbench(
     }
 
     private async Task<IReadOnlyCollection<TrendyolGoPriceStockWorkbench.TrendyolProduct>> LookupStoreProductsByStockCodesAsync(
-        long storeId,
-        IReadOnlyCollection<string> stockCodes,
-        CancellationToken cancellationToken)
-    {
-        using var gate = new SemaphoreSlim(TargetedLookupParallelism, TargetedLookupParallelism);
-        var tasks = stockCodes.Select(async stockCode =>
-        {
-            await gate.WaitAsync(cancellationToken);
-            try
-            {
-                var response = await trendyol.ListProductsAsync(
-                    new TrendyolGoProductListRequest(storeId, "ALL_PRODUCT", null, stockCode, null, null, [], 0, 50),
-                    cancellationToken);
-                return ReadProductsFromListResponse(response);
-            }
-            finally
-            {
-                gate.Release();
-            }
-        });
-
-        var results = await Task.WhenAll(tasks);
-        return results
-            .SelectMany(items => items)
-            .DistinctBy(item => item.Barcode, StringComparer.Ordinal)
-            .ToArray();
-    }
+        long storeId, IReadOnlyCollection<string> stockCodes, CancellationToken cancellationToken) =>
+        (await productChecks.LookupAsync(storeId, stockCodes, false, cancellationToken))
+            .DistinctBy(item => item.Barcode, StringComparer.Ordinal).ToArray();
 
     private async Task<IReadOnlyCollection<TrendyolGoPriceStockWorkbench.TrendyolProduct>> LookupStoreProductsByBarcodesAsync(
-        long storeId,
-        IReadOnlyCollection<string> barcodes,
-        CancellationToken cancellationToken)
-    {
-        using var gate = new SemaphoreSlim(TargetedLookupParallelism, TargetedLookupParallelism);
-        var tasks = barcodes.Select(async barcode =>
-        {
-            await gate.WaitAsync(cancellationToken);
-            try
-            {
-                var response = await trendyol.ListProductsAsync(
-                    new TrendyolGoProductListRequest(storeId, "ALL_PRODUCT", barcode, null, null, null, [], 0, 10),
-                    cancellationToken);
-                return ReadProductsFromListResponse(response);
-            }
-            finally
-            {
-                gate.Release();
-            }
-        });
-
-        var results = await Task.WhenAll(tasks);
-        return results
-            .SelectMany(items => items)
-            .DistinctBy(item => item.Barcode, StringComparer.Ordinal)
-            .ToArray();
-    }
-
-    private static TrendyolGoPriceStockWorkbench.TrendyolProduct[] ReadProductsFromListResponse(JsonElement response)
-    {
-        if (!response.TryGetProperty("content", out var content) || content.ValueKind != JsonValueKind.Array)
-        {
-            return [];
-        }
-
-        return content.EnumerateArray()
-            .Select(TrendyolGoPriceStockWorkbench.ReadProduct)
-            .Where(item => !string.IsNullOrWhiteSpace(item.Barcode))
-            .ToArray();
-    }
+        long storeId, IReadOnlyCollection<string> barcodes, CancellationToken cancellationToken) =>
+        (await productChecks.LookupAsync(storeId, barcodes, true, cancellationToken))
+            .DistinctBy(item => item.Barcode, StringComparer.Ordinal).ToArray();
 
     internal async Task<ApprovedCategoryRules> LoadApprovedCategoryRulesAsync(
         CancellationToken cancellationToken)
