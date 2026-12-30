@@ -58,12 +58,45 @@ internal sealed class TrendyolGoAdministrationService(
                 storeName,
                 item.Status.ToString(),
                 item.AttemptCount,
-                item.NextAttemptAtUtc,
+                DateTime.SpecifyKind(item.NextAttemptAtUtc, DateTimeKind.Utc),
                 payloadSummary.ItemCount,
                 payloadSummary.BlockedItemCount,
                 item.LastError,
-                item.CreatedAtUtc,
-                item.CompletedAtUtc);
+                DateTime.SpecifyKind(item.CreatedAtUtc, DateTimeKind.Utc),
+                item.CompletedAtUtc.HasValue ? DateTime.SpecifyKind(item.CompletedAtUtc.Value, DateTimeKind.Utc) : null);
+        }).ToArray();
+    }
+
+    public async Task<IReadOnlyCollection<TrendyolGoBranchPosDailyTotalDto>> GetBranchPosDailyTotalsAsync(
+        DateOnly date, CancellationToken cancellationToken)
+    {
+        if (date == default || date > DateOnly.FromDateTime(clock.UtcNow.AddHours(3)))
+            throw new ArgumentException("Geçerli bir geçmiş gün veya bugünü seçin.", nameof(date));
+        if (options.CurrentValue.IsDirect) return [];
+
+        var start = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc).AddHours(-3);
+        var end = start.AddDays(1);
+        // Use completion time, including tasks enqueued earlier. SQL returns only
+        // counters, including for old, uncompressed payloads. No history page limit.
+        var tasks = await BranchPosSummaryQuery()
+            .Where(x => x.Status == TrendyolGoBranchPosPriceSyncStatus.Succeeded &&
+                        x.CompletedAtUtc >= start && x.CompletedAtUtc < end)
+            .Select(x => new { x.WarehouseNo, x.CompletedAtUtc, x.ItemCount, x.BlockedItemCount,
+                x.WrittenItemCount, x.PayloadJson })
+            .ToArrayAsync(cancellationToken);
+        if (tasks.Length == 0) return [];
+        var names = (await runtimeSettingsProvider.GetAsync(cancellationToken)).Stores
+            .ToLookup(x => x.WarehouseNo, x => x.StoreName);
+        return tasks.GroupBy(x => x.WarehouseNo).OrderBy(g => g.Key).Select(group =>
+        {
+            var counts = group.Select(x => x.PayloadJson is null
+                ? new BranchPosPayloadSummary(x.ItemCount, x.BlockedItemCount, x.WrittenItemCount)
+                : ReadBranchPosPayloadSummary(x.PayloadJson)).ToArray();
+            var unknown = counts.Count(x => x.WrittenItemCount is null);
+            return new TrendyolGoBranchPosDailyTotalDto(group.Key, names[group.Key].FirstOrDefault() ?? "",
+                counts.Length, counts.Sum(x => (long)x.ItemCount), counts.Sum(x => (long)x.BlockedItemCount),
+                unknown == 0 ? counts.Sum(x => (long)x.WrittenItemCount!.Value) : null, unknown,
+                DateTime.SpecifyKind(group.Max(x => x.CompletedAtUtc!.Value), DateTimeKind.Utc));
         }).ToArray();
     }
 
@@ -889,9 +922,10 @@ internal sealed class TrendyolGoAdministrationService(
             if (document.RootElement.ValueKind == JsonValueKind.Object)
                 return new BranchPosPayloadSummary(
                     document.RootElement.TryGetProperty("ItemCount", out var count) && count.ValueKind == JsonValueKind.Number && count.TryGetInt32(out var itemCount) ? itemCount : 0,
-                    document.RootElement.TryGetProperty("BlockedItemCount", out var blocked) && blocked.ValueKind == JsonValueKind.Number && blocked.TryGetInt32(out var blockedCount) ? blockedCount : 0);
+                    document.RootElement.TryGetProperty("BlockedItemCount", out var blocked) && blocked.ValueKind == JsonValueKind.Number && blocked.TryGetInt32(out var blockedCount) ? blockedCount : 0,
+                    document.RootElement.TryGetProperty("WrittenItemCount", out var written) && written.ValueKind == JsonValueKind.Number && written.TryGetInt32(out var n) ? n : null);
             var items = JsonSerializer.Deserialize<BranchPosPriceItem[]>(payloadJson) ?? [];
-            return new BranchPosPayloadSummary(items.Length, items.Count(item => item.SalesBlocked != 0));
+            return new BranchPosPayloadSummary(items.Length, items.Count(item => item.SalesBlocked != 0), items.FirstOrDefault()?.WrittenItemCount);
         }
         catch (JsonException)
         {
@@ -907,5 +941,5 @@ internal sealed class TrendyolGoAdministrationService(
         bool IsLeaf,
         bool IsActive);
 
-    private sealed record BranchPosPayloadSummary(int ItemCount, int BlockedItemCount);
+    private sealed record BranchPosPayloadSummary(int ItemCount, int BlockedItemCount, int? WrittenItemCount = null);
 }

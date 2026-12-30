@@ -108,7 +108,7 @@ public sealed class TrendyolGoQueueMaintenanceTests
     [InlineData("{}")]
     [InlineData("[null]")]
     public void PayloadCompaction_LeavesMalformedHistoryUnchanged(string json) =>
-        Assert.False(TrendyolGoQueueMaintenance.TryReadPosCounts(json, out _, out _));
+        Assert.False(TrendyolGoQueueMaintenance.TryReadPosCounts(json, out _, out _, out _));
 
     [Fact]
     public void HistoryPredicates_AreSqlTranslatable_AndOnlySelectSucceededBeforeCutoff()
@@ -171,6 +171,48 @@ public sealed class TrendyolGoQueueMaintenanceTests
     }
 
     private static AuthDbContext Database() => new(new DbContextOptionsBuilder<AuthDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+    [Fact]
+    public async Task DailyTotals_GroupAllSuccessfulTasksByTurkeyCompletionDay_AndPreserveUnknownCounts()
+    {
+        await using var db = Database();
+        var start = Now.Date.AddHours(-3);
+        for (var i = 0; i < 105; i++)
+        {
+            var task = Pos(start.AddDays(-1));
+            task.MarkSucceeded(start.AddMinutes(i));
+            task.CompactSucceededPayload(2, 1, 1);
+            db.Add(task);
+        }
+        foreach (var time in new[] { start.AddTicks(-1), start.AddDays(1) })
+        {
+            var outside = Pos(start);
+            outside.MarkSucceeded(time);
+            db.Add(outside);
+        }
+        var replaced = Pos(start);
+        replaced.Supersede(Guid.NewGuid(), start, 2, 1);
+        var old = new TrendyolGoBranchPosPriceSyncTask(Guid.NewGuid(), 123, 117, PosPayload, start);
+        old.MarkSucceeded(start.AddDays(1).AddTicks(-1));
+        var noChange = new TrendyolGoBranchPosPriceSyncTask(Guid.NewGuid(), 124, 118, PosPayload, start);
+        noChange.MarkSucceeded(start);
+        noChange.CompactSucceededPayload(2, 1, 0);
+        db.AddRange(replaced, Pos(start), old, noChange);
+        await db.SaveChangesAsync();
+        var options = new Settings();
+        var admin = new TrendyolGoAdministrationService(db, null!, new(db, options), options, new Clock());
+        var rows = (await admin.GetBranchPosDailyTotalsAsync(DateOnly.FromDateTime(Now), default)).ToArray();
+        Assert.Equal(3, rows.Length);
+        Assert.Equal(105, rows[0].TaskCount);
+        Assert.Equal(210L, rows[0].ItemCount);
+        Assert.Equal(105L, rows[0].WrittenItemCount);
+        Assert.Equal(105L, rows[0].BlockedItemCount);
+        Assert.Equal(start.AddMinutes(104), rows[0].LastCompletedAtUtc);
+        Assert.Equal(2L, rows[1].ItemCount);
+        Assert.Null(rows[1].WrittenItemCount);
+        Assert.Equal(1, rows[1].UnmeasuredTaskCount);
+        Assert.Equal(0L, rows[2].WrittenItemCount);
+    }
+
     private static TrendyolGoBatchFollowUpTask Batch(string id, DateTime date) => new(Guid.NewGuid(), TrendyolGoBatchFollowUpKind.PriceStock, id, 426716, 116, """{"Items":[{"StockCode":"A"}]}""", date);
     private static TrendyolGoBranchPosPriceSyncTask Pos(DateTime date) => new(Guid.NewGuid(), 426716, 116, PosPayload, date);
     private sealed class Clock : IClock { public DateTime UtcNow => Now; }

@@ -18,8 +18,13 @@ public sealed class TrendyolGoPermissionTests
         { nameof(TrendyolGoController.DispatchPriceStock), "entegrasyon-islemleri.trendyol-go.price-stock-manage" },
         { nameof(TrendyolGoController.ListProducts), "entegrasyon-islemleri.trendyol-go.store-products-view" },
         { nameof(TrendyolGoController.PreviewCatalog), "entegrasyon-islemleri.trendyol-go.catalog-view" },
+        { nameof(TrendyolGoController.ReviewIssues), "entegrasyon-islemleri.trendyol-go.workflows-view" },
+        { nameof(TrendyolGoController.ReviewIssues), "entegrasyon-islemleri.trendyol-go.all-warehouses" },
+        { nameof(TrendyolGoController.ReviewIssues), "entegrasyon-islemleri.trendyol-go.catalog-view" },
+        { nameof(TrendyolGoController.ReviewIssues), "entegrasyon-islemleri.trendyol-go.price-stock-view" },
         { nameof(TrendyolGoController.ListBatchWorkflows), "entegrasyon-islemleri.trendyol-go.workflows-view" },
         { nameof(TrendyolGoController.GetManagementOverview), "entegrasyon-islemleri.trendyol-go.management-view" },
+        { nameof(TrendyolGoController.GetBranchPosDailyTotals), "entegrasyon-islemleri.trendyol-go.management-view" },
         { nameof(TrendyolGoController.CheckBranchConnections), "entegrasyon-islemleri.trendyol-go.management-view" },
         { nameof(TrendyolGoController.GetOrdersByPackageIds), "entegrasyon-islemleri.trendyol-go.advanced-view" }
     };
@@ -52,6 +57,7 @@ public sealed class TrendyolGoPermissionTests
 
     [Theory]
     [InlineData(nameof(TrendyolGoController.GetManagementOverview))]
+    [InlineData(nameof(TrendyolGoController.GetBranchPosDailyTotals))]
     [InlineData(nameof(TrendyolGoController.CheckBranchConnections))]
     [InlineData(nameof(TrendyolGoController.DispatchPriceStock))]
     [InlineData(nameof(TrendyolGoController.ListClaims))]

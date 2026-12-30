@@ -254,6 +254,16 @@ public sealed class TrendyolGoController(
         CancellationToken cancellationToken) =>
         Ok(await catalogWorkbench.LookupProductsByStockCodesAsync(request.StockCodes, cancellationToken));
 
+    [HttpPost("workflow-issues/review")]
+    [Authorize(Policy = WorkflowsViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
+    [Authorize(Policy = PriceStockViewPolicy)]
+    [Authorize(Policy = CatalogViewPolicy)]
+    [ProducesResponseType(typeof(TrendyolGoIssueReviewResult), StatusCodes.Status200OK)]
+    public async Task<ActionResult<TrendyolGoIssueReviewResult>> ReviewIssues(
+        [FromServices] ITrendyolGoIssueReview review, [FromBody] TrendyolGoIssueReviewRequest request,
+        CancellationToken cancellationToken) => Ok(await review.ReviewAsync(request, cancellationToken));
+
     [HttpGet("batch-workflows")]
     [Authorize(Policy = WorkflowsViewPolicy)]
     [Authorize(Policy = AllWarehousesPolicy)]
@@ -278,6 +288,14 @@ public sealed class TrendyolGoController(
         var branchPosPriceSyncEnabled = await administrationService.IsBranchPosPriceSyncEnabledAsync(cancellationToken);
         return Ok(new TrendyolGoWorkflowStatusDto(workflows, branchTasks, branchPosPriceSyncEnabled));
     }
+
+    [HttpGet("branch-pos-sync-tasks/daily-totals")]
+    [Authorize(Policy = ManagementViewPolicy)]
+    [Authorize(Policy = AllWarehousesPolicy)]
+    [ProducesResponseType(typeof(IReadOnlyCollection<TrendyolGoBranchPosDailyTotalDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyCollection<TrendyolGoBranchPosDailyTotalDto>>> GetBranchPosDailyTotals(
+        [FromQuery] DateOnly date, CancellationToken cancellationToken) =>
+        Ok(await administrationService.GetBranchPosDailyTotalsAsync(date, cancellationToken));
 
     [HttpPost("branch-pos-sync-tasks/{taskId:guid}/retry")]
     [Authorize(Policy = WorkflowsManagePolicy)]

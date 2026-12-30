@@ -129,7 +129,7 @@ internal sealed class TrendyolGoBatchFollowUpQueue(
                 return new TrendyolGoBatchWorkflowDto(
                     item.Id,
                     item.Kind.ToString(),
-                    item.BatchRequestId,
+                    ProviderId(item.BatchRequestId),
                     item.StoreId,
                     item.WarehouseNo,
                     item.Status.ToString(),
@@ -169,6 +169,22 @@ internal sealed class TrendyolGoBatchFollowUpQueue(
         return match.Success && int.TryParse(match.Groups[1].Value, out var count) ? count : null;
     }
 
+    // The DB key is unique, while one supplier batch can have several independent store continuations.
+    internal static string ProviderId(string id) =>
+        id.StartsWith("catalog/", StringComparison.Ordinal) && id.IndexOf('/', 8) is var pos && pos > 8
+            ? id[(pos + 1)..] : id;
+
+    internal static string CatalogKey(string id, long store, TrendyolGoBatchFollowUpKind kind,
+        IEnumerable<string> barcodes)
+    {
+        var key = string.Join('|', barcodes.Order(StringComparer.Ordinal));
+        var digest = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(key)))[..24];
+        var result = $"catalog/{store}-{(int)kind}-{digest}/{id}";
+        if (result.Length > 200) throw new InvalidOperationException("Katalog paketi kimliği çok uzun.");
+        return result;
+    }
+
     private async Task<Guid> EnqueueAsync(
         TrendyolGoBatchFollowUpKind kind,
         string batchRequestId,
@@ -183,7 +199,9 @@ internal sealed class TrendyolGoBatchFollowUpQueue(
         _ = cancellationToken; // Upstream accepted the batch; persist tracking even if the HTTP client disconnects.
         using var persistenceTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var persistenceToken = persistenceTimeout.Token;
-        var normalizedBatchId = batchRequestId.Trim();
+        var normalizedBatchId = payload.CatalogBarcodes.Count > 0
+            ? CatalogKey(batchRequestId.Trim(), storeId, kind, payload.Items.Select(x => x.Barcode))
+            : batchRequestId.Trim();
         var existingId = await authDbContext.TrendyolGoBatchFollowUpTasks
             .Where(item => item.BatchRequestId == normalizedBatchId)
             .Select(item => (Guid?)item.Id)
@@ -212,7 +230,8 @@ internal sealed record TrendyolGoBatchFollowUpPayload(
     IReadOnlyCollection<string> CatalogBarcodes,
     bool AutoCreateMissingCatalog = false,
     bool AllowAlternateBarcodeRecovery = true,
-    bool FailedOnly = false);
+    bool FailedOnly = false,
+    IReadOnlyDictionary<string, string>? IssueCodes = null);
 
 internal sealed record TrendyolGoDeferredPriceStockItem(
     string Barcode,

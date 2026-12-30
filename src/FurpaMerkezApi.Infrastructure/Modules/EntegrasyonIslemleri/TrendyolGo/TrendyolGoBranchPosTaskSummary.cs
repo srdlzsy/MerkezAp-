@@ -13,6 +13,7 @@ internal sealed class TrendyolGoBranchPosTaskSummary
     public string? LastError { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? CompletedAtUtc { get; set; }
+    public int? WrittenItemCount { get; set; }
     public int ItemCount { get; set; }
     public int BlockedItemCount { get; set; }
     public string? PayloadJson { get; set; }
@@ -24,6 +25,8 @@ internal sealed class TrendyolGoBranchPosTaskSummary
             t.last_error AS LastError, t.created_at_utc AS CreatedAtUtc, t.completed_at_utc AS CompletedAtUtc,
             COALESCE(header.ItemCount, counts.ItemCount) AS ItemCount,
             COALESCE(header.BlockedItemCount, counts.BlockedItemCount) AS BlockedItemCount,
+            TRY_CONVERT(int, COALESCE(JSON_VALUE(payload.body, '$[0].WrittenItemCount'),
+                JSON_VALUE(payload.body, '$.WrittenItemCount'))) AS WrittenItemCount,
             CAST(NULL AS nvarchar(max)) AS PayloadJson
         FROM dbo.trendyol_go_branch_pos_price_sync_tasks AS t
         CROSS APPLY (SELECT CASE WHEN ISJSON(t.payload_json) = 1 THEN t.payload_json ELSE N'[]' END AS body) AS payload

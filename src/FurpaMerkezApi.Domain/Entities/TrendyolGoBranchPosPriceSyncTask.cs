@@ -36,8 +36,9 @@ public sealed class TrendyolGoBranchPosPriceSyncTask
     public DateTime CreatedAtUtc { get; private set; }
     public DateTime? CompletedAtUtc { get; private set; }
 
-    public void MarkSucceeded(DateTime completedAtUtc)
+    public void MarkSucceeded(DateTime completedAtUtc, string? measuredPayload = null)
     {
+        if (measuredPayload is not null) PayloadJson = measuredPayload;
         Status = TrendyolGoBranchPosPriceSyncStatus.Succeeded;
         CompletedAtUtc = NormalizeUtc(completedAtUtc);
         LastError = null;
@@ -49,13 +50,18 @@ public sealed class TrendyolGoBranchPosPriceSyncTask
         NextAttemptAtUtc = NormalizeUtc(leaseExpiresAtUtc);
     }
 
-    public void CompactSucceededPayload(int itemCount, int blockedItemCount)
+    public void CompactSucceededPayload(int itemCount, int blockedItemCount, int? writtenItemCount = null)
     {
         if (Status != TrendyolGoBranchPosPriceSyncStatus.Succeeded)
             throw new InvalidOperationException("Only successful POS payloads can be compacted.");
         if (itemCount < 0 || blockedItemCount < 0 || blockedItemCount > itemCount)
             throw new ArgumentOutOfRangeException(nameof(itemCount));
-        PayloadJson = JsonSerializer.Serialize(new { ItemCount = itemCount, BlockedItemCount = blockedItemCount });
+        if (writtenItemCount < 0 || writtenItemCount > itemCount)
+            throw new ArgumentOutOfRangeException(nameof(writtenItemCount));
+        PayloadJson = JsonSerializer.Serialize(new
+        {
+            ItemCount = itemCount, BlockedItemCount = blockedItemCount, WrittenItemCount = writtenItemCount
+        });
     }
 
     public void Supersede(Guid replacementId, DateTime completedAtUtc, int count, int blocked)

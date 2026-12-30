@@ -349,7 +349,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                             await RefreshSnapshotAsync(store.StoreId, cancellationToken);
                         }
                         var autoResult = await catalogWorkbench.AutoCreateProductsAsync(store.StoreId, chunkBarcodes, cancellationToken);
-                        if (autoResult.CreatedCount <= 0)
+                        if (autoResult.CreatedCount + autoResult.ReusedCount <= 0)
                         {
                             throw new InvalidOperationException(
                                 autoResult.ErrorMessage ?? "Eksik Trendyol katalog urunleri olusturulamadi.",
@@ -382,11 +382,11 @@ internal sealed class TrendyolGoPriceStockWorkbench(
                                 cancellationToken));
                         }
 
-                        dispatchedItemCount += autoResult.CreatedCount;
-                        if (autoResult.CreatedCount < chunk.Length)
+                        dispatchedItemCount += autoResult.CreatedCount + autoResult.ReusedCount;
+                        if (autoResult.CreatedCount + autoResult.ReusedCount < chunk.Length)
                         {
                             warnings.Add(
-                                $"{chunk.Length - autoResult.CreatedCount} urun katalog kurallarini gecemedi; bu urunler gonderilmedi.");
+                                $"{chunk.Length - autoResult.CreatedCount - autoResult.ReusedCount} urun katalog kurallarini gecemedi; bu urunler gonderilmedi.");
                         }
 
                         continue;
@@ -1383,7 +1383,11 @@ internal sealed class TrendyolGoPriceStockWorkbench(
             ReadNestedLong(product, "brand", "id"),
             ReadNestedLong(product, "category", "id"),
             ReadInt(product, "vatRate"),
-            ReadString(product, "stockCode"));
+            ReadString(product, "stockCode"),
+            product.TryGetProperty("onSale", out var sale) && sale.ValueKind is JsonValueKind.True or JsonValueKind.False
+                ? sale.GetBoolean() : null,
+            product.TryGetProperty("rejectedReasons", out var rejection) && rejection.ValueKind != JsonValueKind.Null
+                && rejection.ToString() != "[]" ? rejection.ToString() : null);
     }
 
     private static string? ReadString(JsonElement value, string name) =>
@@ -1478,7 +1482,7 @@ internal sealed class TrendyolGoPriceStockWorkbench(
     internal sealed record TrendyolProduct(
         string Barcode, string Title, decimal? Price, int? Quantity,
         long? BrandId = null, long? CategoryId = null, int? VatRate = null,
-        string? StockCode = null);
+        string? StockCode = null, bool? OnSale = null, string? Rejection = null);
     internal sealed record MikroProduct(
         string? StockCode, string StockName, decimal? Price, decimal? Quantity, bool Blocked,
         int UnitPointer = 1, string UnitName = "", int SalesBlocked = 0, int OrderBlocked = 0,

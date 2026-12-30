@@ -6,6 +6,7 @@ namespace FurpaMerkezApi.Infrastructure.Modules.EntegrasyonIslemleri.TrendyolGo;
 
 internal sealed class TrendyolGoPriceStockSnapshotCoordinator(bool onDemand = false)
 {
+    internal TrendyolGoCatalogSubmissions CatalogSubmissions { get; } = new();
     private readonly Channel<long> refreshQueue = Channel.CreateUnbounded<long>(
         new UnboundedChannelOptions { SingleReader = true, SingleWriter = false });
     private readonly ConcurrentDictionary<long, byte> pendingStores = new();

@@ -52,8 +52,8 @@ internal sealed class TrendyolGoQueueMaintenance(
         var compactedPos = 0;
         foreach (var task in posTasks)
         {
-            if (!TryReadPosCounts(task.PayloadJson, out var count, out var blocked)) continue;
-            task.CompactSucceededPayload(count, blocked);
+            if (!TryReadPosCounts(task.PayloadJson, out var count, out var blocked, out var written)) continue;
+            task.CompactSucceededPayload(count, blocked, written);
             compactedPos++;
         }
         await db.SaveChangesAsync(token);
@@ -71,7 +71,8 @@ internal sealed class TrendyolGoQueueMaintenance(
                 return JsonSerializer.Serialize(new
                 {
                     History = payload.FailedOnly ? "Rejected" : "Submitted",
-                    Products = payload.Items.Select(x => new { x.Barcode, x.StockCode, x.UnitPointer })
+                    Products = payload.Items.Select(x => new { x.Barcode, x.StockCode, x.UnitPointer }),
+                    payload.IssueCodes
                 });
         }
         catch (JsonException) { }
@@ -148,8 +149,9 @@ internal sealed class TrendyolGoQueueMaintenance(
         return count;
     }
 
-    internal static bool TryReadPosCounts(string json, out int count, out int blocked)
+    internal static bool TryReadPosCounts(string json, out int count, out int blocked, out int? written)
     {
+        written = null;
         count = blocked = 0;
         try
         {
@@ -158,6 +160,9 @@ internal sealed class TrendyolGoQueueMaintenance(
             foreach (var item in document.RootElement.EnumerateArray())
             {
                 if (item.ValueKind != JsonValueKind.Object) return false;
+                if (count == 0 && item.TryGetProperty("WrittenItemCount", out var measured) &&
+                    measured.ValueKind == JsonValueKind.Number && measured.TryGetInt32(out var n))
+                    written = n;
                 count++;
                 if (item.TryGetProperty("SalesBlocked", out var value) && value.ValueKind == JsonValueKind.Number &&
                     value.TryGetInt32(out var salesBlocked) && salesBlocked != 0)

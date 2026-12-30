@@ -119,6 +119,13 @@ internal static partial class TrendyolGoWorkflowIssueClassifier
             : 1;
         var normalized = Normalize(value);
 
+        if (ContainsAny(normalized, "listing bulunamadi", "listing_missing"))
+            return Issue("LISTING_MISSING", "Mağazada satış kaydı bulunamadı", value,
+                "Satışa kapatma sonucu doğrulanmalı.", "Barkod ve stok koduyla güncel satış durumunu kontrol edin.", count);
+        if (ContainsAny(normalized, "ayni stok koda sahip", "ayni stok koduna sahip", "stock_code_exists"))
+            return Issue("STOCK_CODE_EXISTS", "Stok kodu katalogda mevcut", value,
+                "Yeni ürün oluşturulmadı.", "Katalogdaki barkodu doğrulayın. Ürünü tekrar oluşturmayın.", count);
+
         if (ContainsAny(normalized, "dogrulanamadi", "sonuc alinamadi", "result_unconfirmed", "paket sonucu gonderilen barkodlarla uyusmuyor"))
         {
             return Issue("RESULT_UNCONFIRMED", "Sonuç doğrulanamadı", value,
@@ -269,7 +276,7 @@ internal static partial class TrendyolGoWorkflowIssueClassifier
     [GeneratedRegex(@"\((\d+)\s*(?:urun|ürün|kayit|kayıt)\)", RegexOptions.IgnoreCase)]
     private static partial Regex CountRegex();
 
-    [GeneratedRegex(@"^\[(DAILY_STOCK_LOCK|STOCK_CLOSED|CONNECTION_ERROR|CATALOG_PRODUCT_NOT_FOUND|BARCODE_MISMATCH|BRAND_MAPPING_REQUIRED|CATEGORY_MAPPING_REQUIRED|DUPLICATE_REQUEST_WINDOW|PRICE_VALIDATION_FAILED|UPSTREAM_REJECTED|RESULT_UNCONFIRMED|LOCAL_VALIDATION)\]\s+.*?\((\d+)\s+urun\):\s?(.*)$", RegexOptions.Singleline)]
+    [GeneratedRegex(@"^\[(DAILY_STOCK_LOCK|STOCK_CLOSED|CONNECTION_ERROR|CATALOG_PRODUCT_NOT_FOUND|BARCODE_MISMATCH|BRAND_MAPPING_REQUIRED|CATEGORY_MAPPING_REQUIRED|DUPLICATE_REQUEST_WINDOW|PRICE_VALIDATION_FAILED|UPSTREAM_REJECTED|LISTING_MISSING|STOCK_CODE_EXISTS|RESULT_UNCONFIRMED|LOCAL_VALIDATION)\]\s+.*?\((\d+)\s+urun\):\s?(.*)$", RegexOptions.Singleline)]
     private static partial Regex EncodedGroupRegex();
 
     [GeneratedRegex(@"\s+\|\s+(?=\[[A-Z_]+\]|Otomatik katalog:)")]

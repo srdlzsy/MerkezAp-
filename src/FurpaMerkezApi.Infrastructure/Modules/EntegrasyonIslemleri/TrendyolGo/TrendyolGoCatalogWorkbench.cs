@@ -115,7 +115,7 @@ internal sealed class TrendyolGoCatalogWorkbench(
         }
 
         var responses = new List<JsonElement?>();
-        foreach (var batch in selected.Chunk(1000))
+        await snapshotCoordinator.CatalogSubmissions.SubmitAsync(options.CurrentValue.SupplierId, selected, async batch =>
         {
             var payload = JsonSerializer.SerializeToElement(new
             {
@@ -131,7 +131,9 @@ internal sealed class TrendyolGoCatalogWorkbench(
             });
             try
             {
-                responses.Add(await trendyol.CreateProductsAsync(payload, cancellationToken));
+                var response = await trendyol.CreateProductsAsync(payload, cancellationToken);
+                responses.Add(response);
+                return TrendyolGoBatchFollowUpProcessor.RequireBatchRequestId(response, "catalog dispatch");
             }
             catch (HttpRequestException exception) when (IsDuplicateCatalogCreateRejection(exception))
             {
@@ -141,7 +143,7 @@ internal sealed class TrendyolGoCatalogWorkbench(
                     retryable: false,
                     innerException: exception);
             }
-        }
+        }, cancellationToken, manual: true);
 
         return new TrendyolGoCatalogDispatch(
             storeId, snapshot.WarehouseNo, selected.Length, responses.Count,
@@ -361,7 +363,7 @@ internal sealed class TrendyolGoCatalogWorkbench(
                 approvedCategory.Source,
                 approvedBrandId);
             rows.Add(row);
-            if (row.Status == "Ready")
+            if (row.Status == "Ready" || (row.Status == "Existing" && !product.Blocked && !duplicateBarcodes.Contains(row.Barcode!)))
             {
                 validRowsToCreate.Add(row);
             }
@@ -386,9 +388,7 @@ internal sealed class TrendyolGoCatalogWorkbench(
                 errorMessage);
         }
 
-        var batchRequestIds = new List<string>();
-        var batchSubmissions = new List<TrendyolGoCatalogBatchSubmission>();
-        foreach (var batch in validRowsToCreate.Chunk(1000))
+        var result = await snapshotCoordinator.CatalogSubmissions.SubmitAsync(config.SupplierId, validRowsToCreate, async batch =>
         {
             var payload = JsonSerializer.SerializeToElement(new
             {
@@ -403,20 +403,11 @@ internal sealed class TrendyolGoCatalogWorkbench(
                 }).ToArray()
             });
             var response = await trendyol.CreateProductsAsync(payload, cancellationToken);
-            var batchId = TrendyolGoBatchFollowUpProcessor.RequireBatchRequestId(
-                response,
-                "catalog create");
-            batchRequestIds.Add(batchId);
-            batchSubmissions.Add(new TrendyolGoCatalogBatchSubmission(
-                batchId,
-                batch.Select(item => item.Barcode!).ToArray()));
-        }
-
-        return new TrendyolGoCatalogAutoCreateResult(
-            validRowsToCreate.Count,
-            batchRequestIds,
-            null,
-            batchSubmissions);
+            return TrendyolGoBatchFollowUpProcessor.RequireBatchRequestId(response, "catalog create");
+        }, cancellationToken);
+        return result.CreatedCount + result.ReusedCount == 0 && result.ErrorMessage is null
+            ? result with { ErrorMessage = "Ürünler katalogda mevcut. Mağaza fiyat ve stok durumunu kontrol edin." }
+            : result;
     }
 
     private async Task<CatalogSnapshot> BuildSnapshotAsync(long storeId, CancellationToken cancellationToken)

@@ -56,11 +56,18 @@ public sealed record TrendyolGoCatalogAutoCreateResult(
     int CreatedCount,
     IReadOnlyCollection<string> BatchRequestIds,
     string? ErrorMessage,
-    IReadOnlyCollection<TrendyolGoCatalogBatchSubmission>? BatchSubmissions = null);
+    IReadOnlyCollection<TrendyolGoCatalogBatchSubmission>? BatchSubmissions = null)
+{
+    public int ReusedCount { get; init; }
+}
 
 public sealed record TrendyolGoCatalogBatchSubmission(
     string BatchRequestId,
-    IReadOnlyCollection<string> Barcodes);
+    IReadOnlyCollection<string> Barcodes)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyCollection<string>? ExpectedBarcodes { get; init; }
+}
 
 public sealed record TrendyolGoCatalogPreview(
     long StoreId, int WarehouseNo, string StoreName, string PreviewHash,

@@ -44,7 +44,7 @@ dotnet test tests/FurpaMerkezApi.WebApi.Tests --filter "FullyQualifiedName~YeniK
 <!-- BEGIN AUTO-GENERATED MODULES -->
 ## Koddan üretilen rota dizini
 
-958 HTTP işlemi, 856 yol ve 1001 JSON şeması. Aynı yolun GET ve POST işlemleri ayrı sayılır. Alternatif yollar dahildir. Sağlık kontrolleri ayrıca Program.cs içinde tanımlıdır.
+960 HTTP işlemi, 858 yol ve 1005 JSON şeması. Aynı yolun GET ve POST işlemleri ayrı sayılır. Alternatif yollar dahildir. Sağlık kontrolleri ayrıca Program.cs içinde tanımlıdır.
 
 Her satırda aynı kök altındaki bir controller için bir örnek yol bulunur. Tüm yöntem ve yetkiler için [sözleşmede](API_SOZLESME_REFERANSI.md) yolu arayın.
 
@@ -67,7 +67,7 @@ Her satırda aynı kök altındaki bir controller için bir örnek yol bulunur. 
 | `duzeltme-islemleri` | [MikroEvrakDuzenlemeController](../src/FurpaMerkezApi.WebApi/Controllers/Modules/DuzeltmeIslemleri/MikroEvrakDuzenleme/MikroEvrakDuzenlemeController.cs) | 47 | `/api/duzeltme-islemleri/mikro-evrak-duzenleme/cariler` |
 | `entegrasyon-islemleri` | [HksController](../src/FurpaMerkezApi.WebApi/Controllers/Modules/EntegrasyonIslemleri/Hks/HksController.cs) | 2 | `/api/entegrasyon-islemleri/hks/operations` |
 | `entegrasyon-islemleri` | [PosMuhasebeAktarimiController](../src/FurpaMerkezApi.WebApi/Controllers/Modules/EntegrasyonIslemleri/PosMuhasebeAktarimi/PosMuhasebeAktarimiController.cs) | 21 | `/api/entegrasyon-islemleri/pos-muhasebe-aktarimi` |
-| `entegrasyon-islemleri` | [TrendyolGoController](../src/FurpaMerkezApi.WebApi/Controllers/Modules/EntegrasyonIslemleri/TrendyolGo/TrendyolGoController.cs) | 60 | `/api/entegrasyon-islemleri/trendyol-go` |
+| `entegrasyon-islemleri` | [TrendyolGoController](../src/FurpaMerkezApi.WebApi/Controllers/Modules/EntegrasyonIslemleri/TrendyolGo/TrendyolGoController.cs) | 62 | `/api/entegrasyon-islemleri/trendyol-go` |
 | `entegrasyon-islemleri` | [UyumsoftEFaturaController](../src/FurpaMerkezApi.WebApi/Controllers/Modules/EntegrasyonIslemleri/UyumsoftEFatura/UyumsoftEFaturaController.cs) | 20 | `/api/entegrasyon-islemleri/uyumsoft/e-fatura` |
 | `entegrasyon-islemleri` | [UyumsoftEIrsaliyeController](../src/FurpaMerkezApi.WebApi/Controllers/Modules/EntegrasyonIslemleri/UyumsoftEIrsaliye/UyumsoftEIrsaliyeController.cs) | 17 | `/api/entegrasyon-islemleri/uyumsoft/e-irsaliye` |
 | `fatura-islemleri` | [FaturaGonderimiController](../src/FurpaMerkezApi.WebApi/Controllers/Modules/FaturaIslemleri/FaturaGonderimi/FaturaGonderimiController.cs) | 10 | `/api/fatura-islemleri/fatura-gonderimi` |

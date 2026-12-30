@@ -171,10 +171,12 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
 
             var items = JsonSerializer.Deserialize<BranchPosPriceItem[]>(task.PayloadJson)
                 ?? throw new InvalidOperationException("Branch POS price task payload is invalid.");
-            await WriteToPosAsync(config, host, task.WarehouseNo, task.Id, task.CreatedAtUtc, items, cancellationToken);
-            task.MarkSucceeded(clock.UtcNow);
-            if (options.CurrentValue.QueueMaintenance.Enabled)
-                task.CompactSucceededPayload(items.Length, items.Count(item => item.SalesBlocked != 0));
+            var written = await WriteToPosAsync(config, host, task.WarehouseNo, task.Id, task.CreatedAtUtc, items, cancellationToken);
+            var compact = options.CurrentValue.QueueMaintenance.Enabled;
+            items[0] = items[0] with { WrittenItemCount = written };
+            task.MarkSucceeded(clock.UtcNow, compact ? null : SerializeItems(items));
+            if (compact)
+                task.CompactSucceededPayload(items.Length, items.Count(item => item.SalesBlocked != 0), written);
             await authDbContext.SaveChangesAsync(cancellationToken);
             logger.LogInformation("Branch POS price synchronization completed. WarehouseNo={WarehouseNo}, TaskId={TaskId}, ItemCount={ItemCount}", task.WarehouseNo, task.Id, items.Length);
             return items.Length;
@@ -241,7 +243,7 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
         await WriteToPosAsync(config, host, warehouseNo, Guid.NewGuid(), submittedAtUtc, items, token);
     }
 
-    private static async Task WriteToPosAsync(TrendyolGoBranchPosPriceSyncOptions config, string host,
+    private static async Task<int> WriteToPosAsync(TrendyolGoBranchPosPriceSyncOptions config, string host,
         int warehouseNo, Guid taskId, DateTime createdAtUtc, BranchPosPriceItem[] items, CancellationToken cancellationToken)
     {
         if (items.Length == 0)
@@ -280,10 +282,16 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
             warehouseNo,
             distinctItems[0],
             createdAtUtc);
+        var written = 0;
         foreach (var item in distinctItems)
         {
             SetUpsertParameterValues(upsertCommand, item, createdAtUtc);
-            await upsertCommand.ExecuteNonQueryAsync(cancellationToken);
+            // The first result is pg_advisory_xact_lock. Count the stock/list key once
+            // only when the second statement actually inserted or updated the price.
+            await using var reader = await upsertCommand.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.NextResultAsync(cancellationToken) || !await reader.ReadAsync(cancellationToken))
+                throw new InvalidOperationException("Kasa yazım sonucu alınamadı.");
+            if (reader.GetBoolean(0)) written++;
         }
 
         await AdvanceOnlinePriceSyncKeyAsync(
@@ -293,6 +301,7 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
             cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
+        return written;
     }
 
     private async Task<string?> ResolveHostAsync(
@@ -349,24 +358,29 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
               AND (sfiyat_lastup_date IS NULL OR @sfiyat_lastup_date > sfiyat_lastup_date
                    OR sdp_lastup_date IS NULL OR @sdp_lastup_date > sdp_lastup_date)
             RETURNING 1
-        )
-        INSERT INTO public.stoksatisfiyat (
-            sdp_depo_no, sfiyat_stokkod, sfiyat_listesirano,
-            sto_birim_ad, fiyati, sdp_satisdursun, sdp_sipdursun,
-            sdp_malkabuldursun, sfiyat_lastup_date, sdp_lastup_date, fiyat_tip_kodu
-        )
-        SELECT @sdp_depo_no, @sfiyat_stokkod, @sfiyat_listesirano,
-               @sfiyat_birim_adi, @sfiyat_fiyati, @sfiyat_satisdursun, @sfiyat_sipdursun,
-               @sfiyat_malkabuldursun, @sfiyat_lastup_date, @sdp_lastup_date, 1
-        WHERE NOT EXISTS
+        ),
+        inserted AS
         (
-            SELECT 1
-            FROM public.stoksatisfiyat
-            WHERE sdp_depo_no = @sdp_depo_no
-              AND sfiyat_stokkod = @sfiyat_stokkod
-              AND sfiyat_listesirano = @sfiyat_listesirano
-              AND fiyat_tip_kodu = 1
-        );
+            INSERT INTO public.stoksatisfiyat (
+                sdp_depo_no, sfiyat_stokkod, sfiyat_listesirano,
+                sto_birim_ad, fiyati, sdp_satisdursun, sdp_sipdursun,
+                sdp_malkabuldursun, sfiyat_lastup_date, sdp_lastup_date, fiyat_tip_kodu
+            )
+            SELECT @sdp_depo_no, @sfiyat_stokkod, @sfiyat_listesirano,
+                   @sfiyat_birim_adi, @sfiyat_fiyati, @sfiyat_satisdursun, @sfiyat_sipdursun,
+                   @sfiyat_malkabuldursun, @sfiyat_lastup_date, @sdp_lastup_date, 1
+            WHERE NOT EXISTS
+            (
+                SELECT 1
+                FROM public.stoksatisfiyat
+                WHERE sdp_depo_no = @sdp_depo_no
+                  AND sfiyat_stokkod = @sfiyat_stokkod
+                  AND sfiyat_listesirano = @sfiyat_listesirano
+                  AND fiyat_tip_kodu = 1
+            )
+            RETURNING 1
+        )
+        SELECT EXISTS (SELECT 1 FROM updated) OR EXISTS (SELECT 1 FROM inserted);
         """;
 
     internal const string AdvanceSyncKeyCommandText = """
@@ -463,4 +477,6 @@ internal sealed record BranchPosPriceItem(
     public int? ItemCount { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int? BlockedItemCount { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int? WrittenItemCount { get; init; }
 }

@@ -89,7 +89,7 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
                 return 1;
             }
 
-            var response = await trendyol.GetProductBatchResultAsync(batchId, cancellationToken);
+            var response = await trendyol.GetProductBatchResultAsync(TrendyolGoBatchFollowUpQueue.ProviderId(batchId), cancellationToken);
             var parsed = TrendyolGoBatchResultParser.Parse(response);
             if (!parsed.IsFailed && !parsed.IsCompleted)
             {
@@ -118,6 +118,8 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
             }
             else
             {
+                if (payload.CatalogBarcodes.Count > 0)
+                    parsed = StoreResult(payload, parsed);
                 switch (task.Kind)
                 {
                     case TrendyolGoBatchFollowUpKind.PriceStock:
@@ -140,16 +142,21 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
                 }
             }
 
-            if (options.CurrentValue.QueueMaintenance.Enabled)
+            if (task.Status == TrendyolGoBatchFollowUpStatus.Succeeded && options.CurrentValue.QueueMaintenance.Enabled)
+                task.DiscardSucceededPayload();
+            else if (task.Status is TrendyolGoBatchFollowUpStatus.PartiallySucceeded or TrendyolGoBatchFollowUpStatus.Failed
+                     && parsed.IsCompleted && parsed.FailedBarcodes.Count > 0 && parsed.FailedBarcodes.Count == parsed.FailedItemCount)
             {
-                if (task.Status == TrendyolGoBatchFollowUpStatus.Succeeded)
-                    task.DiscardSucceededPayload();
-                else if (task.Status == TrendyolGoBatchFollowUpStatus.PartiallySucceeded &&
-                         parsed.FailedBarcodes.Count > 0 && parsed.FailedBarcodes.Count == parsed.FailedItemCount)
+                var rejected = payload.Items.Where(item => parsed.FailedBarcodes.Contains(item.Barcode)).ToArray();
+                if (rejected.Length == parsed.FailedItemCount)
                 {
-                    var rejected = payload.Items.Where(item => parsed.FailedBarcodes.Contains(item.Barcode)).ToArray();
-                    if (rejected.Length == parsed.FailedItemCount && rejected.Length < payload.Items.Count)
-                        task.SetFailureDetails(JsonSerializer.Serialize(payload with { Items = rejected, CatalogBarcodes = [], FailedOnly = true }));
+                    var codes = rejected.ToDictionary(x => x.Barcode, x =>
+                        TrendyolGoWorkflowIssueClassifier.ClassifyOne(
+                            parsed.FailureReasonsByBarcode?.GetValueOrDefault(x.Barcode)?.FirstOrDefault() ?? "UPSTREAM_REJECTED").Code);
+                    task.SetFailureDetails(JsonSerializer.Serialize(payload with
+                    {
+                        Items = rejected, CatalogBarcodes = [], FailedOnly = true, IssueCodes = codes
+                    }));
                 }
             }
         }
@@ -455,7 +462,7 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
                 0,
                 "Bu urunler icin katalog olusturma istegi daha once alinmis; tekrarli istek gonderilmedi. Sonuc sonraki stok senkronunda kontrol edilecek.");
         }
-        if (autoResult.CreatedCount <= 0)
+        if (autoResult.CreatedCount + autoResult.ReusedCount <= 0)
         {
             return new MissingProductRecoveryOutcome(alternateRecoveredCount, 0, autoResult.ErrorMessage);
         }
@@ -487,7 +494,7 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
                     task.StoreId,
                     task.WarehouseNo,
                     submissionItems,
-                    submission.Barcodes,
+                    submission.ExpectedBarcodes ?? submission.Barcodes,
                     cancellationToken);
             }
             else
@@ -497,12 +504,12 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
                     task.StoreId,
                     task.WarehouseNo,
                     submissionItems,
-                    submission.Barcodes,
+                    submission.ExpectedBarcodes ?? submission.Barcodes,
                     cancellationToken);
             }
         }
 
-        return new MissingProductRecoveryOutcome(alternateRecoveredCount, autoResult.CreatedCount, null);
+        return new MissingProductRecoveryOutcome(alternateRecoveredCount, autoResult.CreatedCount + autoResult.ReusedCount, autoResult.ErrorMessage);
     }
 
     internal static bool HasFreshSnapshot(
@@ -679,7 +686,7 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         return new AlternateBarcodeMatchResult(matched, unmatched, learnedMappings);
     }
 
-    private async Task<MikroActiveBarcode[]> ReadMikroActiveBarcodesAsync(
+    internal async Task<MikroActiveBarcode[]> ReadMikroActiveBarcodesAsync(
         IReadOnlyCollection<string> stockCodes,
         CancellationToken cancellationToken)
     {
@@ -772,11 +779,9 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
         TrendyolGoParsedBatchResult parsed,
         CancellationToken cancellationToken)
     {
-        var expectedCatalogBarcodes = parsed.FailedItemCount == 0
-            ? payload.CatalogBarcodes.ToHashSet(StringComparer.Ordinal)
-            : payload.CatalogBarcodes
-                .Where(parsed.SuccessfulBarcodes.Contains)
-                .ToHashSet(StringComparer.Ordinal);
+        var expectedCatalogBarcodes = payload.Items.Select(x => x.Barcode)
+            .Where(code => parsed.FailedItemCount == 0 || parsed.SuccessfulBarcodes.Contains(code))
+            .ToHashSet(StringComparer.Ordinal);
 
         if (expectedCatalogBarcodes.Count == 0)
         {
@@ -868,6 +873,24 @@ internal sealed class TrendyolGoBatchFollowUpProcessor(
             submitted++;
         }
         return submitted;
+    }
+
+    internal static TrendyolGoParsedBatchResult StoreResult(
+        TrendyolGoBatchFollowUpPayload payload, TrendyolGoParsedBatchResult parsed)
+    {
+        var scope = payload.Items.Select(x => x.Barcode).ToHashSet(StringComparer.Ordinal);
+        if (scope.Count == 0 || !scope.IsSubsetOf(payload.CatalogBarcodes))
+            throw new InvalidOperationException("Mağaza satırları katalog paketiyle uyuşmuyor.");
+        if (scope.Count == payload.CatalogBarcodes.Count) return parsed;
+        var failures = parsed.FailedItemCount == parsed.ItemCount
+            ? scope : parsed.FailedBarcodes.Where(scope.Contains).ToHashSet(StringComparer.Ordinal);
+        return parsed with
+        {
+            ItemCount = scope.Count, FailedItemCount = failures.Count,
+            SuccessfulBarcodes = scope.Except(failures).ToHashSet(StringComparer.Ordinal),
+            FailedBarcodes = failures, Reporting = null,
+            FailureReasons = failures.SelectMany(x => parsed.FailureReasonsByBarcode?.GetValueOrDefault(x) ?? []).Distinct().ToArray()
+        };
     }
 
     internal static bool MatchesSubmission(TrendyolGoBatchFollowUpPayload payload, TrendyolGoParsedBatchResult parsed)

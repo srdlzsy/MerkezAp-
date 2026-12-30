@@ -6,6 +6,8 @@ public interface ITrendyolGoAdministrationService
     Task<bool> IsBranchPosPriceSyncEnabledAsync(CancellationToken cancellationToken);
     Task<IReadOnlyCollection<TrendyolGoBranchPosSyncTaskDto>> ListBranchPosSyncTasksAsync(
         int take, CancellationToken cancellationToken, int historySkip = 0);
+    Task<IReadOnlyCollection<TrendyolGoBranchPosDailyTotalDto>> GetBranchPosDailyTotalsAsync(
+        DateOnly date, CancellationToken cancellationToken);
     Task<TrendyolGoBranchPosSyncTaskDto> RetryBranchPosSyncTaskAsync(
         Guid taskId, CancellationToken cancellationToken);
     Task<TrendyolGoRuntimeSettingsDto> UpdateRuntimeSettingsAsync(
@@ -156,6 +158,10 @@ public sealed record TrendyolGoBarcodeProductInfoDto(
     string Barcode,
     string StockCode,
     string ProductName);
+
+public sealed record TrendyolGoBranchPosDailyTotalDto(
+    int WarehouseNo, string StoreName, int TaskCount, long ItemCount,
+    long BlockedItemCount, long? WrittenItemCount, int UnmeasuredTaskCount, DateTime LastCompletedAtUtc);
 
 public sealed record TrendyolGoBranchPosSyncTaskDto(
     Guid Id,
