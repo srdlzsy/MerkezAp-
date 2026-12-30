@@ -30,6 +30,21 @@ public sealed class LabelProductPromotionTests
         Assert.Matches(@"\[fid_stok_kod\]\s*=\s*@", capture.Sql);
     }
 
+    [SqlServerFact]
+    public async Task MultipleProducts_FilterBothPriceSourcesBeforeRanking()
+    {
+        await using var database = await TemporarySqlServerDatabase.CreateAsync();
+        var capture = new LabelSqlCapture();
+        await using var context = new MikroDbContext(new DbContextOptionsBuilder<MikroDbContext>()
+            .UseSqlServer(database.ConnectionString).AddInterceptors(capture).Options);
+        var executor = new LabelProductQueryExecutor(context, new RecordingPromotionLookup());
+
+        await executor.ExecuteAsync(149, ["006600", " 006600 ", "000001"], 0, default);
+
+        Assert.Matches(@"\[sfiyat_stokkod\]\s+IN\s*\(", capture.Sql);
+        Assert.Matches(@"\[fid_stok_kod\]\s+IN\s*\(", capture.Sql);
+    }
+
     // Inspect the SQL Server translation without creating the full Mikro schema.
     private sealed class LabelSqlCapture : DbCommandInterceptor
     {

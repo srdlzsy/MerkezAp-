@@ -329,7 +329,11 @@ public sealed class LabelProductQueryExecutor(
         }
         else
         {
+            // EF ranks both price sources in separate subqueries. Filtering just the
+            // outer stock set still ranks every price and price change in the branch.
             stocks = stocks.Where(stock => normalizedCodes.Contains(stock.sto_kod));
+            prices = prices.Where(price => normalizedCodes.Contains(price.sfiyat_stokkod));
+            changes = changes.Where(change => normalizedCodes.Contains(change.fid_stok_kod));
         }
 
         var rows = await (

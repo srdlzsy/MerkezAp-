@@ -30,6 +30,6 @@ internal static class EDespatchNumberQuery
             WHERE sth_belge_no >= {start} AND sth_belge_no < {end}
               AND sth_belge_no LIKE {start + "%"} AND LEN(sth_belge_no) = {length}
             ORDER BY sth_belge_no DESC
-            """).FirstOrDefaultAsync(token);
+            """).SingleOrDefaultAsync(token);
     }
 }

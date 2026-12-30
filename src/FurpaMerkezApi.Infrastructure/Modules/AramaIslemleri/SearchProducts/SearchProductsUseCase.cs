@@ -545,6 +545,24 @@ public sealed class SearchProductsUseCase(
         return products;
     }
 
+    // A supplier predicate spans stock, branch and purchase terms. Bind a stock code
+    // only when all matching barcode rows agree, including different unit pointers.
+    internal static async Task<(bool Found, string? StockCode)> ResolveBarcodeStockAsync(
+        DbConnection connection, string barcode, CancellationToken cancellationToken)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT DISTINCT TOP (2) bar_stokkodu
+            FROM dbo.BARKOD_TANIMLARI
+            WHERE bar_kodu = @barcode AND bar_stokkodu IS NOT NULL;
+            """;
+        AddParameter(command, "@barcode", barcode);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        if (!await reader.ReadAsync(cancellationToken)) return (false, null);
+        var code = reader.GetString(0);
+        return (true, await reader.ReadAsync(cancellationToken) ? null : code);
+    }
+
     private static async Task<IReadOnlyCollection<ProductLookupItemDto>> ReadProductsAsync(
         DbConnection connection,
         int warehouseNo,
@@ -559,6 +577,13 @@ public sealed class SearchProductsUseCase(
         CancellationToken cancellationToken)
     {
         var products = new List<ProductLookupItemDto>(take);
+
+        if (stockCode is null && !string.IsNullOrWhiteSpace(barcode) && !string.IsNullOrWhiteSpace(supplierCode))
+        {
+            var candidate = await ResolveBarcodeStockAsync(connection, barcode, cancellationToken);
+            if (!candidate.Found) return products;
+            stockCode = candidate.StockCode;
+        }
 
         using var command = connection.CreateCommand();
         command.CommandText = BuildProductSearchSql(

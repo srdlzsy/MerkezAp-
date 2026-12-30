@@ -1,10 +1,38 @@
 using FurpaMerkezApi.Infrastructure.Modules.AramaIslemleri.SearchProducts;
+using FurpaMerkezApi.Infrastructure.Tests.Infrastructure;
+using FurpaMerkezApi.Infrastructure.Tests.OfflineSync;
+using Microsoft.Data.SqlClient;
 using Xunit;
 
 namespace FurpaMerkezApi.Infrastructure.Tests.Modules.AramaIslemleri;
 
 public sealed class ProductSearchExecutionRulesTests
 {
+    [SqlServerFact]
+    public async Task SupplierBarcodeLookup_NarrowsOnlyWhenAllUnitsAgree()
+    {
+        await using var db = await TemporarySqlServerDatabase.CreateAsync();
+        await using var connection = new SqlConnection(db.ConnectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = """
+            CREATE TABLE dbo.BARKOD_TANIMLARI(bar_kodu nvarchar(30), bar_stokkodu nvarchar(25));
+            INSERT dbo.BARKOD_TANIMLARI VALUES ('A','006600'),('A','006600'),('B','006600'),('B','006601');
+            """;
+        await command.ExecuteNonQueryAsync();
+        var single = await SearchProductsUseCase.ResolveBarcodeStockAsync(connection, "A", default);
+        Assert.Equal("006600", single.StockCode);
+        var ambiguous = await SearchProductsUseCase.ResolveBarcodeStockAsync(connection, "B", default);
+        Assert.True(ambiguous.Found);
+        Assert.Null(ambiguous.StockCode);
+        Assert.False((await SearchProductsUseCase.ResolveBarcodeStockAsync(connection, "missing", default)).Found);
+        var sql = SearchProductsUseCase.BuildProductSearchSql("A", single.StockCode, null, "32000001", true);
+        Assert.Contains("price.sfiyat_stokkod = @stockCode", sql);
+        Assert.Contains("barcode.bar_kodu = @barcode", sql);
+        Assert.Contains("purchaseTerm.sas_cari_kod = @supplierCode", sql);
+        Assert.Contains("STOK_HAREKETLERI", sql);
+    }
+
     [Fact]
     public void BuildProductSearchSql_AddsOnlyRequestedFilters()
     {

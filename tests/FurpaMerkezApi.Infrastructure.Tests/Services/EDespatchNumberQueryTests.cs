@@ -14,7 +14,9 @@ public sealed class EDespatchNumberQueryTests
     {
         await using var database = await TemporarySqlServerDatabase.CreateAsync();
         await using var db = new MikroWriteDbContext(new DbContextOptionsBuilder<MikroWriteDbContext>()
-            .UseSqlServer(database.ConnectionString).Options);
+            .UseSqlServer(database.ConnectionString)
+            .ConfigureWarnings(w => w.Throw(Microsoft.EntityFrameworkCore.Diagnostics.CoreEventId.FirstWithoutOrderByAndFilterWarning))
+            .Options);
         await db.Database.ExecuteSqlRawAsync("""
             CREATE TABLE dbo.STOK_HAREKETLERI(sth_belge_no nvarchar(50) COLLATE Turkish_CI_AS);
             CREATE INDEX IX_BelgeNo ON dbo.STOK_HAREKETLERI(sth_belge_no DESC);

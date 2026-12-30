@@ -66,6 +66,8 @@ public sealed class WarehouseMovementMikroSnapshotReaderTests
             CreateMovement("F50", 10, 0, 50, 60, 104, 0, true, sentUuid, 1),
             CreateMovement("I104", 11, 1, 104, 50, 60, 1, true, sentUuid, 0),
             CreateMovement("F50", 12, 0, 50, 60, 104, 0, true, sentUuid, 0, isCancelled: true),
+            CreateMovement("F0", 14, 0, 0, 60, 104, 0, true, sentUuid, 0),
+            CreateCompanyMovement("FC0", 23, 0, false, sentUuid),
             CreateCompanyMovement("FC50", 20, 50, false, sentUuid),
             CreateCompanyMovement("FC50", 21, 50, true, sentUuid, isCancelled: true));
         await dbContext.SaveChangesAsync();

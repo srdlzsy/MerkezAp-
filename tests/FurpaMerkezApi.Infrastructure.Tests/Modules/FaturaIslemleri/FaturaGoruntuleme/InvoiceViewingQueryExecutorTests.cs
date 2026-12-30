@@ -231,7 +231,7 @@ public sealed class InvoiceViewingQueryExecutorTests
         await using var db = CreateAuthDbContext();
         var now = new DateTime(2026, 7, 29);
         foreach (var (id, invoice) in new[] { ("A", "NONE"), ("B", "INV-B"), ("C", "S902026000000003"),
-            ("D", "INV-B"), ("E", "AMB"), ("F", "VKN"), ("G", "S902026000000008") })
+            ("D", "inv-b"), ("E", "AMB"), ("F", "VKN"), ("G", "S902026000000008") })
             db.UyumsoftInboxInvoices.Add(CreateInvoice(id, invoice, now, now));
         await db.SaveChangesAsync();
         var executor = new InvoiceViewingQueryExecutor(db, new FixedClock(now), config);

@@ -15,6 +15,12 @@ Bu sayfada tablo veya indeks adını arayın. **SQL dosyalarındaki indeksler** 
 
 **Aynı tablo adı farklı veritabanlarında olabilir.** Ana dosyada `Summaries`, `BanknoteMovements` ve `GiftCheckMovements` için Furpa hedeflenir. [İcmal kaydı](../src/FurpaMerkezApi.Infrastructure/Modules/KasaIslemleri/KasaSayimlari/Commands/CashSummaryCommandsUseCase.cs) ise bu tabloları `MikroWriteDbContext` üzerinden yazar. Birinde kurulu indeks diğerindeki işlemi hızlandırmaz. Önce gerçek bağlantı, SQL ve plandaki tabloyu tespit edin.
 
+### Depo önceliklerinde yavaşlık ve kilit beklemesi
+
+Ana sayfa ile depo operasyon paneli aynı sorguyu kullanır. İki saniyeyi aşan başarılı okumalar için `Slow warehouse snapshot` kaydını arayın. `TotalMs` yeniden denemeleri de kapsar. `Attempts` sorgu grubunun kaç kez çalıştırıldığını, `ShipmentMs` ve `CompanyMs` son başarılı denemedeki sevk ve firma sorgularının sürelerini gösterir.
+
+`IX_FR_STH_DepoOncelik_Tarih` isteğe bağlıdır. Kurulum dosyasında `@DepoOncelikTarihIndeksi = 0` ile kapalı gelir. Sevk sorgusunda tarih aralığına göre çok sayıda satır okunuyorsa önce test ortamında aynı tarih aralığının gerçek planını, mantıksal okumalarını ve süresini karşılaştırın. İndeksin disk alanını ve sevk yazma süresine etkisini de ölçün. Uygulama kararı verilirse hedef Mikro veritabanını ve çevrimiçi indeks desteğini doğrulayıp yalnız ilgili bloğu gerekli SET ayarlarıyla bakım penceresinde çalıştırın.
+
 ### Salt okunur kontrol
 
 SSMS'de **inceleyeceğiniz veritabanına** bağlanın. Sadece tablo adını değiştirin. Boş sonuçta önce veritabanı, şema, tablo ismi ve metadata okuma yetkisini kontrol edin.
@@ -69,7 +75,7 @@ Bağlantı doğrudan tanıma gider. Tekrarlanan kurulum ve yükseltme blokları 
 | `Furpa.PosFaturaOdemes` | `IX_Furpa_PosFaturaOdemes_Tarih_Sube` | `Tarih, Sube` | Hayır | [16](KASA_SATIS_KARSILASTIRMA_INDEKSLERI.sql#L16) |
 | `Furpa.PosFaturas` | `IX_Furpa_PosFaturas_Tarih_Sube` | `Tarih, Sube` | Hayır | [22](KASA_SATIS_KARSILASTIRMA_INDEKSLERI.sql#L22) |
 
-### [UYGULAMA_INDEXLERI.sql](UYGULAMA_INDEXLERI.sql) · 29 indeks
+### [UYGULAMA_INDEXLERI.sql](UYGULAMA_INDEXLERI.sql) · 30 indeks
 
 | Veritabanı / tablo | İndeks | Sıralı anahtar | Benzersiz | SQL satırı |
 |---|---|---|---|---|
@@ -102,6 +108,7 @@ Bağlantı doğrudan tanıma gider. Tekrarlanan kurulum ve yükseltme blokları 
 | `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_StokFisi_Trace` | `sth_eticaret_kanal_kodu, sth_cikis_depo_no, sth_cins, sth_tarih, sth_satirno` | Hayır | [876](UYGULAMA_INDEXLERI.sql#L876) |
 | `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_StokFisi_Liste` | `sth_cikis_depo_no, sth_cins, sth_belge_tarih` | Hayır | [918](UYGULAMA_INDEXLERI.sql#L918) |
 | `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_Virman_Liste` | `sth_cikis_depo_no, sth_belge_tarih` | Hayır | [962](UYGULAMA_INDEXLERI.sql#L962) |
+| `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_DepoOncelik_Tarih` | `sth_tarih` | Hayır | [1008](UYGULAMA_INDEXLERI.sql#L1008) |
 
 ## AuthDbContext modelindeki 105 indeks
 

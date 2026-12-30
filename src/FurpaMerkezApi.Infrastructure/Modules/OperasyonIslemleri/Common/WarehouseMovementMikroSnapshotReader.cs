@@ -1,4 +1,5 @@
 using System.Data;
+using System.Diagnostics;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -89,8 +90,10 @@ public sealed class WarehouseMovementMikroSnapshotReader(
         {
             return await mikroDbContext.STOK_HAREKETLERIs
                 .AsNoTracking()
+                .TagWith("WarehouseMovementSnapshot:Shipments")
                 .Where(movement =>
                     movement.sth_evraktip == InterWarehouseShippingDocumentType &&
+                    movement.sth_cikis_depo_no > 0 &&
                     movement.sth_iptal != true &&
                     movement.sth_tarih.HasValue &&
                     movement.sth_tarih.Value >= start &&
@@ -130,7 +133,9 @@ public sealed class WarehouseMovementMikroSnapshotReader(
         {
             return await mikroDbContext.STOK_HAREKETLERIs
                 .AsNoTracking()
+                .TagWith("WarehouseMovementSnapshot:Company")
                 .Where(movement =>
+                    movement.sth_cikis_depo_no > 0 &&
                     movement.sth_iptal != true &&
                     movement.sth_belge_tarih.HasValue &&
                     movement.sth_belge_tarih.Value >= start &&
@@ -170,14 +175,30 @@ public sealed class WarehouseMovementMikroSnapshotReader(
                 .ToListAsync(cancellationToken);
         }
 
-        (List<WarehouseMovementProjection> WarehouseRows, List<CompanyMovementProjection> CompanyRows) rows;
-        rows = await mikroDbContext.WithIsolationAsync(
+        var total = Stopwatch.StartNew();
+        var attempts = 0;
+        var rows = await mikroDbContext.WithIsolationAsync(
             IsolationLevel.ReadCommitted,
-            async () => (await QueryAsync(), await QueryCompanyMovementsAsync()),
+            async () =>
+            {
+                attempts++;
+                var stage = Stopwatch.StartNew();
+                var warehouse = await QueryAsync();
+                var shipmentMs = stage.ElapsedMilliseconds;
+                stage.Restart();
+                var company = await QueryCompanyMovementsAsync();
+                return (WarehouseRows: warehouse, CompanyRows: company,
+                    ShipmentMs: shipmentMs, CompanyMs: stage.ElapsedMilliseconds);
+            },
             cancellationToken);
+        if (total.ElapsedMilliseconds >= 2000)
+            logger.LogInformation(
+                "Slow warehouse snapshot. Start={Start} End={End} TotalMs={TotalMs} Attempts={Attempts} ShipmentMs={ShipmentMs} CompanyMs={CompanyMs} ShipmentCount={ShipmentCount} CompanyCount={CompanyCount}",
+                startDate, endDate, total.ElapsedMilliseconds, attempts, rows.ShipmentMs, rows.CompanyMs,
+                rows.WarehouseRows.Count, rows.CompanyRows.Count);
 
         var warehouseRows = rows.WarehouseRows
-            .Where(row => row.SourceWarehouseNo > 0 && row.DocumentDate.HasValue)
+            .Where(row => row.DocumentDate.HasValue)
             .Select(row =>
             {
                 var isAccepted = row.MinimumTransportState == DeliveredToTargetWarehouseState &&
@@ -200,7 +221,7 @@ public sealed class WarehouseMovementMikroSnapshotReader(
             })
             .ToArray();
         var companyRows = rows.CompanyRows
-            .Where(row => row.SourceWarehouseNo > 0 && row.DocumentDate.HasValue)
+            .Where(row => row.DocumentDate.HasValue)
             .Select(row => new CompanyMovementMikroRow(
                 row.DocumentSerie.Trim(),
                 row.DocumentOrderNo,

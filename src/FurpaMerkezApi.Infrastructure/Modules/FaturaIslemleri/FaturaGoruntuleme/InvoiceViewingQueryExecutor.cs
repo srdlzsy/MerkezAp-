@@ -483,7 +483,8 @@ public sealed partial class InvoiceViewingQueryExecutor(
 
     private static async Task<MikroPurchaseIndex> ReadPurchasesAsync(PurchaseLookup lookup, CancellationToken cancellationToken)
     {
-        // Semi-joins retain every candidate exactly once, even if several keys match the same movement.
+        // Deduplicate under the comparison collation before joining. A movement matching
+        // several keys (or case variants) must still contribute to the amount exactly once.
         const string sql = """
             SELECT
                 LTRIM(RTRIM(ISNULL(c.cha_evrakno_seri, ''))) AS DocumentSerie,
@@ -495,18 +496,22 @@ public sealed partial class InvoiceViewingQueryExecutor(
                 MIN(CAST(c.cha_tarihi AS date)) AS DocumentDate
             FROM (
                 SELECT cha_evrakno_seri, cha_evrakno_sira, cha_belge_no, cha_uuid, cha_meblag, cha_tarihi, cha_kod
-                FROM dbo.CARI_HESAP_HAREKETLERI WITH (READUNCOMMITTED)
-                WHERE cha_tarihi >= @startDate AND cha_tarihi < @nextEndDate
-                  AND cha_evrak_tip IN (0, 61) AND ISNULL(cha_iptal, 0) = 0
-                  AND (
-                    LTRIM(RTRIM(cha_uuid)) COLLATE Latin1_General_100_CI_AS IN (
-                        SELECT [value] COLLATE Latin1_General_100_CI_AS
-                        FROM OPENJSON(@uuids) WITH ([value] nvarchar(40) '$'))
-                    OR LTRIM(RTRIM(cha_belge_no)) COLLATE Latin1_General_100_CI_AS IN (
-                        SELECT [value] COLLATE Latin1_General_100_CI_AS
-                        FROM OPENJSON(@invoices) WITH ([value] nvarchar(50) '$'))
-                    OR cha_evrakno_sira IN (SELECT [value] FROM OPENJSON(@orders) WITH ([value] int '$'))
-                  )
+                FROM dbo.CARI_HESAP_HAREKETLERI AS m WITH (READUNCOMMITTED)
+                LEFT JOIN (
+                    SELECT DISTINCT [value] COLLATE Latin1_General_100_CI_AS AS uuidKey
+                    FROM OPENJSON(@uuids) WITH ([value] nvarchar(40) '$')
+                ) AS u ON u.uuidKey = LTRIM(RTRIM(m.cha_uuid)) COLLATE Latin1_General_100_CI_AS
+                LEFT JOIN (
+                    SELECT DISTINCT [value] COLLATE Latin1_General_100_CI_AS AS invoiceKey
+                    FROM OPENJSON(@invoices) WITH ([value] nvarchar(50) '$')
+                ) AS i ON i.invoiceKey = LTRIM(RTRIM(m.cha_belge_no)) COLLATE Latin1_General_100_CI_AS
+                LEFT JOIN (
+                    SELECT DISTINCT [value] AS orderKey
+                    FROM OPENJSON(@orders) WITH ([value] int '$')
+                ) AS o ON o.orderKey = m.cha_evrakno_sira
+                WHERE m.cha_tarihi >= @startDate AND m.cha_tarihi < @nextEndDate
+                  AND m.cha_evrak_tip IN (0, 61) AND ISNULL(m.cha_iptal, 0) = 0
+                  AND (u.uuidKey IS NOT NULL OR i.invoiceKey IS NOT NULL OR o.orderKey IS NOT NULL)
             ) AS c
             LEFT JOIN dbo.CARI_HESAPLAR AS h WITH (READUNCOMMITTED) ON h.cari_kod = c.cha_kod
             GROUP BY

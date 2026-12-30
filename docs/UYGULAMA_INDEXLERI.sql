@@ -993,6 +993,31 @@ BEGIN
 END;
 GO
 
+/* Opsiyonel. Yalnızca ölçüm ve bakım penceresi onayından sonra bu blokta 1 yapın.
+   Ana sayfa ve depo operasyon panelinin tüm depolar için tarih aralığı sorgusunu kapsar.
+   Standart kurulum yeni bir büyük sevk indeksi oluşturmaz. */
+DECLARE @DepoOncelikTarihIndeksi bit = 0;
+IF @DepoOncelikTarihIndeksi = 1
+   AND DB_NAME() = N'MikroDesktop_FURPA_2024'
+   AND NOT EXISTS (
+       SELECT 1 FROM sys.indexes
+       WHERE object_id = OBJECT_ID(N'dbo.STOK_HAREKETLERI')
+         AND name = N'IX_FR_STH_DepoOncelik_Tarih'
+   )
+BEGIN
+    CREATE NONCLUSTERED INDEX IX_FR_STH_DepoOncelik_Tarih
+    ON dbo.STOK_HAREKETLERI (sth_tarih)
+    INCLUDE
+    (
+        sth_cikis_depo_no, sth_evrakno_seri, sth_evrakno_sira, sth_normal_iade,
+        sth_nakliyedeposu, sth_giris_depo_no, sth_nakliyedurumu, sth_iptal,
+        sth_aciklama, sth_kilitli, sth_belge_no, sth_create_date, sth_lastup_date
+    )
+    WHERE sth_evraktip = 17 AND sth_tarih IS NOT NULL AND sth_cikis_depo_no > 0
+    WITH (ONLINE = ON, MAXDOP = 2, SORT_IN_TEMPDB = OFF);
+END;
+GO
+
 /* Tum katalog icin tek sonuc listesi. */
 SELECT
     q.database_name,
