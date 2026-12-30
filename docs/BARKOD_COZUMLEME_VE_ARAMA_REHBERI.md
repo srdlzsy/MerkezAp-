@@ -315,6 +315,25 @@ Kurallar:
   verir. Depo siparisi kaydedilirken backend bu kurallari yeniden Mikro'dan
   dogrular; eski istemci veya degistirilmis istek bu kontrolu atlayamaz.
 
+### Depo siparişinde çoklu barkod ve tekrarlı satırlar
+
+- Ürün adı veya stok koduyla arama, depo siparişinde stok ve birim başına
+  önce aktif ana barkodu, yoksa kod sırasındaki ilk aktif barkodu seçer.
+  Barkod doğrudan girildiğinde o aktif barkod aranır. Diğer ekranların
+  genel arama ve etiket ekleme kuralları korunur.
+- Terminal ve web, listede miktarı bulunan aynı ürünü tekrar eklerken mevcut
+  miktarı, artışı ve yeni toplamı gösterir. Kullanıcı artışı onaylayabilir,
+  miktarı düzenleyebilir veya vazgeçebilir. Birim veya koli bilgisi çelişiyorsa
+  mevcut satırı kontrol eder. Boş öneri satırı ilk girişte doldurulur.
+- Eski taslaklarda tekrar varsa ekrandaki iki satırın miktarını kontrol edin.
+  Tek satırda istenen toplamı bırakıp gereksiz satırı silin. Örneğin 24 ve 12
+  adet gerçekten isteniyorsa sonuç 36 adettir.
+- Yeni kayıtta API, aynı stok ve aynı iş bilgileriyle tekrarlanan satırları
+  Mikro yazımından önce HTTP 400 ile bildirir. Hata satırları 1'den başlar.
+  Destek için logda depo numaraları, istemci istek kimliği ve gönderilmişse
+  istemci sürümü bulunur. Daha önce tamamlanan istekler kendi kayıtları
+  üzerinden doğrulanır. Eski siparişler ve AXATA satır bağlantıları değişmez.
+
 ## Fiyat Gorme
 
 Fiyat gorme menusu arama islemleri altinda ayri yetkili bir hizli ekrandir.

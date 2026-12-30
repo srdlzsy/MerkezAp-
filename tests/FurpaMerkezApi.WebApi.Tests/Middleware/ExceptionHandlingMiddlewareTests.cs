@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FurpaMerkezApi.Application.Modules.SiparisIslemleri.VerilenDepoSiparisleri.Create;
 using FurpaMerkezApi.Application.Modules.AramaIslemleri.ResolveBarcode;
 using FurpaMerkezApi.Application.Common.Errors;
 using FurpaMerkezApi.WebApi.Middleware;
@@ -39,6 +40,27 @@ public sealed class ExceptionHandlingMiddlewareTests
     }
 
     [Fact]
+    public async Task DuplicateWarehouseOrder_ReportsStockAndBothLinesToOlderClients()
+    {
+        var error = new DuplicateWarehouseOrderLineException(
+            new(143, 50, null, null, null, [], ClientRequestId: Guid.NewGuid()), "031720", 5, 6);
+        var logger = new CapturingLogger();
+        var middleware = new ExceptionHandlingMiddleware(_ => throw error, logger);
+        var context = new DefaultHttpContext();
+        context.Request.Headers["X-Furpa-Client-Version"] = "1.1.123";
+        context.Response.Body = new MemoryStream();
+
+        await middleware.InvokeAsync(context);
+
+        Assert.Equal(StatusCodes.Status400BadRequest, context.Response.StatusCode);
+        context.Response.Body.Position = 0;
+        using var body = await JsonDocument.ParseAsync(context.Response.Body);
+        Assert.Equal("VALIDATION_ERROR", body.RootElement.GetProperty("errorCode").GetString());
+        Assert.Contains("031720 stok kodu 5. ve 6.", body.RootElement.GetProperty("detail").GetString());
+        Assert.Contains("1.1.123", Assert.Single(logger.Entries).Message);
+    }
+
+    [Fact]
     public async Task InvokeAsync_PreservesPostalCodeValidationForOlderClients()
     {
         const string message = "E-irsaliye gonderilemedi. Cari 32006410 (Firma), adres 1: teslimat adresinin posta kodu eksik. " +
@@ -59,11 +81,11 @@ public sealed class ExceptionHandlingMiddlewareTests
 
     private sealed class CapturingLogger : ILogger<ExceptionHandlingMiddleware>
     {
-        public List<(LogLevel Level, Exception? Error)> Entries { get; } = [];
+        public List<(LogLevel Level, Exception? Error, string Message)> Entries { get; } = [];
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
         public bool IsEnabled(LogLevel logLevel) => true;
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
-            Func<TState, Exception?, string> formatter) => Entries.Add((logLevel, exception));
+            Func<TState, Exception?, string> formatter) => Entries.Add((logLevel, exception, formatter(state, exception)));
     }
 
     [Fact]

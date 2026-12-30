@@ -54,6 +54,15 @@ public sealed class CreateIssuedWarehouseOrderUseCase(
         Validate(request);
         request = await ResolveAndVerifyGreenGrocerLinesAsync(request, cancellationToken);
 
+        // Existing completed/uncertain requests must go through recovery before new-write rules.
+        var linesChecked = false;
+        void CheckNewWrite()
+        {
+            if (linesChecked) return;
+            EnsureDistinctLines(request);
+            linesChecked = true;
+        }
+
         return await OfflineCreateGuard.ExecuteAsync(
             mobileOfflineSyncService,
             OfflineOperationCode,
@@ -66,12 +75,17 @@ public sealed class CreateIssuedWarehouseOrderUseCase(
                     ? request
                     : MobileOfflineSyncService.DeserializeRequest<CreateIssuedWarehouseOrderRequest>(storedRequestPayload),
                 innerCancellationToken),
-            innerCancellationToken => ExecuteRoutedAsync(request, innerCancellationToken),
+            innerCancellationToken =>
+            {
+                CheckNewWrite(); // A retry of an old failure can reuse its reservation.
+                return ExecuteRoutedAsync(request, innerCancellationToken);
+            },
             cancellationToken,
             preventReexecutionAfterUncertainOutcome: true,
             verifyCompletedWithRecovery: true,
             validateBeforeReservation: async innerCancellationToken =>
             {
+                CheckNewWrite();
                 await ValidateSourceWarehouseProductsAsync(request, innerCancellationToken);
                 await ValidateCentralWarehousePackageQuantitiesAsync(request, innerCancellationToken);
             });
@@ -1212,6 +1226,29 @@ public sealed class CreateIssuedWarehouseOrderUseCase(
             ssip_rezervasyon_miktari = line.RecommendedQuantity ?? 0d,
             ssip_rezerveden_teslim_edilen = 0d
         };
+    }
+
+    internal static void EnsureDistinctLines(CreateIssuedWarehouseOrderRequest request)
+    {
+        var firstLines = new Dictionary<CreateIssuedWarehouseOrderLineRequest, int>();
+        var number = 0;
+        foreach (var line in request.Lines)
+        {
+            number++;
+            // Compare business fields only. Never sum quantities or rewrite the stored payload.
+            var key = line with
+            {
+                StockCode = line.StockCode.Trim().ToUpperInvariant(),
+                Quantity = 0,
+                RecommendedQuantity = line.RecommendedQuantity ?? 0,
+                Description = line.Description?.Trim() ?? "",
+                PackageCode = line.PackageCode?.Trim() ?? "",
+                ProjectCode = line.ProjectCode?.Trim() ?? "",
+                ResponsibilityCenter = line.ResponsibilityCenter?.Trim() ?? ""
+            };
+            if (!firstLines.TryAdd(key, number))
+                throw new DuplicateWarehouseOrderLineException(request, key.StockCode, firstLines[key], number);
+        }
     }
 
     private static void Validate(CreateIssuedWarehouseOrderRequest request)

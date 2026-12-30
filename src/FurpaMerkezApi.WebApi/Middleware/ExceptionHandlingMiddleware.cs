@@ -3,6 +3,7 @@ using System.Text.Json;
 using FurpaMerkezApi.Application.Common.Errors;
 using FurpaMerkezApi.Application.Modules.AramaIslemleri.ResolveBarcode;
 using FurpaMerkezApi.Application.Modules.Common.OfflineSync;
+using FurpaMerkezApi.Application.Modules.SiparisIslemleri.VerilenDepoSiparisleri.Create;
 using FurpaMerkezApi.WebApi.Errors;
 using FurpaMerkezApi.WebApi.Security;
 using Microsoft.AspNetCore.Connections;
@@ -66,6 +67,14 @@ public sealed class ExceptionHandlingMiddleware(
             await WriteProblemDetailsAsync(
                 httpContext,
                 ClientErrorMessageResolver.ResolveException(exception));
+        }
+        catch (DuplicateWarehouseOrderLineException exception)
+        {
+            logger.LogInformation(
+                "Depo siparişi tekrar eden satır nedeniyle reddedildi. OutWarehouseNo={OutWarehouseNo}, InWarehouseNo={InWarehouseNo}, ClientRequestId={ClientRequestId}, ClientVersion={ClientVersion}, Reason={Reason}",
+                exception.OutWarehouseNo, exception.InWarehouseNo, exception.ClientRequestId,
+                RequestLoggingMiddleware.GetClientVersion(httpContext.Request.Headers), exception.Message);
+            await WriteProblemDetailsAsync(httpContext, ClientErrorMessageResolver.ResolveException(exception));
         }
         catch (ArgumentException exception)
         {

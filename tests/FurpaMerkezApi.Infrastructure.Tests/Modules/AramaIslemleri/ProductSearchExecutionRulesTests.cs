@@ -34,6 +34,21 @@ public sealed class ProductSearchExecutionRulesTests
     }
 
     [Fact]
+    public void WarehouseOrderSearch_ChoosesOneActiveBarcodePerUnit_OnlyForNonBarcodeSearch()
+    {
+        var byName = SearchProductsUseCase.BuildProductSearchSql(null, null, "cola", null, warehouseOrder: true);
+        Assert.Contains("SELECT TOP (1) b.bar_kodu", byName);
+        Assert.Contains("b.bar_birimpntr = price.sfiyat_birim_pntr", byName);
+        Assert.Contains("ISNULL(b.bar_iptal, 0) = 0", byName);
+        Assert.Contains("ORDER BY ISNULL(b.bar_master, 0) DESC, b.bar_kodu", byName);
+        var byBarcode = SearchProductsUseCase.BuildProductSearchSql("5000112664911", null, null, null, warehouseOrder: true);
+        Assert.DoesNotContain("CROSS APPLY", byBarcode);
+        Assert.Contains("barcode.bar_kodu = @barcode", byBarcode);
+        Assert.Contains("ISNULL(barcode.bar_iptal, 0) = 0", byBarcode);
+        Assert.DoesNotContain("CROSS APPLY", SearchProductsUseCase.BuildProductSearchSql(null, null, "cola", null));
+    }
+
+    [Fact]
     public void BuildProductSearchSql_AddsOnlyRequestedFilters()
     {
         var sql = SearchProductsUseCase.BuildProductSearchSql(

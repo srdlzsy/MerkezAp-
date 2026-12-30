@@ -90,9 +90,8 @@ public sealed class SearchProductsUseCase(
                 return Array.Empty<ProductLookupItemDto>();
             }
 
-            var querySourceWarehouseStockCodes = isWarehouseOrderSearch
-                ? null
-                : sourceWarehouseStockCodes;
+            var queryScope = new SearchScope(isWarehouseOrderSearch,
+                isWarehouseOrderSearch ? null : sourceWarehouseStockCodes);
 
             IReadOnlyCollection<ProductLookupItemDto> products;
 
@@ -107,7 +106,7 @@ public sealed class SearchProductsUseCase(
                     supplierCode,
                     includePurchaseHistory,
                     lookupTake,
-                    querySourceWarehouseStockCodes,
+                    queryScope,
                     allowPartialSuffix: true,
                     cancellationToken);
             }
@@ -120,7 +119,7 @@ public sealed class SearchProductsUseCase(
                     supplierCode,
                     includePurchaseHistory,
                     lookupTake,
-                    querySourceWarehouseStockCodes,
+                    queryScope,
                     cancellationToken);
             }
             else
@@ -135,7 +134,7 @@ public sealed class SearchProductsUseCase(
                     includePurchaseHistory,
                     lookupTake,
                     null,
-                    querySourceWarehouseStockCodes,
+                    queryScope,
                     cancellationToken);
             }
 
@@ -153,7 +152,7 @@ public sealed class SearchProductsUseCase(
                     supplierCode,
                     includePurchaseHistory,
                     lookupTake,
-                    querySourceWarehouseStockCodes,
+                    queryScope,
                     allowPartialSuffix: true,
                     cancellationToken);
             }
@@ -294,6 +293,8 @@ public sealed class SearchProductsUseCase(
             })
             .ToArray();
 
+    private readonly record struct SearchScope(bool WarehouseOrder, IReadOnlySet<string>? SourceStockCodes);
+
     private static async Task<IReadOnlyCollection<ProductLookupItemDto>> ReadProductsByUnifiedNumericInputAsync(
         DbConnection connection,
         int warehouseNo,
@@ -301,7 +302,7 @@ public sealed class SearchProductsUseCase(
         string? supplierCode,
         bool includePurchaseHistory,
         int take,
-        IReadOnlySet<string>? sourceWarehouseStockCodes,
+        SearchScope scope,
         CancellationToken cancellationToken)
     {
         var stockCodeProducts = await ReadProductsAsync(
@@ -314,7 +315,7 @@ public sealed class SearchProductsUseCase(
             includePurchaseHistory,
             take,
             null,
-            sourceWarehouseStockCodes,
+            scope,
             cancellationToken);
 
         // Numeric input is ambiguous, but stock code has always had precedence.
@@ -334,7 +335,7 @@ public sealed class SearchProductsUseCase(
             supplierCode,
             includePurchaseHistory,
             take,
-            sourceWarehouseStockCodes,
+            scope,
             allowPartialSuffix: false,
             cancellationToken);
         if (exactBarcodeProducts.Count > 0)
@@ -351,7 +352,7 @@ public sealed class SearchProductsUseCase(
             supplierCode,
             includePurchaseHistory,
             take,
-            sourceWarehouseStockCodes,
+            scope,
             cancellationToken);
     }
 
@@ -364,7 +365,7 @@ public sealed class SearchProductsUseCase(
         string? supplierCode,
         bool includePurchaseHistory,
         int take,
-        IReadOnlySet<string>? sourceWarehouseStockCodes,
+        SearchScope scope,
         bool allowPartialSuffix,
         CancellationToken cancellationToken)
     {
@@ -380,7 +381,7 @@ public sealed class SearchProductsUseCase(
                 includePurchaseHistory,
                 take,
                 barcodeLookup,
-                sourceWarehouseStockCodes,
+                scope,
                 cancellationToken);
 
             if (products.Count > 0)
@@ -407,7 +408,7 @@ public sealed class SearchProductsUseCase(
                 includePurchaseHistory,
                 take,
                 barcodeLookup,
-                sourceWarehouseStockCodes,
+                scope,
                 cancellationToken);
 
             if (exactStockProducts.Count > 0)
@@ -430,7 +431,7 @@ public sealed class SearchProductsUseCase(
             supplierCode,
             includePurchaseHistory,
             take,
-            sourceWarehouseStockCodes,
+            scope,
             cancellationToken);
     }
 
@@ -491,7 +492,7 @@ public sealed class SearchProductsUseCase(
         string? supplierCode,
         bool includePurchaseHistory,
         int take,
-        IReadOnlySet<string>? sourceWarehouseStockCodes,
+        SearchScope scope,
         CancellationToken cancellationToken)
     {
         if (!BarcodeLookupNormalizer.IsPartialSuffixCandidate(barcodeLookup.LookupBarcode))
@@ -522,7 +523,7 @@ public sealed class SearchProductsUseCase(
                 includePurchaseHistory,
                 take,
                 barcodeLookup,
-                sourceWarehouseStockCodes,
+                scope,
                 cancellationToken);
 
             foreach (var product in candidateProducts)
@@ -573,7 +574,7 @@ public sealed class SearchProductsUseCase(
         bool includePurchaseHistory,
         int take,
         BarcodeLookupInfo? barcodeLookup,
-        IReadOnlySet<string>? sourceWarehouseStockCodes,
+        SearchScope scope,
         CancellationToken cancellationToken)
     {
         var products = new List<ProductLookupItemDto>(take);
@@ -591,7 +592,7 @@ public sealed class SearchProductsUseCase(
             stockCode,
             stockName,
             supplierCode,
-            includePurchaseHistory);
+            includePurchaseHistory, scope.WarehouseOrder);
         command.CommandType = CommandType.Text;
         command.CommandTimeout = 300;
 
@@ -622,8 +623,8 @@ public sealed class SearchProductsUseCase(
         while (products.Count < take && await reader.ReadAsync(cancellationToken))
         {
             var resultStockCode = ReadString(reader, "StokKod");
-            if (sourceWarehouseStockCodes is not null &&
-                !sourceWarehouseStockCodes.Contains(resultStockCode))
+            if (scope.SourceStockCodes is not null &&
+                !scope.SourceStockCodes.Contains(resultStockCode))
             {
                 continue;
             }
@@ -674,10 +675,27 @@ public sealed class SearchProductsUseCase(
         string? stockCode,
         string? stockName,
         string? supplierCode,
-        bool includePurchaseHistory = false)
+        bool includePurchaseHistory = false,
+        bool warehouseOrder = false)
     {
+        var barcodeJoin = warehouseOrder && string.IsNullOrWhiteSpace(barcode)
+            ? """
+              CROSS APPLY (
+                  SELECT TOP (1) b.bar_kodu
+                  FROM dbo.BARKOD_TANIMLARI AS b WITH (NOLOCK)
+                  WHERE b.bar_stokkodu = stock.sto_kod
+                    AND b.bar_birimpntr = price.sfiyat_birim_pntr
+                    AND ISNULL(b.bar_iptal, 0) = 0 AND b.bar_kodu <> ''
+                  ORDER BY ISNULL(b.bar_master, 0) DESC, b.bar_kodu
+              ) AS barcode
+              """
+            : """
+              INNER JOIN dbo.BARKOD_TANIMLARI AS barcode WITH (NOLOCK)
+                  ON barcode.bar_stokkodu = stock.sto_kod
+                 AND barcode.bar_birimpntr = price.sfiyat_birim_pntr
+              """;
         var sql = new System.Text.StringBuilder(
-            """
+            $"""
             SELECT DISTINCT
                 warehouse.sdp_depo_no AS DepoNo,
                 barcode.bar_kodu AS BarKodu,
@@ -703,9 +721,7 @@ public sealed class SearchProductsUseCase(
             INNER JOIN dbo.STOK_BIRIM_TANIMLARI_DIKEY AS unit WITH (NOLOCK)
                 ON unit.sto_kod = price.sfiyat_stokkod
                AND unit.sto_birimID = price.sfiyat_birim_pntr
-            INNER JOIN dbo.BARKOD_TANIMLARI AS barcode WITH (NOLOCK)
-                ON barcode.bar_stokkodu = stock.sto_kod
-               AND barcode.bar_birimpntr = price.sfiyat_birim_pntr
+            {barcodeJoin}
             WHERE price.sfiyat_odemeplan = 0
               AND price.sfiyat_listesirano = 1
               AND price.sfiyat_deposirano = @warehouseNo
@@ -714,6 +730,8 @@ public sealed class SearchProductsUseCase(
         if (!string.IsNullOrWhiteSpace(barcode))
         {
             sql.AppendLine("  AND barcode.bar_kodu = @barcode");
+            if (warehouseOrder)
+                sql.AppendLine("  AND ISNULL(barcode.bar_iptal, 0) = 0");
         }
 
         if (!string.IsNullOrWhiteSpace(stockCode))

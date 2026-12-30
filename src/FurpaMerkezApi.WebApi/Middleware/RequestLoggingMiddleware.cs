@@ -41,7 +41,7 @@ public sealed class RequestLoggingMiddleware(RequestDelegate next, ILogger<Reque
         }
     }
 
-    private static string? GetClientVersion(IHeaderDictionary headers)
+    internal static string? GetClientVersion(IHeaderDictionary headers)
     {
         if (!headers.TryGetValue("X-Furpa-Client-Version", out var values) || values.Count != 1 ||
             values[0] is not { Length: > 0 and <= 40 } raw) return null;
