@@ -70,7 +70,7 @@ Sağlık sekmesi için `registerHealth` dizisini kullanın. Aynı filtrelerle te
 
 **Promosyon Analizi** sekmesinde tarih ve şube seçin. Kampanya numarasıyla sonuçları daraltabilirsiniz. **Fişleri gör** aynı kampanya, şube ve uygulanan filtrelerle Fiş Mutabakatı ekranını açar. Fiş listesi seçili limitle sınırlıdır.
 
-Rapor, Shopigo fiş başlığında kampanya numarası bulunan tamamlanmış ve silinmemiş satışları toplar. Brüt sepet, fiş indirimi ve indirim sonrası sepet toplamı tüm fişe aittir. Yalnız ürün satırına kaydedilen promosyonlar bu rapora dahil olmaz. İadeler ayrıca incelenir. Kurallar için [Shopigo promosyon yönetimine](SHOPIGO_PROMOSYON_YONETIMI.md) bakın.
+Rapor, Shopigo fiş başlığında kampanya numarası bulunan tamamlanmış ve silinmemiş satışları toplar. Brüt sepet, fiş indirimi ve indirim sonrası sepet toplamı tüm fişe aittir. Yalnız ürün satırına kaydedilen promosyonlar bu rapora dahil olmaz. İadeler ayrıca incelenir. Kurallar için [Shopigo promosyon yönetimine](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/SHOPIGO_PROMOSYON_YONETIMI.md) bakın.
 
 ## Fiş kontrolü
 

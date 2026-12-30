@@ -17,6 +17,20 @@ namespace FurpaMerkezApi.WebApi.Tests.Infrastructure;
 public sealed class ApiDocumentationContractTests(ITestOutputHelper output)
 {
     [Fact]
+    public void DocumentationMap_CoversGuidesAndSqlFiles()
+    {
+        var docs = Path.Combine(FindRoot(), "docs");
+        var map = File.ReadAllText(Path.Combine(docs, "README.md"));
+        var missing = Directory.EnumerateFiles(docs)
+            .Where(file => Path.GetExtension(file) is ".md" or ".sql")
+            .Select(Path.GetFileName)
+            .Where(name => name != "README.md" && !map.Contains($"]({name})", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal)
+            .ToArray();
+        Assert.True(missing.Length == 0, $"Add links to docs/README.md for: {string.Join(", ", missing)}");
+    }
+
+    [Fact]
     public void Documentation_MatchesRegisteredApiContract()
     {
         using var factory = new FurpaWebApplicationFactory();
@@ -107,6 +121,10 @@ public sealed class ApiDocumentationContractTests(ITestOutputHelper output)
             endpoints.ToString()[endpointContractStart..].TrimEnd() + "\n" +
             "<!-- END AUTO-GENERATED API RESPONSE CONTRACT -->\n";
         VerifyOrUpdateGeneratedSection(uiDocumentationPath, uiResponseContract);
+        VerifyOrUpdateGeneratedSection(Path.Combine(root, "docs/MODUL_REHBERI.md"),
+            DocumentationInventories.Modules(root, descriptions, swagger.Components.Schemas.Count), "MODULES");
+        VerifyOrUpdateGeneratedSection(Path.Combine(root, "docs/MIKRO_SORGU_VE_INDEX_ENVANTERI.md"),
+            DocumentationInventories.Indexes(root), "INDEXES");
         var narrative = File.ReadAllText(uiDocumentationPath).Replace("\r\n", "\n");
         Assert.Contains("API_SOZLESME_REFERANSI.md", narrative);
         var missing = descriptions.Where(x => !Normalize(narrative).Contains(Normalize("/" + x.RelativePath!.Split('?')[0]), StringComparison.OrdinalIgnoreCase))
@@ -143,10 +161,10 @@ public sealed class ApiDocumentationContractTests(ITestOutputHelper output)
         Assert.Equal(File.ReadAllText(path).Replace("\r\n", "\n"), actual);
     }
 
-    private static void VerifyOrUpdateGeneratedSection(string path, string generatedSection)
+    private static void VerifyOrUpdateGeneratedSection(string path, string generatedSection, string name = "API RESPONSE CONTRACT")
     {
-        const string beginMarker = "<!-- BEGIN AUTO-GENERATED API RESPONSE CONTRACT -->";
-        const string endMarker = "<!-- END AUTO-GENERATED API RESPONSE CONTRACT -->";
+        var beginMarker = $"<!-- BEGIN AUTO-GENERATED {name} -->";
+        var endMarker = $"<!-- END AUTO-GENERATED {name} -->";
 
         generatedSection = generatedSection.Replace("\r\n", "\n");
         Assert.True(File.Exists(path), $"Missing {Path.GetFileName(path)}.");

@@ -1,13 +1,224 @@
-# Mikro Sorgu ve Index Envanteri
+# Mikro sorguları ve uygulama indeksleri
 
-Bu dokuman, Furpa Merkez API'nin Mikro uzerindeki liste, detay ve create sonrasi
-read-back sorgularini; bu sorgulari destekleyen indexleri ve `NOLOCK` politikasini
-tek yerde toplar. Son canli kontrol 30.11.2026 tarihinde
-`MikroDesktop_FURPA_2024`, `Furpa` ve `FurpaMerkezDb` veritabanlarinda
-salt okunur sorgularla dogrulanmistir.
+[Doküman haritası](README.md) · [Kurulum dosyalarındaki indeksler](#sql-dosyalarındaki-indeksler) · [Sorgu tanısı](SQL_PERFORMANS_TESPIT_SORGULARI.md) · [Yazma kilitleri](MIKRO_STOK_HAREKETLERI_KILIT_ANALIZI.md)
 
-Tek yurutulebilir index kaynagi: `docs/UYGULAMA_INDEXLERI.sql`.
-Parcali/eski index SQL dosyalari kullanilmaz.
+## Bir indeks arıyorsanız
+
+Bu sayfada tablo veya indeks adını arayın. **SQL dosyalarındaki indeksler** ve **AuthDbContext modelindeki indeksler** bölümleri sözleşme testiyle üretilir. SQL satırına tıklayarak anahtar sırasını, filtreyi, INCLUDE alanlarını ve varsa yükseltme koşulunu görün. Alt bölümlerdeki tarihli sayılar eski ölçümlerdir. Bir indeksin hedef sunucuda mevcut ve etkin olduğunu aşağıdaki sorguyla doğrulayın.
+
+| Kaynak | Kapsam | Uygulama kararı |
+|---|---|---|
+| [UYGULAMA_INDEXLERI.sql](UYGULAMA_INDEXLERI.sql) | Mikro hareket, sipariş ve fiyat sorguları, Furpa yardımcı tabloları, AuthDb e-irsaliye kuyruğu | Ana kurulum dosyası. Birden fazla `USE` içerir. Hedef veritabanlarını, tabloyu ve seçtiğiniz bloğun ön koşullarını doğrulayın. |
+| [KASA_SATIS_KARSILASTIRMA_INDEKSLERI.sql](KASA_SATIS_KARSILASTIRMA_INDEKSLERI.sql) | Furpa POS satış, satır ve ödeme tabloları | İsteğe bağlı performans çalışması. Aynı dönem ve şubede plan ile okumaları önce ve sonra karşılaştırın. |
+| [ETIKET_BELGESI_TEKRAR_KORUMASI.sql](ETIKET_BELGESI_TEKRAR_KORUMASI.sql) | Furpa `LabelDocuments` kolonları ve filtreli benzersiz indeks | Gönderim kimliğinin tekilliği kayıt güvenliğinin parçasıdır. Tek ürünün iki satırda bulunmasını engellemez. |
+| [AuthDb migration geçmişi](../src/FurpaMerkezApi.Infrastructure/Migrations) | EF tarafından yönetilen tablolar ve indeksler | Önce hedefte `__EFMigrationsHistory` kontrol edilir. Yeni ve eski ortam farkını bir migration planıyla kapatın. |
+
+**Aynı tablo adı farklı veritabanlarında olabilir.** Ana dosyada `Summaries`, `BanknoteMovements` ve `GiftCheckMovements` için Furpa hedeflenir. [İcmal kaydı](../src/FurpaMerkezApi.Infrastructure/Modules/KasaIslemleri/KasaSayimlari/Commands/CashSummaryCommandsUseCase.cs) ise bu tabloları `MikroWriteDbContext` üzerinden yazar. Birinde kurulu indeks diğerindeki işlemi hızlandırmaz. Önce gerçek bağlantı, SQL ve plandaki tabloyu tespit edin.
+
+### Salt okunur kontrol
+
+SSMS'de **inceleyeceğiniz veritabanına** bağlanın. Sadece tablo adını değiştirin. Boş sonuçta önce veritabanı, şema, tablo ismi ve metadata okuma yetkisini kontrol edin.
+
+```sql
+DECLARE @Table nvarchar(257) = N'dbo.STOK_HAREKETLERI';
+
+SELECT DB_NAME() AS database_name, OBJECT_SCHEMA_NAME(i.object_id) AS schema_name,
+       OBJECT_NAME(i.object_id) AS table_name, i.name, i.is_disabled, i.is_unique,
+       i.filter_definition, ic.key_ordinal, c.name AS column_name,
+       ic.is_descending_key, ic.is_included_column
+FROM sys.indexes AS i
+JOIN sys.index_columns AS ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+JOIN sys.columns AS c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+WHERE i.object_id = OBJECT_ID(@Table, N'U') AND i.index_id > 0
+ORDER BY i.name, ic.is_included_column, ic.key_ordinal, ic.index_column_id;
+```
+
+### Hangi sorguda nereden başlamalı?
+
+| Belirti | İlk kontrol |
+|---|---|
+| E-irsaliye numarası alınırken bekleme | [Numara sorgusu](../src/FurpaMerkezApi.Infrastructure/Services/EDespatchNumberQuery.cs) belge numarası üzerinde FRM + yıl aralığını ve uzunluğu kontrol eder. Belge tarihiyle kısıtlamayın. Planda `sth_belge_no` erişimini kontrol edin. |
+| Tek etiket yavaş | [Ürün sorgusu](../src/FurpaMerkezApi.Infrastructure/Modules/KasaIslemleri/EtiketBelgeleri/LabelProductQueryExecutor.cs) tek stokta hem `sfiyat_stokkod` hem `fid_stok_kod` ile daralır. Son gelen ürün listesi farklı bir sorgudur. |
+| Gelen faturada Mikro durumu yavaş | [Eşleştirme](../src/FurpaMerkezApi.Infrastructure/Modules/FaturaIslemleri/FaturaGoruntuleme/InvoiceViewingQueryExecutor.cs) tarih, UUID, belge ve sıra adaylarını kullanır. Aynı anda gelen eşdeğer okumalar paylaşılır. Farklı isteklerde kalıcı sonuç önbelleği yoktur. Birden çok adayda tutarın çoğalmadığını da sınayın. |
+| Sevk veya kabul kaydı uzun sürüyor | Kilit beklemesini sorgu süresinden ayırın. Kaydetme sonrası iz sorgusu ile liste sorgusu farklı anahtarlara gider. [Kilit analizi](MIKRO_STOK_HAREKETLERI_KILIT_ANALIZI.md) |
+| AXATA siparişi eksik görünüyor | Önce kaynak ve hedef satırlarını karşılaştırın. Aktarımın bütünlüğünü belirleyen okumalar için kirli okuma kullanmayın. [AXATA görevleri](AXATA_WORKER_GOREVLERI.md) |
+
+### Değişiklik öncesi ve sonrası
+
+1. Sorgu adı, tarih/depo parametreleri, örnek evrak, satır sayısı, süre, mantıksal okuma ve beklemeyi kaydedin. Büyük tabloda aynı anahtarın farklı isimli karşılığını da arayın.
+2. Mevcut indeksin kapsamını ve yazma maliyetini inceleyin. Kurulumdan önce DDL'yi, kesinti planını, boş alanı, log alanını ve SQL Server'ın desteklediği seçenekleri kontrol edin. Ana dosya bazı firma indekslerinde `DROP_EXISTING` kullanır. Her blok için aynı çevrim içi çalışma garantisi yoktur.
+3. Yetkili bakım penceresinde sadece ilgili bloğu kendi `USE`, `SET` ve ön koşullarıyla değerlendirin. Dosyanın sonundaki rapor ad kalıplarına göre süzer. Eksik indeksi raporda satır olarak göremezsiniz. Yukarıdaki sorguyla hedefte ayrıca kontrol edin.
+4. Aynı sorgu ve parametrelerde sonuçları ve planı karşılaştırın. Etkiyi yoğun saatte tekrar ölçün. Düşük kullanım sayacı tek başına kaldırma gerekçesi değildir. Tekillik ve kayıt koruması sağlayan indeksleri performans gerekçesiyle kaldırmayın.
+
+<!-- BEGIN AUTO-GENERATED INDEXES -->
+## SQL dosyalarındaki indeksler
+
+Bağlantı doğrudan tanıma gider. Tekrarlanan kurulum ve yükseltme blokları aynı satırda gösterilir. Filtre ve INCLUDE ayrıntılarını bağlantıdan kontrol edin.
+
+### [ETIKET_BELGESI_TEKRAR_KORUMASI.sql](ETIKET_BELGESI_TEKRAR_KORUMASI.sql) · 1 indeks
+
+| Veritabanı / tablo | İndeks | Sıralı anahtar | Benzersiz | SQL satırı |
+|---|---|---|---|---|
+| `Furpa.LabelDocuments` | `UX_LabelDocuments_ClientRequestId` | `ClientRequestId` | Evet | [22](ETIKET_BELGESI_TEKRAR_KORUMASI.sql#L22) |
+
+### [KASA_SATIS_KARSILASTIRMA_INDEKSLERI.sql](KASA_SATIS_KARSILASTIRMA_INDEKSLERI.sql) · 3 indeks
+
+| Veritabanı / tablo | İndeks | Sıralı anahtar | Benzersiz | SQL satırı |
+|---|---|---|---|---|
+| `Furpa.PosFaturaSatirs` | `IX_Furpa_PosFaturaSatirs_Tarih_Sube_FaturaGuid` | `Tarih, Sube, FaturaGuid` | Hayır | [10](KASA_SATIS_KARSILASTIRMA_INDEKSLERI.sql#L10) |
+| `Furpa.PosFaturaOdemes` | `IX_Furpa_PosFaturaOdemes_Tarih_Sube` | `Tarih, Sube` | Hayır | [16](KASA_SATIS_KARSILASTIRMA_INDEKSLERI.sql#L16) |
+| `Furpa.PosFaturas` | `IX_Furpa_PosFaturas_Tarih_Sube` | `Tarih, Sube` | Hayır | [22](KASA_SATIS_KARSILASTIRMA_INDEKSLERI.sql#L22) |
+
+### [UYGULAMA_INDEXLERI.sql](UYGULAMA_INDEXLERI.sql) · 29 indeks
+
+| Veritabanı / tablo | İndeks | Sıralı anahtar | Benzersiz | SQL satırı |
+|---|---|---|---|---|
+| `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_EtiketSonGelen` | `sth_giris_depo_no, sth_stok_kod` | Hayır | [68](UYGULAMA_INDEXLERI.sql#L68) |
+| `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_FirmaMalKabul_Liste` | `sth_giris_depo_no, sth_tarih` | Hayır | [119](UYGULAMA_INDEXLERI.sql#L119), [561](UYGULAMA_INDEXLERI.sql#L561), [614](UYGULAMA_INDEXLERI.sql#L614) |
+| `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_FirmaMalKabul_Trace` | `sth_eticaret_kanal_kodu, sth_satirno` | Hayır | [163](UYGULAMA_INDEXLERI.sql#L163) |
+| `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_DepoIade_Trace` | `sth_eticaret_kanal_kodu, sth_cikis_depo_no, sth_tarih, sth_satirno` | Hayır | [200](UYGULAMA_INDEXLERI.sql#L200) |
+| `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_DepoSevk_Trace` | `sth_eticaret_kanal_kodu, sth_cikis_depo_no, sth_tarih, sth_satirno` | Hayır | [231](UYGULAMA_INDEXLERI.sql#L231) |
+| `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_DepoSevk_Duplicate` | `sth_cikis_depo_no, sth_nakliyedeposu, sth_giris_depo_no, sth_tarih, sth_belge_tarih, sth_evrakno_seri, sth_create_date, sth_evrakno_sira, sth_satirno` | Hayır | [270](UYGULAMA_INDEXLERI.sql#L270) |
+| `MikroDesktop_FURPA_2024.DEPOLAR_ARASI_SIPARISLER` | `IX_FR_DAS_GirisTarih_Liste` | `ssip_girdepo, ssip_tarih` | Hayır | [312](UYGULAMA_INDEXLERI.sql#L312) |
+| `MikroDesktop_FURPA_2024.DEPOLAR_ARASI_SIPARISLER` | `IX_FR_DAS_CikisTarih_Liste` | `ssip_cikdepo, ssip_tarih` | Hayır | [334](UYGULAMA_INDEXLERI.sql#L334) |
+| `MikroDesktop_FURPA_2024.DEPOLAR_ARASI_SIPARISLER` | `IX_Furpa_SafeCreateTrace_WarehouseOrder` | `ssip_special1, ssip_special2, ssip_special3, ssip_girdepo, ssip_cikdepo` | Hayır | [356](UYGULAMA_INDEXLERI.sql#L356) |
+| `MikroDesktop_FURPA_2024.SIPARISLER` | `IX_Furpa_SafeCreateTrace_CompanyOrder` | `sip_tip, sip_cins, sip_eticaret_kanal_kodu, sip_depono, sip_musteri_kod` | Hayır | [372](UYGULAMA_INDEXLERI.sql#L372) |
+| `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_AXATA_G01_SipUid` | `sth_sip_uid` | Hayır | [389](UYGULAMA_INDEXLERI.sql#L389) |
+| `MikroDesktop_FURPA_2024.STOK_HAREKETLERI_EK` | `IX_FR_STHEK_SubeSipUid` | `sth_subesip_uid` | Hayır | [403](UYGULAMA_INDEXLERI.sql#L403) |
+| `MikroDesktop_FURPA_2024.STOK_FIYAT_DEGISIKLIKLERI` | `IX_FR_FID_EtiketFiyatDegisikligi` | `fid_depo_no, fid_lastup_date DESC, fid_stok_kod` | Hayır | [413](UYGULAMA_INDEXLERI.sql#L413) |
+| `Furpa.Summaries` | `IX_FR_Summaries_DateBranch` | `SummaryDate, BranchNo` | Hayır | [435](UYGULAMA_INDEXLERI.sql#L435) |
+| `Furpa.Summaries` | `IX_FR_Summaries_Document` | `BranchNo, DocumentSerie, DocumentOrderNo, PaymentTypeID` | Hayır | [454](UYGULAMA_INDEXLERI.sql#L454) |
+| `Furpa.BanknoteMovements` | `IX_FR_BanknoteMovements_Document` | `BranchNo, DocumentSerie, DocumentOrderNo` | Hayır | [475](UYGULAMA_INDEXLERI.sql#L475) |
+| `Furpa.GiftCheckMovements` | `IX_FR_GiftCheckMovements_Document` | `BranchNo, DocumentSerie, DocumentOrderNo` | Hayır | [484](UYGULAMA_INDEXLERI.sql#L484) |
+| `Furpa.CashRegisterDetails` | `IX_CashRegisterDetails_CashNo_PaymentTypeNo` | `CashNo, PaymentTypeNo` | Hayır | [495](UYGULAMA_INDEXLERI.sql#L495) |
+| `FurpaMerkezDb.edespatch_submissions` | `IX_edespatch_submissions_document_key` | `document_key` | Evet | [507](UYGULAMA_INDEXLERI.sql#L507) |
+| `FurpaMerkezDb.edespatch_submissions` | `IX_edespatch_submissions_document_no` | `document_no` | Evet | [515](UYGULAMA_INDEXLERI.sql#L515) |
+| `FurpaMerkezDb.edespatch_submissions` | `IX_edespatch_submissions_status_next_attempt_at_utc` | `status, next_attempt_at_utc` | Hayır | [523](UYGULAMA_INDEXLERI.sql#L523) |
+| `FurpaMerkezDb.edespatch_submissions` | `IX_edespatch_submissions_uuid` | `uuid` | Evet | [531](UYGULAMA_INDEXLERI.sql#L531) |
+| `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_FirmaCikis_Liste` | `sth_cikis_depo_no, sth_normal_iade, sth_belge_tarih` | Hayır | [658](UYGULAMA_INDEXLERI.sql#L658), [710](UYGULAMA_INDEXLERI.sql#L710) |
+| `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_DepoSevkCikis_Liste` | `sth_cikis_depo_no, sth_normal_iade, sth_tarih` | Hayır | [753](UYGULAMA_INDEXLERI.sql#L753) |
+| `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_DepoSevkNakliye_Liste` | `sth_nakliyedeposu, sth_tarih` | Hayır | [794](UYGULAMA_INDEXLERI.sql#L794) |
+| `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_DepoSevkGiris_Liste` | `sth_giris_depo_no, sth_tarih` | Hayır | [835](UYGULAMA_INDEXLERI.sql#L835) |
+| `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_StokFisi_Trace` | `sth_eticaret_kanal_kodu, sth_cikis_depo_no, sth_cins, sth_tarih, sth_satirno` | Hayır | [876](UYGULAMA_INDEXLERI.sql#L876) |
+| `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_StokFisi_Liste` | `sth_cikis_depo_no, sth_cins, sth_belge_tarih` | Hayır | [918](UYGULAMA_INDEXLERI.sql#L918) |
+| `MikroDesktop_FURPA_2024.STOK_HAREKETLERI` | `IX_FR_STH_Virman_Liste` | `sth_cikis_depo_no, sth_belge_tarih` | Hayır | [962](UYGULAMA_INDEXLERI.sql#L962) |
+
+## AuthDbContext modelindeki 105 indeks
+
+EF modelinin hedefidir. Birincil anahtarlar ve canlıdaki ek indeksler dahil değildir. İki listede geçen e-irsaliye indekslerini iki kez saymayın.
+
+| Tablo | İndeks | Sıralı anahtar | Benzersiz |
+|---|---|---|---|
+| `announcement_reads` | `ix_announcement_reads_user_read_at` | `user_id, read_at_utc` | Hayır |
+| `announcement_targets` | `ix_announcement_targets_announcement_id` | `announcement_id` | Hayır |
+| `announcement_targets` | `ix_announcement_targets_type_warehouse` | `type, warehouse_no` | Hayır |
+| `announcement_targets` | `ix_announcement_targets_user_id` | `user_id` | Hayır |
+| `announcements` | `IX_announcements_archived_by_user_id` | `archived_by_user_id` | Hayır |
+| `announcements` | `ix_announcements_created_by_user_id` | `created_by_user_id` | Hayır |
+| `announcements` | `ix_announcements_status_published_at` | `status, published_at_utc` | Hayır |
+| `api_runtime_setting_audits` | `IX_api_runtime_setting_audits_section_changed` | `section_name, changed_at_utc` | Hayır |
+| `api_runtime_settings` | `IX_api_runtime_settings_active_updated` | `is_active, updated_at_utc` | Hayır |
+| `app_permissions` | `ux_app_permissions_code` | `code` | Evet |
+| `app_refresh_tokens` | `ix_app_refresh_tokens_user_expires_at` | `user_id, expires_at_utc` | Hayır |
+| `app_refresh_tokens` | `ux_app_refresh_tokens_token_hash` | `token_hash` | Evet |
+| `app_role_permissions` | `IX_app_role_permissions_permission_id` | `permission_id` | Hayır |
+| `app_roles` | `ux_app_roles_name` | `name` | Evet |
+| `app_user_client_roles` | `ix_app_user_client_roles_role_id` | `role_id` | Hayır |
+| `app_user_roles` | `IX_app_user_roles_role_id` | `role_id` | Hayır |
+| `app_users` | `ux_app_users_normalized_email` | `normalized_email` | Evet |
+| `app_users` | `ux_app_users_normalized_username` | `normalized_username` | Evet |
+| `axata_synchronization_document_states` | `ix_axata_sync_document_state_next_attempt` | `task_code, next_attempt_at_utc` | Hayır |
+| `axata_synchronization_document_states` | `ux_axata_sync_document_state_task_document` | `task_code, document_key` | Evet |
+| `database_monitoring_incidents` | `ix_database_monitoring_incidents_active_last_seen` | `resolved_at_utc, last_seen_at_utc` | Hayır |
+| `database_monitoring_incidents` | `ux_database_monitoring_incidents_fingerprint` | `fingerprint` | Evet |
+| `database_session_termination_audits` | `IX_database_session_termination_audits_requested_by_user_id` | `requested_by_user_id` | Hayır |
+| `database_session_termination_audits` | `ix_database_session_termination_audits_requested_at` | `requested_at_utc` | Hayır |
+| `database_session_termination_audits` | `ix_database_session_termination_audits_session_requested` | `session_id, requested_at_utc` | Hayır |
+| `despatch_drivers` | `IX_despatch_drivers_created_by_user_id` | `created_by_user_id` | Hayır |
+| `despatch_drivers` | `IX_despatch_drivers_updated_by_user_id` | `updated_by_user_id` | Hayır |
+| `despatch_drivers` | `ix_despatch_drivers_active_name` | `is_active, last_name, first_name` | Hayır |
+| `despatch_drivers` | `ix_despatch_drivers_active_plate` | `is_active, plate_number` | Hayır |
+| `document_flow_events` | `ix_document_flow_events_flow_occurred` | `document_flow_id, occurred_at_utc` | Hayır |
+| `document_flow_events` | `ix_document_flow_events_successful_creation` | `document_flow_id` | Hayır |
+| `document_flows` | `ix_document_flows_source_warehouse_updated` | `source_warehouse_no, updated_at_utc` | Hayır |
+| `document_flows` | `ix_document_flows_status_updated` | `status, updated_at_utc` | Hayır |
+| `document_flows` | `ix_document_flows_target_warehouse_updated` | `target_warehouse_no, updated_at_utc` | Hayır |
+| `document_flows` | `ux_document_flows_flow_key` | `flow_key` | Evet |
+| `edespatch_submissions` | `IX_edespatch_submissions_document_key` | `document_key` | Evet |
+| `edespatch_submissions` | `IX_edespatch_submissions_document_no` | `document_no` | Evet |
+| `edespatch_submissions` | `IX_edespatch_submissions_status_next_attempt_at_utc` | `status, next_attempt_at_utc` | Hayır |
+| `edespatch_submissions` | `IX_edespatch_submissions_uuid` | `uuid` | Evet |
+| `expiry_shelf_actions` | `IX_expiry_shelf_actions_expiry_shelf_batch_id` | `expiry_shelf_batch_id` | Hayır |
+| `expiry_shelf_actions` | `ix_expiry_shelf_actions_check_performed` | `expiry_shelf_check_id, performed_at_utc` | Hayır |
+| `expiry_shelf_batches` | `ix_expiry_shelf_batches_expiry_date` | `expiry_date` | Hayır |
+| `expiry_shelf_batches` | `ux_expiry_shelf_batches_check_date` | `expiry_shelf_check_id, expiry_date` | Evet |
+| `expiry_shelf_checks` | `ix_expiry_shelf_checks_warehouse_stock_checked` | `warehouse_no, stock_code, checked_at_utc` | Hayır |
+| `expiry_shelf_checks` | `ux_expiry_shelf_checks_client_request_id` | `client_request_id` | Evet |
+| `feedback_items` | `IX_feedback_items_read_by_user_id` | `read_by_user_id` | Hayır |
+| `feedback_items` | `IX_feedback_items_status_changed_by_user_id` | `status_changed_by_user_id` | Hayır |
+| `feedback_items` | `ix_feedback_items_created_at_utc` | `created_at_utc` | Hayır |
+| `feedback_items` | `ix_feedback_items_created_by_user_id` | `created_by_user_id` | Hayır |
+| `feedback_items` | `ix_feedback_items_warehouse_status_created` | `warehouse_no, status, created_at_utc` | Hayır |
+| `green_grocer_order_line_snapshots` | `IX_green_grocer_order_line_snapshots_created_by_user_id` | `created_by_user_id` | Hayır |
+| `green_grocer_order_line_snapshots` | `IX_green_grocer_order_line_snapshots_updated_by_user_id` | `updated_by_user_id` | Hayır |
+| `green_grocer_order_line_snapshots` | `ix_green_grocer_order_snapshots_date_target_stock` | `order_date, target_warehouse_no, stock_code` | Hayır |
+| `green_grocer_order_line_snapshots` | `ix_green_grocer_order_snapshots_document` | `document_serie, document_order_no` | Hayır |
+| `green_grocer_order_line_snapshots` | `ux_green_grocer_order_snapshots_order_line_guid` | `warehouse_order_line_guid` | Evet |
+| `green_grocer_product_case_profiles` | `IX_green_grocer_product_case_profiles_created_by_user_id` | `created_by_user_id` | Hayır |
+| `green_grocer_product_case_profiles` | `IX_green_grocer_product_case_profiles_updated_by_user_id` | `updated_by_user_id` | Hayır |
+| `green_grocer_product_case_profiles` | `ix_green_grocer_product_case_profiles_active_stock_code` | `is_active, stock_code` | Hayır |
+| `green_grocer_product_case_profiles` | `ux_green_grocer_product_case_profiles_stock_code` | `stock_code` | Evet |
+| `green_grocer_shipment_line_records` | `ix_green_grocer_shipment_records_snapshot` | `order_line_snapshot_id` | Hayır |
+| `green_grocer_shipment_line_records` | `ux_green_grocer_shipment_records_request_line` | `client_request_id, warehouse_order_line_guid` | Evet |
+| `mikro_api_write_audits` | `ix_mikro_api_write_audits_correlation_id` | `correlation_id` | Hayır |
+| `mikro_api_write_audits` | `ix_mikro_api_write_audits_document_created` | `document_serie, document_order_no, created_at_utc` | Hayır |
+| `mikro_api_write_audits` | `ix_mikro_api_write_audits_flow_created` | `document_flow_id, created_at_utc` | Hayır |
+| `mikro_api_write_audits` | `ix_mikro_api_write_audits_status_created` | `status, created_at_utc` | Hayır |
+| `mikro_api_write_audits` | `ix_mikro_api_write_audits_trace_status` | `trace_key, status` | Hayır |
+| `mikro_api_write_audits` | `ix_mikro_api_write_audits_warehouse_created` | `warehouse_no, created_at_utc` | Hayır |
+| `mikro_api_write_audits` | `ux_mikro_api_write_audits_request_id` | `request_id` | Evet |
+| `mobile_offline_sync_requests` | `ix_mobile_offline_sync_requests_operation_warehouse_updated` | `operation_code, warehouse_no, updated_at_utc` | Hayır |
+| `mobile_offline_sync_requests` | `ix_mobile_offline_sync_requests_status_created` | `status, created_at_utc` | Hayır |
+| `mobile_offline_sync_requests` | `ix_mobile_offline_sync_requests_status_updated` | `status, updated_at_utc` | Hayır |
+| `mobile_offline_sync_requests` | `ux_mobile_offline_sync_requests_operation_user_request` | `operation_code, requested_by_user_id, client_request_id` | Evet |
+| `safe_write_review_audits` | `IX_safe_write_review_audits_reviewed_by_user_id` | `reviewed_by_user_id` | Hayır |
+| `safe_write_review_audits` | `ix_safe_write_review_audits_reviewed_at` | `reviewed_at_utc` | Hayır |
+| `safe_write_review_audits` | `ix_safe_write_review_audits_write_reviewed` | `safe_write_id, reviewed_at_utc` | Hayır |
+| `stock_anomalies` | `ix_stock_anomalies_manager_status_last_detected` | `product_manager_code, status, last_detected_at_utc` | Hayır |
+| `stock_anomalies` | `ix_stock_anomalies_type_status_last_detected` | `type, status, last_detected_at_utc` | Hayır |
+| `stock_anomalies` | `ix_stock_anomalies_warehouse_status_last_detected` | `warehouse_no, status, last_detected_at_utc` | Hayır |
+| `stock_anomalies` | `ux_stock_anomalies_source_key` | `source_key` | Evet |
+| `stock_anomaly_events` | `ix_stock_anomaly_events_anomaly_occurred` | `stock_anomaly_id, occurred_at_utc` | Hayır |
+| `terminal_installations` | `IX_terminal_installations_user_id` | `user_id` | Hayır |
+| `terminal_installations` | `ix_terminal_installations_build_last_seen` | `build_number, last_seen_at_utc` | Hayır |
+| `terminal_installations` | `ix_terminal_installations_warehouse_last_seen` | `warehouse_no, last_seen_at_utc` | Hayır |
+| `terminal_installations` | `ux_terminal_installations_device_id` | `device_id` | Evet |
+| `trendyol_go_batch_follow_up_tasks` | `IX_trendyol_go_batch_follow_up_tasks_batch_request_id` | `batch_request_id` | Evet |
+| `trendyol_go_batch_follow_up_tasks` | `IX_trendyol_go_batch_follow_up_tasks_status_next_attempt_at_utc` | `status, next_attempt_at_utc` | Hayır |
+| `trendyol_go_branch_pos_price_sync_tasks` | `IX_trendyol_go_branch_pos_price_sync_tasks_status_next_attempt_at_utc` | `status, next_attempt_at_utc` | Hayır |
+| `trendyol_go_brand_mappings` | `IX_trendyol_go_brand_mappings_is_active_trendyol_brand_id` | `is_active, trendyol_brand_id` | Hayır |
+| `trendyol_go_brand_mappings` | `IX_trendyol_go_brand_mappings_mikro_brand_code` | `mikro_brand_code` | Evet |
+| `trendyol_go_categories` | `IX_trendyol_go_categories_is_active_is_leaf_name` | `is_active, is_leaf, name` | Hayır |
+| `trendyol_go_category_mappings` | `IX_trendyol_go_category_mappings_is_active_category_id` | `is_active, category_id` | Hayır |
+| `trendyol_go_category_mappings` | `IX_trendyol_go_category_mappings_mapping_key` | `mapping_key` | Evet |
+| `trendyol_go_product_barcode_mappings` | `IX_trendyol_go_product_barcode_mappings_store_id_stock_code_unit_pointer` | `store_id, stock_code, unit_pointer` | Evet |
+| `trendyol_go_product_barcode_mappings` | `IX_trendyol_go_product_barcode_mappings_store_id_trendyol_barcode` | `store_id, trendyol_barcode` | Evet |
+| `trendyol_go_product_brand_overrides` | `IX_trendyol_go_product_brand_overrides_is_active_trendyol_brand_id` | `is_active, trendyol_brand_id` | Hayır |
+| `trendyol_go_product_brand_overrides` | `IX_trendyol_go_product_brand_overrides_stock_code` | `stock_code` | Evet |
+| `trendyol_go_product_category_overrides` | `IX_trendyol_go_product_category_overrides_is_active_category_id` | `is_active, category_id` | Hayır |
+| `trendyol_go_product_category_overrides` | `IX_trendyol_go_product_category_overrides_stock_code` | `stock_code` | Evet |
+| `trendyol_go_store_settings` | `IX_trendyol_go_store_settings_is_active` | `is_active` | Hayır |
+| `trendyol_go_store_settings` | `IX_trendyol_go_store_settings_warehouse_no` | `warehouse_no` | Evet |
+| `uyumsoft_inbox_invoices` | `ix_uyumsoft_inbox_invoices_create_date` | `create_date` | Hayır |
+| `uyumsoft_inbox_invoices` | `ix_uyumsoft_inbox_invoices_invoice_date` | `invoice_date` | Hayır |
+| `uyumsoft_inbox_invoices` | `ix_uyumsoft_inbox_invoices_order_document_id` | `order_document_id` | Hayır |
+| `uyumsoft_inbox_invoices` | `ix_uyumsoft_inbox_invoices_processed_printed` | `is_processed, is_printed` | Hayır |
+| `uyumsoft_inbox_invoices` | `ux_uyumsoft_inbox_invoices_document_id` | `document_id` | Evet |
+<!-- END AUTO-GENERATED INDEXES -->
+
+## Geçmiş ölçümler ve sorgu notları
+
+Aşağıdaki kayıtlar ilk inceleme ve sonraki tarihli çalışmaların sonuçlarıdır. Canlı sunucunun bugünkü durumunu göstermez.
 
 ## Son Gelen Etiket Urunleri - 22.12.2026
 
@@ -115,13 +326,9 @@ durumu olabilecegi icin bu akislar `ReadCommitted` kalmalidir.
 kilit beklemesini azaltir. Kalici cozum; secici filtre, SQL tarafinda gruplama ve
 sorguyla ayni anahtar sirasina sahip dar index kullanmaktir.
 
-Kodda su anda yalniz `CompanyMovementListQueryExecutor`,
-`WarehouseShippingListQueryExecutor` ve `StockReceiptListQueryExecutor` SQL
-Server uzerinde kisa omurlu `ReadUncommitted` transaction kullanir. Bunlar
-operasyonel liste goruntuleridir. Detay ve recovery siniflarinda bu izolasyon
-kullanilmaz; tarama bu ayrimi da dogrulamistir.
+İzolasyon kararını sorgunun kendisinden doğrulayın. Örneğin fatura görüntülemenin bilgi amaçlı Mikro eşleştirmesi `READUNCOMMITTED` kullanır. Bu sonucu tek başına mali mutabakat, stok yazma veya mükerrer kayıt kararı için kullanmayın.
 
-## Canli Mikro Indexleri
+## Mikro indeksleri • Kasım 2026 ölçümü
 
 Kullanim sayaclari SQL Server'in 05.11.2026 08:57 acilisindan sonraki degerlerdir;
 uzun donem kullanim karari icin tek basina yeterli degildir.
@@ -158,7 +365,7 @@ Mikro'nun mevcut standart indexlerinden uygulamanin kritik olarak kullandiklari:
 | `NDX_SAYIM_SONUCLARI_02` | 52.2 | 4 / 0 | Sayim tarih/depo/evrak detayi |
 | `NDX_CARI_HESAP_ADRESLERI_02` | 22.2 | 1013 / 3 | Cari adres joini |
 
-## Diger Veritabanlarindaki Furpa Indexleri
+## Diğer veritabanları • Kasım 2026 ölçümü
 
 | Veritabani | Index | Durum / amac |
 |---|---|---|
@@ -171,39 +378,3 @@ Mikro'nun mevcut standart indexlerinden uygulamanin kritik olarak kullandiklari:
 | FurpaMerkezDb | `IX_edespatch_submissions_document_no` | Aktif, unique; belge numarasi |
 | FurpaMerkezDb | `IX_edespatch_submissions_status_next_attempt_at_utc` | Aktif; worker kuyrugu |
 | FurpaMerkezDb | `IX_edespatch_submissions_uuid` | Aktif, unique; e-belge UUID |
-
-## Tek Index Katalogu
-
-`UYGULAMA_INDEXLERI.sql` su uc veritabanindaki uygulama indexlerini tek dosyada
-tutar:
-
-| Veritabani | Kapsam |
-|---|---|
-| `MikroDesktop_FURPA_2024` | Firma/depo hareket listeleri, safe-create, read-back, AXATA G01 ve etiket sorgulari |
-| `Furpa` | Kasa icmal, banknot, hediye ceki ve kasa/POS odeme tipi sorgulari |
-| `FurpaMerkezDb` | E-irsaliye gonderim kuyrugu |
-
-Script idempotenttir. Mevcut indexi adiyla kontrol eder; veri ve prosedur
-degistirmez. `ONLINE = ON`, dusuk `MAXDOP`, dusuk deadlock onceligi ve sinirli
-lock beklemesi kullanir. Buyuk Mikro tablolarinda yine de CPU, IO ve transaction
-log maliyeti olacagi icin yalniz dusuk trafik saatinde calistirilir.
-
-Fatura gonderimi ve SHOPIGO icin daha once hazirlanan ancak canlida ihtiyaci
-kanitlanmayan genis index onerileri katalogdan kaldirildi. Mikro'nun
-`NDX_STOK_HAREKETLERI_07`, `NDX_CARI_HESAP_ADRESLERI_02` ve SHOPIGO'nun mevcut
-indexleri bu yollar icin yeterlidir. Yeni index ancak gercek execution plan,
-tekrar eden sorgu ve olculmus logical-read kaniti ile eklenir.
-
-Muhasebe duzeltme scriptlerindeki gecici tablo indexleri bu katalogda yer almaz;
-yalniz ilgili duzeltme oturumu boyunca yasarlar.
-
-## Uygulama ve Izleme
-
-1. `docs/UYGULAMA_INDEXLERI.sql` SSMS veya sqlcmd ile 10.0.0.207 sunucusunda
-   dusuk trafik saatinde calistirilir.
-2. Script sonundaki tek rapor sonucu `is_disabled = 0` olacak sekilde kontrol
-   edilir.
-3. Liste endpoint sureleri, timeout loglari, logical read, SQL CPU/IO ve disk
-   kullanimi en az bir is gunu izlenir.
-4. Faydasi kanitlanmayan index kaldirilacaksa once kullanim sayaci ve execution
-   plan saklanir; yalniz index kaldirilir, tablo verisine dokunulmaz.

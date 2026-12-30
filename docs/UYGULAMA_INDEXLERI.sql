@@ -1,6 +1,6 @@
 /*
     Furpa Merkez API tarafindan kullanilan ozel SQL Server indexlerinin
-    tek ve yeniden calistirilabilir kurulum kaynagi.
+    ana kurulum dosyasi. Ek SQL ve EF listesi: MIKRO_SORGU_VE_INDEX_ENVANTERI.md.
 
     Kapsam:
     - MikroDesktop_FURPA_2024: liste, safe-create/read-back ve AXATA G01
@@ -9,7 +9,7 @@
 
     Bu dosya veri veya prosedur degistirmez. Yalniz eksik indexleri olusturur
     ve iki eski firma liste indexini gerekirse guncel INCLUDE yapisina tasir.
-    SQL Server 10.0.0.207 uzerinde SSMS/sqlcmd ile dusuk trafik saatinde
+    Hedef sunucuyu ve tum USE ifadelerini dogruladiktan sonra bakim saatinde
     calistirilmalidir. SHOPIGO ayri sunucudadir ve olculmus ihtiyac olmadigi
     icin bu katalogda yeni SHOPIGO indexi yoktur.
 
@@ -23,11 +23,11 @@
     - Zayiat/masraf guvenli retry readback sorgusunu trace ile seek ettirmek.
 
     Notlar:
-    - Bu script Mikro DB uzerinde manuel/kontrollu calistirilmalidir.
+    - Bu dosya Mikro, Furpa ve AuthDb arasinda USE ile gecis yapar.
     - Canlida mesai disi uygulanmasi onerilir.
-    - Indexler unique degildir; duplicate key riski olusturmaz.
+    - AuthDb e-irsaliye bolumunde UNIQUE indeksler vardir. Tekilligi dogrulayin.
     - CREATE INDEX sirasinda tablo buyukse gecici IO/CPU yuku olusturur.
-    - Tum indexler ONLINE ve dusuk paralellikle olusturulur. SQL Server
+    - ONLINE ve MAXDOP ayarlarini her blok icin kontrol edin. SQL Server
       gerekli kilidi 5 saniyede alamazsa canli yazmalari uzun bekletmemek icin komut
       iptal olur; sakin bir bakim penceresinde yeniden calistirilmalidir.
 */

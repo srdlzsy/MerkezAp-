@@ -9,7 +9,7 @@ HTML'i ister; temizlenmis HTML scriptsiz sandbox ve kisitli CSP icinde acilir. Y
 kaydet tarayicida yapilir; belge gonderilmez. Alternatif fatura gorunumu yuklenince mevcut
 printed PATCH'i `isPrinted=true, source=alternative-view` ile otomatik yapilir; update yetkisi
 korunur. HTML acilamazsa isaretleme yapilmaz; e-irsaliye gorunumu fatura isaretini degistirmez.
-Uclar ve sinirlar: [E-Belge Servis Dokumani](E_FATURA_E_IRSALIYE_SERVIS_DOKUMANI.md#pdf-arizasinda-alternatif-gorunum).
+Uclar ve sinirlar: [E-Belge Servis Dokumani](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/E_FATURA_E_IRSALIYE_SERVIS_DOKUMANI.md#pdf-arizasinda-alternatif-gorunum).
 
 E-fatura ve e-irsaliye PDF endpointlerinde bilinen Uyumsoft donusturucu hatalari,
 bos veya gecersiz PDF yanitlari `502 / UPSTREAM_COMMUNICATION_ERROR` doner.
@@ -21,11 +21,11 @@ cevaplari degismez; bu duzeltme icin Terminal surum artisi gerekmez.
 
 Bu dokuman, mevcut backend durumuna gore frontend/UI tasarimi ve entegrasyonu icin hazirlanmistir.
 
-Son hedefli kontrol: 2026-11-11. Kayitli 810 method/route ve 770 JSON modeli koddan uretilen sozlesmeyle; auth, CORS, dogrudan IIS barindirma, Mikro create/readback, firma e-irsaliye, guvenli retry, terminal sozlesme kopyalari, worker heartbeat/backlog ve veritabani izleme anlatimlari kaynak kod ve Production ayarlariyla karsilastirildi.
+Kayıtlı yollar, action yetkileri ve yanıt alanları [sözleşme referansında](API_SOZLESME_REFERANSI.md) bulunur. Üretilen bölüm sözleşme testiyle doğrulanır. İş kurallarını ve istemci davranışlarını ilgili modül başlığından okuyun.
 Tum kayitli endpointlerin route, method, request/response ve yetki metadata referansi: [API Sozlesme Referansi](API_SOZLESME_REFERANSI.md). Makine formati: [OpenAPI Sozlesmesi](API_SOZLESMESI.json). Bu referans test ile koddan uretilir; anlatimdaki orneklerin yerine tam alan/alias listesi icin kullanilir.
-Kasa, POS/PAV, banka katalogu ve icmal ekraninin veri kaynaklari icin: [Kasa, POS, Banka ve Icmal Veri Akisi](KASA_POS_BANKA_ICMAL_VERI_AKISI.md).
-Et parcalama icin depo/birim kapsamli fiyat secimi, iskontolu maliyet, kalici hesap plani ve eski kayit uyumlulugu: [Et Parcalama Maliyet ve Tekrar Deneme Kurallari](ET_PARCALAMA_MALIYET_VE_TEKRAR_DENEME.md).
-Bu kontrol tum endpointlerin uctan uca canli onayi degildir. Yayin oncesi migration, acik riskler ve smoke testleri icin [Canliya Gecis Kontrol Listesi](CANLIYA_GECIS_KONTROL_LISTESI.md) kullanilmalidir.
+Kasa, POS/PAV, banka katalogu ve icmal ekraninin veri kaynaklari icin: [Kasa, POS, Banka ve Icmal Veri Akisi](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/KASA_POS_BANKA_ICMAL_VERI_AKISI.md).
+Et parcalama icin depo/birim kapsamli fiyat secimi, iskontolu maliyet, kalici hesap plani ve eski kayit uyumlulugu: [Et Parcalama Maliyet ve Tekrar Deneme Kurallari](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/ET_PARCALAMA_MALIYET_VE_TEKRAR_DENEME.md).
+Bu kontrol tum endpointlerin uctan uca canli onayi degildir. Yayin oncesi migration, acik riskler ve smoke testleri icin [Canliya Gecis Kontrol Listesi](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/CANLIYA_GECIS_KONTROL_LISTESI.md) kullanilmalidir.
 
 ## Firma Siparisi Onay Listesi
 
@@ -44,7 +44,7 @@ kapsami bildirir. Aralikta gunluk kartlar donem toplamlarini gosterir;
 `todayShipment` / `todayReceiving` kodlari degismez. Liste baglantilari ayni
 tarih araligini tasir. Acik talepler/duyurular tarih filtresinden bagimsizdir.
 Standartta bekleyenler 01.11.2026'dan secili gune kadar, sevk/kabul yalniz
-secili gun icindir. Detay: [Panel veri kaynaklari](DEPO_OPERASYON_PANELI_VERI_KAYNAKLARI.md).
+secili gun icindir. Detay: [Panel veri kaynaklari](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/DEPO_OPERASYON_PANELI_VERI_KAYNAKLARI.md).
 
 ## SKT Raf Kontrolu - Tarih Bazli Takip
 
@@ -64,7 +64,7 @@ miktari kasa talebidir: kullanicinin girdigi `3`, Mikro siparisine `3` olarak
 yazilir ve siparisli sevkte `3 kasa istendi` diye gosterilir. Sevk miktari,
 okutulan etiketlerin gercek KG toplamidir. ADET urunlerde `3`, her yerde
 `3 ADET` olarak kalir; kasa referansi uretilmez ve Mikro siparis satiri bagi
-korunur. Tam ayar ve akis: [Manav Kasa Siparis ve Sevk Akisi](MANAV_KASA_SIPARIS_SEVK_AKISI.md).
+korunur. Tam ayar ve akis: [Manav Kasa Siparis ve Sevk Akisi](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/MANAV_KASA_SIPARIS_SEVK_AKISI.md).
 
 ## Genel Bilgiler
 
@@ -1294,7 +1294,7 @@ Yetki ve kapsam:
 
 Bu bolum mobil uygulamanin offline iken olusturdugu fisleri kullanicinin acik `Kaydet` aksiyonuyla guvenli sekilde backend'e gondermesi icin create retry kurallarini anlatir. Internetin geri gelmesi tek basina otomatik create POST sebebi degildir.
 
-Terminal uygulama ekibi icin uygulanabilir kisa durum makinesi ve kabul kriterleri: [Terminal Guvenli Create Akisi](TERMINAL_GUVENLI_CREATE_AKISI.md).
+Terminal uygulama ekibi icin uygulanabilir kisa durum makinesi ve kabul kriterleri: [Terminal Guvenli Create Akisi](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/TERMINAL_GUVENLI_CREATE_AKISI.md).
 
 Create miktar guvenligi:
 
@@ -13607,7 +13607,7 @@ Notlar:
 - Uyumsoft cevabi kaybolursa veya basari Auth DB'ye yazilamadan surec kapanirsa kayit `Unknown` kalir. Worker kayitli UUID ile Uyumsoft'tan belge numarasini ve satirlarini sorgular. Dogrulanana kadar yeni e-irsaliye gonderilmez; UI otomatik yeni POST uretmemelidir. Servis belgeyi dogrulayamazsa durum belirsiz kalir ve operasyonel inceleme gerekir.
 - Belge bazli kilit ayni evraga cift tiklamayi engeller. Ortak numara kilidi yalniz FRM ayirma/kalici kayit adimindadir; Uyumsoft gonderimleri farkli belgeler icin ortak kilitte beklemez.
 - Yeni kurulumda `AddDurableEDespatchSubmissions` dahil tum Auth DB migration zinciri uygulanmalidir. `StartupTasks:ApplyAuthMigrations=true` ise acilista uygulanir; aksi halde migration deployment adiminda yeni binary baslatilmadan once uygulanmalidir.
-- Mevcut Production ayarinda `ApplyAuthMigrations=false` oldugundan yalniz DLL yayinlamak schema'yi guncellemez. `docs/DEPLOY_EDESPATCH_SUBMISSIONS.sql` sadece 2026-09-30 tarihli e-irsaliye tablosu gecisi icin tarihsel/tek migration scriptidir; guncel kurulumun tam migration araci olarak kullanilmamalidir. Guncel Auth DB seviyesi EF migration history ile kontrol edilmeli ve `20261002111146_HardenOfflineCreateRecovery` ile `20261002132927_HardenRefreshTokenRotation` dahil bekleyen migration'lar sirayla uygulanmalidir. Bu iki migration 2026-10-02'de mevcut canli Auth DB'ye uygulanmistir; baska ortamlarda ayrica dogrulanmalidir.
+- Production dosyasında `ApplyAuthMigrations=false`. Hedef AuthDb migration geçmişini kontrol edin. Uygulanacak sürümle ilgili adımları [yayın kontrol listesinden](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/CANLIYA_GECIS_KONTROL_LISTESI.md) izleyin.
 
 #### Sevkten PDF'ye Adim Adim Akis
 
@@ -13813,7 +13813,7 @@ Not:
 - Yeni kasa tahsilatına nakit, kart, yemek ve hediye çeki, online satış, mağaza kartı, diğer ve tanımsız ödemeler girer. Tahsilat dışı satırlar hariç tutulur. Eski kasa tahsilatı nakit, kart ve yemek veya hediye çeki toplamıdır. Eski kasa vadeli satışları ayrı izlenir.
 - Şubedeki `storeCardTotal`, `otherPaymentTotal`, `unknownPaymentTotal` alanlarının dönem toplamları sırasıyla `dailyStoreCardPayment`, `dailyOtherPayment`, `dailyUnknownPayment` alanlarıdır.
 - `netSalesTotal` ve `dailyNetSalesTotal` brüt satıştan dönemin iade veya gider pusulası tutarı çıkarılarak hesaplanır. Mutabakat farkı brüt satış eksi `comparisonTotal` olarak hesaplanır.
-- Bir yeni kasa fişinin geçerli ödemesi yoksa `paymentDataMissing=true` döner. Diğer fişlerin tahsilatı korunur. Şube bazında `receiptGaps` yeni kasadaki farkları fiş bazında gösterir. [Ödeme ve iade kuralları](YENI_KASA_ANALIZLERI.md).
+- Bir yeni kasa fişinin geçerli ödemesi yoksa `paymentDataMissing=true` döner. Diğer fişlerin tahsilatı korunur. Şube bazında `receiptGaps` yeni kasadaki farkları fiş bazında gösterir. [Ödeme ve iade kuralları](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/YENI_KASA_ANALIZLERI.md).
 
 Response:
 
@@ -13951,7 +13951,7 @@ Yetki:
 
 - `kasa-islemleri.yeni-kasa-analizleri.list`
 
-Şube listesi parametre almaz. Kullanıcının depo kapsamına göre `branchNo` ve `branchName` döner. [Şube seçimi ve yetkiler](YENI_KASA_ANALIZLERI.md#şube-seçimi).
+Şube listesi parametre almaz. Kullanıcının depo kapsamına göre `branchNo` ve `branchName` döner. [Şube seçimi ve yetkiler](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/YENI_KASA_ANALIZLERI.md#şube-seçimi).
 
 Ortak query:
 
@@ -13984,7 +13984,7 @@ Endpoint ozeti:
 
 `GET /api/kasa-islemleri/yeni-kasa-analizleri/dashboard-ozet?startDate=2026-12-29&endDate=2026-12-29&warehouseNo=101`
 
-İlk yüklemede `registerHealth` sağlık sekmesini, `hourlyTotals` saatlik grafiği ve `silentRegisters` seçilen dönemde hiç fiş göndermeyen tanımlı kasaları verir. Ciro, kasa ve sağlık özetleri ile genel özet `refundCount` ve `refundTotal` döndürür. [Alanlar, filtre kuralları ve örnek yanıt](YENI_KASA_ANALIZLERI.md).
+İlk yüklemede `registerHealth` sağlık sekmesini, `hourlyTotals` saatlik grafiği ve `silentRegisters` seçilen dönemde hiç fiş göndermeyen tanımlı kasaları verir. Ciro, kasa ve sağlık özetleri ile genel özet `refundCount` ve `refundTotal` döndürür. [Alanlar, filtre kuralları ve örnek yanıt](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/YENI_KASA_ANALIZLERI.md).
 
 #### Yeni Kasa Ciro Ozeti
 
@@ -18613,7 +18613,7 @@ Siparis detay ekraninda onerilen bolumler:
 
 Bu modul eski `OperationsController` davranisinin yeni API'ye uyarlanmis halidir. UI tarafinda bu ekran agirlikli olarak "dosya uret ve durumunu takip et" mantiginda calismalidir; liste/detay CRUD ekrani gibi dusunulmemelidir.
 
-Detayli teknik dokuman: [OPERASYON_ISLEMLERI_DETAYLI_API_DOKUMANI.md](OPERASYON_ISLEMLERI_DETAYLI_API_DOKUMANI.md)
+Detayli teknik dokuman: [OPERASYON_ISLEMLERI_DETAYLI_API_DOKUMANI.md](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/OPERASYON_ISLEMLERI_DETAYLI_API_DOKUMANI.md)
 
 Legacy farklarini okurken su noktalari esas alinmalidir:
 
@@ -20698,11 +20698,16 @@ AXATA import kisa route ozeti:
 | C01 import | `POST /api/integrations/axata-sync/c01/import` | `POST /api/integrations/axata-sync/live/axata/outbound-deliveries/c01/import` |
 | C01 belge preview | `GET /api/integrations/axata-sync/c01/documents/{documentSerie}/{documentOrderNo}/preview?status=1` | `GET /api/integrations/axata-sync/live/axata/outbound-deliveries/c01/documents/{documentSerie}/{documentOrderNo}/preview` |
 | C01 belge import | `POST /api/integrations/axata-sync/c01/documents/{documentSerie}/{documentOrderNo}/import` | `POST /api/integrations/axata-sync/live/axata/outbound-deliveries/c01/documents/{documentSerie}/{documentOrderNo}/import` |
-| C02 preview/import | `GET/POST /api/integrations/axata-sync/c02/preview|import` | `GET/POST /api/integrations/axata-sync/live/axata/outbound-deliveries/c02/preview|import` |
-| C03 preview/import | `GET/POST /api/integrations/axata-sync/c03/preview|import` | `GET/POST /api/integrations/axata-sync/live/axata/outbound-deliveries/c03/preview|import` |
-| C04 preview/import | `GET/POST /api/integrations/axata-sync/c04/preview|import` | `GET/POST /api/integrations/axata-sync/live/axata/outbound-deliveries/c04/preview|import` |
-| G02 preview/import | `GET/POST /api/integrations/axata-sync/g02/preview|import` | `GET/POST /api/integrations/axata-sync/live/axata/inbound-deliveries/g02/preview|import` |
-| G02 belge preview/import | `GET/POST /api/integrations/axata-sync/g02/documents/{documentSerie}/{documentOrderNo}/preview|import` | `GET/POST /api/integrations/axata-sync/live/axata/inbound-deliveries/g02/documents/{documentSerie}/{documentOrderNo}/preview|import` |
+| C02 preview | `GET /api/integrations/axata-sync/c02/preview` | `GET /api/integrations/axata-sync/live/axata/outbound-deliveries/c02/preview` |
+| C02 import | `POST /api/integrations/axata-sync/c02/import` | `POST /api/integrations/axata-sync/live/axata/outbound-deliveries/c02/import` |
+| C03 preview | `GET /api/integrations/axata-sync/c03/preview` | `GET /api/integrations/axata-sync/live/axata/outbound-deliveries/c03/preview` |
+| C03 import | `POST /api/integrations/axata-sync/c03/import` | `POST /api/integrations/axata-sync/live/axata/outbound-deliveries/c03/import` |
+| C04 preview | `GET /api/integrations/axata-sync/c04/preview` | `GET /api/integrations/axata-sync/live/axata/outbound-deliveries/c04/preview` |
+| C04 import | `POST /api/integrations/axata-sync/c04/import` | `POST /api/integrations/axata-sync/live/axata/outbound-deliveries/c04/import` |
+| G02 preview | `GET /api/integrations/axata-sync/g02/preview` | `GET /api/integrations/axata-sync/live/axata/inbound-deliveries/g02/preview` |
+| G02 import | `POST /api/integrations/axata-sync/g02/import` | `POST /api/integrations/axata-sync/live/axata/inbound-deliveries/g02/import` |
+| G02 belge preview | `GET /api/integrations/axata-sync/g02/documents/{documentSerie}/{documentOrderNo}/preview` | `GET /api/integrations/axata-sync/live/axata/inbound-deliveries/g02/documents/{documentSerie}/{documentOrderNo}/preview` |
+| G02 belge import | `POST /api/integrations/axata-sync/g02/documents/{documentSerie}/{documentOrderNo}/import` | `POST /api/integrations/axata-sync/live/axata/inbound-deliveries/g02/documents/{documentSerie}/{documentOrderNo}/import` |
 
 C01/C02/C03/C04/G02 import preview response ortak ana alanlari:
 
@@ -21883,7 +21888,7 @@ Liste ve detay response'lari:
 
 ## Uyumsoft Entegrasyonu
 
-Detayli Uyumsoft ve e-belge akisi icin bkz. [E_FATURA_E_IRSALIYE_SERVIS_DOKUMANI.md](E_FATURA_E_IRSALIYE_SERVIS_DOKUMANI.md).
+Detayli Uyumsoft ve e-belge akisi icin bkz. [E_FATURA_E_IRSALIYE_SERVIS_DOKUMANI.md](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/E_FATURA_E_IRSALIYE_SERVIS_DOKUMANI.md).
 
 Bu bolum, Uyumsoft WCF client tabanli query modullerini anlatir. Bu moduller operasyonel sevk/iade ekranlarindaki mevcut `e-irsaliye gonder` ve `PDF getir` endpoint'lerinin yerine gecmez; onlar mevcut business akislari icin kullanilmaya devam eder. Yeni moduller, daha cok entegrasyon/operasyon destek ekibi icin "Uyumsoft'ta ne var, hangi GET operasyonlari acik, ilgili dokuman/paged query sonucu ne donuyor" ihtiyacini karsilar.
 

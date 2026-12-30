@@ -3,7 +3,7 @@
 ## Amac
 
 Veritabani Izleme ve tum arka plan servislerinin saglik takibi icin:
-[Veritabani Izleme ve Worker Sagligi](VERITABANI_IZLEME_VE_WORKER_SAGLIGI.md).
+[Veritabani Izleme ve Worker Sagligi](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/VERITABANI_IZLEME_VE_WORKER_SAGLIGI.md).
 
 `Ayar Islemleri > API Ayarlari` ekrani, IIS tarafindaki operasyonel ayarlarin kontrollu bir bolumunu Auth DB uzerinden yonetir. Baglanti ve guvenlik sirlarini degistirmez.
 

@@ -2,7 +2,7 @@
 
 Bu dokuman FurpaMerkezApi projesine yeni giren birinin sistemi hizli ve saglam anlamasi icin hazirlandi.
 
-Son hedefli kontrol: 2026-10-13. Katmanlar, veri kaynaklari, auth/yetki zinciri, HTTP hata sozlesmesi ve `clientRequestId` kullanan kalici guvenli create/recovery altyapisi guncel kaynak kodla karsilastirildi.
+Yeni devralanlar için [ekrandan controller'a dizin](MODUL_REHBERI.md), [ortam ve bağlantı profilleri](PRODUCTION_HAZIRLIK.md) ve [indeks envanteri](MIKRO_SORGU_VE_INDEX_ENVANTERI.md) başlangıç noktalarıdır. Bu belgedeki tarihli ölçümleri kendi ortamınızda doğrulayın.
 
 Kisa indeks:
 
@@ -201,6 +201,9 @@ Projede tek DB yoktur. Her context'in ayri amaci vardir.
 | `MikroDbContext` | `MikroConnection` veya profile | Mikro okuma, liste, detay, rapor |
 | `MikroWriteDbContext` | `MikroWriteConnection` / `testMikroConnection` / profile | Mikro yazma operasyonlari |
 | `FurpaDbContext` | `FurpaConnection` | Furpa ozel tablolar, sube ayarlari, etiket, cihaz, manav etiket ortalamalari |
+| `PuanDbContext` | `PuanConnection` | Birlik Kart sorgusu. Bağlantı tanımlıysa context kaydedilir. |
+| `FurpaB2BDbContext` | `FurpaB2BConnection` | B2B ayarları. Değer boşsa Furpa bağlantısından `FurpaB2B` hedefi türetilir. |
+| `PuanDbContext` | `PuanConnection` | Birlik Kart sorgusu. Bağlantı tanımlıysa servis kaydedilir. |
 | `AxataDbContext` | `AxataConnection` | Axata senkronizasyonu, config varsa aktif |
 | `ShopigoCiroDbContext` | `ShopigoCiroConnection` | yeni kasa/Shopigo ciro verileri, config varsa aktif |
 | `MikroApiClient` | `MikroApi:BaseUrl` | Mikro REST API cagrilari |
@@ -530,6 +533,8 @@ Bu endpoint payload dondurmez, recovery veya Mikro yazimi tetiklemez. Tek bir is
 
 ## FurpaDbContext
 
+**İcmal kontrolü** • Kasa, POS ve ödeme tanımlarını Furpa'da kontrol edin. İcmal satırları, banknot, çek ve cari hareketler Mikro yazma bağlantısındadır. [POS ve veri akışı](KASA_POS_BANKA_ICMAL_VERI_AKISI.md) · [İcmal kayıt kodu](../src/FurpaMerkezApi.Infrastructure/Modules/KasaIslemleri/KasaSayimlari/Commands/CashSummaryCommandsUseCase.cs)
+
 Furpa DB API'nin is destek tablolarini ve eski sistemden gelen bazi kaynaklari okur.
 
 Ornek kullanim:
@@ -554,7 +559,8 @@ GreenGrocer kasa ortalamasi Furpa tarafindaki manav etiket gecmisinden hesaplana
 
 ```text
 configuration okunur
-appsettings.Local.json varsa override edilir
+Development ortamında varsa appsettings.Local.json yüklenir
+katalogdaki çalışma zamanı ayar kaynağı eklenir
 logging ayarlanir
 CORS, DataProtection, forwarded headers ayarlanir
 AddCleanArchitecture ile WebApi + Infrastructure servisleri kaydedilir

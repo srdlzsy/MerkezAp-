@@ -17,14 +17,7 @@ build/test/pending migration kontrolunu bitirmeden isi kapatma
 
 ## Ilk Bakilacak Dosyalar
 
-Projeye baslarken su dosyalari bu sirayla oku:
-
-```text
-docs/README.md
-docs/PROJE_GENEL_ISLEYISI.md
-docs/YENI_MENU_YETKI_MIGRATION_REHBERI.md
-docs/UI_API_DOKUMANI.md
-```
+[Başlangıç](../README.md) → [Doküman haritası](README.md) → [Modül rehberi](MODUL_REHBERI.md) → [Ayarlar ve bağlantı hedefleri](PRODUCTION_HAZIRLIK.md).
 
 Modul ozelinde calisiyorsan ilgili controller, Application DTO/interface,
 Infrastructure service ve varsa test dosyasini birlikte oku.
@@ -219,39 +212,7 @@ appsettings.Production.json gercek secret tasimamali; template veya deploy sonra
 Canlida hangi DB'ye baglandigini appsettings ve process command line ile mutlaka kontrol et.
 ```
 
-Connection string arama:
-
-```powershell
-rg -n "ConnectionStrings|AuthConnection|MikroConnection|FurpaConnection" .\src\FurpaMerkezApi.WebApi
-```
-
-Production dosyasini kontrol et:
-
-```powershell
-Get-Content .\src\FurpaMerkezApi.WebApi\appsettings.Production.json
-```
-
-Neden?
-
-```text
-API baska DB'ye bakiyorsa UI'da gordugun veri ile senin sorguladigin veri farkli cikar.
-Silindi sandigin kayit baska server/database uzerinden gelmeye devam edebilir.
-```
-
-Canli servis hangi klasorden calisiyor kontrolu:
-
-```powershell
-Get-CimInstance Win32_Process |
-  Where-Object { $_.CommandLine -like "*FurpaMerkezApi*" } |
-  Format-List ProcessId,ExecutablePath,CommandLine
-```
-
-Neden?
-
-```text
-Deploy ettigini sandigin kod ile calisan servis farkli klasorden kalkmis olabilir.
-CommandLine icindeki path ve environment appsettings secimini netlestirir.
-```
+[Profil tablosundan](PRODUCTION_HAZIRLIK.md) okuma ve yazma hedeflerini ayrı belirleyin. Parola veya bağlantı dizesini terminal çıktısına dökmeyin. Hedef SQL oturumunda `SELECT @@SERVERNAME AS server_name, DB_NAME() AS database_name;` ile bağlandığınız sunucuyu ve veritabanını doğrulayın. IIS sitesinin fiziksel yolunu, ortam adını ve uygulamanın etkin ayarlarını da karşılaştırın.
 
 ## Permission Sistemi
 
@@ -369,7 +330,7 @@ docs/UI_API_DOKUMANI.md
 8. Gerekiyorsa ozel rehber ekle:
 
 ```text
-docs/ORNEK_MODUL_REHBERI.md
+docs/MODUL_REHBERI.md
 ```
 
 9. Test ekle veya mevcut testleri guncelle.
@@ -411,14 +372,7 @@ Snapshot istemedigin degisiklikler aldiysa.
 Migration dosyasi henuz DB'ye uygulanmadiysa.
 ```
 
-Zorla geri al:
-
-```powershell
-dotnet ef migrations remove --force `
-  --project .\src\FurpaMerkezApi.Infrastructure `
-  --startup-project .\src\FurpaMerkezApi.WebApi `
-  --context AuthDbContext
-```
+Uygulanmış migration için önce hedef geçmişini inceleyin. Paylaşılan ortamda migration dosyasını kaldırmak yerine test edilmiş bir düzeltme geçişi hazırlayın.
 
 Pending model kontrolu:
 
@@ -435,30 +389,13 @@ Beklenen sonuc:
 No changes have been made to the model since the last migration.
 ```
 
-DB'ye migration uygula:
+Bu çıktı modelle son snapshot arasındaki farkı gösterir. Hedefin şema durumunu [yayın kontrol listesindeki](CANLIYA_GECIS_KONTROL_LISTESI.md) geçmiş sorgusuyla karşılaştırın. Aşağıdaki komut yalnız SQL dosyası üretir. Öncesinde araçları `dotnet tool restore` ile hazırlayın.
 
 ```powershell
-dotnet ef database update `
-  --project .\src\FurpaMerkezApi.Infrastructure `
-  --startup-project .\src\FurpaMerkezApi.WebApi `
-  --context AuthDbContext
+dotnet ef migrations script --idempotent --context AuthDbContext --project src/FurpaMerkezApi.Infrastructure --startup-project src/FurpaMerkezApi.WebApi --output "$env:TEMP/Furpa-Auth-review.sql"
 ```
 
-Onemli `--no-build` notu:
-
-```text
-Migration dosyasini elle duzelttiysen once dotnet build calistir.
-Sonra dotnet ef ... --no-build kullan.
-Aksi halde eski derlenmis DLL calisir ve duzelttigin migration degil eski hali uygulanir.
-```
-
-Guvenli sira:
-
-```powershell
-dotnet build .\FurpaMerkezApi.sln --no-restore
-dotnet ef migrations has-pending-model-changes --project .\src\FurpaMerkezApi.Infrastructure --startup-project .\src\FurpaMerkezApi.WebApi --context AuthDbContext --no-build
-dotnet ef database update --project .\src\FurpaMerkezApi.Infrastructure --startup-project .\src\FurpaMerkezApi.WebApi --context AuthDbContext --no-build
-```
+`tools/AuthDbMigrator` PostgreSQL kaynağından SQL Server hedefine veri taşıma aracıdır. Günlük EF şema güncellemesi için kullanılmaz.
 
 ## Migration Yazarken Dikkat
 
@@ -549,40 +486,52 @@ Bu sorguyu dogrudan prod DB'de calistirirken filtreyi dar tut.
 TOP, tarih, seri, depo veya cari filtresi olmadan buyuk Mikro tablolarina yuklenme.
 ```
 
-## UI Dokumani Guncelleme
+## Sözleşme, modül ve indeks rehberlerini güncelleme
 
-Her yeni endpoint veya response alaninda ana UI dokumani guncellenir:
+Kaynak API deposundaki `docs` klasörüdür. Modülün iş kuralını, yetkisini, tarih ve depo kapsamını, başarı ve hata örneğini önce ilgili rehberde düzenleyin. Üretilen blokların dışındaki metinler elle yönetilir.
 
-```text
-docs/UI_API_DOKUMANI.md
-```
+| Değişiklik | Güncellenecek yer |
+|---|---|
+| Route, DTO veya action yetkisi | [UI rehberi](UI_API_DOKUMANI.md), örnek istek ve istemci eşlemesi |
+| Ekran, yeni modül veya veri kaynağı | [Modül rehberi](MODUL_REHBERI.md) ve [doküman haritası](README.md) |
+| SQL veya EF indeksi | [İndeks envanteri](MIKRO_SORGU_VE_INDEX_ENVANTERI.md), kullanım gerekçesi, sorgu ve ölçüm |
+| Ayar, worker veya migration | [İşletim](WORKER_YONETIM_VE_MUDAHALE_REHBERI.md), [Production](PRODUCTION_HAZIRLIK.md) ve [yayın](CANLIYA_GECIS_KONTROL_LISTESI.md) |
 
-Ek olarak modul buyukse ozel dokuman ac:
+### 1. API'deki belgeleri üretin
 
-```text
-docs/MANAV_MAL_KABUL_VE_ETIKET_API.md
-docs/KASA_SAYIMI_ICMAL_YETKI_Z_RAPORU_REHBERI.md
-```
-
-UI dokumaninda bulunmasi gerekenler:
-
-```text
-route
-permission
-request modeli
-response modeli
-status kodlari
-depo yetkisi davranisi
-ornek request/response
-UI'nin hangi alani ne icin kullanacagi
-eski route/alias varsa notu
-```
-
-Route degistiğinde arama:
+Depo kökünde aşağıdaki komutları kullanın. İlk geçiş OpenAPI, sözleşme referansı, UI yanıtları, controller dizini ve indeks tablolarını üretir. Test gerçek bir SQL sunucusuna bağlanmadan model ve dosyalardan çalışır. İkinci geçişte üretim kapalıdır.
 
 ```powershell
-rg -n "eski-route|EskiModulAdi|oldPermission" .\src .\docs .\tests
+$project = 'tests/FurpaMerkezApi.WebApi.Tests'
+$filter = 'FullyQualifiedName~ApiDocumentationContractTests'
+$previous = $env:FURPA_UPDATE_API_DOCS
+try {
+    $env:FURPA_UPDATE_API_DOCS = 'true'
+    dotnet test $project --filter $filter
+    if ($LASTEXITCODE) { throw 'Belge üretimi başarısız.' }
+    $env:FURPA_UPDATE_API_DOCS = 'false'
+    dotnet test $project --no-build --filter $filter
+    if ($LASTEXITCODE) { throw 'Belge doğrulaması başarısız.' }
+} finally {
+    $env:FURPA_UPDATE_API_DOCS = $previous
+}
+git diff --stat -- docs
 ```
+
+Yeni SQL dosyasında farklı veritabanı veya DDL biçimi kullanılıyorsa [üreticiyi](../tests/FurpaMerkezApi.WebApi.Tests/Infrastructure/DocumentationInventories.cs) de kontrol edin. Eski indeks kullanım ve süre ölçümleri otomatik yenilenmez.
+
+### 2. Angular ve terminal kopyalarını karşılaştırın
+
+[Sync-ClientDocs.ps1](../tools/Sync-ClientDocs.ps1) varsayılan olarak yalnız farklı dosyaları gösterir. İki istemci klasörünün API deposunun yanında olduğu varsayılır. Farklı yerler için `-ClientRoot` ile klasör dizisi verebilirsiniz.
+
+```powershell
+./tools/Sync-ClientDocs.ps1
+# Farkları inceledikten sonra
+./tools/Sync-ClientDocs.ps1 -Apply
+./tools/Sync-ClientDocs.ps1
+```
+
+Betik istemcide zaten izlenen ortak dosyaları eşitler. Kendi README'lerini ve istemciye özel belgeleri korur. Yeni bir ortak dosya eklerseniz ilk kopyayı ilgili istemcide ayrıca Git'e ekleyin. İstemcideki yerel düzenlemeleri önce kaynakla uzlaştırın. Her depoda `git diff --check` ve `git status --short` ile sonucu kontrol edin.
 
 ## Test Yazma Mantigi
 
@@ -761,7 +710,7 @@ Gercek sifre, connection string, token, API key ve musteriye ozel secret commit 
 [ ] git diff/stat kontrol edildi
 ```
 
-## En Kisa Usta Akisi
+## Teslim öncesi kontrol
 
 Bir isi bitirirken su akisi kullan:
 
@@ -773,12 +722,4 @@ dotnet ef migrations has-pending-model-changes --project .\src\FurpaMerkezApi.In
 git diff --stat
 ```
 
-Eger hepsi temizse:
-
-```text
-Kod calisir.
-Migration unutulmamistir.
-Testler gecmistir.
-Dokuman diff'i gorulmustur.
-Commit icin hazirdir.
-```
+Testlerin atlanan bölümlerini kontrol edin. Model farkı çıkmaması hedef sunucuda migration uygulandığını göstermez. İstemci ve gerçek cihaz kontrollerini [yayın listesine](CANLIYA_GECIS_KONTROL_LISTESI.md) kaydedin.

@@ -144,7 +144,7 @@ Mevcut veritabanı ayarları dosyadaki değerleri geçersiz kılabilir.
 - `BatchSize=100` her silme ve küçültme adımının üst sınırıdır. İlk bakım yaklaşık bir dakika sonra başlar. `IntervalMinutes=10` tur aralığını, `TimeBudgetSeconds=20` tur süresini belirler. Süre aşılırsa sonraki tur kalanı işler.
 - `Enabled=false` bakım ve küçültmeyi durdurur. Kasa ve Trendyol aktarımı sürer.
 
-[Kuyruk boyutu sorgusu](TRENDYOL_GO_KUYRUK_BOYUTU.sql) ile bakım öncesi ve sonrası görev sayılarını ve JSON boyutunu karşılaştırabilirsiniz. Yedi günden eski işler sütunu silme listesi değildir. Başarısız POS işleri de bu sayıya girebilir.
+[Kuyruk boyutu sorgusu](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/TRENDYOL_GO_KUYRUK_BOYUTU.sql) ile bakım öncesi ve sonrası görev sayılarını ve JSON boyutunu karşılaştırabilirsiniz. Yedi günden eski işler sütunu silme listesi değildir. Başarısız POS işleri de bu sayıya girebilir.
 
 ### Aktarım güvenliği
 

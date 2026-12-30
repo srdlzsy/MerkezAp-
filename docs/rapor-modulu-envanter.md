@@ -1,5 +1,7 @@
 # Rapor Modulu Envanteri
 
+Bu belge eski WinForms ekranlarının geçiş incelemesidir. Güncel raporları [modül rehberinde](MODUL_REHBERI.md) ve [API sözleşmesinde](API_SOZLESME_REFERANSI.md) kontrol edin.
+
 Kaynak proje: `Depo Stok Listeleme`
 
 Bu belge, mevcut WinForms projesindeki rapor ve operasyon ekranlarini yeni API yapisina tasimak icin hazirlanmis ayrintili envanterdir. Amac sadece ekran adlarini listelemek degil; her ekranin hangi veritabanina dokundugunu, hangi tablo/fonksiyonlardan beslendigini, hangi parametrelerle calistigini, hangi ciktiyi urettigini ve yeni API'de hangi sinira tasinmasi gerektigini aciklamaktir.

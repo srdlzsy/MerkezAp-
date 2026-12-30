@@ -1,30 +1,32 @@
-# Production Hazirlik
+# Production ve geliştirme ayarları
 
-## Zorunlu ayarlar
+## Hangi değer geçerli?
 
-- `ASPNETCORE_ENVIRONMENT=Production`
-- `ConnectionStrings__AuthConnection`
-- `ConnectionStrings__FurpaConnection`
-- `ConnectionStrings__MikroConnection`
-- `Jwt__SecretKey`
-- Gerekliyse `ConnectionStrings__MikroWriteConnection`
-- Gerekliyse `ConnectionStrings__ShopigoCiroConnection`
-- Gerekliyse `EDespatch__Username`, `EDespatch__Password`
-- Gerekliyse `EInvoice__Username`, `EInvoice__Password`
-- Gerekliyse `AxataSynchronization__Username`, `AxataSynchronization__Password`
-- Gerekliyse `AxataSynchronization__MainEndpointUrl`, `AxataSynchronization__ExtendedEndpointUrl`
-- Gerekliyse `AxataSynchronization__EndpointProbeTimeoutSeconds=5`
+[Program.cs](../src/FurpaMerkezApi.WebApi/Program.cs) temel dosyayı ve ortam dosyasını ASP.NET Core yapılandırmasıyla okur. Ortam değişkenleri ve çalıştırma parametreleri değerleri değiştirebilir. Yalnız Development ortamında ayrıca `appsettings.Local.json` eklenir. Sonrasında katalogda desteklenen alanlar için [API Ayarları](API_RUNTIME_AYAR_YONETIMI.md) kaynağı devreye girebilir. Bir dosyanın içeriği çalışan sunucunun etkin ayarlarının tamamını kanıtlamaz.
 
-## Production davranisi
+| Ayar | Development dosyası | Production dosyası |
+|---|---|---|
+| `Hosting:EnableSwagger` | Açık | Açık |
+| `Hosting:ExposeDiagnosticsOnRoot` | Açık | Kapalı |
+| `Hosting:EnforceHttps` | Kapalı | Kapalı |
+| `Hosting:UseHsts` | Kapalı | Kapalı |
+| `StartupTasks:ApplyAuthMigrations` | Açık | Kapalı |
+| `StartupTasks:SynchronizePermissionCatalog` | Açık | Kapalı |
+| `StartupTasks:SynchronizeWarehouseUsers` | Açık | Kapalı |
 
-- Swagger production'da varsayilan olarak kapali gelir: `Hosting__EnableSwagger=false`
-- Root endpoint production'da detay gizler: `Hosting__ExposeDiagnosticsOnRoot=false`
-- HTTPS redirect production'da varsayilan olarak acik gelir: `Hosting__EnforceHttps=true`
-- Startup veritabani yazma isleri production'da varsayilan olarak kapali gelir:
-- `StartupTasks__ApplyAuthMigrations=false`
-- `StartupTasks__SynchronizePermissionCatalog=false`
-- `StartupTasks__SynchronizeWarehouseUsers=false`
-- Readiness endpoint artik temel veritabani bagimliliklarini gercekten test eder
+[Başlangıç görevleri](../src/FurpaMerkezApi.WebApi/Configuration/WebApplicationExtensions.cs) etkinse uygulama açılırken veritabanına yazabilir. Bir geliştirme ortamını hazırlarken önce tüm bağlantıları ve otomatik işleri izole edin. `appsettings.Local.json` dosyasını yayın paketine veya Git'e eklemeyin.
+
+## Bağlantılar
+
+Production doğrulaması `ConnectionStrings:AuthConnection`, `ConnectionStrings:FurpaConnection`, seçilen Mikro bağlantıları ve `Jwt:SecretKey` değerlerini kontrol eder. `AxataSynchronization:Enabled` açıksa `ConnectionStrings:AxataConnection` gerekir. Shopigo, e-belge, HKS ve Trendyol gibi modüllerin kendi bağımlılıklarını ayrıca kontrol edin. Ortam değişkeninde anahtar ayıracı çift alt çizgidir, örneğin `ConnectionStrings__AuthConnection`.
+
+| `MikroDatabase:Profile` | Okuma | Yazma |
+|---|---|---|
+| `Test` | `testMikroConnection` | `testMikroConnection` |
+| `Live` | `MikroConnection` | `MikroConnection` |
+| `Split` veya boş | `MikroConnection` | `MikroWriteConnection`, boşsa `testMikroConnection` |
+
+Production ortamında `MikroDatabase:ExpectedDatabase` doluysa seçilen bağlantıların veritabanı adları bu değerle karşılaştırılır. Mikro profilinin seçimi Auth, Furpa, AXATA, Shopigo ve dış servisleri değiştirmez. [Veri akışı](PROJE_GENEL_ISLEYISI.md) · [Yayın sırası](CANLIYA_GECIS_KONTROL_LISTESI.md).
 
 ## Mikro API yazma audit
 
@@ -66,27 +68,12 @@
 - AppPool adi farkliysa komuttaki `FurpaMerkezApi(Serdal)` kismini IIS'teki gercek Application Pool adiyla degistir.
 - `OperationsExport__BasePath` bos birakilirsa varsayilan yol publish klasoru altindaki `App_Data\\OperationsExports` olur; bu klasor de ayni sekilde yazma izni ister.
 
-## Reverse proxy
+## Ağ ve sağlık kontrolü
 
-- IIS, Nginx, YARP ya da load balancer arkasinda calisacaksa forwarded headers destegi acik gelir
-- Varsayilan production ayari:
-- `ReverseProxy__Enabled=true`
-- `ReverseProxy__TrustAllNetworks=true`
-- Daha siki guvenlik icin bu ayari kapatip sadece proxy IP'lerini ver:
-- `ReverseProxy__TrustAllNetworks=false`
-- `ReverseProxy__KnownProxies__0=10.0.0.10`
+Production dosyasında `ReverseProxy:Enabled` ve `ReverseProxy:TrustAllNetworks` kapalıdır. Önünde proxy varsa gerçek ağ yolunu doğrulayın ve yalnız güvenilen proxy adreslerini tanımlayın. HTTPS yönlendirmesi ve HSTS için IIS, proxy ve uygulama katmanlarını birlikte kontrol edin. Swagger erişimini hedef ağ ve erişim politikasına göre sınırlandırın.
 
-## HTTPS
-
-- Uygulama reverse proxy arkasinda calisacaksa TLS'i proxy'de sonlandir
-- Uygulama kendi icinde redirect yapacaksa `Hosting__EnforceHttps=true`
-- HSTS production'da varsayilan acik: `Hosting__UseHsts=true`
-
-## Saglik endpointleri
-
-- `GET /health/live`
-- `GET /health/ready`
-- `ready` auth, furpa, mikro read/write ve varsa shopigo baglantisini test eder
+- `GET /health/live` uygulamanın yanıt verebildiğini gösterir.
+- `GET /health/ready` Auth, Furpa, Mikro okuma ve yazma, kayıtlıysa AXATA ve Shopigo bağlantıları, operasyon dışa aktarma klasörü ve arka plan işleri hakkında sonuç verir. Bir işin bekleyen satırlarını ayrıca [worker ekranından](WORKER_YONETIM_VE_MUDAHALE_REHBERI.md) inceleyin.
 
 ## Loglama
 
@@ -104,10 +91,3 @@
 - `Logging__File__FastReadThresholdMs=1000`
 - `Logging__File__UseBackgroundWriter=true`
 - `Logging__File__MaintenanceEnabled=true` yalnız API log klasörü doğrulandıktan sonra etkinleştirilir.
-
-## Local override
-
-- Repo icine commit etmeden yerel override kullanmak icin:
-- `src/FurpaMerkezApi.WebApi/appsettings.Local.json`
-- Bu dosya `.gitignore` icinde
-- Publish output'una kopyalanmaz, yani local secret dosyasi deploy paketine girmez

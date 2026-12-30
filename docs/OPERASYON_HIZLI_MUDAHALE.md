@@ -12,16 +12,20 @@ rehberlerindeki application lock kontrolleri uygulanir. Runtime ayarindan
 `StockMovementWriteCoordinationEnabled=false` yapmak kontrollu geri donustur;
 tum SQL session'larini topluca sonlandirmak degildir.
 
+## İlk beş dakika
+
+1. Saat, istemci sürümü, şube, HTTP yöntemi ve yolunu alın. Evrak seri/sırası, varsa `clientRequestId` ve yanıtın `correlationId` değerini kaydedin. Yetkilendirme başlığını paylaşmayın.
+2. `/health/live` başarısızsa site ve süreçten başlayın. `/health/ready` başarısızsa bildirilen bağlantı, klasör veya worker'ı inceleyin. İkisi de başarılıysa örnek isteği [günlüklerde](LOG_VE_PERFORMANS_IYILESTIRMELERI.md) bulun.
+3. `403` için eylem yetkisi, istemci türü ve depo kapsamını kontrol edin. `409` için hata kodu ve ilgili evrakı okuyun. Zaman aşımında yeni kimlikle tekrar kaydetmeden önce [işlemin durumunu](TERMINAL_GUVENLI_CREATE_AKISI.md) doğrulayın.
+4. AXATA eksik satırında kaynak ve hedef belgeyi, Trendyol hatasında şube ve paket sonucunu ayrı inceleyin. Bir worker'ın çalışıyor görünmesi son işin başarıyla tamamlandığını göstermez.
+
 ## PDF, Iptal Ve Kapanis Hatalari
 
 - Uyumsoft'un `Could not start conversion`, `wnvinternal` veya `wnvhtmltopdf` hatasi
   e-fatura/e-irsaliye PDF indirme yolunda `502 / UPSTREAM_COMMUNICATION_ERROR` olarak
   doner. Kullaniciya Turkce PDF hizmeti hatasi gosterilir; teknik ayrinti `Warning`
   logunda kalir. Bos veya PDF olmayan dosya yaniti da ayni siniftadir.
-- PDF sorunu icin belgeyi yeniden gondermeyin. Belge durumunu kontrol edin ve
-  Uyumsoft duzeldikten sonra yalniz PDF goruntulemeyi tekrar deneyin. PDF yerine HTML
-  otomatik dondurulmez. Normal belge bulunamadi/kimlik dogrulama retleri bu PDF
-  donusturucu siniflandirmasina dahil edilmez; mevcut davranisini korur.
+- PDF hatasında belgeyi yeniden göndermeyin. Kullanıcı **Alternatif görünümü aç** ile izole HTML görünümünü açıp yazdırabilir. Fatura görünümü başarıyla açıldığında yazdırıldı işareti için mevcut güncelleme yetkisi uygulanır. [E-belge rehberi](E_FATURA_E_IRSALIYE_SERVIS_DOKUMANI.md).
 - `400` ve posta kodu eksik uyarisi varsa mesajdaki cari/adres veya depo kartinin
   posta kodunu Mikro'da tamamlayin. Bu kontrol gonderimden once yapilir.
 - Shopigo promosyon veya fatura Mikro durum sorgusunda istegin iptal token'i

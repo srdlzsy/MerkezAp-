@@ -133,9 +133,9 @@ Yetki, kullaniciya bagli depo ve canli API ayarlari sonucu degistirebilir.
 ## Kapsam disi ve ayrintili rehberler
 
 - `Alinan Firma Siparisleri` ve `Alinan Depo Siparisleri` icindeki genel `POST /` create rotalari su an `501 Not Implemented` doner; bunlar calisan yeni kayit ekranlari degildir.
-- Manav modlari ve miktar baglantisi: [MANAV_KASA_SIPARIS_SEVK_AKISI.md](MANAV_KASA_SIPARIS_SEVK_AKISI.md)
-- Firma kabul istisnalari: [FIRMA_MAL_KABUL_SENARYO.md](FIRMA_MAL_KABUL_SENARYO.md)
+- Manav modlari ve miktar baglantisi: [MANAV_KASA_SIPARIS_SEVK_AKISI.md](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/MANAV_KASA_SIPARIS_SEVK_AKISI.md)
+- Firma kabul istisnalari: [FIRMA_MAL_KABUL_SENARYO.md](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/FIRMA_MAL_KABUL_SENARYO.md)
 - Depo kabul farklari: [DEPO_MAL_KABUL_ISLEYIS.md](DEPO_MAL_KABUL_ISLEYIS.md)
-- Guvenli tekrar ve belirsiz sonuc: [TERMINAL_GUVENLI_CREATE_AKISI.md](TERMINAL_GUVENLI_CREATE_AKISI.md)
-- SKT gozlem kurallari: [SKT_RAF_KONTROLU.md](SKT_RAF_KONTROLU.md)
-- Barkod, terazi ve urun arama ayrintilari: [BARKOD_COZUMLEME_VE_ARAMA_REHBERI.md](BARKOD_COZUMLEME_VE_ARAMA_REHBERI.md)
+- Guvenli tekrar ve belirsiz sonuc: [TERMINAL_GUVENLI_CREATE_AKISI.md](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/TERMINAL_GUVENLI_CREATE_AKISI.md)
+- SKT gozlem kurallari: [SKT_RAF_KONTROLU.md](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/SKT_RAF_KONTROLU.md)
+- Barkod, terazi ve urun arama ayrintilari: [BARKOD_COZUMLEME_VE_ARAMA_REHBERI.md](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/BARKOD_COZUMLEME_VE_ARAMA_REHBERI.md)

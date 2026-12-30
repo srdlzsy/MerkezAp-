@@ -1,64 +1,50 @@
-# FurpaMerkezApi
+# Furpa Merkez API
 
-Furpa merkez operasyonlari icin gelistirilen `.NET 9` Web API projesidir. Sistem
-kimlik/yetki ve merkez uygulama verileri icin `FurpaMerkezDb` veritabanini,
-operasyonel stok, cari, fatura, sevk ve siparis verileri icin Mikro SQL Server
-veritabanini kullanir.
+Şubeler, merkez ve depolar aynı API üzerinden sipariş, sevk, mal kabul, stok, kasa, muhasebe ve e-belge işlemlerini yürütür. İstemciler Angular ve el terminalidir.
 
-## Hizli Baslangic
+**İlk gün** → [Doküman haritası](docs/README.md) · [Ekrandan koda modül rehberi](docs/MODUL_REHBERI.md) · [Veri kaynakları](docs/PROJE_GENEL_ISLEYISI.md)
+
+**Canlıda sorun** → [İlk müdahale](docs/OPERASYON_HIZLI_MUDAHALE.md) · [Arka plan işleri](docs/WORKER_YONETIM_VE_MUDAHALE_REHBERI.md) · [İndeksler](docs/MIKRO_SORGU_VE_INDEX_ENVANTERI.md)
+
+## İlk doğrulama
+
+[global.json](global.json) SDK sürümünü ve geçiş politikasını belirler. Web API ve testlerin hedefi `net9.0`. Depo kökünde PowerShell kullanın.
 
 ```powershell
-dotnet build FurpaMerkezApi.sln
+dotnet --version
+dotnet --list-runtimes
+dotnet restore FurpaMerkezApi.sln
+dotnet build FurpaMerkezApi.sln --no-restore
+dotnet test tests/FurpaMerkezApi.WebApi.Tests --no-build --filter "FullyQualifiedName~ApiDocumentationContractTests"
+```
+
+Sözleşme testi uygulamanın test sunucusunu kullanır. Rota, yanıt şeması, modül dizini ve indeks envanterinin kaynaklarla uyumunu denetler. API'yi gerçek bağlantılarla başlatmanız gerekmez.
+
+## Yerel API'yi çalıştırmadan önce
+
+**Development ayarlarında migration, yetki kataloğu ve depo kullanıcısı senkronizasyonu açıktır.** Yanlış hedefe bağlanmak uygulama açılırken veri yazabilir.
+
+1. [Ayarların nasıl yüklendiğini](docs/PRODUCTION_HAZIRLIK.md) okuyun. `src/FurpaMerkezApi.WebApi/appsettings.Local.json` yalnız Development ortamında yüklenir. Parola, anahtar, gerçek bağlantı dizesi ve erişim token'ı commit etmeyin.
+2. Auth, Furpa ve Mikro bağlantılarını izole test hedeflerine yönlendirin. `MikroDatabase:Profile=Test` yalnız Mikro bağlantılarını değiştirir. Diğer bağlantıları, etkin worker'ları ve dış servislere yazma ayarlarını ayrıca kontrol edin.
+3. İlk incelemede açılışta veri değişmesini istemiyorsanız üç `StartupTasks` değerini kapalı tutun. Bu durumda test veritabanının şema ve yetki hazırlığını önceden tamamlayın.
+
+```powershell
 dotnet run --project src/FurpaMerkezApi.WebApi --launch-profile http
 ```
 
-Swagger:
-
-```text
-http://localhost:5228/swagger
-```
-
-## Dokumantasyon
-
-Tum teknik ve operasyonel dokumanlar [docs](docs/README.md) klasorundedir.
-
-Ilk bakilacak dosyalar:
-
-- [docs/PROJE_GENEL_ISLEYISI.md](docs/PROJE_GENEL_ISLEYISI.md)
-- [docs/UI_API_DOKUMANI.md](docs/UI_API_DOKUMANI.md)
-- [docs/YENI_MENU_YETKI_MIGRATION_REHBERI.md](docs/YENI_MENU_YETKI_MIGRATION_REHBERI.md)
-- [docs/OPERASYON_HIZLI_MUDAHALE.md](docs/OPERASYON_HIZLI_MUDAHALE.md)
-
-## Katmanlar
-
-- `Domain`: entity ve domain modelleri.
-- `Application`: use-case kontratlari, DTO'lar, servis abstraction'lari ve permission katalogu.
-- `Infrastructure`: EF DbContext'leri, Mikro sorgulari, dis servis entegrasyonlari ve use-case implementasyonlari.
-- `WebApi`: controller'lar, auth, Swagger ve HTTP middleware.
-
-## Gelistirme Notlari
-
-- Yeni moduller `module > menu > action` standardina gore eklenir.
-- Route, permission code ve menu yapisi ayni isimlendirme mantigini izler.
-- Mikro sorgulari ve dis servis cagrilari `Infrastructure` tarafinda kalir.
-- Secret, connection string, JWT key ve entegrasyon sifreleri repoya yazilmaz.
-- Lokal secret ihtiyaci icin `src/FurpaMerkezApi.WebApi/appsettings.Local.json` kullanilir.
-
-## GitHub'a Gondermeden Once
+İkinci PowerShell penceresinden kontrol edin.
 
 ```powershell
-git status
-./tools/verify.ps1
+Invoke-RestMethod http://localhost:5228/health/live
+Invoke-RestMethod http://localhost:5228/health/ready
 ```
 
-`appsettings.Local.json` veya gercek secret iceren herhangi bir dosyanin staged
-olmadigini kontrol et.
+İlk çağrı süreç yanıtını, ikinci çağrı bağımlılıkların hazır olmasını sınar. Development profilinde [Swagger](http://localhost:5228/swagger) kullanılabilir.
 
-`verify.ps1` restore, Release build, tum testler ve gecisli NuGet guvenlik
-taramasini birlikte calistirir. SQL Server concurrency testi varsayilan olarak
-atlanir. Testi SQL Server uzerinde gecici bir veritabaninda calistirmak icin
-yalniz test veritabani olusturma/silme yetkili bir `master` baglantisini
-`FURPA_SQLSERVER_TEST_CONNECTION` ortam degiskeninde verin. Windows LocalDB
-alternatifi icin `FURPA_RUN_LOCALDB_TESTS=true` kullanilabilir. Test benzersiz
-`FurpaOfflineTest_*` veritabani olusturur ve sonunda siler; uygulama
-veritabanlarinda calismaz.
+## İlk değişiklik
+
+[Controller](src/FurpaMerkezApi.WebApi/Controllers) → [istek ve yanıt](src/FurpaMerkezApi.Application/Modules) → [iş kuralı ve sorgu](src/FurpaMerkezApi.Infrastructure/Modules) → [test](tests). Kalıcı varlıklar [Domain](src/FurpaMerkezApi.Domain) katmanındadır. Yeni bir sayfa için eylem yetkisiyle depo kapsamını birlikte doğrulayın.
+
+- [Geliştirici rehberi](docs/GELISTIRICI_DEVAM_REHBERI.md) geliştirme, sözleşme üretimi ve test komutlarını açıklar.
+- [tools/verify.ps1](tools/verify.ps1) restore, Release derlemesi, test ve geçişli bağımlılık taramasını çalıştırır. SQL Server testleri ayrıca yapılandırılır. Sadece geçici veritabanı oluşturup silebilen test ortamını kullanın.
+- [Yayın kontrol listesi](docs/CANLIYA_GECIS_KONTROL_LISTESI.md) sürüm, migration, doğrulama ve geri dönüş adımlarını içerir.

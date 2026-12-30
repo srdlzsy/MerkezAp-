@@ -127,8 +127,8 @@ Muhasebe satirlari `cha_evrak_tip=60`, `cha_fileid=51`, `cha_cinsi=5`, seri `X` 
 
 | Endpoint / Islem | Birinci Kaynak | Tamamlayici Kaynak | Sonuc |
 |---|---|---|---|
-| `GET /api/ayarlar/kasa-pos-terminalleri` | Furpa `CashRegistryDetails` | Furpa `CashRegisterDetails` | Fiziksel kasa ve bagli POS satirlari |
-| `GET /api/ayarlar/kasa-pos-terminalleri/banka-secenekleri` | Furpa `PaymentTypes` | `PaymentGenus=1` | Banka secenekleri |
+| `GET /api/ayar-islemleri/kasa-pos-terminalleri/kasalar/{cashNo}/terminaller?branchNo=101` | Furpa `CashRegistryDetails` | Furpa `CashRegisterDetails` | Seçili şube ve kasaya bağlı POS satırları |
+| `GET /api/ayar-islemleri/kasa-pos-terminalleri/secenekler` | Furpa `PaymentTypes` | `terminalBanks` | Banka seçenekleri. Kasa türleri aynı yanıtta `cashTypes` alanındadır. |
 | `GET /api/kasa-islemleri/kasa-sayimlari/kasalar` | Furpa `CashRegistryDetails` | Sube filtresi | Fiziksel kasa listesi |
 | `GET /api/kasa-islemleri/kasa-sayimlari/odeme-tipleri/banka` | Furpa `CashRegisterDetails` | Furpa `PaymentTypes` | Kasaya bagli banka/POS terminal secenekleri; `PaymentTypeNo=2` Halkbank icmal satiri bu secim listesinden haric tutulur |
 | `GET /api/kasa-islemleri/kasa-sayimlari/odeme-tipleri/yemek-ceki` | Furpa `PaymentTypes` | `PaymentGenus=2` | Yemek ceki secenekleri |

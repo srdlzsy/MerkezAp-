@@ -1,5 +1,7 @@
 # Fatura Gonderim Sistemi
 
+Gönderimde [güncel servis davranışlarını](E_FATURA_E_IRSALIYE_SERVIS_DOKUMANI.md) ve [API sözleşmesini](API_SOZLESME_REFERANSI.md) esas alın. Aşağıdaki inceleme tarihli teknik arka planı anlatır.
+
 Bu dokuman, `fatura-gonderimi` modulunun 2026-07-08 itibariyla kodda gorulen
 durumunu, hangi katmanlardan gectigini ve ileride sorun cikarmamasi icin dikkat
 edilmesi gereken noktalarini anlatir.

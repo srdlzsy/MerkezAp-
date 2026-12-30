@@ -53,7 +53,7 @@ aittir; yeniden baslatmada sifirlanir. Birden fazla instance varsa hepsi incelen
 | `invoice-viewing-scheduler` | Fatura senkronizasyonunu tanimli saatlerde kuyruga alir. | `FaturaGoruntuleme:AutomaticSynchronization`. |
 | `operations-file-generation` | Terazi, urun/barkod/PLU, kasiyer, promosyon ve cari dosyalarini hazirlar. | Operasyon dosyasi hazirlama istegi. |
 | `database-incident-collector` | SQL blokaj, uzun sorgu ve transaction bulgularini toplar. | `DatabaseMonitoring.Enabled`. |
-| `api-file-log-maintenance` | API loglarını sıkıştırır ve saklama süresi dolanları temizler. [Kota ve disk uyarısı için müdahale](LOG_VE_PERFORMANS_IYILESTIRMELERI.md) | API başladıktan 30 saniye sonra, ardından saatlik. `Logging:File:Enabled` ve `MaintenanceEnabled` açık olmalı. |
+| `api-file-log-maintenance` | API loglarını sıkıştırır ve saklama süresi dolanları temizler. [Kota ve disk uyarısı için müdahale](https://github.com/srdlzsy/MerkezAp-/blob/main/docs/LOG_VE_PERFORMANS_IYILESTIRMELERI.md) | API başladıktan 30 saniye sonra, ardından saatlik. `Logging:File:Enabled` ve `MaintenanceEnabled` açık olmalı. |
 | `api-runtime-settings-refresh` | Auth DB ayar surumunu kontrol edip etkin API ayarlarini yeniler. | Runtime konfigurasyon saglayicisi kayitliysa, yaklasik 10 saniyede bir. |
 
 Bu envanter 14 `BackgroundService` sinifini kapsar. Runtime ayar saglayicisi
