@@ -26,6 +26,24 @@ public sealed class YeniKasaAnalizleriTests : IDisposable
         .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
     private readonly YeniKasaAnalizleriService service;
 
+    [Fact]
+    public async Task Subeler_UsesActiveShopigoBranchesAndIsolatesScopedCache()
+    {
+        db.Branches.AddRange(
+            new ShopigoBranch { DepoId = 102, Name = " Test 2 " },
+            new ShopigoBranch { DepoId = 102, Name = "Duplicate" },
+            new ShopigoBranch { DepoId = 103, DeletedAt = Day },
+            new ShopigoBranch { DepoId = 0 });
+        await db.SaveChangesAsync();
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var sut = new YeniKasaAnalizleriService(db, mikro, furpa, cache);
+        var all = await sut.GetSubelerAsync(null, default);
+        Assert.Equal(new[] { 101, 102 }, all.Select(b => b.BranchNo));
+        Assert.Equal("Test 2", Assert.Single(await sut.GetSubelerAsync(102, default)).BranchName);
+        Assert.Empty(await sut.GetSubelerAsync(103, default));
+        Assert.Equal(101, Assert.Single(await sut.GetSubelerAsync(101, default)).BranchNo);
+    }
+
     public YeniKasaAnalizleriTests()
     {
         service = new(db, mikro, furpa);

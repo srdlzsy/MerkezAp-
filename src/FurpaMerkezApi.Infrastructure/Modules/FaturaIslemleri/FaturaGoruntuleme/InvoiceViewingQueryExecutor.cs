@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Data;
 using System.Diagnostics;
 using System.Text.Json;
@@ -429,6 +430,13 @@ public sealed partial class InvoiceViewingQueryExecutor(
         }
     }
 
+    private readonly record struct PurchaseLookup(
+        string ConnectionString, DateTime Start, DateTime EndExclusive, int Timeout,
+        string Uuids, string Invoices, string Orders);
+
+    // Share only identical, in-flight SELECTs. No completed invoice status is cached.
+    private static readonly ConcurrentDictionary<PurchaseLookup, Lazy<Task<MikroPurchaseIndex>>> PendingPurchases = new();
+
     private async Task<MikroPurchaseIndex> LoadMikroPurchaseIndexAsync(
         string connectionString,
         IReadOnlyList<InvoiceViewingListItemDto> items,
@@ -436,19 +444,47 @@ public sealed partial class InvoiceViewingQueryExecutor(
         DateTime nextEndDate,
         CancellationToken cancellationToken)
     {
-        // Keep every candidate for the existing ambiguity checks. Never join raw page rows
-        // to amounts: repeated invoice numbers would multiply the sum.
-        var filterCandidates = items.Count <= 500;
-        const string candidateJoins = """
-            LEFT JOIN (SELECT DISTINCT [value] COLLATE Latin1_General_100_CI_AS AS uuid FROM OPENJSON(@uuids)) u
-                ON u.uuid = LTRIM(RTRIM(c.cha_uuid)) COLLATE Latin1_General_100_CI_AS
-            LEFT JOIN (SELECT DISTINCT [value] COLLATE Latin1_General_100_CI_AS AS invoice FROM OPENJSON(@invoices)) b
-                ON b.invoice = LTRIM(RTRIM(c.cha_belge_no)) COLLATE Latin1_General_100_CI_AS
-            LEFT JOIN (SELECT DISTINCT CONVERT(int,[value]) AS seq FROM OPENJSON(@orders)) o
-                ON o.seq = c.cha_evrakno_sira
-            """;
-        const string candidateFilter = "AND (u.uuid IS NOT NULL OR b.invoice IS NOT NULL OR o.seq IS NOT NULL)";
-        var sql = $"""
+        // A key wider than the corresponding Mikro column must not be truncated to another invoice's key.
+        static string[] Keys(IEnumerable<string?> values, int width) => values
+            .Select(value => value?.Trim())
+            .OfType<string>()
+            .Where(value => value.Length > 0 && value.Length <= width)
+            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
+
+        var uuids = Keys(items.Select(item => item.DocumentId), 40);
+        var invoices = Keys(items.Select(item => item.InvoiceId), 50);
+        if (uuids.Length == 0 && invoices.Length == 0) return new MikroPurchaseIndex();
+        var orders = invoices.Select(InvoiceOrder).Where(order => order > 0).Distinct().Order().ToArray();
+        var lookup = new PurchaseLookup(connectionString, startDate, nextEndDate,
+            Math.Clamp(configuration?.GetValue<int?>("DatabaseCommandTimeouts:MikroReadSeconds") ?? 120, 30, 600),
+            JsonSerializer.Serialize(uuids), JsonSerializer.Serialize(invoices), JsonSerializer.Serialize(orders));
+
+        var own = new Lazy<Task<MikroPurchaseIndex>>(() => ReadPurchasesAsync(lookup, cancellationToken));
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var current = PendingPurchases.GetOrAdd(lookup, own);
+            try
+            {
+                if (current == own) return await own.Value;
+                return await current.Value.WaitAsync(cancellationToken);
+            }
+            catch (OperationCanceledException) when (current != own && !cancellationToken.IsCancellationRequested)
+            {
+                // The owner disconnected. Remaining callers elect a new owner.
+                PendingPurchases.TryRemove(new(lookup, current));
+            }
+            finally
+            {
+                if (current == own) PendingPurchases.TryRemove(new(lookup, own));
+            }
+        }
+    }
+
+    private static async Task<MikroPurchaseIndex> ReadPurchasesAsync(PurchaseLookup lookup, CancellationToken cancellationToken)
+    {
+        // Semi-joins retain every candidate exactly once, even if several keys match the same movement.
+        const string sql = """
             SELECT
                 LTRIM(RTRIM(ISNULL(c.cha_evrakno_seri, ''))) AS DocumentSerie,
                 ISNULL(c.cha_evrakno_sira, 0) AS DocumentOrderNo,
@@ -457,15 +493,22 @@ public sealed partial class InvoiceViewingQueryExecutor(
                 LTRIM(RTRIM(ISNULL(h.cari_vdaire_no, ''))) AS CustomerVkn,
                 CONVERT(decimal(18, 2), SUM(ISNULL(c.cha_meblag, 0))) AS TotalAmount,
                 MIN(CAST(c.cha_tarihi AS date)) AS DocumentDate
-            FROM dbo.CARI_HESAP_HAREKETLERI AS c WITH (READUNCOMMITTED)
-            LEFT JOIN dbo.CARI_HESAPLAR AS h WITH (READUNCOMMITTED)
-                ON h.cari_kod = c.cha_kod
-            {(filterCandidates ? candidateJoins : "")}
-            WHERE c.cha_tarihi >= @startDate
-              AND c.cha_tarihi < @nextEndDate
-              AND c.cha_evrak_tip IN (0, 61)
-              AND ISNULL(c.cha_iptal, 0) = 0
-              {(filterCandidates ? candidateFilter : "")}
+            FROM (
+                SELECT cha_evrakno_seri, cha_evrakno_sira, cha_belge_no, cha_uuid, cha_meblag, cha_tarihi, cha_kod
+                FROM dbo.CARI_HESAP_HAREKETLERI WITH (READUNCOMMITTED)
+                WHERE cha_tarihi >= @startDate AND cha_tarihi < @nextEndDate
+                  AND cha_evrak_tip IN (0, 61) AND ISNULL(cha_iptal, 0) = 0
+                  AND (
+                    LTRIM(RTRIM(cha_uuid)) COLLATE Latin1_General_100_CI_AS IN (
+                        SELECT [value] COLLATE Latin1_General_100_CI_AS
+                        FROM OPENJSON(@uuids) WITH ([value] nvarchar(40) '$'))
+                    OR LTRIM(RTRIM(cha_belge_no)) COLLATE Latin1_General_100_CI_AS IN (
+                        SELECT [value] COLLATE Latin1_General_100_CI_AS
+                        FROM OPENJSON(@invoices) WITH ([value] nvarchar(50) '$'))
+                    OR cha_evrakno_sira IN (SELECT [value] FROM OPENJSON(@orders) WITH ([value] int '$'))
+                  )
+            ) AS c
+            LEFT JOIN dbo.CARI_HESAPLAR AS h WITH (READUNCOMMITTED) ON h.cari_kod = c.cha_kod
             GROUP BY
                 LTRIM(RTRIM(ISNULL(c.cha_evrakno_seri, ''))),
                 ISNULL(c.cha_evrakno_sira, 0),
@@ -474,22 +517,14 @@ public sealed partial class InvoiceViewingQueryExecutor(
                 LTRIM(RTRIM(ISNULL(h.cari_vdaire_no, '')));
             """;
 
-        var timeout = Math.Clamp(configuration?.GetValue<int?>("DatabaseCommandTimeouts:MikroReadSeconds") ?? 120, 30, 600);
-        await using var connection = new SqlConnection(connectionString);
+        await using var connection = new SqlConnection(lookup.ConnectionString);
         await connection.OpenAsync(cancellationToken);
-        await using var command = new SqlCommand(sql, connection) { CommandTimeout = timeout };
-        command.Parameters.Add("@startDate", SqlDbType.DateTime).Value = startDate;
-        command.Parameters.Add("@nextEndDate", SqlDbType.DateTime).Value = nextEndDate;
-
-        if (filterCandidates)
-        {
-            var invoiceIds = items.Select(x => x.InvoiceId?.Trim()).Where(x => !string.IsNullOrEmpty(x)).Distinct().ToArray();
-            command.Parameters.Add("@uuids", SqlDbType.NVarChar, -1).Value =
-                JsonSerializer.Serialize(items.Select(x => x.DocumentId?.Trim()).Distinct());
-            command.Parameters.Add("@invoices", SqlDbType.NVarChar, -1).Value = JsonSerializer.Serialize(invoiceIds);
-            command.Parameters.Add("@orders", SqlDbType.NVarChar, -1).Value =
-                JsonSerializer.Serialize(invoiceIds.Select(InvoiceOrder).Where(x => x > 0).Distinct());
-        }
+        await using var command = new SqlCommand(sql, connection) { CommandTimeout = lookup.Timeout };
+        command.Parameters.Add("@startDate", SqlDbType.DateTime).Value = lookup.Start;
+        command.Parameters.Add("@nextEndDate", SqlDbType.DateTime).Value = lookup.EndExclusive;
+        command.Parameters.Add("@uuids", SqlDbType.NVarChar, -1).Value = lookup.Uuids;
+        command.Parameters.Add("@invoices", SqlDbType.NVarChar, -1).Value = lookup.Invoices;
+        command.Parameters.Add("@orders", SqlDbType.NVarChar, -1).Value = lookup.Orders;
 
         var index = new MikroPurchaseIndex();
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);

@@ -112592,6 +112592,92 @@
         ]
       }
     },
+    "/api/kasa-islemleri/yeni-kasa-analizleri/subeler": {
+      "get": {
+        "tags": [
+          "YeniKasaAnalizleri"
+        ],
+        "responses": {
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Microsoft.AspNetCore.Mvc.ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaSubeDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaSubeDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaSubeDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "Bearer": [ ]
+          }
+        ],
+        "x-permissions": [
+          "kasa-islemleri.yeni-kasa-analizleri.list"
+        ]
+      }
+    },
     "/api/kasa-islemleri/yeni-kasa-analizleri/promosyon-analizi": {
       "get": {
         "tags": [
@@ -142645,6 +142731,20 @@
             "nullable": true
           },
           "cashRegisterNo": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri.YeniKasaSubeDto": {
+        "type": "object",
+        "properties": {
+          "branchNo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "branchName": {
             "type": "string",
             "nullable": true
           }

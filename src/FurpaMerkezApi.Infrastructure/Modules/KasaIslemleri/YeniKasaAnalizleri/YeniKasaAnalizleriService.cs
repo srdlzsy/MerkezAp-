@@ -20,6 +20,26 @@ public sealed partial class YeniKasaAnalizleriService(
     private const string CheckVoucherMethodName = "Hediye / Alışveriş Çeki";
     private const int MaxTake = 2000;
 
+    public async Task<IReadOnlyCollection<YeniKasaSubeDto>> GetSubelerAsync(
+        int? warehouseNo, CancellationToken cancellationToken)
+    {
+        var cacheKey = (nameof(YeniKasaAnalizleriService), nameof(GetSubelerAsync), warehouseNo);
+        if (dashboardCache != null && dashboardCache.TryGetValue(cacheKey, out YeniKasaSubeDto[]? cached) && cached != null)
+            return cached;
+
+        var rows = await shopigoCiroDbContext.Branches.AsNoTracking()
+            .Where(b => b.DeletedAt == null && b.DepoId > 0 && (!warehouseNo.HasValue || b.DepoId == warehouseNo))
+            .OrderBy(b => b.DepoId).ThenBy(b => b.Id)
+            .Select(b => new { b.DepoId, b.Name })
+            .ToArrayAsync(cancellationToken);
+        var branches = rows.GroupBy(b => b.DepoId)
+            .Select(group => new YeniKasaSubeDto(group.Key,
+                group.Select(b => b.Name?.Trim()).FirstOrDefault(name => !string.IsNullOrEmpty(name)) ?? $"Şube {group.Key}"))
+            .ToArray();
+        dashboardCache?.Set(cacheKey, branches, TimeSpan.FromMinutes(1));
+        return branches;
+    }
+
     public async Task<IReadOnlyCollection<YeniKasaCiroOzetItemDto>> GetCiroOzetiAsync(
         YeniKasaAnalizRequest request,
         CancellationToken cancellationToken)

@@ -135,11 +135,8 @@ public sealed partial class YeniKasaAnalizleriService
         YeniKasaAnalizRequest scope, IReadOnlyCollection<YeniKasaSaglikOzetItemDto> health,
         CancellationToken cancellationToken)
     {
-        var branches = await shopigoCiroDbContext.Branches.AsNoTracking()
-            .Where(b => b.DeletedAt == null && b.DepoId > 0 &&
-                        (!scope.WarehouseNo.HasValue || b.DepoId == scope.WarehouseNo))
-            .Select(b => new { b.DepoId, b.Name }).ToArrayAsync(cancellationToken);
-        var names = branches.GroupBy(b => b.DepoId).ToDictionary(g => g.Key, g => g.First().Name ?? "");
+        var branches = await GetSubelerAsync(scope.WarehouseNo, cancellationToken);
+        var names = branches.ToDictionary(b => b.BranchNo, b => b.BranchName);
         if (names.Count == 0)
         {
             return [];

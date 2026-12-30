@@ -22,6 +22,13 @@ public sealed class YeniKasaAnalizleriController(
     private const string MenuName = "YeniKasaAnalizleri";
     private const string ListPolicy = "kasa-islemleri.yeni-kasa-analizleri.list";
 
+    [HttpGet("subeler")]
+    [Authorize(Policy = ListPolicy)]
+    [ProducesResponseType(typeof(IReadOnlyCollection<YeniKasaSubeDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyCollection<YeniKasaSubeDto>>> Subeler(CancellationToken cancellationToken) =>
+        Ok(await yeniKasaAnalizleriService.GetSubelerAsync(
+            User.ResolveWarehouseScopeForPolicy(null, ListPolicy), cancellationToken));
+
     [HttpGet("promosyon-analizi")]
     [Authorize(Policy = ListPolicy)]
     [Authorize(Policy = "kasa-islemleri.yeni-kasa-analizleri.promosyon-analizi")]

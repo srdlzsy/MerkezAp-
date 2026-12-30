@@ -1,5 +1,7 @@
 namespace FurpaMerkezApi.Application.Modules.KasaIslemleri.YeniKasaAnalizleri;
 
+public sealed record YeniKasaSubeDto(int BranchNo, string BranchName);
+
 public sealed record YeniKasaAnalizRequest(
     int? WarehouseNo,
     DateTime StartDate,

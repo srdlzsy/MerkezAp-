@@ -203,7 +203,7 @@ public sealed class InvoiceViewingQueryExecutorTests
         await using var cmd = connection.CreateCommand();
         cmd.CommandText = """
             CREATE TABLE CARI_HESAPLAR(cari_kod nvarchar(30),cari_vdaire_no nvarchar(20));
-            INSERT CARI_HESAPLAR VALUES('A','1234567890');
+            INSERT CARI_HESAPLAR VALUES('A','1234567890'), ('B','9988776655');
             CREATE TABLE CARI_HESAP_HAREKETLERI(
                 cha_evrakno_seri nvarchar(20), cha_evrakno_sira int, cha_belge_no nvarchar(50),
                 cha_uuid nvarchar(40), cha_meblag float, cha_tarihi datetime, cha_kod nvarchar(30),
@@ -214,7 +214,14 @@ public sealed class InvoiceViewingQueryExecutorTests
                 ('X',2,' INV-B ','',70,'20260729','A',61,0),
                 ('S9026',3,'','',100,'20260729','A',0,0),
                 ('X',4,'AMB','',50,'20260729','A',0,0),
-                ('X',5,'AMB','',60,'20260729','A',0,0);
+                ('X',5,'AMB','',60,'20260729','A',0,0),
+                ('Y',6,'VKN','',100,'20260729','A',0,0),
+                ('Y',7,'VKN','',300,'20260729','B',0,0),
+                ('Y',8,'S902026000000008','G',60,'20260729','A',0,0),
+                ('Y',8,'S902026000000008','G',40,'20260729','A',0,0),
+                ('Y',8,'S902026000000008','G',20,'20260729','A',0,1),
+                ('Y',8,'S902026000000008','G',20,'20260729','A',1,0),
+                ('Y',8,'S902026000000008','G',20,'20260101','A',0,0);
             """;
         await cmd.ExecuteNonQueryAsync();
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
@@ -224,14 +231,28 @@ public sealed class InvoiceViewingQueryExecutorTests
         await using var db = CreateAuthDbContext();
         var now = new DateTime(2026, 7, 29);
         foreach (var (id, invoice) in new[] { ("A", "NONE"), ("B", "INV-B"), ("C", "S902026000000003"),
-            ("D", "INV-B"), ("E", "AMB") })
+            ("D", "INV-B"), ("E", "AMB"), ("F", "VKN"), ("G", "S902026000000008") })
             db.UyumsoftInboxInvoices.Add(CreateInvoice(id, invoice, now, now));
         await db.SaveChangesAsync();
         var executor = new InvoiceViewingQueryExecutor(db, new FixedClock(now), config);
         var result = await executor.ListAsync(CreateRequest(null, null) with { Paginate = true, CheckMikroStatus = true }, default);
-        Assert.Equal(5, result.TotalCount);
+        Assert.Equal(7, result.TotalCount);
         Assert.False(result.Items.Single(x => x.DocumentId == "E").IsProcessedInMikro);
         Assert.All(result.Items.Where(x => x.DocumentId != "E"), x => Assert.Equal(100m, x.MikroTotal));
+
+        for (var n = 0; n < 500; n++)
+            db.UyumsoftInboxInvoices.Add(CreateInvoice($"extra-{n}", $"extra-{n}", now, now));
+        await db.SaveChangesAsync();
+        var all = await executor.ListAsync(CreateRequest(null, null) with { Paginate = false, CheckMikroStatus = true }, default);
+        Assert.Equal(507, all.Items.Count);
+        Assert.Equal(6, all.Items.Count(x => x.IsProcessedInMikro == true));
+        foreach (var row in result.Items)
+            Assert.Equal(row.MikroTotal, all.Items.Single(x => x.DocumentId == row.DocumentId).MikroTotal);
+
+        cmd.CommandText = "UPDATE CARI_HESAP_HAREKETLERI SET cha_meblag = 125 WHERE cha_uuid = 'a'";
+        await cmd.ExecuteNonQueryAsync();
+        var changed = await executor.ListAsync(CreateRequest(null, null) with { CheckMikroStatus = true }, default);
+        Assert.Equal(125m, changed.Items.Single(x => x.DocumentId == "A").MikroTotal);
     }
 
     private static InvoiceViewingListRequest CreateRequest(

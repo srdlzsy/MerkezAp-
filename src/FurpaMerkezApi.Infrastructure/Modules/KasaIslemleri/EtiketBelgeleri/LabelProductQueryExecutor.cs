@@ -316,9 +316,24 @@ public sealed class LabelProductQueryExecutor(
 
         var timer = System.Diagnostics.Stopwatch.StartNew();
         using var observation = diagnostics?.WatchRead(mikroDbContext, "Etiket ürün detayı", warehouseNo);
+        var stocks = mikroDbContext.STOKLARs.AsNoTracking();
+        var prices = mikroDbContext.STOK_SATIS_FIYAT_LISTELERIs.AsNoTracking();
+        var changes = mikroDbContext.STOK_FIYAT_DEGISIKLIKLERIs.AsNoTracking();
+        if (normalizedCodes.Length == 1)
+        {
+            // Limit each input before EF ranks prices per product, not just the outer stock query.
+            var code = normalizedCodes[0];
+            stocks = stocks.Where(stock => stock.sto_kod == code);
+            prices = prices.Where(price => price.sfiyat_stokkod == code);
+            changes = changes.Where(change => change.fid_stok_kod == code);
+        }
+        else
+        {
+            stocks = stocks.Where(stock => normalizedCodes.Contains(stock.sto_kod));
+        }
+
         var rows = await (
-            from stock in mikroDbContext.STOKLARs.AsNoTracking()
-            where normalizedCodes.Contains(stock.sto_kod)
+            from stock in stocks
             join warehouseDetail in mikroDbContext.STOK_DEPO_DETAYLARIs.AsNoTracking().Where(detail => detail.sdp_depo_no == warehouseNo)
                 on stock.sto_kod equals warehouseDetail.sdp_depo_kod into warehouseDetailGroup
             from warehouseDetail in warehouseDetailGroup.DefaultIfEmpty()
@@ -332,8 +347,7 @@ public sealed class LabelProductQueryExecutor(
                 .ThenBy(item => item.bar_birimpntr ?? 0)
                 .Select(item => item.bar_kodu)
                 .FirstOrDefault()
-            let currentPrice = mikroDbContext.STOK_SATIS_FIYAT_LISTELERIs
-                .AsNoTracking()
+            let currentPrice = prices
                 .Where(item =>
                     item.sfiyat_stokkod == stock.sto_kod &&
                     item.sfiyat_deposirano == warehouseNo &&
@@ -348,8 +362,7 @@ public sealed class LabelProductQueryExecutor(
                     item.sfiyat_create_date
                 })
                 .FirstOrDefault()
-            let latestPriceChange = mikroDbContext.STOK_FIYAT_DEGISIKLIKLERIs
-                .AsNoTracking()
+            let latestPriceChange = changes
                 .Where(item =>
                     item.fid_stok_kod == stock.sto_kod &&
                     item.fid_depo_no == warehouseNo &&

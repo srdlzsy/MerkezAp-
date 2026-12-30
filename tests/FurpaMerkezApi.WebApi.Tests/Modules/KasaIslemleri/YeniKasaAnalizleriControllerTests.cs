@@ -38,7 +38,8 @@ public sealed class YeniKasaAnalizleriControllerTests
         await controller.OdemeTipleri(new() { StartDate = DateTime.Today, EndDate = DateTime.Today }, default);
         await controller.FisDetay(new() { Uuid = "abc" }, default);
         await controller.DashboardOzeti(new() { StartDate = DateTime.Today, EndDate = DateTime.Today }, default);
-        Assert.Equal(new int?[] { expected, expected, expected }, capture.Scopes);
+        await controller.Subeler(default);
+        Assert.Equal(new int?[] { expected, expected, expected, expected }, capture.Scopes);
         if (expected.HasValue)
         {
             await Assert.ThrowsAsync<ForbiddenAccessException>(() =>
@@ -52,6 +53,11 @@ public sealed class YeniKasaAnalizleriControllerTests
 
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
         {
+            if (targetMethod!.Name == nameof(IYeniKasaAnalizleriService.GetSubelerAsync))
+            {
+                Scopes.Add((int?)args![0]);
+                return Task.FromResult<IReadOnlyCollection<YeniKasaSubeDto>>([]);
+            }
             if (args![0] is YeniKasaFisDetayRequest detail)
             {
                 Scopes.Add(detail.WarehouseNo);

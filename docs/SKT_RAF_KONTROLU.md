@@ -35,6 +35,8 @@ ADET urunlerde miktar tam sayi olmak zorundadir. Mikro stok karti ondalikli mikt
 
 ## Angular Akisi
 
+Ekran rotası `/stok-islemleri/skt-raf-kontrolu`. Geçmiş için `GET /api/stok-islemleri/skt-raf-kontrolu/gecmis?warehouseNo=101&stockCode=006600&take=50` örneğindeki gibi depo ve stok kodunu gönderin. `requiresIntegerQuantity` doğruysa birim ADET dışında da tam sayı girin.
+
 Angular ekrani son raf gozlemlerini sure durumuna gore listeler. Yetkili kullanici yeni kontrol ve aksiyon kaydi girebilir. `all-warehouses` yetkisi olan kullanici depo filtresiyle tum subeleri gorebilir.
 
 Son gozlem urun bazinda degil, urunun her SKT tarihi icin secilir. Satir uzerinden miktar

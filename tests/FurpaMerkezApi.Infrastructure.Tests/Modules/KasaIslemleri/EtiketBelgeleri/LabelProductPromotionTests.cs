@@ -3,13 +3,67 @@ using FurpaMerkezApi.Infrastructure.Modules.KasaIslemleri.EtiketBelgeleri;
 using FurpaMerkezApi.Infrastructure.Modules.KasaIslemleri.EtiketBelgeleri.Detail;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro;
 using FurpaMerkezApi.Infrastructure.Persistence.Mikro.Models;
+using FurpaMerkezApi.Infrastructure.Tests.Infrastructure;
+using FurpaMerkezApi.Infrastructure.Tests.OfflineSync;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using System.Data;
+using System.Data.Common;
 using Xunit;
 
 namespace FurpaMerkezApi.Infrastructure.Tests.Modules.KasaIslemleri.EtiketBelgeleri;
 
 public sealed class LabelProductPromotionTests
 {
+    [SqlServerFact]
+    public async Task SingleProduct_FiltersBothPriceSourcesBeforeRanking()
+    {
+        await using var database = await TemporarySqlServerDatabase.CreateAsync();
+        var capture = new LabelSqlCapture();
+        await using var context = new MikroDbContext(new DbContextOptionsBuilder<MikroDbContext>()
+            .UseSqlServer(database.ConnectionString).AddInterceptors(capture).Options);
+        var executor = new LabelProductQueryExecutor(context, new RecordingPromotionLookup());
+
+        await executor.ExecuteAsync(149, ["006600", " 006600 "], 0, default);
+
+        Assert.Matches(@"\[sfiyat_stokkod\]\s*=\s*@", capture.Sql);
+        Assert.Matches(@"\[fid_stok_kod\]\s*=\s*@", capture.Sql);
+    }
+
+    // Inspect the SQL Server translation without creating the full Mikro schema.
+    private sealed class LabelSqlCapture : DbCommandInterceptor
+    {
+        public string Sql { get; private set; } = "";
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(
+            DbCommand command, CommandEventData eventData, InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            Sql = command.CommandText;
+            return ValueTask.FromResult(InterceptionResult<DbDataReader>.SuppressWithResult(
+                new DataTable().CreateDataReader()));
+        }
+    }
+
+    [Fact]
+    public async Task SingleProduct_UsesSamePriceAndHistoryAsBulkForNormalizedCode()
+    {
+        await using var db = CreateDbContext();
+        var day = new DateTime(2026, 12, 30);
+        AddProduct(db, "STK001", 101, 100d, day);
+        AddProduct(db, "STK002", 102, 60d, day.AddHours(1));
+        await db.SaveChangesAsync();
+        var executor = new LabelProductQueryExecutor(db, new RecordingPromotionLookup());
+        var single = await executor.ExecuteAsync(149, [" STK001 ", "STK001"], 0, default);
+        var bulk = await executor.ExecuteAsync(149, ["STK001", "STK002"], 0, default);
+        Assert.Single(single);
+        Assert.Equal(2, bulk.Count);
+        Assert.Equivalent(bulk["STK001"], single["STK001"], strict: true);
+        var missing = await executor.ExecuteAsync(149, ["MISSING"], 0, default);
+        var bulkMissing = await executor.ExecuteAsync(149, ["STK001", "MISSING"], 0, default);
+        Assert.Equivalent(bulkMissing["MISSING"], missing["MISSING"], strict: true);
+    }
+
     [Fact]
     public async Task PriceChangedProducts_LoadPromotionsOnceForAllStockCodes()
     {

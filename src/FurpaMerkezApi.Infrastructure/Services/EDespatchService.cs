@@ -4075,15 +4075,8 @@ public sealed partial class EDespatchService(
     {
         var timer = Stopwatch.StartNew();
         var prefixWithYear = $"{CommonEDespatchDocumentPrefix}{year}";
-        var latestMikroDocumentNo = await mikroWriteDbContext.STOK_HAREKETLERIs
-            .AsNoTracking()
-            .Where(movement =>
-                movement.sth_belge_no != null &&
-                movement.sth_belge_no.StartsWith(prefixWithYear) &&
-                movement.sth_belge_no.Length == prefixWithYear.Length + 9)
-            .OrderByDescending(movement => movement.sth_belge_no)
-            .Select(movement => movement.sth_belge_no!)
-            .FirstOrDefaultAsync(cancellationToken);
+        var latestMikroDocumentNo = await EDespatchNumberQuery.LatestAsync(
+            mikroWriteDbContext, CommonEDespatchDocumentPrefix, year, cancellationToken);
         timings.MikroMs = timer.ElapsedMilliseconds;
         string? latestTrackedDocumentNo = null;
         string? latestReservedDocumentNo = null;

@@ -2,9 +2,17 @@
 
 Kasa İşlemleri → Yeni Kasa Analizleri ekranı Shopigo'daki tamamlanmış satışları inceler. Satış, tahsilat ve iade kayıtlarını değiştirmez.
 
+## Şube seçimi
+
+`GET /api/kasa-islemleri/yeni-kasa-analizleri/subeler` tarih veya depo parametresi almaz. `kasa-islemleri.yeni-kasa-analizleri.list` yetkisi gerekir. Kasa Ciro Aktarımı yetkisi gerekmez.
+
+- Tüm depolara yetkili kullanıcı ekranı açtığında Angular şube listesini ayrıca yükler. Otomatik özet yenilemesi bu çağrıyı tekrarlamaz. İstek başarısız olursa kullanıcı hata mesajını görür ve yeniden deneyebilir.
+- Tek depoya yetkili kullanıcı için Angular listeyi istemez. Doğrudan API çağrısında sunucu yalnız kullanıcının yetkili olduğu depoyu döndürür.
+- API, silinmemiş ve depo numarası pozitif olan Shopigo şubelerini depo başına bir kez döndürür. Her kayıtta `branchNo` ve `branchName` bulunur. Şube listesi depo kapsamına göre ayrı ayrı 60 saniye önbellekte tutulur.
+
 ## Genel özet ve Angular bağlantısı
 
-İlk açılışta ve otomatik yenilemede tek istek yeterlidir.
+İlk açılışta ve otomatik yenilemede gösterge paneli verileri için tek özet isteği yeterlidir.
 
 ```http
 GET /api/kasa-islemleri/yeni-kasa-analizleri/dashboard-ozet?startDate=2026-12-29&endDate=2026-12-29&warehouseNo=101
