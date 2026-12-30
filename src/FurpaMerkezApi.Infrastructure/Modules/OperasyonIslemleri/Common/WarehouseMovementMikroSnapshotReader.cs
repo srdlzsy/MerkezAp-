@@ -12,6 +12,9 @@ public interface IWarehouseMovementMikroSnapshotReader
         DateOnly startDate,
         DateOnly endDate,
         CancellationToken cancellationToken);
+
+    Task<WarehouseMovementMikroSnapshot> ReadFreshAsync(DateOnly startDate, DateOnly endDate, CancellationToken token)
+        => ReadAsync(startDate, endDate, token);
 }
 
 public sealed class WarehouseMovementMikroSnapshotReader(
@@ -24,19 +27,29 @@ public sealed class WarehouseMovementMikroSnapshotReader(
     private const byte DeliveredToTargetWarehouseState = 1;
     private static readonly TimeSpan CacheDuration = TimeSpan.FromSeconds(30);
 
-    public async Task<WarehouseMovementMikroSnapshot> ReadAsync(
-        DateOnly startDate,
-        DateOnly endDate,
-        CancellationToken cancellationToken)
+    // Limit the number of gates, even with arbitrary custom ranges. Never share a scoped DbContext.
+    private static readonly SemaphoreSlim[] Gates = Enumerable.Range(0, 32).Select(_ => new SemaphoreSlim(1)).ToArray();
+
+    public Task<WarehouseMovementMikroSnapshot> ReadAsync(DateOnly startDate, DateOnly endDate, CancellationToken cancellationToken)
+        => ReadCoreAsync(startDate, endDate, false, cancellationToken);
+
+    public Task<WarehouseMovementMikroSnapshot> ReadFreshAsync(DateOnly startDate, DateOnly endDate, CancellationToken token)
+        => ReadCoreAsync(startDate, endDate, true, token);
+
+    private async Task<WarehouseMovementMikroSnapshot> ReadCoreAsync(
+        DateOnly startDate, DateOnly endDate, bool refresh, CancellationToken cancellationToken)
     {
         var cacheKey = $"warehouse-operation-mikro:{startDate:yyyyMMdd}:{endDate:yyyyMMdd}";
-        if (cache.TryGetValue(cacheKey, out WarehouseMovementMikroSnapshot? cached) && cached is not null)
-        {
-            return cached;
-        }
-
+        var requestedAt = DateTime.UtcNow;
+        var gate = Gates[cacheKey.GetHashCode() & (Gates.Length - 1)];
+        await gate.WaitAsync(cancellationToken);
         try
         {
+            if (cache.TryGetValue(cacheKey, out WarehouseMovementMikroSnapshot? cached) && cached != null &&
+                (!refresh || cached.ReadAtUtc >= requestedAt))
+                return cached with { FromCache = true };
+
+            if (refresh) cache.Remove(cacheKey);
             var queryResult = await ExecuteQueryAsync(startDate, endDate, cancellationToken);
             var snapshot = new WarehouseMovementMikroSnapshot(
                 true,
@@ -57,6 +70,10 @@ public sealed class WarehouseMovementMikroSnapshotReader(
                 startDate,
                 endDate);
             return WarehouseMovementMikroSnapshot.Unavailable;
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 
@@ -95,6 +112,8 @@ public sealed class WarehouseMovementMikroSnapshotReader(
                     group.Min(movement => movement.sth_nakliyedurumu) ?? 0,
                     group.Max(movement => movement.sth_nakliyedurumu) ?? 0,
                     group.Count(),
+                    group.Min(movement => movement.sth_aciklama),
+                    group.Max(movement => movement.sth_aciklama),
                     group.Count(movement =>
                         movement.sth_kilitli == true &&
                         movement.sth_belge_no != null &&
@@ -135,6 +154,8 @@ public sealed class WarehouseMovementMikroSnapshotReader(
                     group.Key.sth_normal_iade == 1,
                     group.Key.sth_cikis_depo_no ?? 0,
                     group.Count(),
+                    group.Min(movement => movement.sth_aciklama),
+                    group.Max(movement => movement.sth_aciklama),
                     group.Count(movement =>
                         movement.sth_belge_no != null &&
                         movement.sth_belge_no.StartsWith("FRM") &&
@@ -151,7 +172,7 @@ public sealed class WarehouseMovementMikroSnapshotReader(
 
         (List<WarehouseMovementProjection> WarehouseRows, List<CompanyMovementProjection> CompanyRows) rows;
         rows = await mikroDbContext.WithIsolationAsync(
-            IsolationLevel.ReadUncommitted,
+            IsolationLevel.ReadCommitted,
             async () => (await QueryAsync(), await QueryCompanyMovementsAsync()),
             cancellationToken);
 
@@ -171,7 +192,11 @@ public sealed class WarehouseMovementMikroSnapshotReader(
                     row.CreatedAt,
                     row.UpdatedAt,
                     isAccepted,
-                    row.LineCount > 0 && row.SentEDespatchLineCount == row.LineCount);
+                    row.LineCount > 0 && row.SentEDespatchLineCount == row.LineCount && ValidUuid(row.FirstUuid, row.LastUuid))
+                {
+                    HasInconsistentDespatch = row.SentEDespatchLineCount > 0 &&
+                        (row.SentEDespatchLineCount != row.LineCount || !ValidUuid(row.FirstUuid, row.LastUuid))
+                };
             })
             .ToArray();
         var companyRows = rows.CompanyRows
@@ -185,12 +210,20 @@ public sealed class WarehouseMovementMikroSnapshotReader(
                 row.CreatedAt,
                 row.UpdatedAt,
                 row.IsReturn || row.InvoicedLineCount != row.LineCount,
-                row.LineCount > 0 && row.SentEDespatchLineCount == row.LineCount))
+                row.LineCount > 0 && row.SentEDespatchLineCount == row.LineCount && ValidUuid(row.FirstUuid, row.LastUuid))
+            {
+                HasInconsistentDespatch = row.SentEDespatchLineCount > 0 &&
+                    (row.SentEDespatchLineCount != row.LineCount || !ValidUuid(row.FirstUuid, row.LastUuid))
+            })
             .ToArray();
 
         return new MovementQueryResult(warehouseRows, companyRows);
     }
 
+
+    private static bool ValidUuid(string? first, string? last) =>
+        Guid.TryParseExact(first, "D", out var uuid) && uuid != Guid.Empty &&
+        string.Equals(first, last, StringComparison.OrdinalIgnoreCase);
 
     private sealed record WarehouseMovementProjection(
         string DocumentSerie,
@@ -202,6 +235,8 @@ public sealed class WarehouseMovementMikroSnapshotReader(
         byte MinimumTransportState,
         byte MaximumTransportState,
         int LineCount,
+        string? FirstUuid,
+        string? LastUuid,
         int SentEDespatchLineCount,
         DateTime? DocumentDate,
         DateTime CreatedAt,
@@ -213,6 +248,8 @@ public sealed class WarehouseMovementMikroSnapshotReader(
         bool IsReturn,
         int SourceWarehouseNo,
         int LineCount,
+        string? FirstUuid,
+        string? LastUuid,
         int SentEDespatchLineCount,
         int InvoicedLineCount,
         DateTime? DocumentDate,
@@ -229,6 +266,8 @@ public sealed record WarehouseMovementMikroSnapshot(
     IReadOnlyCollection<WarehouseMovementMikroRow> Rows,
     IReadOnlyCollection<CompanyMovementMikroRow>? CompanyRows = null)
 {
+    public DateTime ReadAtUtc { get; init; } = DateTime.UtcNow;
+    public bool FromCache { get; init; }
     public static WarehouseMovementMikroSnapshot Unavailable { get; } = new(false, []);
 }
 
@@ -242,7 +281,10 @@ public sealed record WarehouseMovementMikroRow(
     DateTime CreatedAt,
     DateTime? UpdatedAt,
     bool IsAccepted,
-    bool IsEDespatchSent);
+    bool IsEDespatchSent)
+{
+    public bool HasInconsistentDespatch { get; init; }
+}
 
 public sealed record CompanyMovementMikroRow(
     string DocumentSerie,
@@ -253,4 +295,7 @@ public sealed record CompanyMovementMikroRow(
     DateTime CreatedAt,
     DateTime? UpdatedAt,
     bool IsEDespatchRequired,
-    bool IsEDespatchSent);
+    bool IsEDespatchSent)
+{
+    public bool HasInconsistentDespatch { get; init; }
+}

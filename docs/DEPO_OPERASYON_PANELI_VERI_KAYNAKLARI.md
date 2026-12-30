@@ -30,37 +30,24 @@ gonderilmis, aksi halde bekleyen kabul edilir. Boylece AXATA gorev kapsaminda
 olmayan depo siparisleri ve gecmisten acik kalmis audit kayitlari bekleyen
 sayisini sisirmez.
 
-## Anasayfada istege bagli tarih araligi
+## Ana sayfada depo öncelikleri
 
-`GET /api/home/depo-oncelikleri` mevcut `date` parametresini desteklemeye devam
-eder. Parametre verilmezse bugun secilir. Standart gorunumde bekleyen isler
-`01.11.2026` ile secili gun arasindan, gunluk sevk/kabul ise yalniz secili
-gunden hesaplanir. Secili gun 01.11.2026'dan onceyse baslangic o gundur.
-
-Istege bagli `startDate` ve `endDate` birlikte verilebilir:
+Tarih gönderilmezse API bugün dahil son 30 günü kullanır. Örneğin 30 Aralık 2026'da başlangıç 1 Aralık’tır. Angular aynı aralıkla açılır. Bugün, dün, son 7 gün, son 30 gün, bu ay, geçen ay veya özel aralık seçilebilir.
 
 ```http
-GET /api/home/depo-oncelikleri?startDate=2026-12-10&endDate=2026-12-18
+GET /api/home/depo-oncelikleri?warehouseNo=116&startDate=2026-12-01&endDate=2026-12-30
+GET /api/home/depo-oncelikleri/evraklar?priorityCode=pendingReceiving&warehouseNo=116&startDate=2026-12-01&endDate=2026-12-30&page=1&pageSize=50
 ```
 
-- Iki tarih de dahildir; `date` ayrica gonderilirse araligin bitisi kazanir.
-- Eksik veya ters aralik `400` doner. `9999-12-31` bitis olarak desteklenmez.
-- Bekleyen sevk/iade, kabul ve AXATA siparisleri secilen belge tarihi
-  araligindaki evraklarin mevcut durumunu gosterir; gecmis gun sonu stok veya
-  durum fotografi olusturulmaz.
-- `todayShipment` / `todayReceiving` kodlari geriye uyumluluk icin korunur.
-  Aralikta etiketler `Donemdeki Sevk` / `Donemdeki Kabul` olur ve toplamlar
-  secilen donemden hesaplanir. Kabulde mevcut Mikro `sth_lastup_date` hesabi
-  korunur; bu kart snapshotin belge tarihi kapsamina giren kabulleri sayar.
-- Acik stok anomalileri ilk tespit tarihine gore aralikla sinirlanir.
-  Acik sikayet/oneriler ve duyurular tarih filtresinden bagimsizdir.
-- Yanit `startDate`, `endDate`, `isDateRange` ile uygulanan kapsami bildirir;
-  `date` etkili bitis tarihidir. Liste baglantilari ayni araligi tasir.
-- Angular ilk acilista `Standart` gorunumundedir. `Donem > Tarih araligi`
-  secilip iki tarih girildikten sonra `Uygula` ile sorgulanir. Standart moda
-  donuldugunde eski hesaplama tekrar kullanilir.
-- Depo yetki siniri degismez. Snapshot onbellek anahtari zaten iki tarihi
-  icerir; aralik destegi icin yeni tablo, worker veya ek Mikro sorgusu yoktur.
+- İki tarih de dahildir. Tek sınır, ters aralık ve 31.12.9999 bitişi 400 döndürür. Aralıkla birlikte `date` gönderilirse aralık geçerlidir.
+- Yalnız `date` gönderilirse eski standart görünüm çalışır. Bekleyen işler 01.11.2026'dan seçilen güne, günlük sevk ve kabul yalnız seçilen güne aittir. Daha erken bir gün seçilirse başlangıç da o gündür.
+- Belge tarihi seçili aralıkta olan evrakların **güncel durumu** gösterilir. Geçmişteki bir günün kapanış durumu saklanmaz. Kabulde belge tarihine ek olarak Mikro son güncelleme tarihi (`sth_lastup_date`) kullanılır. Sonradan düzenlenmiş belgelerde bu tarih ilk kabul saatinden farklı olabilir.
+- Aktif stok anomalileri ilk tespit tarihine göre süzülür. Kullanıcının açık talepleri ve duyurular tarih aralığından bağımsızdır.
+- Depo kapsamı ana sayfa ve ilgili modülün listeleme yetkileriyle sınırlıdır. Kabulde hedef, çıkışta kaynak, verilen siparişte siparişi veren depo esas alınır. Detay ve PDF için ilgili modülün detay yetkisi gerekir.
+- Özetin `documentCodes` alanındaki kartlar aynı kurallarla evrak listesi açar. `priorityCode` kartın kodudur. Sayfa 1'den başlar, varsayılan 50 ve en çok 100 evrak döner. Önce en eski evraklar gösterilir. `totalCount` sayfalama öncesi adettir. Kart açılana kadar sayı değişirse ekran kullanıcıyı bilgilendirir.
+- Sevk, kabul, bekleyen çıkış, bekleyen kabul, AXATA siparişleri ve hatalı diğer belge akışları ayrı listelenir. E-irsaliye kartı gönderim hatası, oluşturulmamış belge, Uyumsoft doğrulaması, Mikro bilgisi eksik belge ve manuel inceleme olarak ayrılır. Satırlardaki farklı UUID'ler manuel inceleme gerektirir.
+- Geçmişten devredenler için Angular, 01.11.2026'dan seçili başlangıcın bir gün öncesine kadar `priorityCode=carryOver` ile sorgular. Aynı evrak birden çok açık işe girse de bir kez sayılır. Bu ek sorgu yalnız düğmeye basıldığında çalışır.
+- Mikro hareketleri ve siparişleri için 30 saniyelik önbellek kullanılır. `refresh=true` ile yeniden okunur. `snapshotAtUtc` en eski okuma zamanıdır. `warnings` doluysa sonuç kısmi olabilir. Mikro okunamazsa mevcut belge akışı kayıtlarıyla sınırlı bir görünüm sağlanır.
 
 ## Belge akis kaynagi
 

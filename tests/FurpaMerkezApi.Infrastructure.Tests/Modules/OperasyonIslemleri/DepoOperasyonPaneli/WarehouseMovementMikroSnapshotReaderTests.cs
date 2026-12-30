@@ -32,6 +32,28 @@ public sealed class WarehouseMovementMikroSnapshotReaderTests
     }
 
     [Fact]
+    public async Task ReadFreshAsync_RejectsMismatchedUuidsAndBypassesCachedRows()
+    {
+        var options = new DbContextOptionsBuilder<MikroDbContext>()
+            .UseInMemoryDatabase($"snapshot-refresh-{Guid.NewGuid():N}").Options;
+        await using var db = new MikroDbContext(options);
+        using var cache = new MemoryCache(new MemoryCacheOptions());
+        var reader = new WarehouseMovementMikroSnapshotReader(db, cache,
+            NullLogger<WarehouseMovementMikroSnapshotReader>.Instance);
+        var start = new DateOnly(2026, 11, 1);
+        var end = new DateOnly(2026, 11, 13);
+        db.STOK_HAREKETLERIs.Add(CreateMovement("F50", 10, 0, 50, 60, 104, 0, true, Guid.NewGuid().ToString(), 0));
+        await db.SaveChangesAsync();
+        Assert.True(Assert.Single((await reader.ReadAsync(start, end, default)).Rows).IsEDespatchSent);
+        db.STOK_HAREKETLERIs.Add(CreateMovement("F50", 10, 0, 50, 60, 104, 0, true, Guid.NewGuid().ToString(), 1));
+        await db.SaveChangesAsync();
+        Assert.True((await reader.ReadAsync(start, end, default)).FromCache);
+        var updated = Assert.Single((await reader.ReadFreshAsync(start, end, default)).Rows);
+        Assert.False(updated.IsEDespatchSent);
+        Assert.True(updated.HasInconsistentDespatch);
+    }
+
+    [Fact]
     public async Task ReadAsync_GroupsDocumentsAndResolvesPendingAndAcceptedTargets()
     {
         var options = new DbContextOptionsBuilder<MikroDbContext>()

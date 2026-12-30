@@ -23,8 +23,9 @@ public sealed class HomeWarehousePrioritiesControllerTests
         Assert.NotNull(service.LastRequest);
         Assert.Equal(101, service.LastRequest.WarehouseNo);
         Assert.Equal("TEST BRANCH", service.LastRequest.WarehouseName);
-        Assert.Null(service.LastRequest.StartDate);
-        Assert.Null(service.LastRequest.EndDate);
+        Assert.Equal(service.LastRequest.Date.AddDays(-29), service.LastRequest.StartDate);
+        Assert.Equal(service.LastRequest.Date, service.LastRequest.EndDate);
+        Assert.Empty(service.LastRequest.ModuleScopes!);
     }
 
     [Fact]
@@ -88,6 +89,25 @@ public sealed class HomeWarehousePrioritiesControllerTests
                 CancellationToken.None));
     }
 
+    [Fact]
+    public async Task Documents_HomeAllPermissionDoesNotWidenReceivingScope()
+    {
+        var service = new CapturingHomeWarehousePrioritiesService();
+        var controller = CreateController(service, 101, "TEST", permissions:
+            ["home.depo-oncelikleri.all-warehouses", HomePriorityModules.Receiving + ".list"]);
+        await controller.Documents(new HomePriorityDocumentsHttpRequest
+        {
+            PriorityCode = "pendingReceiving", WarehouseNo = 116
+        }, CancellationToken.None);
+        Assert.Empty(service.LastRequest!.ModuleScopes!);
+        await controller.Documents(new HomePriorityDocumentsHttpRequest
+        {
+            PriorityCode = "pendingReceiving", Refresh = true
+        }, CancellationToken.None);
+        Assert.Equal(101, service.LastRequest.ModuleScopes![HomePriorityModules.Receiving]);
+        Assert.True(service.LastRequest.Refresh);
+    }
+
     private static HomeWarehousePrioritiesController CreateController(
         IHomeWarehousePrioritiesService service,
         int warehouseNo,
@@ -121,6 +141,13 @@ public sealed class HomeWarehousePrioritiesControllerTests
     private sealed class CapturingHomeWarehousePrioritiesService : IHomeWarehousePrioritiesService
     {
         public HomeWarehousePrioritiesRequest? LastRequest { get; private set; }
+
+        public Task<HomePriorityPageDto> GetDocumentsAsync(HomeWarehousePrioritiesRequest request,
+            string priorityCode, int page, int pageSize, CancellationToken cancellationToken)
+        {
+            LastRequest = request;
+            return Task.FromResult(new HomePriorityPageDto(priorityCode, page, pageSize, 0, [], DateTime.UtcNow, []));
+        }
 
         public Task<HomeWarehousePrioritiesDto> GetAsync(
             HomeWarehousePrioritiesRequest request,

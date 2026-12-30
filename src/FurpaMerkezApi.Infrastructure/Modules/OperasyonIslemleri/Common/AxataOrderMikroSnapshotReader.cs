@@ -16,6 +16,9 @@ public interface IAxataOrderMikroSnapshotReader
         DateOnly startDate,
         DateOnly endDate,
         CancellationToken cancellationToken);
+
+    Task<AxataOrderMikroSnapshot> ReadFreshAsync(DateOnly startDate, DateOnly endDate, CancellationToken token)
+        => ReadAsync(startDate, endDate, token);
 }
 
 public sealed class AxataOrderMikroSnapshotReader(
@@ -31,20 +34,30 @@ public sealed class AxataOrderMikroSnapshotReader(
     private const string CompanyReceivingTask = "company-receiving-sync";
     private static readonly TimeSpan CacheDuration = TimeSpan.FromSeconds(30);
 
-    public async Task<AxataOrderMikroSnapshot> ReadAsync(
-        DateOnly startDate,
-        DateOnly endDate,
-        CancellationToken cancellationToken)
+    // Limit the number of gates, even with arbitrary custom ranges. Never share a scoped DbContext.
+    private static readonly SemaphoreSlim[] Gates = Enumerable.Range(0, 32).Select(_ => new SemaphoreSlim(1)).ToArray();
+
+    public Task<AxataOrderMikroSnapshot> ReadAsync(DateOnly startDate, DateOnly endDate, CancellationToken cancellationToken)
+        => ReadCoreAsync(startDate, endDate, false, cancellationToken);
+
+    public Task<AxataOrderMikroSnapshot> ReadFreshAsync(DateOnly startDate, DateOnly endDate, CancellationToken token)
+        => ReadCoreAsync(startDate, endDate, true, token);
+
+    private async Task<AxataOrderMikroSnapshot> ReadCoreAsync(
+        DateOnly startDate, DateOnly endDate, bool refresh, CancellationToken cancellationToken)
     {
         var scope = ResolveScope(options.CurrentValue);
         var cacheKey = $"warehouse-operation-axata-orders:{startDate:yyyyMMdd}:{endDate:yyyyMMdd}:{scope.CacheKey}";
-        if (cache.TryGetValue(cacheKey, out AxataOrderMikroSnapshot? cached) && cached is not null)
-        {
-            return cached;
-        }
-
+        var requestedAt = DateTime.UtcNow;
+        var gate = Gates[cacheKey.GetHashCode() & (Gates.Length - 1)];
+        await gate.WaitAsync(cancellationToken);
         try
         {
+            if (cache.TryGetValue(cacheKey, out AxataOrderMikroSnapshot? cached) && cached != null &&
+                (!refresh || cached.ReadAtUtc >= requestedAt))
+                return cached with { FromCache = true };
+
+            if (refresh) cache.Remove(cacheKey);
             var rows = scope.IsEnabled
                 ? await ExecuteQueryAsync(startDate, endDate, scope, cancellationToken)
                 : Array.Empty<AxataOrderMikroRow>();
@@ -64,6 +77,10 @@ public sealed class AxataOrderMikroSnapshotReader(
                 startDate,
                 endDate);
             return AxataOrderMikroSnapshot.Unavailable;
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 
@@ -321,6 +338,8 @@ public sealed record AxataOrderMikroSnapshot(
     bool IsAvailable,
     IReadOnlyCollection<AxataOrderMikroRow> Rows)
 {
+    public DateTime ReadAtUtc { get; init; } = DateTime.UtcNow;
+    public bool FromCache { get; init; }
     public static AxataOrderMikroSnapshot Unavailable { get; } = new(false, []);
 }
 

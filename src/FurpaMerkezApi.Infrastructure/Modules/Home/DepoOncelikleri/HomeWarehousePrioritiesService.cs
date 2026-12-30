@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 
 namespace FurpaMerkezApi.Infrastructure.Modules.Home.DepoOncelikleri;
 
-public sealed class HomeWarehousePrioritiesService(
+public sealed partial class HomeWarehousePrioritiesService(
     AuthDbContext authDbContext,
     MikroDbContext mikroDbContext,
     IWarehouseMovementMikroSnapshotReader warehouseMovementSnapshotReader,
@@ -27,6 +27,97 @@ public sealed class HomeWarehousePrioritiesService(
     public async Task<HomeWarehousePrioritiesDto> GetAsync(
         HomeWarehousePrioritiesRequest request,
         CancellationToken cancellationToken)
+    {
+        var (lookbackStartDate, selectedDate, activityStartDate) = ResolveDates(request);
+        var isDateRange = request.StartDate.HasValue;
+        var index = await LoadIndexAsync(request, lookbackStartDate, selectedDate, activityStartDate, cancellationToken);
+        var flowSummary = index.Summary(selectedDate);
+        var warehouseName = await ResolveWarehouseNameAsync(request, cancellationToken);
+        var stockScope = request.WarehouseNo;
+        var canViewStock = request.ModuleScopes == null ||
+            request.ModuleScopes.TryGetValue(HomePriorityModules.Anomaly, out stockScope);
+        var stockAnomalySummary = canViewStock
+            ? await LoadStockAnomalySummaryAsync(stockScope, ToUtc(lookbackStartDate), ToUtc(selectedDate.AddDays(1)),
+                index, cancellationToken)
+            : new StockAnomalySummary(0, 0, 0);
+        var myOpenFeedbackCount = await LoadMyOpenFeedbackCountAsync(request.UserId, index, cancellationToken);
+
+        var priorities = BuildPriorities(
+            request.WarehouseNo,
+            lookbackStartDate,
+            selectedDate,
+            flowSummary,
+            stockAnomalySummary.CriticalCount,
+            stockAnomalySummary.HighCount,
+            myOpenFeedbackCount);
+        if (isDateRange)
+        {
+            var list = priorities.Where(item => !DespatchCodes.Contains(item.Code)).ToList();
+            foreach (var code in new[] { "despatchMissing", "despatchVerification", "despatchMetadata", "despatchReview", "despatchFailed" })
+            {
+                if (!index.Groups.TryGetValue(code, out var documents)) continue;
+                var urgent = code is "despatchFailed" or "despatchReview" or "despatchMetadata";
+                list.Insert(0, new HomePriorityItemDto(code, urgent ? Critical : Warning,
+                    code == "despatchReview" ? "Manuel inceleme gerekiyor" : documents[0].Status, $"{documents.Count} evrak · Sevk ve iadeler", documents.Count,
+                    BuildOperationRoute("/operasyon-islemleri/depo-operasyon-paneli", request.WarehouseNo, lookbackStartDate, selectedDate)));
+            }
+            priorities = list;
+        }
+        var metrics = BuildMetrics(
+            request.WarehouseNo,
+            lookbackStartDate,
+            selectedDate,
+            activityStartDate,
+            isDateRange,
+            flowSummary,
+            stockAnomalySummary.OpenCount,
+            myOpenFeedbackCount);
+        var overallStatus = ResolveOverallStatus(
+            flowSummary,
+            stockAnomalySummary.CriticalCount,
+            stockAnomalySummary.HighCount,
+            stockAnomalySummary.OpenCount,
+            myOpenFeedbackCount);
+
+        if (index.Count("despatchReview") + index.Count("despatchMetadata") > 0) overallStatus = Critical;
+        if (index.Warnings.Count > 0 && overallStatus != Critical) overallStatus = Warning;
+        if (request.ModuleScopes != null)
+        {
+            metrics = metrics.Where(metric => metric.Code switch
+            {
+                "myOpenFeedback" => true,
+                "openStockAnomaly" => canViewStock,
+                "pendingReceiving" or "todayReceiving" => request.ModuleScopes.ContainsKey(HomePriorityModules.Receiving),
+                "openOrder" => request.ModuleScopes.ContainsKey(HomePriorityModules.Order) || request.ModuleScopes.ContainsKey(HomePriorityModules.CompanyOrder),
+                "unacceptedOutgoing" => request.ModuleScopes.ContainsKey(HomePriorityModules.Shipment) || request.ModuleScopes.ContainsKey(HomePriorityModules.Return),
+                "todayShipment" => request.ModuleScopes.ContainsKey(HomePriorityModules.Shipment) || request.ModuleScopes.ContainsKey(HomePriorityModules.CompanyShipment),
+                _ => request.ModuleScopes.Keys.Any(key => key.StartsWith("sevk-") || key.StartsWith("iade-"))
+            }).ToArray();
+        }
+
+        return new HomeWarehousePrioritiesDto(
+            selectedDate,
+            clock.UtcNow,
+            request.WarehouseNo,
+            warehouseName,
+            overallStatus,
+            index.Warnings.Count > 0 ? "Veri eksik · Kaynakları kontrol edin" : CreateHeadline(priorities.Count),
+            metrics,
+            priorities,
+            BuildQuickActions(request.WarehouseNo, lookbackStartDate, selectedDate, isDateRange))
+        {
+            StartDate = lookbackStartDate,
+            EndDate = selectedDate,
+            IsDateRange = isDateRange,
+            FromCache = index.FromCache,
+            SnapshotAtUtc = index.ReadAtUtc,
+            Warnings = index.Warnings,
+            DocumentCodes = metrics.Select(x => x.Code).Concat(priorities.Select(x => x.Code))
+                .Where(index.Groups.ContainsKey).Distinct().ToArray()
+        };
+    }
+
+    private static (DateOnly Start, DateOnly End, DateOnly ActivityStart) ResolveDates(HomeWarehousePrioritiesRequest request)
     {
         if (request.UserId == Guid.Empty)
         {
@@ -57,92 +148,15 @@ public sealed class HomeWarehousePrioritiesService(
 
         var isDateRange = request.StartDate.HasValue;
         var activityStartDate = isDateRange ? lookbackStartDate : selectedDate;
-        var startUtc = ToUtc(activityStartDate);
-        var endUtc = ToUtc(selectedDate.AddDays(1));
-        var operationalDataStartUtc = ToUtc(lookbackStartDate);
-        var warehouseName = await ResolveWarehouseNameAsync(request, cancellationToken);
-        var movementSnapshot = await warehouseMovementSnapshotReader.ReadAsync(
-            lookbackStartDate,
-            selectedDate,
-            cancellationToken);
-        var axataOrderSnapshot = await axataOrderSnapshotReader.ReadAsync(
-            lookbackStartDate,
-            selectedDate,
-            cancellationToken);
-        var flowSummary = await LoadFlowSummaryAsync(
-            request.WarehouseNo,
-            selectedDate,
-            activityStartDate,
-            movementSnapshot,
-            axataOrderSnapshot,
-            startUtc,
-            endUtc,
-            operationalDataStartUtc,
-            cancellationToken);
-        var stockAnomalySummary = await LoadStockAnomalySummaryAsync(
-            request.WarehouseNo,
-            operationalDataStartUtc,
-            isDateRange ? endUtc : null,
-            cancellationToken);
-        var myOpenFeedbackCount = await LoadMyOpenFeedbackCountAsync(
-            request.UserId,
-            cancellationToken);
-
-        var priorities = BuildPriorities(
-            request.WarehouseNo,
-            lookbackStartDate,
-            selectedDate,
-            flowSummary,
-            stockAnomalySummary.CriticalCount,
-            stockAnomalySummary.HighCount,
-            myOpenFeedbackCount);
-        var metrics = BuildMetrics(
-            request.WarehouseNo,
-            lookbackStartDate,
-            selectedDate,
-            activityStartDate,
-            isDateRange,
-            flowSummary,
-            stockAnomalySummary.OpenCount,
-            myOpenFeedbackCount);
-        var overallStatus = ResolveOverallStatus(
-            flowSummary,
-            stockAnomalySummary.CriticalCount,
-            stockAnomalySummary.HighCount,
-            stockAnomalySummary.OpenCount,
-            myOpenFeedbackCount);
-
-        return new HomeWarehousePrioritiesDto(
-            selectedDate,
-            clock.UtcNow,
-            request.WarehouseNo,
-            warehouseName,
-            overallStatus,
-            CreateHeadline(priorities.Count),
-            metrics,
-            priorities,
-            BuildQuickActions(request.WarehouseNo, lookbackStartDate, selectedDate, isDateRange))
-        {
-            StartDate = lookbackStartDate,
-            EndDate = selectedDate,
-            IsDateRange = isDateRange
-        };
+        return (lookbackStartDate, selectedDate, activityStartDate);
     }
 
-    private async Task<FlowSummary> LoadFlowSummaryAsync(
-        int? warehouseNo,
-        DateOnly selectedDate,
-        DateOnly activityStartDate,
-        WarehouseMovementMikroSnapshot movementSnapshot,
-        AxataOrderMikroSnapshot axataOrderSnapshot,
-        DateTime startUtc,
-        DateTime endUtc,
-        DateTime operationalDataStartUtc,
-        CancellationToken cancellationToken)
+    private async Task<IReadOnlyCollection<FlowRow>> LoadFlowsAsync(
+        int? warehouseNo, DateTime operationalDataStartUtc, DateTime startUtc, DateTime endUtc,
+        bool failuresOnly, DocumentIndex index, CancellationToken cancellationToken)
     {
         var hasWarehouseNo = warehouseNo.HasValue;
         var scopedWarehouseNo = warehouseNo ?? 0;
-        var selectedDayStartUtc = ToUtc(selectedDate);
 
         var query = authDbContext.DocumentFlows
             .AsNoTracking()
@@ -160,12 +174,15 @@ public sealed class HomeWarehousePrioritiesService(
                 flow.TargetWarehouseNo == scopedWarehouseNo);
         }
 
+        if (failuresOnly)
+            query = query.Where(flow => flow.Status == DocumentFlowStatus.Failed);
+
         IReadOnlyCollection<FlowRow> rows;
         try
         {
             rows = await query
                 .Select(flow => new FlowRow(
-                    flow.FlowKey,
+                    flow.Id, flow.FlowKey, flow.DocumentSerie, flow.DocumentOrderNo,
                     flow.DocumentType,
                     flow.SourceWarehouseNo,
                     flow.TargetWarehouseNo,
@@ -181,314 +198,16 @@ public sealed class HomeWarehousePrioritiesService(
             logger.LogWarning(
                 exception,
                 "Home warehouse priorities will continue without document flow audit data because the optional table is unavailable.");
+            index.Warnings.Add("Belge akışı kayıtlarına erişilemiyor.");
             rows = [];
         }
-
-        var operationalRows = rows
-            .Where(flow => flow.CreatedAtUtc >= operationalDataStartUtc && flow.CreatedAtUtc < endUtc)
-            .ToArray();
-
-        var todayShipmentCount = rows.Count(flow =>
-            (!hasWarehouseNo || flow.SourceWarehouseNo == scopedWarehouseNo) &&
-            IsShipment(flow.DocumentType) &&
-            flow.CreatedAtUtc >= startUtc &&
-            flow.CreatedAtUtc < endUtc &&
-            !IsFailedCreation(flow));
-        var todayInterWarehouseShipmentCount = rows.Count(flow =>
-            (!hasWarehouseNo || flow.SourceWarehouseNo == scopedWarehouseNo) &&
-            flow.DocumentType == DocumentFlowType.InterWarehouseShipment &&
-            flow.CreatedAtUtc >= startUtc &&
-            flow.CreatedAtUtc < endUtc &&
-            !IsFailedCreation(flow));
-        var todayCompanyShipmentCount = rows.Count(flow =>
-            (!hasWarehouseNo || flow.SourceWarehouseNo == scopedWarehouseNo) &&
-            flow.DocumentType == DocumentFlowType.CompanyShipment &&
-            flow.CreatedAtUtc >= startUtc &&
-            flow.CreatedAtUtc < endUtc &&
-            !IsFailedCreation(flow));
-
-        var todayReceivingCount = rows.Count(flow =>
-            (!hasWarehouseNo || flow.TargetWarehouseNo == scopedWarehouseNo) &&
-            flow.CurrentStep == DocumentFlowStep.WarehouseReceivingAccepted &&
-            flow.UpdatedAtUtc >= startUtc &&
-            flow.UpdatedAtUtc < endUtc);
-
-        var pendingReceivingCount = operationalRows.Count(flow =>
-            (!hasWarehouseNo || flow.TargetWarehouseNo == scopedWarehouseNo) &&
-            IsPendingReceiving(flow));
-
-        var overduePendingReceivingCount = operationalRows.Count(flow =>
-            (!hasWarehouseNo || flow.TargetWarehouseNo == scopedWarehouseNo) &&
-            IsPendingReceiving(flow) &&
-            flow.CreatedAtUtc < selectedDayStartUtc);
-
-        var unacceptedOutgoingCount = operationalRows.Count(flow =>
-            (!hasWarehouseNo || flow.SourceWarehouseNo == scopedWarehouseNo) &&
-            IsPendingReceiving(flow));
-        var unacceptedInterWarehouseShipmentCount = operationalRows.Count(flow =>
-            (!hasWarehouseNo || flow.SourceWarehouseNo == scopedWarehouseNo) &&
-            flow.DocumentType == DocumentFlowType.InterWarehouseShipment &&
-            IsPendingReceiving(flow));
-        var unacceptedWarehouseReturnCount = operationalRows.Count(flow =>
-            (!hasWarehouseNo || flow.SourceWarehouseNo == scopedWarehouseNo) &&
-            flow.DocumentType == DocumentFlowType.WarehouseReturn &&
-            IsPendingReceiving(flow));
-
-        var failedEDespatchCount = operationalRows.Count(flow =>
-            (!hasWarehouseNo || flow.SourceWarehouseNo == scopedWarehouseNo) &&
-            flow.CurrentStep == DocumentFlowStep.EDespatchSubmission &&
-            flow.Status == DocumentFlowStatus.Failed);
-        var failedInterWarehouseShipmentEDespatchCount = CountFailedEDespatch(
-            operationalRows,
-            hasWarehouseNo,
-            scopedWarehouseNo,
-            DocumentFlowType.InterWarehouseShipment);
-        var failedWarehouseReturnEDespatchCount = CountFailedEDespatch(
-            operationalRows,
-            hasWarehouseNo,
-            scopedWarehouseNo,
-            DocumentFlowType.WarehouseReturn);
-        var failedCompanyShipmentEDespatchCount = CountFailedEDespatch(
-            operationalRows,
-            hasWarehouseNo,
-            scopedWarehouseNo,
-            DocumentFlowType.CompanyShipment);
-        var failedCompanyReturnEDespatchCount = CountFailedEDespatch(
-            operationalRows,
-            hasWarehouseNo,
-            scopedWarehouseNo,
-            DocumentFlowType.CompanyReturn);
-
-        var unsubmittedEDespatchCount = operationalRows.Count(flow =>
-            (!hasWarehouseNo || flow.SourceWarehouseNo == scopedWarehouseNo) &&
-            flow.CurrentStep != DocumentFlowStep.DocumentDeleted &&
-            flow.CurrentStep != DocumentFlowStep.WarehouseReceivingAccepted &&
-            flow.Status == DocumentFlowStatus.Succeeded &&
-            flow.ExternalUuid == null &&
-            IsDespatchDocument(flow.DocumentType) &&
-            (flow.CurrentStep == DocumentFlowStep.DocumentCreated ||
-             flow.CurrentStep == DocumentFlowStep.AxataDocumentImported ||
-             flow.CurrentStep == DocumentFlowStep.DocumentUpdated));
-        var unsubmittedInterWarehouseShipmentEDespatchCount = CountUnsubmittedEDespatch(
-            operationalRows,
-            hasWarehouseNo,
-            scopedWarehouseNo,
-            DocumentFlowType.InterWarehouseShipment);
-        var unsubmittedWarehouseReturnEDespatchCount = CountUnsubmittedEDespatch(
-            operationalRows,
-            hasWarehouseNo,
-            scopedWarehouseNo,
-            DocumentFlowType.WarehouseReturn);
-        var unsubmittedCompanyShipmentEDespatchCount = CountUnsubmittedEDespatch(
-            operationalRows,
-            hasWarehouseNo,
-            scopedWarehouseNo,
-            DocumentFlowType.CompanyShipment);
-        var unsubmittedCompanyReturnEDespatchCount = CountUnsubmittedEDespatch(
-            operationalRows,
-            hasWarehouseNo,
-            scopedWarehouseNo,
-            DocumentFlowType.CompanyReturn);
-
-        if (movementSnapshot.IsAvailable)
-        {
-            var movements = movementSnapshot.Rows;
-            var companyMovements = movementSnapshot.CompanyRows ?? [];
-            todayShipmentCount = movements.Count(row =>
-                                     (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
-                                     row.DocumentDate >= activityStartDate && row.DocumentDate <= selectedDate &&
-                                     !row.IsReturn) +
-                                 companyMovements.Count(row =>
-                                     (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
-                                     row.DocumentDate >= activityStartDate && row.DocumentDate <= selectedDate &&
-                                     !row.IsReturn);
-            todayInterWarehouseShipmentCount = movements.Count(row =>
-                (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
-                row.DocumentDate >= activityStartDate && row.DocumentDate <= selectedDate &&
-                !row.IsReturn);
-            todayCompanyShipmentCount = companyMovements.Count(row =>
-                (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
-                row.DocumentDate >= activityStartDate && row.DocumentDate <= selectedDate &&
-                !row.IsReturn);
-            todayReceivingCount = movements.Count(row =>
-                (!hasWarehouseNo || row.TargetWarehouseNo == scopedWarehouseNo) &&
-                row.IsAccepted &&
-                row.UpdatedAt.HasValue &&
-                DateOnly.FromDateTime(row.UpdatedAt.Value) >= activityStartDate &&
-                DateOnly.FromDateTime(row.UpdatedAt.Value) <= selectedDate);
-            pendingReceivingCount = movements.Count(row =>
-                (!hasWarehouseNo || row.TargetWarehouseNo == scopedWarehouseNo) &&
-                !row.IsAccepted &&
-                row.IsEDespatchSent);
-            overduePendingReceivingCount = movements.Count(row =>
-                (!hasWarehouseNo || row.TargetWarehouseNo == scopedWarehouseNo) &&
-                !row.IsAccepted &&
-                row.IsEDespatchSent &&
-                row.DocumentDate < selectedDate);
-            unacceptedOutgoingCount = movements.Count(row =>
-                (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
-                !row.IsAccepted &&
-                row.IsEDespatchSent);
-            unacceptedInterWarehouseShipmentCount = movements.Count(row =>
-                (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
-                !row.IsReturn &&
-                !row.IsAccepted &&
-                row.IsEDespatchSent);
-            unacceptedWarehouseReturnCount = movements.Count(row =>
-                (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
-                row.IsReturn &&
-                !row.IsAccepted &&
-                row.IsEDespatchSent);
-
-            var failedEDespatchKeys = operationalRows
-                .Where(flow =>
-                    (!hasWarehouseNo || flow.SourceWarehouseNo == scopedWarehouseNo) &&
-                    flow.CurrentStep == DocumentFlowStep.EDespatchSubmission &&
-                    flow.Status == DocumentFlowStatus.Failed)
-                .Select(flow => flow.FlowKey)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var pendingInterWarehouseShipmentEDespatchKeys = movements
-                .Where(row =>
-                    (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
-                    !row.IsReturn &&
-                    !row.IsAccepted &&
-                    !row.IsEDespatchSent)
-                .Select(row => DocumentFlowKeys.Create(
-                    DocumentFlowType.InterWarehouseShipment,
-                    row.SourceWarehouseNo,
-                    row.DocumentSerie,
-                    row.DocumentOrderNo))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var pendingWarehouseReturnEDespatchKeys = movements
-                .Where(row =>
-                    (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
-                    row.IsReturn &&
-                    !row.IsAccepted &&
-                    !row.IsEDespatchSent)
-                .Select(row => DocumentFlowKeys.Create(
-                    DocumentFlowType.WarehouseReturn,
-                    row.SourceWarehouseNo,
-                    row.DocumentSerie,
-                    row.DocumentOrderNo))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var pendingCompanyShipmentEDespatchKeys = companyMovements
-                .Where(row =>
-                    (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
-                    !row.IsReturn &&
-                    row.IsEDespatchRequired &&
-                    !row.IsEDespatchSent)
-                .Select(row => DocumentFlowKeys.Create(
-                    DocumentFlowType.CompanyShipment,
-                    row.SourceWarehouseNo,
-                    row.DocumentSerie,
-                    row.DocumentOrderNo))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var pendingCompanyReturnEDespatchKeys = companyMovements
-                .Where(row =>
-                    (!hasWarehouseNo || row.SourceWarehouseNo == scopedWarehouseNo) &&
-                    row.IsReturn &&
-                    row.IsEDespatchRequired &&
-                    !row.IsEDespatchSent)
-                .Select(row => DocumentFlowKeys.Create(
-                    DocumentFlowType.CompanyReturn,
-                    row.SourceWarehouseNo,
-                    row.DocumentSerie,
-                    row.DocumentOrderNo))
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-            failedInterWarehouseShipmentEDespatchCount =
-                pendingInterWarehouseShipmentEDespatchKeys.Count(failedEDespatchKeys.Contains);
-            failedWarehouseReturnEDespatchCount =
-                pendingWarehouseReturnEDespatchKeys.Count(failedEDespatchKeys.Contains);
-            failedCompanyShipmentEDespatchCount =
-                pendingCompanyShipmentEDespatchKeys.Count(failedEDespatchKeys.Contains);
-            failedCompanyReturnEDespatchCount =
-                pendingCompanyReturnEDespatchKeys.Count(failedEDespatchKeys.Contains);
-            unsubmittedInterWarehouseShipmentEDespatchCount =
-                pendingInterWarehouseShipmentEDespatchKeys.Count(key => !failedEDespatchKeys.Contains(key));
-            unsubmittedWarehouseReturnEDespatchCount =
-                pendingWarehouseReturnEDespatchKeys.Count(key => !failedEDespatchKeys.Contains(key));
-            unsubmittedCompanyShipmentEDespatchCount =
-                pendingCompanyShipmentEDespatchKeys.Count(key => !failedEDespatchKeys.Contains(key));
-            unsubmittedCompanyReturnEDespatchCount =
-                pendingCompanyReturnEDespatchKeys.Count(key => !failedEDespatchKeys.Contains(key));
-            failedEDespatchCount =
-                failedInterWarehouseShipmentEDespatchCount +
-                failedWarehouseReturnEDespatchCount +
-                failedCompanyShipmentEDespatchCount +
-                failedCompanyReturnEDespatchCount;
-            unsubmittedEDespatchCount =
-                unsubmittedInterWarehouseShipmentEDespatchCount +
-                unsubmittedWarehouseReturnEDespatchCount +
-                unsubmittedCompanyShipmentEDespatchCount +
-                unsubmittedCompanyReturnEDespatchCount;
-        }
-
-        var otherFailedOperationCount = operationalRows.Count(flow =>
-            (!hasWarehouseNo ||
-             flow.SourceWarehouseNo == scopedWarehouseNo ||
-             flow.TargetWarehouseNo == scopedWarehouseNo) &&
-            flow.CurrentStep != DocumentFlowStep.EDespatchSubmission &&
-            flow.Status == DocumentFlowStatus.Failed);
-
-        var openWarehouseOrderCount = axataOrderSnapshot.IsAvailable
-            ? axataOrderSnapshot.Rows.Count(row =>
-                row.DocumentType == DocumentFlowType.IssuedWarehouseOrder &&
-                !row.IsSent &&
-                (!hasWarehouseNo ||
-                 row.SourceWarehouseNo == scopedWarehouseNo ||
-                 row.TargetWarehouseNo == scopedWarehouseNo))
-            : operationalRows.Count(flow =>
-                (!hasWarehouseNo ||
-                 flow.SourceWarehouseNo == scopedWarehouseNo ||
-                 flow.TargetWarehouseNo == scopedWarehouseNo) &&
-                flow.DocumentType == DocumentFlowType.IssuedWarehouseOrder &&
-                IsOpenOrder(flow));
-        var openCompanyOrderCount = axataOrderSnapshot.IsAvailable
-            ? axataOrderSnapshot.Rows.Count(row =>
-                row.DocumentType == DocumentFlowType.IssuedCompanyOrder &&
-                !row.IsSent &&
-                (!hasWarehouseNo ||
-                 row.SourceWarehouseNo == scopedWarehouseNo ||
-                 row.TargetWarehouseNo == scopedWarehouseNo))
-            : operationalRows.Count(flow =>
-                (!hasWarehouseNo ||
-                 flow.SourceWarehouseNo == scopedWarehouseNo ||
-                 flow.TargetWarehouseNo == scopedWarehouseNo) &&
-                flow.DocumentType == DocumentFlowType.IssuedCompanyOrder &&
-                IsOpenOrder(flow));
-        var openOrderCount = openWarehouseOrderCount + openCompanyOrderCount;
-
-        return new FlowSummary(
-            todayShipmentCount,
-            todayInterWarehouseShipmentCount,
-            todayCompanyShipmentCount,
-            todayReceivingCount,
-            pendingReceivingCount,
-            overduePendingReceivingCount,
-            unacceptedOutgoingCount,
-            unacceptedInterWarehouseShipmentCount,
-            unacceptedWarehouseReturnCount,
-            failedEDespatchCount,
-            unsubmittedEDespatchCount,
-            failedInterWarehouseShipmentEDespatchCount,
-            unsubmittedInterWarehouseShipmentEDespatchCount,
-            failedWarehouseReturnEDespatchCount,
-            unsubmittedWarehouseReturnEDespatchCount,
-            failedCompanyShipmentEDespatchCount,
-            unsubmittedCompanyShipmentEDespatchCount,
-            failedCompanyReturnEDespatchCount,
-            unsubmittedCompanyReturnEDespatchCount,
-            otherFailedOperationCount,
-            openOrderCount,
-            openWarehouseOrderCount,
-            openCompanyOrderCount);
+        return rows;
     }
 
     private async Task<StockAnomalySummary> LoadStockAnomalySummaryAsync(
         int? warehouseNo,
         DateTime operationalDataStartUtc,
-        DateTime? endUtc,
+        DateTime? endUtc, DocumentIndex index,
         CancellationToken cancellationToken)
     {
         var hasWarehouseNo = warehouseNo.HasValue;
@@ -526,12 +245,13 @@ public sealed class HomeWarehousePrioritiesService(
             logger.LogWarning(
                 exception,
                 "Home warehouse priorities will continue without stock anomaly data because the optional table is unavailable.");
+            index.Warnings.Add("Stok anomalileri okunamadı.");
             return new StockAnomalySummary(0, 0, 0);
         }
     }
 
     private async Task<int> LoadMyOpenFeedbackCountAsync(
-        Guid userId,
+        Guid userId, DocumentIndex index,
         CancellationToken cancellationToken)
     {
         try
@@ -550,6 +270,7 @@ public sealed class HomeWarehousePrioritiesService(
             logger.LogWarning(
                 exception,
                 "Home warehouse priorities will continue without feedback data because the optional table is unavailable.");
+            index.Warnings.Add("Açık talepler okunamadı.");
             return 0;
         }
     }
@@ -569,11 +290,20 @@ public sealed class HomeWarehousePrioritiesService(
         }
 
         var warehouseNo = request.WarehouseNo.Value;
-        var warehouseName = await mikroDbContext.DEPOLARs
-            .AsNoTracking()
-            .Where(warehouse => warehouse.dep_no == warehouseNo)
-            .Select(warehouse => warehouse.dep_adi)
-            .FirstOrDefaultAsync(cancellationToken);
+        string? warehouseName;
+        try
+        {
+            warehouseName = await mikroDbContext.DEPOLARs
+                .AsNoTracking()
+                .Where(warehouse => warehouse.dep_no == warehouseNo)
+                .Select(warehouse => warehouse.dep_adi)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+        catch (System.Data.Common.DbException error)
+        {
+            logger.LogWarning(error, "Could not resolve home warehouse name for {WarehouseNo}", warehouseNo);
+            return $"Depo {warehouseNo}";
+        }
 
         return string.IsNullOrWhiteSpace(warehouseName)
             ? $"Depo {warehouseNo}"
@@ -755,7 +485,7 @@ public sealed class HomeWarehousePrioritiesService(
                 flowSummary.OtherFailedOperationCount,
                 BuildFlowRoute(
                     warehouseNo,
-                    preset: "failed-only",
+                    preset: "other-failed",
                     direction: null,
                     startDate: lookbackStartDate,
                     endDate: selectedDate)));
@@ -995,12 +725,6 @@ public sealed class HomeWarehousePrioritiesService(
     private static bool IsDespatchDocument(DocumentFlowType documentType) =>
         IsShipment(documentType) || IsReturn(documentType);
 
-    private static bool IsOrder(DocumentFlowType documentType) =>
-        documentType is DocumentFlowType.IssuedCompanyOrder
-            or DocumentFlowType.ReceivedCompanyOrder
-            or DocumentFlowType.IssuedWarehouseOrder
-            or DocumentFlowType.ReceivedWarehouseOrder;
-
     private static bool IsWarehouseMovement(DocumentFlowType documentType) =>
         documentType is DocumentFlowType.InterWarehouseShipment or DocumentFlowType.WarehouseReturn;
 
@@ -1013,33 +737,6 @@ public sealed class HomeWarehousePrioritiesService(
         IsWarehouseMovement(flow.DocumentType) &&
         flow.CurrentStep == DocumentFlowStep.EDespatchSubmission &&
         flow.Status == DocumentFlowStatus.Succeeded;
-
-    private static int CountFailedEDespatch(
-        IEnumerable<FlowRow> flows,
-        bool hasWarehouseNo,
-        int warehouseNo,
-        DocumentFlowType documentType) =>
-        flows.Count(flow =>
-            (!hasWarehouseNo || flow.SourceWarehouseNo == warehouseNo) &&
-            flow.DocumentType == documentType &&
-            flow.CurrentStep == DocumentFlowStep.EDespatchSubmission &&
-            flow.Status == DocumentFlowStatus.Failed);
-
-    private static int CountUnsubmittedEDespatch(
-        IEnumerable<FlowRow> flows,
-        bool hasWarehouseNo,
-        int warehouseNo,
-        DocumentFlowType documentType) =>
-        flows.Count(flow =>
-            (!hasWarehouseNo || flow.SourceWarehouseNo == warehouseNo) &&
-            flow.DocumentType == documentType &&
-            flow.CurrentStep != DocumentFlowStep.DocumentDeleted &&
-            flow.CurrentStep != DocumentFlowStep.WarehouseReceivingAccepted &&
-            flow.Status == DocumentFlowStatus.Succeeded &&
-            flow.ExternalUuid == null &&
-            (flow.CurrentStep == DocumentFlowStep.DocumentCreated ||
-             flow.CurrentStep == DocumentFlowStep.AxataDocumentImported ||
-             flow.CurrentStep == DocumentFlowStep.DocumentUpdated));
 
     private static string BuildFlowRoute(
         int? warehouseNo,
@@ -1127,7 +824,7 @@ public sealed class HomeWarehousePrioritiesService(
         flow.DocumentType is DocumentFlowType.IssuedWarehouseOrder or DocumentFlowType.IssuedCompanyOrder;
 
     private sealed record FlowRow(
-        string FlowKey,
+        Guid Id, string FlowKey, string DocumentSerie, int DocumentOrderNo,
         DocumentFlowType DocumentType,
         int SourceWarehouseNo,
         int? TargetWarehouseNo,

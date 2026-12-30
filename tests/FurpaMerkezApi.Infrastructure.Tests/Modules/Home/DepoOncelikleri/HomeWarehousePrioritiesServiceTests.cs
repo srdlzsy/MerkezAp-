@@ -13,6 +13,55 @@ namespace FurpaMerkezApi.Infrastructure.Tests.Modules.Home.DepoOncelikleri;
 
 public sealed class HomeWarehousePrioritiesServiceTests
 {
+    [Fact]
+    public async Task Documents_UsesSameScopedRowsAsCardsAndSeparatesVerificationFromMissing()
+    {
+        using var auth = CreateAuthDbContext();
+        using var mikro = CreateMikroDbContext();
+        var end = new DateOnly(2026, 12, 30);
+        var now = end.ToDateTime(TimeOnly.MinValue);
+        auth.EDespatchSubmissions.Add(new EDespatchSubmission("InterWarehouseShipment:53:F53:4",
+            "F53-4", Guid.NewGuid().ToString(), "{}", now));
+        await auth.SaveChangesAsync();
+        var reader = new StaticMikroSnapshotReader(new WarehouseMovementMikroSnapshot(true,
+        [
+            new("F50", 1, false, 50, 53, end, now, null, false, true),
+            new("F50", 2, false, 50, 53, end.AddDays(-1), now, null, false, true),
+            new("F50", 3, false, 50, 55, end, now, null, false, true),
+            new("F53", 4, false, 53, 50, end, now, null, false, false),
+            new("F53", 5, false, 53, 50, end, now, null, false, false),
+            new("F50", 6, false, 50, 53, end, now, now, true, true)
+        ]));
+        var service = new HomeWarehousePrioritiesService(auth, mikro, reader,
+            new StaticAxataOrderSnapshotReader(new AxataOrderMikroSnapshot(true,
+            [
+                new(DocumentFlowType.IssuedWarehouseOrder, 55, 53, "D55", 9, end, now, now, false, 1, 0, "issued-warehouse-order-sync")
+            ])),
+            new FixedClock(now), NullLogger<HomeWarehousePrioritiesService>.Instance);
+        var request = new HomeWarehousePrioritiesRequest(end, null, null, Guid.NewGuid(), end.AddDays(-29), end)
+        {
+            ModuleScopes = new Dictionary<string, int?> { [HomePriorityModules.Receiving] = 53, [HomePriorityModules.Shipment] = 53, [HomePriorityModules.Order] = 53 }
+        };
+        Task<HomePriorityPageDto> Page(string code, int page = 1) =>
+            service.GetDocumentsAsync(request, code, page, 1, CancellationToken.None);
+        var board = await service.GetAsync(request, CancellationToken.None);
+        var pending = await Page("pendingReceiving");
+        Assert.Equal(2, pending.TotalCount);
+        Assert.Equal(pending.TotalCount, board.Metrics.Single(m => m.Code == "pendingReceiving").Value);
+        Assert.Equal(2, Assert.Single(pending.Items).DocumentOrderNo);
+        Assert.Equal(1, Assert.Single((await Page("pendingReceiving", 2)).Items).DocumentOrderNo);
+        Assert.Equal(4, Assert.Single((await Page("despatchVerification")).Items).DocumentOrderNo);
+        Assert.Equal(5, Assert.Single((await Page("despatchMissing")).Items).DocumentOrderNo);
+        Assert.Empty((await Page("openOrder")).Items);
+        Assert.Equal(4, (await Page("carryOver")).TotalCount);
+        Assert.Equal(6, Assert.Single((await Page("todayReceiving")).Items).DocumentOrderNo);
+        await Assert.ThrowsAsync<ArgumentException>(() => Page("unknown"));
+        await Assert.ThrowsAsync<ArgumentException>(() => Page("openOrder", 0));
+        var denied = await service.GetDocumentsAsync(request with { ModuleScopes = new Dictionary<string, int?>() },
+            "pendingReceiving", 1, 50, CancellationToken.None);
+        Assert.Empty(denied.Items);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

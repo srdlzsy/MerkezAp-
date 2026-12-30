@@ -36,7 +36,7 @@ Bu kontrol tum endpointlerin uctan uca canli onayi degildir. Yayin oncesi migrat
 
 ## Anasayfa - Istege Bagli Tarih Araligi
 
-`GET /api/home/depo-oncelikleri` icin `date` davranisi degismez. Isteyen
+`GET /api/home/depo-oncelikleri` tarihsiz çağrıldığında bugün dahil son 30 günü gösterir. Yalnız `date` önceki davranışı korur. İsteyen
 istemci `startDate` ve `endDate` alanlarini birlikte gonderir; iki gun de
 dahildir, aralik verildiginde `date` yerine `endDate` esas alinir. Eksik/ters
 aralik `400` doner. Yanitta `startDate`, `endDate`, `isDateRange` uygulanan
@@ -427,11 +427,18 @@ Endpoint ozeti:
 | Endpoint | Request kaynagi | Request modeli | Response | Yetki |
 |---|---|---|---|---|
 | `GET /api/home/depo-oncelikleri` | query | `HomeWarehousePrioritiesHttpRequest` | `HomeWarehousePrioritiesDto` | login |
+| `GET /api/home/depo-oncelikleri/evraklar` | query | `HomePriorityDocumentsHttpRequest` | `HomePriorityPageDto` | login ve ilgili modül kapsamı |
 
 Query:
 
 ```text
-date         opsiyonel; yyyy-MM-dd, bos ise bugun
+date         yalnız eski tek gün görünümü için yyyy-MM-dd
+startDate    endDate ile birlikte, dahil
+endDate      startDate ile birlikte, dahil
+refresh      true gönderilirse Mikro verisini yeniden oku
+priorityCode evraklar için özetin documentCodes alanındaki kart kodu veya carryOver
+page         evraklarda ilk sayfa 1
+pageSize     evraklarda varsayılan 50, en çok 100
 warehouseNo  opsiyonel; sadece `home.depo-oncelikleri.all-warehouses` yetkisi olan kullanicida tum depo/depoya gore filtreleme anlamlidir
 ```
 
@@ -26391,7 +26398,8 @@ Bu bolum test hostundaki ApiExplorer ve Swagger metadata'sindan otomatik uretili
 | GET | `/api/green-grocer/reports/type-options` | JWT + green-grocer.reports.list |  | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;GreenGrocerTypeOptionDto&gt; |
 | GET | `/api/green-grocer/reports/urun` | JWT + green-grocer.reports.list | query: Date / string (date-time)<br>query: DateToGet / string (date-time)<br>query: WarehouseNo / integer (int32)<br>query: TypeCode / string<br>query: Search / string<br>query: IncludeLazyBranches / boolean<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;GreenGrocerProductReportGroupDto&gt;<br>400: ProblemDetails |
 | GET | `/api/green-grocer/reports/yesillik` | JWT + green-grocer.reports.list | query: Date / string (date-time)<br>query: DateToGet / string (date-time)<br>query: WarehouseNo / integer (int32)<br>query: TypeCode / string<br>query: Search / string<br>query: IncludeLazyBranches / boolean<br>query: Take / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: IReadOnlyCollection&lt;GreenGrocerGreenReportItemDto&gt;<br>400: ProblemDetails |
-| GET | `/api/home/depo-oncelikleri` | JWT | query: Date / string (date)<br>query: StartDate / string (date)<br>query: EndDate / string (date)<br>query: WarehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: HomeWarehousePrioritiesDto<br>400: ProblemDetails |
+| GET | `/api/home/depo-oncelikleri` | JWT | query: Refresh / boolean<br>query: Date / string (date)<br>query: StartDate / string (date)<br>query: EndDate / string (date)<br>query: WarehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: HomeWarehousePrioritiesDto<br>400: ProblemDetails |
+| GET | `/api/home/depo-oncelikleri/evraklar` | JWT | query: PriorityCode / string (zorunlu)<br>query: Page / integer (int32)<br>query: PageSize / integer (int32)<br>query: Refresh / boolean<br>query: Date / string (date)<br>query: StartDate / string (date)<br>query: EndDate / string (date)<br>query: WarehouseNo / integer (int32) | 401: ProblemDetails<br>403: ProblemDetails<br>200: HomePriorityPageDto<br>400: ProblemDetails |
 | GET | `/api/home/duyurular` | JWT | query: IncludeRead / boolean<br>query: Take / integer (int32) | 401: ProblemDetails<br>200: IReadOnlyCollection&lt;AnnouncementDto&gt;<br>400: ProblemDetails |
 | GET | `/api/home/duyurular/ozet` | JWT |  | 401: ProblemDetails<br>200: AnnouncementSummaryDto |
 | PATCH | `/api/home/duyurular/{id}/okundu` | JWT | path: id / string (uuid) (zorunlu) | 401: ProblemDetails<br>200: AnnouncementDto<br>404: ProblemDetails |
@@ -32470,6 +32478,22 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `typeCode` | string | Hayir | nullable |
 | `typeName` | string | Hayir | nullable |
 
+### FurpaMerkezApi.Application.Modules.Home.DepoOncelikleri.HomePriorityDocumentDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `documentDate` | string (date) | Hayir |  |
+| `documentOrderNo` | integer (int32) | Hayir |  |
+| `documentSerie` | string | Hayir | nullable |
+| `documentType` | string | Hayir | nullable |
+| `flowId` | string (uuid) | Hayir | nullable |
+| `flowKey` | string | Hayir | nullable |
+| `module` | string | Hayir | nullable |
+| `sourceWarehouseNo` | integer (int32) | Hayir |  |
+| `status` | string | Hayir | nullable |
+| `targetWarehouseNo` | integer (int32) | Hayir | nullable |
+| `waitingDays` | integer (int32) | Hayir |  |
+
 ### FurpaMerkezApi.Application.Modules.Home.DepoOncelikleri.HomePriorityItemDto
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
@@ -32491,6 +32515,18 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `severity` | string | Hayir | nullable |
 | `value` | integer (int32) | Hayir |  |
 
+### FurpaMerkezApi.Application.Modules.Home.DepoOncelikleri.HomePriorityPageDto
+
+| JSON alani | Tip | Zorunlu | Sinirlar |
+|---|---|---|---|
+| `generatedAtUtc` | string (date-time) | Hayir |  |
+| `items` | FurpaMerkezApi.Application.Modules.Home.DepoOncelikleri.HomePriorityDocumentDto[] | Hayir | nullable |
+| `page` | integer (int32) | Hayir |  |
+| `pageSize` | integer (int32) | Hayir |  |
+| `priorityCode` | string | Hayir | nullable |
+| `totalCount` | integer (int32) | Hayir |  |
+| `warnings` | string[] | Hayir | nullable |
+
 ### FurpaMerkezApi.Application.Modules.Home.DepoOncelikleri.HomeQuickActionDto
 
 | JSON alani | Tip | Zorunlu | Sinirlar |
@@ -32505,7 +32541,9 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | JSON alani | Tip | Zorunlu | Sinirlar |
 |---|---|---|---|
 | `date` | string (date) | Hayir |  |
+| `documentCodes` | string[] | Hayir | nullable |
 | `endDate` | string (date) | Hayir |  |
+| `fromCache` | boolean | Hayir |  |
 | `generatedAtUtc` | string (date-time) | Hayir |  |
 | `headline` | string | Hayir | nullable |
 | `isDateRange` | boolean | Hayir |  |
@@ -32513,9 +32551,11 @@ Enum degerleri JSON sozlesmesinde bulunur.
 | `overallStatus` | string | Hayir | nullable |
 | `priorities` | FurpaMerkezApi.Application.Modules.Home.DepoOncelikleri.HomePriorityItemDto[] | Hayir | nullable |
 | `quickActions` | FurpaMerkezApi.Application.Modules.Home.DepoOncelikleri.HomeQuickActionDto[] | Hayir | nullable |
+| `snapshotAtUtc` | string (date-time) | Hayir | nullable |
 | `startDate` | string (date) | Hayir |  |
 | `warehouseName` | string | Hayir | nullable |
 | `warehouseNo` | integer (int32) | Hayir | nullable |
+| `warnings` | string[] | Hayir | nullable |
 
 ### FurpaMerkezApi.Application.Modules.IadeIslemleri.DepoIadeleri.Create.CreateWarehouseReturnResponse
 
