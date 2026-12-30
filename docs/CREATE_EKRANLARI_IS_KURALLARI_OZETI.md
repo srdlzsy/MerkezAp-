@@ -27,6 +27,9 @@ Yetki, kullaniciya bagli depo ve canli API ayarlari sonucu degistirebilir.
 
 ### Verilen depo siparisi
 
+- Aynı stok koduna ait alternatif barkodlar aynı ürünü temsil eder. Birim ve koli bilgileri uyumluysa terminal ve web, listedeki pozitif miktara ekleme yapmadan önce kullanıcıya yeni toplamı gösterir. Eski taslaklardaki tekrarlı satırları göndermeden önce kontrol edin.
+- Yeni siparişte yalnızca miktarı farklı olan aynı ürün satırlarını API reddeder. Farklı fiyat, açıklama, paket, proje veya sorumluluk merkezi taşıyan satırlar otomatik toplanmaz.
+
 - Giris deposu, kaynak depo ve en az bir urun/miktar gerekir; giris ve kaynak ayni olamaz. Teslim tarihi siparis tarihinden once olamaz.
 - Urunun kaynak depodan siparis edilebilirligi kayit oncesi yeniden denetlenir. Depo 50 icin koli/paket miktari kurali ayrica uygulanir.
 - Manav kaynagi 56'da aktif `CaseRequestReference` modunda KG urune girilen sayi **kasa talebidir**; Mikro siparisine ayni sayi yazilir. ADET urunde sayi dogrudan adettir.
