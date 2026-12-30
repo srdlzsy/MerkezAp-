@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using FurpaMerkezApi.Application.Abstractions.Time;
 using FurpaMerkezApi.Domain.Entities;
@@ -171,14 +172,18 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
 
             var items = JsonSerializer.Deserialize<BranchPosPriceItem[]>(task.PayloadJson)
                 ?? throw new InvalidOperationException("Branch POS price task payload is invalid.");
+            var started = Stopwatch.GetTimestamp();
             var written = await WriteToPosAsync(config, host, task.WarehouseNo, task.Id, task.CreatedAtUtc, items, cancellationToken);
+            var elapsed = Stopwatch.GetElapsedTime(started);
             var compact = options.CurrentValue.QueueMaintenance.Enabled;
             items[0] = items[0] with { WrittenItemCount = written };
             task.MarkSucceeded(clock.UtcNow, compact ? null : SerializeItems(items));
             if (compact)
                 task.CompactSucceededPayload(items.Length, items.Count(item => item.SalesBlocked != 0), written);
             await authDbContext.SaveChangesAsync(cancellationToken);
-            logger.LogInformation("Branch POS price synchronization completed. WarehouseNo={WarehouseNo}, TaskId={TaskId}, ItemCount={ItemCount}", task.WarehouseNo, task.Id, items.Length);
+            logger.LogInformation(
+                "Branch POS price synchronization completed. WarehouseNo={WarehouseNo}, TaskId={TaskId}, ItemCount={ItemCount}, WrittenItemCount={WrittenItemCount}, BatchSize={BatchSize}, PosElapsedMs={PosElapsedMs}",
+                task.WarehouseNo, task.Id, items.Length, written, BatchSize(config), (long)elapsed.TotalMilliseconds);
             return items.Length;
         }
         // A committed POS write with a failed acknowledgement must retain the original payload.
@@ -243,7 +248,7 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
         await WriteToPosAsync(config, host, warehouseNo, Guid.NewGuid(), submittedAtUtc, items, token);
     }
 
-    private static async Task<int> WriteToPosAsync(TrendyolGoBranchPosPriceSyncOptions config, string host,
+    internal static async Task<int> WriteToPosAsync(TrendyolGoBranchPosPriceSyncOptions config, string host,
         int warehouseNo, Guid taskId, DateTime createdAtUtc, BranchPosPriceItem[] items, CancellationToken cancellationToken)
     {
         if (items.Length == 0)
@@ -276,22 +281,15 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
             .OrderBy(item => item.StockCode, StringComparer.Ordinal)
             .ThenBy(item => item.PriceListNo)
             .ToArray();
-        await using var upsertCommand = CreateUpsertCommand(
-            connection,
-            transaction,
-            warehouseNo,
-            distinctItems[0],
-            createdAtUtc);
         var written = 0;
-        foreach (var item in distinctItems)
+        foreach (var batch in distinctItems.Chunk(BatchSize(config)))
         {
-            SetUpsertParameterValues(upsertCommand, item, createdAtUtc);
-            // The first result is pg_advisory_xact_lock. Count the stock/list key once
-            // only when the second statement actually inserted or updated the price.
-            await using var reader = await upsertCommand.ExecuteReaderAsync(cancellationToken);
+            await using var command = CreateUpsertCommand(connection, transaction, warehouseNo, batch, createdAtUtc);
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            // Skip the lock statement. The second statement takes a fresh snapshot after any wait.
             if (!await reader.NextResultAsync(cancellationToken) || !await reader.ReadAsync(cancellationToken))
                 throw new InvalidOperationException("Kasa yazım sonucu alınamadı.");
-            if (reader.GetBoolean(0)) written++;
+            written += reader.GetInt32(0);
         }
 
         await AdvanceOnlinePriceSyncKeyAsync(
@@ -323,41 +321,56 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
         return !string.IsNullOrWhiteSpace(config.Host) ? (config.Host.Trim(), "Shared") : (null, "Branch");
     }
 
+    private static int BatchSize(TrendyolGoBranchPosPriceSyncOptions config) =>
+        Math.Clamp(config.WriteBatchSize, 1, 250);
+
+    // Lock the same keys in the same ordinal order as older writers. Keep the lock and
+    // write as separate statements in one round-trip, even without a unique POS index.
     internal const string UpsertCommandText = """
         SELECT pg_advisory_xact_lock(
-            hashtextextended(CONCAT(@sdp_depo_no, '|', @sfiyat_stokkod, '|', @sfiyat_listesirano, '|1'), 0));
+            hashtextextended(CONCAT(@sdp_depo_no, '|', k.code, '|', k.list_no, '|1'), 0))
+        FROM unnest(@codes, @lists) WITH ORDINALITY AS k(code, list_no, seq)
+        ORDER BY k.seq;
 
-        WITH updated AS
+        WITH incoming AS
         (
-            UPDATE public.stoksatisfiyat
+            SELECT * FROM unnest(@codes, @lists, @units, @prices, @sales, @orders, @receipts,
+                                 @price_versions, @warehouse_versions) WITH ORDINALITY
+                AS i(code, list_no, unit_name, price, sales_block, order_block, receipt_block,
+                     price_version, warehouse_version, seq)
+        ),
+        updated AS
+        (
+            UPDATE public.stoksatisfiyat AS p
             SET fiyati = CASE
-                    WHEN sfiyat_lastup_date IS NULL OR @sfiyat_lastup_date > sfiyat_lastup_date
-                        THEN @sfiyat_fiyati ELSE fiyati END,
+                    WHEN sfiyat_lastup_date IS NULL OR i.price_version > sfiyat_lastup_date
+                        THEN i.price ELSE fiyati END,
                 sto_birim_ad = CASE
-                    WHEN sfiyat_lastup_date IS NULL OR @sfiyat_lastup_date > sfiyat_lastup_date
-                        THEN @sfiyat_birim_adi ELSE sto_birim_ad END,
+                    WHEN sfiyat_lastup_date IS NULL OR i.price_version > sfiyat_lastup_date
+                        THEN i.unit_name ELSE sto_birim_ad END,
                 sdp_satisdursun = CASE
-                    WHEN sdp_lastup_date IS NULL OR @sdp_lastup_date > sdp_lastup_date
-                        THEN @sfiyat_satisdursun ELSE sdp_satisdursun END,
+                    WHEN sdp_lastup_date IS NULL OR i.warehouse_version > sdp_lastup_date
+                        THEN i.sales_block ELSE sdp_satisdursun END,
                 sdp_sipdursun = CASE
-                    WHEN sdp_lastup_date IS NULL OR @sdp_lastup_date > sdp_lastup_date
-                        THEN @sfiyat_sipdursun ELSE sdp_sipdursun END,
+                    WHEN sdp_lastup_date IS NULL OR i.warehouse_version > sdp_lastup_date
+                        THEN i.order_block ELSE sdp_sipdursun END,
                 sdp_malkabuldursun = CASE
-                    WHEN sdp_lastup_date IS NULL OR @sdp_lastup_date > sdp_lastup_date
-                        THEN @sfiyat_malkabuldursun ELSE sdp_malkabuldursun END,
+                    WHEN sdp_lastup_date IS NULL OR i.warehouse_version > sdp_lastup_date
+                        THEN i.receipt_block ELSE sdp_malkabuldursun END,
                 sfiyat_lastup_date = CASE
-                    WHEN sfiyat_lastup_date IS NULL OR @sfiyat_lastup_date > sfiyat_lastup_date
-                        THEN @sfiyat_lastup_date ELSE sfiyat_lastup_date END,
+                    WHEN sfiyat_lastup_date IS NULL OR i.price_version > sfiyat_lastup_date
+                        THEN i.price_version ELSE sfiyat_lastup_date END,
                 sdp_lastup_date = CASE
-                    WHEN sdp_lastup_date IS NULL OR @sdp_lastup_date > sdp_lastup_date
-                        THEN @sdp_lastup_date ELSE sdp_lastup_date END
-            WHERE sdp_depo_no = @sdp_depo_no
-              AND sfiyat_stokkod = @sfiyat_stokkod
-              AND sfiyat_listesirano = @sfiyat_listesirano
-              AND fiyat_tip_kodu = 1
-              AND (sfiyat_lastup_date IS NULL OR @sfiyat_lastup_date > sfiyat_lastup_date
-                   OR sdp_lastup_date IS NULL OR @sdp_lastup_date > sdp_lastup_date)
-            RETURNING 1
+                    WHEN sdp_lastup_date IS NULL OR i.warehouse_version > sdp_lastup_date
+                        THEN i.warehouse_version ELSE sdp_lastup_date END
+            FROM incoming i
+            WHERE p.sdp_depo_no = @sdp_depo_no
+              AND p.sfiyat_stokkod = i.code
+              AND p.sfiyat_listesirano = i.list_no
+              AND p.fiyat_tip_kodu = 1
+              AND (sfiyat_lastup_date IS NULL OR i.price_version > sfiyat_lastup_date
+                   OR sdp_lastup_date IS NULL OR i.warehouse_version > sdp_lastup_date)
+            RETURNING i.seq
         ),
         inserted AS
         (
@@ -366,21 +379,20 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
                 sto_birim_ad, fiyati, sdp_satisdursun, sdp_sipdursun,
                 sdp_malkabuldursun, sfiyat_lastup_date, sdp_lastup_date, fiyat_tip_kodu
             )
-            SELECT @sdp_depo_no, @sfiyat_stokkod, @sfiyat_listesirano,
-                   @sfiyat_birim_adi, @sfiyat_fiyati, @sfiyat_satisdursun, @sfiyat_sipdursun,
-                   @sfiyat_malkabuldursun, @sfiyat_lastup_date, @sdp_lastup_date, 1
+            SELECT @sdp_depo_no, i.code, i.list_no, i.unit_name, i.price, i.sales_block,
+                   i.order_block, i.receipt_block, i.price_version, i.warehouse_version, 1
+            FROM incoming i
             WHERE NOT EXISTS
             (
-                SELECT 1
-                FROM public.stoksatisfiyat
-                WHERE sdp_depo_no = @sdp_depo_no
-                  AND sfiyat_stokkod = @sfiyat_stokkod
-                  AND sfiyat_listesirano = @sfiyat_listesirano
-                  AND fiyat_tip_kodu = 1
+                SELECT 1 FROM public.stoksatisfiyat p
+                WHERE p.sdp_depo_no = @sdp_depo_no
+                  AND p.sfiyat_stokkod = i.code
+                  AND p.sfiyat_listesirano = i.list_no
+                  AND p.fiyat_tip_kodu = 1
             )
             RETURNING 1
         )
-        SELECT EXISTS (SELECT 1 FROM updated) OR EXISTS (SELECT 1 FROM inserted);
+        SELECT ((SELECT COUNT(DISTINCT seq) FROM updated) + (SELECT COUNT(*) FROM inserted))::int;
         """;
 
     internal const string AdvanceSyncKeyCommandText = """
@@ -395,45 +407,25 @@ internal sealed class TrendyolGoBranchPosPriceSyncService(
         NpgsqlConnection connection,
         NpgsqlTransaction transaction,
         int warehouseNo,
-        BranchPosPriceItem item,
+        BranchPosPriceItem[] items,
         DateTime taskCreatedAtUtc)
     {
         var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText = UpsertCommandText;
         command.Parameters.AddWithValue("sdp_depo_no", warehouseNo);
-        command.Parameters.AddWithValue("sfiyat_stokkod", item.StockCode);
-        command.Parameters.AddWithValue("sfiyat_listesirano", item.PriceListNo);
-        command.Parameters.AddWithValue("sfiyat_birim_adi", item.UnitName);
-        command.Parameters.AddWithValue("sfiyat_fiyati", item.Price);
-        command.Parameters.AddWithValue("sfiyat_satisdursun", item.SalesBlocked);
-        command.Parameters.AddWithValue("sfiyat_sipdursun", item.OrderBlocked);
-        command.Parameters.AddWithValue("sfiyat_malkabuldursun", item.GoodsAcceptanceBlocked);
-        command.Parameters.AddWithValue(
-            "sfiyat_lastup_date",
-            ResolveSourceVersion(item.PriceUpdatedAtUtc, taskCreatedAtUtc));
-        command.Parameters.AddWithValue(
-            "sdp_lastup_date",
-            ResolveSourceVersion(item.WarehouseUpdatedAtUtc, taskCreatedAtUtc));
+        command.Parameters.AddWithValue("codes", items.Select(x => x.StockCode).ToArray());
+        command.Parameters.AddWithValue("lists", items.Select(x => x.PriceListNo).ToArray());
+        command.Parameters.AddWithValue("units", items.Select(x => x.UnitName).ToArray());
+        command.Parameters.AddWithValue("prices", items.Select(x => x.Price).ToArray());
+        command.Parameters.AddWithValue("sales", items.Select(x => x.SalesBlocked).ToArray());
+        command.Parameters.AddWithValue("orders", items.Select(x => x.OrderBlocked).ToArray());
+        command.Parameters.AddWithValue("receipts", items.Select(x => x.GoodsAcceptanceBlocked).ToArray());
+        command.Parameters.AddWithValue("price_versions",
+            items.Select(x => ResolveSourceVersion(x.PriceUpdatedAtUtc, taskCreatedAtUtc)).ToArray());
+        command.Parameters.AddWithValue("warehouse_versions",
+            items.Select(x => ResolveSourceVersion(x.WarehouseUpdatedAtUtc, taskCreatedAtUtc)).ToArray());
         return command;
-    }
-
-    private static void SetUpsertParameterValues(
-        NpgsqlCommand command,
-        BranchPosPriceItem item,
-        DateTime taskCreatedAtUtc)
-    {
-        command.Parameters["sfiyat_stokkod"].Value = item.StockCode;
-        command.Parameters["sfiyat_listesirano"].Value = item.PriceListNo;
-        command.Parameters["sfiyat_birim_adi"].Value = item.UnitName;
-        command.Parameters["sfiyat_fiyati"].Value = item.Price;
-        command.Parameters["sfiyat_satisdursun"].Value = item.SalesBlocked;
-        command.Parameters["sfiyat_sipdursun"].Value = item.OrderBlocked;
-        command.Parameters["sfiyat_malkabuldursun"].Value = item.GoodsAcceptanceBlocked;
-        command.Parameters["sfiyat_lastup_date"].Value =
-            ResolveSourceVersion(item.PriceUpdatedAtUtc, taskCreatedAtUtc);
-        command.Parameters["sdp_lastup_date"].Value =
-            ResolveSourceVersion(item.WarehouseUpdatedAtUtc, taskCreatedAtUtc);
     }
 
     private static async Task AdvanceOnlinePriceSyncKeyAsync(

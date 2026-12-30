@@ -171,9 +171,22 @@ kuculmeyebilir; acilan sayfalar yeniden kullanilir. Otomatik SHRINK yoktur.
 
 ## Sube Aktarim Kuyrugu ve Toplu Hedefler (23.12.2026)
 
-- Trendyol'a gonderim mevcut 1000 urunluk paketlerle devam eder. Sube
-  PostgreSQL yazimindaki tek tek komutlar ve transaction/version kontrolleri
-  degistirilmemistir; bu surumde paketli PostgreSQL yazimi yoktur.
+- Trendyol'a gönderilen paketlerde üst sınır 1.000 üründür. Şube PostgreSQL
+  aktarımı için API Ayarları → Trendyol Go → Kasa yazım paketi alanı kullanılır.
+  `TrendyolGo:BranchPosPriceSync:WriteBatchSize` varsayılan 100, izin verilen
+  aralık 1–250 üründür. 1 seçilirse her çağrıda tek ürün işlenir.
+- Bir görevin tüm paketleri aynı transaction içinde çalışır. Stok ve fiyat
+  listesi tekrarlarında son satır kullanılır. Her pakette anahtarlar sıralı
+  kilitlenir. Fiyat ve depo değişim tarihleri ayrı kontrol edilir. Hata olursa
+  önceki paketler de geri alınır ve kasa senkronizasyon anahtarı değişmez.
+- Kasa worker'ı 20 görevlik turu son grupta da iş alarak tamamlarsa 1 saniye
+  sonra tekrar kontrol eder. İş bulamadığında veya tur hata verdiğinde
+  `WorkerIntervalSeconds` uygulanır. Şube bazlı bekleme ve yeniden deneme
+  süreleri aynen geçerlidir.
+- Başarı logundaki `ItemCount` görev satırlarını, `WrittenItemCount` eklenen
+  veya güncellenen stok ve liste anahtarlarını, `BatchSize` paket sınırını,
+  `PosElapsedMs` şubeye bağlanma ve transaction dahil yazma süresini gösterir.
+  Güncel ürünler için yazılan sayının sıfır olması mümkündür.
 - `TrendyolGo:BranchPosPriceSync:Parallelism=2` farkli subeleri paralel isler.
   `1` eski seri calismaya doner; gecerli aralik 1-4'tur. Her subenin tum isi
   boyunca Auth DB session application lock tutulur; IIS instance'lari dahil

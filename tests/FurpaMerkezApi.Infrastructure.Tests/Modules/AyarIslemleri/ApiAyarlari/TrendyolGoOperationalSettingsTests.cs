@@ -28,6 +28,8 @@ public sealed class TrendyolGoOperationalSettingsTests
     [Theory]
     [InlineData("""{"apiKey":"not-allowed"}""")]
     [InlineData("""{"branchPosPriceSync":{"password":"not-allowed"}}""")]
+    [InlineData("""{"branchPosPriceSync":{"writeBatchSize":0}}""")]
+    [InlineData("""{"branchPosPriceSync":{"writeBatchSize":251}}""")]
     [InlineData("""{"branchPosPriceSync":{"parallelism":0}}""")]
     [InlineData("""{"branchPosPriceSync":{"parallelism":5}}""")]
     [InlineData("""{"branchPosPriceSync":{"warehouseHosts":{"103":"192.168.3.2;Password=test"}}}""")]
@@ -52,13 +54,14 @@ public sealed class TrendyolGoOperationalSettingsTests
         using var container = services.BuildServiceProvider();
         var monitor = container.GetRequiredService<IOptionsMonitor<TrendyolGoOptions>>();
         Assert.True(monitor.CurrentValue.ManagementStorageEnabled);
+        Assert.Equal(100, monitor.CurrentValue.BranchPosPriceSync.WriteBatchSize);
         Assert.Equal(2, monitor.CurrentValue.BranchPosPriceSync.WarehouseHosts.Count);
 
         provider.ApplyOverridesForTesting(new Dictionary<string, string>
         {
             ["TrendyolGo"] = """
                 {"enabled":true,"managementStorageEnabled":false,"queueMaintenance":{"enabled":false,"historyRetentionDays":7},"previewWarmupStoreIds":[],"bulkDispatchExcludedWarehouseNos":[],
-                 "branchPosPriceSync":{"parallelism":1,"warehouseHosts":{"116":"192.168.16.9"}}}
+                 "branchPosPriceSync":{"parallelism":1,"writeBatchSize":75,"warehouseHosts":{"116":"192.168.16.9"}}}
                 """
         });
         var current = monitor.CurrentValue;
@@ -67,6 +70,7 @@ public sealed class TrendyolGoOperationalSettingsTests
         Assert.False(current.QueueMaintenance.Enabled);
         Assert.Equal(7, current.QueueMaintenance.HistoryRetentionDays);
         Assert.Equal(1, current.BranchPosPriceSync.Parallelism);
+        Assert.Equal(75, current.BranchPosPriceSync.WriteBatchSize);
         Assert.Equal("192.168.16.9", Assert.Single(current.BranchPosPriceSync.WarehouseHosts).Value);
         Assert.Empty(current.PreviewWarmupStoreIds);
         Assert.Empty(current.BulkDispatchExcludedWarehouseNos);

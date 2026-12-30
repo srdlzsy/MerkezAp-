@@ -56,6 +56,7 @@ public sealed class TrendyolGoBranchPosOperationalOptions
 {
     // The existing Trendyol management screen remains the owner of Enabled.
     public int Parallelism { get; set; } = 2;
+    public int WriteBatchSize { get; set; } = 100;
     public bool BranchFailureCooldownEnabled { get; set; } = true;
     public int BranchFailureCooldownSeconds { get; set; } = 300;
     public string Host { get; set; } = string.Empty;

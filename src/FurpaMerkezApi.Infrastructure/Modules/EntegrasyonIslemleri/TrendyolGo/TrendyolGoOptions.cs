@@ -108,6 +108,7 @@ public sealed class TrendyolGoBranchPosPriceSyncOptions
 {
     public bool Enabled { get; init; }
     public int Parallelism { get; init; } = 2;
+    public int WriteBatchSize { get; init; } = 100;
     public bool BranchFailureCooldownEnabled { get; init; } = true;
     public int BranchFailureCooldownSeconds { get; init; } = 300;
     public string Host { get; init; } = string.Empty;

@@ -548,11 +548,11 @@ public sealed class TrendyolGoPriceStockWorkbenchTests
             TrendyolGoBranchPosPriceSyncService.UpsertCommandText,
             StringComparison.Ordinal);
         Assert.Contains(
-            "@sfiyat_lastup_date > sfiyat_lastup_date",
+            "i.price_version > sfiyat_lastup_date",
             TrendyolGoBranchPosPriceSyncService.UpsertCommandText,
             StringComparison.Ordinal);
         Assert.Contains(
-            "@sdp_lastup_date > sdp_lastup_date",
+            "i.warehouse_version > sdp_lastup_date",
             TrendyolGoBranchPosPriceSyncService.UpsertCommandText,
             StringComparison.Ordinal);
         Assert.DoesNotContain(

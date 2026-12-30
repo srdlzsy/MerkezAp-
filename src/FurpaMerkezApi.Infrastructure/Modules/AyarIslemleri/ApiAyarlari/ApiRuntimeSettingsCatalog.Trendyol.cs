@@ -41,6 +41,7 @@ public sealed partial class ApiRuntimeSettingsCatalog
                 Bool("bulkDispatchOnlineBranchesOnly", "Toplu gonderimde yalniz online subeler", true, "Sube_Kasa_Tanimlari.online_satis_yapabilir=1 ve aktif Trendyol eslestirmesi birlikte aranir. Siparis listesini veya tekil manuel gonderimi degistirmez."),
                 NumberList("bulkDispatchExcludedWarehouseNos", "Toplu gonderim disindaki depolar", "Varsayilan 50 test deposudur. Listeden cikarmak yalniz toplu gonderim hedefini degistirir."),
                 Number("branchPosPriceSync.parallelism", "Ayni anda farkli subeye aktarim", 1, 4, "Varsayilan 2; 1 yapilarak seri aktarima donulur. Ayni subede tek islem kilidi korunur."),
+                Number("branchPosPriceSync.writeBatchSize", "Kasa yazım paketi (ürün)", 1, 250, "Varsayılan 100. Yalnız şube PostgreSQL aktarımını etkiler. 1 ile her seferinde tek ürün işlenir."),
                 Bool("branchPosPriceSync.branchFailureCooldownEnabled", "Baglanti hatasinda subeyi ortak beklet", description: "Ayni subenin diger gorevlerinde tekrar tekrar baglanti denenmesini azaltir; gorev silmez."),
                 Number("branchPosPriceSync.branchFailureCooldownSeconds", "Sube ortak bekleme suresi (sn)", 30, 3600, "Gorevin kendi yeniden deneme suresi daha uzunsa o sure korunur."),
                 Text("branchPosPriceSync.host", "Ortak PostgreSQL sunucusu", "Bos birakilmasi onerilir. Depo IP eslestirmesi yoksa bu adres, o da bossa BranchDetails.BranchIpAddress kullanilir."),
@@ -89,6 +90,7 @@ public sealed partial class ApiRuntimeSettingsCatalog
         Require(value.BranchPosPriceSync is not null && value.Catalog is not null, "Kasa ve katalog ayarlari bos olamaz.");
         var pos = value.BranchPosPriceSync!;
         Between(pos.Parallelism, 1, 4, "Kasa aktarim paralellik");
+        Between(pos.WriteBatchSize, 1, 250, "Kasa yazım paketi");
         Between(pos.BranchFailureCooldownSeconds, 30, 3600, "Sube bekleme suresi");
         Between(pos.Port, 1, 65535, "PostgreSQL portu");
         Between(pos.ConnectionTimeoutSeconds, 1, 60, "Baglanti zaman asimi");
