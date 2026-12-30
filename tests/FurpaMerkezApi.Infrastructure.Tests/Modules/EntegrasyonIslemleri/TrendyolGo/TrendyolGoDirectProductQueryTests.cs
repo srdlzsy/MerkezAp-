@@ -16,7 +16,7 @@ public sealed class TrendyolGoDirectProductQueryTests
     [InlineData(true, true)]
     public void ChangedPreview_UsesOnlyTheSelectedPriceDay(bool hasDate, bool flaggedOnly)
     {
-        var filter = TrendyolGoPriceStockWorkbench.BuildDirectChangedFilter(hasDate, flaggedOnly);
+        var filter = TrendyolGoPriceStockWorkbench.BuildDirectChangedFilter(hasDate ? Day : null, flaggedOnly);
         Assert.Contains(hasDate ? "@sinceDate" : "CAST(GETDATE() AS date)", filter);
         Assert.Contains("< DATEADD(DAY, 1,", filter);
         Assert.DoesNotContain("stock.sto_lastup_date", filter);
@@ -31,7 +31,7 @@ public sealed class TrendyolGoDirectProductQueryTests
     public void Query_SelectsLatestPriceBeforeFiltering_AndPreservesBothStockSources(bool useSummary)
     {
         var sql = TrendyolGoPriceStockWorkbench.BuildDirectProductQuery(
-            [TrendyolGoPriceStockWorkbench.BuildDirectChangedFilter(true, false)], 0, useSummary);
+            [TrendyolGoPriceStockWorkbench.BuildDirectChangedFilter(Day, false)], 0, useSummary);
         Assert.Contains("SELECT TOP (1) candidate.*", sql);
         Assert.Contains("candidate.sfiyat_Guid DESC", sql);
         Assert.True(sql.IndexOf(">= @sinceDate", StringComparison.Ordinal) >
@@ -39,6 +39,35 @@ public sealed class TrendyolGoDirectProductQueryTests
         Assert.DoesNotContain("SELECT TOP (0)", sql);
         Assert.Equal(useSummary, sql.Contains("LEFT JOIN StockSummary", StringComparison.Ordinal));
         Assert.Equal(!useSummary, sql.Contains("dbo.fn_DepodakiMiktar", StringComparison.Ordinal));
+    }
+
+    [SqlServerFact]
+    public async Task ChangedTime_IncludesStartAndExcludesNextDay_ForPricesAndSaleOff()
+    {
+        await using var database = await TemporarySqlServerDatabase.CreateAsync();
+        await using var connection = new SqlConnection(database.ConnectionString);
+        await connection.OpenAsync();
+        await CreateSchemaAsync(connection);
+        var start = Day.AddHours(14).AddMinutes(30);
+        foreach (var (code, updated) in new[]
+        {
+            ("BEFORE", start.AddSeconds(-1)), ("START", start),
+            ("LAST", Day.AddDays(1).AddSeconds(-1)), ("NEXT", Day.AddDays(1))
+        })
+        {
+            await SeedProductAsync(connection, code, Day);
+            await SeedPriceAsync(connection, code, updated, 10m);
+            await SeedProductAsync(connection, "OFF_" + code, updated, blocked: true);
+            await SeedPriceAsync(connection, "OFF_" + code, Day.AddDays(-1), 10m);
+        }
+
+        var preview = await QueryAsync(connection, changed: true, sinceDate: start);
+        Assert.Equal(new[] { "LAST", "START" }, preview.Select(row => row.Code).Order().ToArray());
+        var dispatch = await QueryAsync(connection, changed: true, includeSaleOff: true, sinceDate: start);
+        Assert.Equal(new[] { "LAST", "OFF_LAST", "OFF_START", "START" },
+            dispatch.Select(row => row.Code).Order().ToArray());
+        var conflicting = await QueryAsync(connection, changed: true, sinceDate: start, syncWebProductPrices: true);
+        Assert.Equal(preview, conflicting);
     }
 
     [SqlServerFact]
@@ -160,11 +189,11 @@ public sealed class TrendyolGoDirectProductQueryTests
 
     private static async Task<List<Row>> QueryAsync(SqlConnection connection, bool changed,
         bool flaggedOnly = false, bool includeSaleOff = false, bool useSummary = true, int take = 0,
-        string? extraFilter = null, bool syncWebProductPrices = false)
+        string? extraFilter = null, bool syncWebProductPrices = false, DateTime? sinceDate = null)
     {
         var filters = new List<string>();
         if (changed)
-            filters.Add(TrendyolGoPriceStockWorkbench.BuildDirectChangedFilter(true, flaggedOnly, includeSaleOff, syncWebProductPrices));
+            filters.Add(TrendyolGoPriceStockWorkbench.BuildDirectChangedFilter(sinceDate ?? Day, flaggedOnly, includeSaleOff, syncWebProductPrices));
         if (extraFilter is not null)
             filters.Add(extraFilter);
         await using var command = connection.CreateCommand();
@@ -172,7 +201,7 @@ public sealed class TrendyolGoDirectProductQueryTests
         command.Parameters.AddWithValue("@warehouseNo", 101);
         command.Parameters.AddWithValue("@priceListNo", 3);
         command.Parameters.AddWithValue("@paymentPlanNo", 0);
-        command.Parameters.AddWithValue("@sinceDate", Day);
+        command.Parameters.AddWithValue("@sinceDate", sinceDate ?? Day);
         var rows = new List<Row>();
         await using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())

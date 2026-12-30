@@ -747,10 +747,10 @@ internal sealed partial class TrendyolGoPriceStockWorkbench(
                 else if (!isAllMode)
                 {
                     whereClauses.Add(BuildDirectChangedFilter(
-                        sinceDate.HasValue, flaggedOnly, includeChangedSaleOffProducts, syncWebProductPrices));
+                        sinceDate, flaggedOnly, includeChangedSaleOffProducts, syncWebProductPrices));
                     if (sinceDate.HasValue)
                     {
-                        AddParameter(command, "@sinceDate", sinceDate.Value.Date);
+                        AddParameter(command, "@sinceDate", sinceDate.Value);
                     }
                 }
 
@@ -831,17 +831,18 @@ internal sealed partial class TrendyolGoPriceStockWorkbench(
     }
 
     internal static string BuildDirectChangedFilter(
-        bool hasSinceDate, bool flaggedOnly, bool includeChangedSaleOffProducts = false, bool syncWebProductPrices = false)
+        DateTime? sinceDate, bool flaggedOnly, bool includeChangedSaleOffProducts = false, bool syncWebProductPrices = false)
     {
-        var startDate = hasSinceDate ? "@sinceDate" : "CAST(GETDATE() AS date)";
-        var endDate = $"DATEADD(DAY, 1, {startDate})";
+        var startDate = sinceDate.HasValue ? "@sinceDate" : "CAST(GETDATE() AS date)";
+        // The upper bound stays at midnight, even when the lower bound includes a time.
+        var endDate = $"DATEADD(DAY, 1, CONVERT(date, {startDate}))";
         var priceDate = "COALESCE(priceRow.sfiyat_lastup_date, priceRow.sfiyat_create_date)";
         var priceFilter = $"({priceDate} >= {startDate} AND {priceDate} < {endDate})";
         if (flaggedOnly)
             priceFilter = $"({priceFilter} AND COALESCE(priceRow.sfiyat_degisti, 0) = 1)";
 
         // Only widen the date predicate. Store, barcode and search filters apply to both branches.
-        if (syncWebProductPrices)
+        if (syncWebProductPrices && sinceDate.GetValueOrDefault().TimeOfDay == TimeSpan.Zero)
             priceFilter = $"({priceFilter} OR NOT {DirectSaleBlockedExpression})";
 
         if (!includeChangedSaleOffProducts)

@@ -367,11 +367,25 @@ POS worker varsayilan olarak depo `BranchDetails.BranchIpAddress` adresini kulla
 
 ### Dogrudan degisiklik gonderimi
 
-`direct-preview` Mikro'daki uygun fiyat/depo satirlarini `changed`, tarih veya `all` modunda listeler. `changed` yalniz secilen gun fiyat kaydi guncellenen urunleri getirir: `sinceDate` verilen gunun 00:00 dahil, ertesi gunun 00:00 haric siniridir; bosken SQL Server'in bugunu kullanilir. Stok karti/depo detayi tarihleri ve eski `sfiyat_degisti` bayragi fiyat onizlemesine urun eklemez. `onlyFlaggedChanged=true` ayrica ayni gunun bayrakli fiyatlarini daraltir, tarih sinirini asmaz. Bu, fiyat kaydinin guncellenmesidir; tutarin gercekten degistigini tek basina kanitlamaz.
+`direct-preview` Mikro'daki uygun fiyat/depo satirlarini `changed`, tarih veya `all` modunda listeler.
+
+**İsteğe bağlı başlangıç saati**
+
+`mode=changed` için önizleme ve gönderim aynı `sinceDate` değerini kullanır. Mikro yerel saatini, saat dilimi eki olmadan gönderin.
+
+| `sinceDate` | Fiyat kaydının güncelleme aralığı |
+| --- | --- |
+| Boş | SQL Server'da bugün |
+| `2026-12-30` | 30 Aralık gününün tamamı |
+| `2026-12-30T14:30:00` | 30 Aralık 14.30 dahil, 31 Aralık 00.00 hariç |
+
+Saat seçildiğinde Angular `syncWebProductPrices` seçeneğini kapatır. Saati temizlemek bu seçeneği yeniden kullanılabilir hale getirir. API de gün başlangıcından sonraki bir saatle yapılan istekte bu seçeneğin fiyat aralığını genişletmesini önler. `mode=all` tarih ve saati kullanmaz. Ayrı stok güncellemesi açıksa diğer aktif web ürünlerinin stokları da gönderilir.
+
+Stok karti/depo detayi tarihleri ve eski `sfiyat_degisti` bayragi fiyat onizlemesine urun eklemez. `onlyFlaggedChanged=true` ayrica ayni gunun bayrakli fiyatlarini daraltir, tarih sinirini asmaz. Bu, fiyat kaydinin guncellenmesidir; tutarin gercekten degistigini tek basina kanitlamaz.
 
 Depo, fiyat listesi, odeme plani ve barkod birimi ayni olan fiyat kayitlarindan son guncellenen tek satir secilir; esit tarihte `sfiyat_Guid DESC` kararlilik saglar. Gun filtresi bu secimden sonra uygulanir, eski fiyat satirina geri dusulmez. Ayni secim `all`, dogrudan gonderim ve yalniz stok senkronunda da kullanilir. Son kaydin iptal/sifir fiyat olmasi satis kapatma davranisini korur; eski pozitif fiyata geri donulmez.
 
-`direct-dispatch`, fiyat onizlemesinden bagimsiz olarak ayni gun satisi kapatilan urunleri de `sale-off` icin degerlendirir; fiyat tarihi eski veya degisim bayragi kapali olsa da kapatma kacmaz. Arama ve secili barkod kapsami bu satirlara da uygulanir. Bu nedenle toplu gonderimin toplam kalemi fiyat onizlemesinden fazla olabilir. `syncWebProductStocks` ile tum aktif web urunlerinin stok senkronu ayri olarak devam eder. Kullanici secimini `direct-dispatch` ile gonderdiginde her magaza icin su akis uygulanir:
+`direct-dispatch`, fiyat onizlemesinden bagimsiz olarak secilen zaman araliginda satisi kapatilan urunleri de `sale-off` icin degerlendirir; fiyat tarihi eski veya degisim bayragi kapali olsa da kapatma kacmaz. Arama ve secili barkod kapsami bu satirlara da uygulanir. Bu nedenle toplu gonderimin toplam kalemi fiyat onizlemesinden fazla olabilir. `syncWebProductStocks` ile tum aktif web urunlerinin stok senkronu ayri olarak devam eder. Kullanici secimini `direct-dispatch` ile gonderdiginde her magaza icin su akis uygulanir:
 
 Angular hedef kapsaminda tek magaza, belirli magazalar veya tum magazalar secilebilir. Belirli magazalar secildiginde her subenin degisen urun listesi kendi Mikro depo numarasi ve stok rezerviyle ayri hesaplanir; ortak bir liste tum subelere kopyalanmaz. Coklu secim listesindeki goz dugmesi secilen subenin detay onizlemesini urun tablosunda acar. Gonderim sonucu da her magazanin gercek kalem ve batch sayisini ayri satirda gosterir. Kullaniciya ait urun limiti yoktur; `take=0` tam liste anlamina gelir. Angular tam listeyi bellekte tutar, ekrani 100 satirlik sayfalar halinde cizer ve `Tumunu Sec` gercek tam listeyi secer.
 
