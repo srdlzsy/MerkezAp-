@@ -6,6 +6,8 @@ olusturma endpointleri bu dokumana dahil edilmemistir.
 
 ## Ortak Bilgiler
 
+API, [Uyumsoft servislerine](https://efatura.uyumsoft.com.tr/) HTTPS üzerinden bağlanır. E-fatura için `Integration`, e-irsaliye için `DespatchIntegration` kullanılır. İstemci tarafındaki API adresleri ve belge gönderim istekleri aynı kalır. Uyumsoft kullanıcı bilgilerini sunucu yönetir.
+
 ### PDF Arizasinda Alternatif Gorunum
 
 - Mevcut PDF endpointleri degismez; HTML hicbir zaman PDF gibi dondurulmez.
@@ -116,7 +118,7 @@ Route kok adresi:
 /api/entegrasyon-islemleri/uyumsoft/e-fatura
 ```
 
-Bu grup Uyumsoft `BasicIntegration` servisinin get operasyonlarini backend
+Bu grup Uyumsoft `Integration` servisinin get operasyonlarini backend
 uzerinden calistirir.
 
 | Method | Endpoint | Aciklama | Yetki | Response |
@@ -367,7 +369,7 @@ Route kok adresi:
 /api/entegrasyon-islemleri/uyumsoft/e-irsaliye
 ```
 
-Bu grup Uyumsoft `BasicDespatchIntegration` servisinin get operasyonlarini
+Bu grup Uyumsoft `DespatchIntegration` servisinin get operasyonlarini
 backend uzerinden calistirir.
 
 | Method | Endpoint | Aciklama | Yetki | Response |

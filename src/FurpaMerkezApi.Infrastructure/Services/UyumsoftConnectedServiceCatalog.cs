@@ -9,10 +9,10 @@ internal static class UyumsoftConnectedServiceCatalog
         {
             [UyumsoftConnectedServiceKind.EInvoice] = new(
                 "e-fatura",
-                "Uyumsoft BasicIntegration",
-                "http://efatura.uyumsoft.com.tr/Services/BasicIntegration",
-                "http://efatura.uyumsoft.com.tr/Services/BasicIntegration?wsdl",
-                "IBasicIntegration",
+                "Uyumsoft Integration",
+                "https://efatura.uyumsoft.com.tr/Services/Integration",
+                "https://efatura.uyumsoft.com.tr/Services/Integration?wsdl",
+                "IIntegration",
                 new[]
                 {
                     CreateOperation("GetSystemDate", "Sistem", "Parametre gerekmez."),
@@ -45,10 +45,10 @@ internal static class UyumsoftConnectedServiceCatalog
                 }),
             [UyumsoftConnectedServiceKind.EDespatch] = new(
                 "e-irsaliye",
-                "Uyumsoft BasicDespatchIntegration",
-                "http://efatura.uyumsoft.com.tr/Services/BasicDespatchIntegration",
-                "http://efatura.uyumsoft.com.tr/Services/BasicDespatchIntegration?wsdl",
-                "IBasicDespatchIntegration",
+                "Uyumsoft DespatchIntegration",
+                "https://efatura.uyumsoft.com.tr/Services/DespatchIntegration",
+                "https://efatura.uyumsoft.com.tr/Services/DespatchIntegration?wsdl",
+                "IDespatchIntegration",
                 new[]
                 {
                     CreateOperation("GetSystemDate", "Sistem", "Parametre gerekmez."),

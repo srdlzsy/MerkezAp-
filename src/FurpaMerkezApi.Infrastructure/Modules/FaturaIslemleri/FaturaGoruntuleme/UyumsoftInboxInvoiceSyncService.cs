@@ -291,7 +291,6 @@ public sealed class UyumsoftInboxInvoiceSyncService(
         {
             return await InvokeInboxInvoicesAsync(
                 client,
-                UyumsoftWcfClientHelper.CreateInvoiceUserInfo(config),
                 payloadCandidates,
                 scenario,
                 includeStatuses,
@@ -304,8 +303,7 @@ public sealed class UyumsoftInboxInvoiceSyncService(
     }
 
     private async Task<ParsedInboxInvoicePage?> InvokeInboxInvoicesAsync(
-        UyumsoftInvoice.BasicIntegrationClient client,
-        UyumsoftInvoice.UserInformation userInfo,
+        UyumsoftInvoice.IntegrationClient client,
         IReadOnlyCollection<InboxInvoiceQueryPayload> payloadCandidates,
         string scenario,
         bool includeStatuses,
@@ -320,7 +318,7 @@ public sealed class UyumsoftInboxInvoiceSyncService(
 
             try
             {
-                var response = await client.GetInboxInvoicesAsync(userInfo, candidate.Query)
+                var response = await client.GetInboxInvoicesAsync(candidate.Query)
                     .WaitAsync(cancellationToken);
 
                 if (!response.IsSucceded)
@@ -339,7 +337,6 @@ public sealed class UyumsoftInboxInvoiceSyncService(
                     {
                         Items = await EnrichWithStatusesAsync(
                             client,
-                            userInfo,
                             page.Items,
                             cancellationToken)
                     };
@@ -466,8 +463,7 @@ public sealed class UyumsoftInboxInvoiceSyncService(
     }
 
     private static async Task<IReadOnlyCollection<ParsedInboxInvoice>> EnrichWithStatusesAsync(
-        UyumsoftInvoice.BasicIntegrationClient client,
-        UyumsoftInvoice.UserInformation userInfo,
+        UyumsoftInvoice.IntegrationClient client,
         IReadOnlyCollection<ParsedInboxInvoice> items,
         CancellationToken cancellationToken)
     {
@@ -477,7 +473,7 @@ public sealed class UyumsoftInboxInvoiceSyncService(
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-        var response = await client.GetInboxInvoiceStatusWithLogsAsync(userInfo, invoiceIds)
+        var response = await client.GetInboxInvoiceStatusWithLogsAsync(invoiceIds)
             .WaitAsync(cancellationToken);
 
         if (!response.IsSucceded)
@@ -596,7 +592,6 @@ public sealed class UyumsoftInboxInvoiceSyncService(
         };
         var config = ResolveEInvoiceOptions();
         var client = UyumsoftWcfClientHelper.CreateInvoiceClient(config);
-        var userInfo = UyumsoftWcfClientHelper.CreateInvoiceUserInfo(config);
 
         synchronizationProgressStore.Start(
             startDate,
@@ -614,7 +609,6 @@ public sealed class UyumsoftInboxInvoiceSyncService(
 
                 var page = await InvokeInboxInvoicesAsync(
                     client,
-                    userInfo,
                     BuildDateRangePayloadCandidates(queryStartDate, queryEndDate, pageIndex, SyncPageSize, filterMode),
                     $"{filterLabel} invoice range {startDate:yyyy-MM-dd} - {endDate:yyyy-MM-dd}, " +
                     $"query range {queryStartDate:yyyy-MM-dd HH:mm:ss} - {queryEndDate:yyyy-MM-dd HH:mm:ss}, page {pageIndex}",

@@ -24,7 +24,7 @@ internal sealed record EDespatchRecoveryState(
 
     internal bool MatchesAccount(EDespatchOptions config) =>
         !string.IsNullOrWhiteSpace(EndpointUrl) && !string.IsNullOrWhiteSpace(Username) &&
-        string.Equals(EndpointUrl.TrimEnd('/'), config.EndpointUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(UyumsoftHttps.Normalize(EndpointUrl).TrimEnd('/'), config.EndpointUrl.TrimEnd('/'), StringComparison.OrdinalIgnoreCase) &&
         string.Equals(Username, config.Username, StringComparison.Ordinal);
 }
 

@@ -2793,7 +2793,6 @@ public sealed class InvoiceSendingService(
         try
         {
             var response = await client.SendInvoiceAsync(
-                    UyumsoftWcfClientHelper.CreateInvoiceUserInfo(config),
                     [BuildInvoiceInfo(invoice, scenario)])
                 .WaitAsync(cancellationToken);
 
@@ -2897,7 +2896,6 @@ public sealed class InvoiceSendingService(
         try
         {
             return await client.RetrySendInvoicesAsync(
-                    UyumsoftWcfClientHelper.CreateInvoiceUserInfo(config),
                     invoiceIds)
                 .WaitAsync(cancellationToken);
         }

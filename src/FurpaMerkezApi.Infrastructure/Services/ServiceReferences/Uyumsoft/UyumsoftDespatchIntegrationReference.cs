@@ -13,11 +13,11 @@
 
 
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.ServiceModel.ServiceContractAttribute(ConfigurationName="IBasicDespatchIntegration")]
-public interface IBasicDespatchIntegration
+[System.ServiceModel.ServiceContractAttribute(ConfigurationName="IDespatchIntegration")]
+public interface IDespatchIntegration
 {
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerBasicServiceBase/GetSystemDate", ReplyAction="http://tempuri.org/ICustomerBasicServiceBase/GetSystemDateResponse")]
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerServiceBase/GetSystemDate", ReplyAction="http://tempuri.org/ICustomerServiceBase/GetSystemDateResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -37,9 +37,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DateResponse> GetSystemDateAsync(UserInformation userInfo);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerBasicServiceBase/GetSystemDateWithFormat", ReplyAction="http://tempuri.org/ICustomerBasicServiceBase/GetSystemDateWithFormatResponse")]
+    System.Threading.Tasks.Task<DateResponse> GetSystemDateAsync();
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerServiceBase/GetSystemDateWithFormat", ReplyAction="http://tempuri.org/ICustomerServiceBase/GetSystemDateWithFormatResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -60,8 +60,8 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
     System.Threading.Tasks.Task<StringResponse> GetSystemDateWithFormatAsync(string format);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerBasicServiceBase/GenerateDocumentUrl", ReplyAction="http://tempuri.org/ICustomerBasicServiceBase/GenerateDocumentUrlResponse")]
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerServiceBase/GenerateDocumentUrl", ReplyAction="http://tempuri.org/ICustomerServiceBase/GenerateDocumentUrlResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -81,9 +81,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<StringResponse> GenerateDocumentUrlAsync(UserInformation userInfo, DocumentAccessInfo documentAccessInfo);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerBasicServiceBase/RequestProductInformation", ReplyAction="http://tempuri.org/ICustomerBasicServiceBase/RequestProductInformationResponse")]
+    System.Threading.Tasks.Task<StringResponse> GenerateDocumentUrlAsync(DocumentAccessInfo documentAccessInfo);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerServiceBase/RequestProductInformation", ReplyAction="http://tempuri.org/ICustomerServiceBase/RequestProductInformationResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -103,9 +103,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<FlagResponse> RequestProductInformationAsync(UserInformation userInfo, ProductInformationRequest request);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerBasicServiceBase/GetAccessToken", ReplyAction="http://tempuri.org/ICustomerBasicServiceBase/GetAccessTokenResponse")]
+    System.Threading.Tasks.Task<FlagResponse> RequestProductInformationAsync(ProductInformationRequest request);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerServiceBase/GetAccessToken", ReplyAction="http://tempuri.org/ICustomerServiceBase/GetAccessTokenResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -125,9 +125,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<TokenResponse> GetAccessTokenAsync(UserInformation userInfo, TokenRequest request);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerBasicServiceBase/RefreshAccessToken", ReplyAction="http://tempuri.org/ICustomerBasicServiceBase/RefreshAccessTokenResponse")]
+    System.Threading.Tasks.Task<TokenResponse> GetAccessTokenAsync(TokenRequest request);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerServiceBase/RefreshAccessToken", ReplyAction="http://tempuri.org/ICustomerServiceBase/RefreshAccessTokenResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -148,8 +148,8 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
     System.Threading.Tasks.Task<TokenResponse> RefreshAccessTokenAsync(TokenRefreshRequest refreshToken);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerBasicServiceBase/UserInfoWithNoCheck", ReplyAction="http://tempuri.org/ICustomerBasicServiceBase/UserInfoWithNoCheckResponse")]
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerServiceBase/UserInfoWithNoCheck", ReplyAction="http://tempuri.org/ICustomerServiceBase/UserInfoWithNoCheckResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -169,9 +169,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<UserVerificationInfoResult> UserInfoWithNoCheckAsync(UserInformation userInfo);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerBasicServiceBase/TryToGetAddressFromVknTckn", ReplyAction="http://tempuri.org/ICustomerBasicServiceBase/TryToGetAddressFromVknTcknResponse")]
+    System.Threading.Tasks.Task<UserVerificationInfoResult> UserInfoWithNoCheckAsync();
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerServiceBase/TryToGetAddressFromVknTckn", ReplyAction="http://tempuri.org/ICustomerServiceBase/TryToGetAddressFromVknTcknResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -191,9 +191,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<ResponseOfTurmobResponse> TryToGetAddressFromVknTcknAsync(UserInformation userInfo, string vknTckn, QueryType queryType);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerBasicServiceBase/GetCustomerCreditInfo", ReplyAction="http://tempuri.org/ICustomerBasicServiceBase/GetCustomerCreditInfoResponse")]
+    System.Threading.Tasks.Task<ResponseOfTurmobResponse> TryToGetAddressFromVknTcknAsync(string vknTckn, QueryType queryType);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerServiceBase/GetCustomerCreditInfo", ReplyAction="http://tempuri.org/ICustomerServiceBase/GetCustomerCreditInfoResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -213,9 +213,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<ResponseOfListOfCustomerCreditInfo> GetCustomerCreditInfoAsync(UserInformation userInfo);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerBasicServiceBase/AppendApplicationUsage", ReplyAction="http://tempuri.org/ICustomerBasicServiceBase/AppendApplicationUsageResponse")]
+    System.Threading.Tasks.Task<ResponseOfListOfCustomerCreditInfo> GetCustomerCreditInfoAsync();
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerServiceBase/GetAllCustomerCreditInfo", ReplyAction="http://tempuri.org/ICustomerServiceBase/GetAllCustomerCreditInfoResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -235,9 +235,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<Response> AppendApplicationUsageAsync(UserInformation userInfo, ApplicationUsageModel model);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerBasicServiceBase/BeginTwoFALogin", ReplyAction="http://tempuri.org/ICustomerBasicServiceBase/BeginTwoFALoginResponse")]
+    System.Threading.Tasks.Task<ResponseOfListOfCustomerCreditInfo> GetAllCustomerCreditInfoAsync(bool tuneCurrentMonthUsages);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerServiceBase/AppendApplicationUsage", ReplyAction="http://tempuri.org/ICustomerServiceBase/AppendApplicationUsageResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -257,9 +257,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<BeginTwoFALoginResponse> BeginTwoFALoginAsync(UserInformation userInfo);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerBasicServiceBase/SendTwoFACode", ReplyAction="http://tempuri.org/ICustomerBasicServiceBase/SendTwoFACodeResponse")]
+    System.Threading.Tasks.Task<Response> AppendApplicationUsageAsync(ApplicationUsageModel model);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerServiceBase/GetImpersonatableUsers", ReplyAction="http://tempuri.org/ICustomerServiceBase/GetImpersonatableUsersResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -279,9 +279,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<Response> SendTwoFACodeAsync(string contactPointIdentifier);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/ICustomerBasicServiceBase/CompleteTwoFALogin", ReplyAction="http://tempuri.org/ICustomerBasicServiceBase/CompleteTwoFALoginResponse")]
+    System.Threading.Tasks.Task<ResponseOfListOfSimplifiedImpersonatedUser> GetImpersonatableUsersAsync();
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/IsEDespatchUser", ReplyAction="http://tempuri.org/IDespatchIntegration/IsEDespatchUserResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -301,9 +301,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<TokenResponse> CompleteTwoFALoginAsync(string code, TokenRequest request);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/IsEDespatchUser", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/IsEDespatchUserResponse")]
+    System.Threading.Tasks.Task<FlagResponse> IsEDespatchUserAsync(string vknTckn, string alias);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetEDespatchUsers", ReplyAction="http://tempuri.org/IDespatchIntegration/GetEDespatchUsersResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -323,9 +323,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<FlagResponse> IsEDespatchUserAsync(UserInformation userInfo, string vknTckn, string alias);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetEDespatchUsers", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetEDespatchUsersResponse")]
+    System.Threading.Tasks.Task<SystemUsersResponse> GetEDespatchUsersAsync(PagedQueryContext pagination);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/FilterEDespatchUsers", ReplyAction="http://tempuri.org/IDespatchIntegration/FilterEDespatchUsersResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -345,9 +345,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<SystemUsersResponse> GetEDespatchUsersAsync(UserInformation userInfo, PagedQueryContext pagination);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/FilterEDespatchUsers", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/FilterEDespatchUsersResponse")]
+    System.Threading.Tasks.Task<SystemUsersResponse> FilterEDespatchUsersAsync(SystemUserFilterContext context);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetUserAliasses", ReplyAction="http://tempuri.org/IDespatchIntegration/GetUserAliassesResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -367,9 +367,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<SystemUsersResponse> FilterEDespatchUsersAsync(UserInformation userInfo, SystemUserFilterContext context);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetUserAliasses", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetUserAliassesResponse")]
+    System.Threading.Tasks.Task<UserAliassesResponse> GetUserAliassesAsync(string vknTckn);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/SaveAsDraft", ReplyAction="http://tempuri.org/IDespatchIntegration/SaveAsDraftResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -389,9 +389,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<UserAliassesResponse> GetUserAliassesAsync(UserInformation userInfo, string vknTckn);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/SaveAsDraft", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/SaveAsDraftResponse")]
+    System.Threading.Tasks.Task<DespatchIdentitiesResponse> SaveAsDraftAsync(DespatchInfo[] despatches);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/CompressedSaveAsDraft", ReplyAction="http://tempuri.org/IDespatchIntegration/CompressedSaveAsDraftResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -411,9 +411,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchIdentitiesResponse> SaveAsDraftAsync(UserInformation userInfo, DespatchInfo[] despatches);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/CompressedSaveAsDraft", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/CompressedSaveAsDraftResponse")]
+    System.Threading.Tasks.Task<DespatchIdentitiesResponse> CompressedSaveAsDraftAsync(BinaryRequestData data);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/CloneDespatches", ReplyAction="http://tempuri.org/IDespatchIntegration/CloneDespatchesResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -433,9 +433,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchIdentitiesResponse> CompressedSaveAsDraftAsync(UserInformation userInfo, BinaryRequestData data);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/CloneDespatches", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/CloneDespatchesResponse")]
+    System.Threading.Tasks.Task<ClonedDespatchServiceResponse> CloneDespatchesAsync(string[] despatchesIds);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/SendDraft", ReplyAction="http://tempuri.org/IDespatchIntegration/SendDraftResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -455,9 +455,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<ClonedDespatchServiceResponse> CloneDespatchesAsync(UserInformation userInfo, string[] despatchesIds);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/SendDraft", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/SendDraftResponse")]
+    System.Threading.Tasks.Task<FlagResponse> SendDraftAsync(string[] despatchIds);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/CancelDraft", ReplyAction="http://tempuri.org/IDespatchIntegration/CancelDraftResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -477,9 +477,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<FlagResponse> SendDraftAsync(UserInformation userInfo, string[] despatchIds);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/CancelDraft", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/CancelDraftResponse")]
+    System.Threading.Tasks.Task<FlagResponse> CancelDraftAsync(string[] despatchIds);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/SendDespatch", ReplyAction="http://tempuri.org/IDespatchIntegration/SendDespatchResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -499,9 +499,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<FlagResponse> CancelDraftAsync(UserInformation userInfo, string[] despatchIds);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/SendDespatch", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/SendDespatchResponse")]
+    System.Threading.Tasks.Task<DespatchIdentitiesResponse> SendDespatchAsync(DespatchInfo[] despatches);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/CompressedSendDespatch", ReplyAction="http://tempuri.org/IDespatchIntegration/CompressedSendDespatchResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -521,9 +521,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchIdentitiesResponse> SendDespatchAsync(UserInformation userInfo, DespatchInfo[] despatches);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/CompressedSendDespatch", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/CompressedSendDespatchResponse")]
+    System.Threading.Tasks.Task<DespatchIdentitiesResponse> CompressedSendDespatchAsync(BinaryRequestData data);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/RetrySendDespatches", ReplyAction="http://tempuri.org/IDespatchIntegration/RetrySendDespatchesResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -543,9 +543,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchIdentitiesResponse> CompressedSendDespatchAsync(UserInformation userInfo, BinaryRequestData data);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/RetrySendDespatches", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/RetrySendDespatchesResponse")]
+    System.Threading.Tasks.Task<Response> RetrySendDespatchesAsync(string[] despatchIds);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetOutboxDespatchList", ReplyAction="http://tempuri.org/IDespatchIntegration/GetOutboxDespatchListResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -565,9 +565,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<Response> RetrySendDespatchesAsync(UserInformation userInfo, string[] despatchIds);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetOutboxDespatchList", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetOutboxDespatchListResponse")]
+    System.Threading.Tasks.Task<OutboxDespatchListResponse> GetOutboxDespatchListAsync(OutboxDespatchListQueryModel query);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetOutboxDespatch", ReplyAction="http://tempuri.org/IDespatchIntegration/GetOutboxDespatchResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -587,9 +587,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<OutboxDespatchListResponse> GetOutboxDespatchListAsync(UserInformation userInfo, OutboxDespatchListQueryModel query);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetOutboxDespatch", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetOutboxDespatchResponse")]
+    System.Threading.Tasks.Task<DespatchResponse> GetOutboxDespatchAsync(string despatchId);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetOutboxDespatches", ReplyAction="http://tempuri.org/IDespatchIntegration/GetOutboxDespatchesResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -609,9 +609,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchResponse> GetOutboxDespatchAsync(UserInformation userInfo, string despatchId);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetOutboxDespatches", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetOutboxDespatchesResponse")]
+    System.Threading.Tasks.Task<DespatchesResponse> GetOutboxDespatchesAsync(OutboxDespatchQueryModel query);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetOutboxDespatchesData", ReplyAction="http://tempuri.org/IDespatchIntegration/GetOutboxDespatchesDataResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -631,9 +631,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchesResponse> GetOutboxDespatchesAsync(UserInformation userInfo, OutboxDespatchQueryModel query);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetOutboxDespatchesData", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetOutboxDespatchesDataResponse")]
+    System.Threading.Tasks.Task<DespatchesDataResponse> GetOutboxDespatchesDataAsync(OutboxDespatchQueryModel query);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetOutboxDespatchStatusWithLogs", ReplyAction="http://tempuri.org/IDespatchIntegration/GetOutboxDespatchStatusWithLogsResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -653,9 +653,693 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchesDataResponse> GetOutboxDespatchesDataAsync(UserInformation userInfo, OutboxDespatchQueryModel query);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetOutboxDespatchStatusWithLogs", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetOutboxDespatchStatusWithLogsRespo" +
+    System.Threading.Tasks.Task<DespatchStatusWithLogResponse> GetOutboxDespatchStatusWithLogsAsync(string[] despatchIds);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/QueryOutboxDespatchStatus", ReplyAction="http://tempuri.org/IDespatchIntegration/QueryOutboxDespatchStatusResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<DespatchStatusResponse> QueryOutboxDespatchStatusAsync(string[] despatchIds);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetOutboxDespatchView", ReplyAction="http://tempuri.org/IDespatchIntegration/GetOutboxDespatchViewResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<DespatchViewResponse> GetOutboxDespatchViewAsync(string despatchId);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetOutboxDespatchPdf", ReplyAction="http://tempuri.org/IDespatchIntegration/GetOutboxDespatchPdfResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<DespatchesDataResponse> GetOutboxDespatchPdfAsync(string despatchId);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/SetDespatchReceiptAdvicesTaken", ReplyAction="http://tempuri.org/IDespatchIntegration/SetDespatchReceiptAdvicesTakenResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<FlagResponse> SetDespatchReceiptAdvicesTakenAsync(string[] despatchIds);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetInboxDespatch", ReplyAction="http://tempuri.org/IDespatchIntegration/GetInboxDespatchResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<DespatchResponse> GetInboxDespatchAsync(string despatchId);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetInboxDespatches", ReplyAction="http://tempuri.org/IDespatchIntegration/GetInboxDespatchesResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<DespatchesResponse> GetInboxDespatchesAsync(InboxDespatchQueryModel query);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetInboxDespatchList", ReplyAction="http://tempuri.org/IDespatchIntegration/GetInboxDespatchListResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<InboxDespatchListResponse> GetInboxDespatchListAsync(InboxDespatchListQueryModel query);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetInboxDespatchesData", ReplyAction="http://tempuri.org/IDespatchIntegration/GetInboxDespatchesDataResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<DespatchesDataResponse> GetInboxDespatchesDataAsync(InboxDespatchQueryModel query);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetInboxDespatchStatusWithLogs", ReplyAction="http://tempuri.org/IDespatchIntegration/GetInboxDespatchStatusWithLogsResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<DespatchStatusWithLogResponse> GetInboxDespatchStatusWithLogsAsync(string[] despatchIds);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/QueryInboxDespatchStatus", ReplyAction="http://tempuri.org/IDespatchIntegration/QueryInboxDespatchStatusResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<DespatchStatusResponse> QueryInboxDespatchStatusAsync(string[] despatchIds);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/SetDespatchesTaken", ReplyAction="http://tempuri.org/IDespatchIntegration/SetDespatchesTakenResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<FlagResponse> SetDespatchesTakenAsync(string[] despatchIds);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/SendReceiptAdvice", ReplyAction="http://tempuri.org/IDespatchIntegration/SendReceiptAdviceResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<FlagResponse> SendReceiptAdviceAsync(ReceiptAdviceInfo[] receiptAdvices);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/CompressedSendReceiptAdvice", ReplyAction="http://tempuri.org/IDespatchIntegration/CompressedSendReceiptAdviceResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<FlagResponse> CompressedSendReceiptAdviceAsync(BinaryRequestData data);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/SaveReceiptAdviceAsDraft", ReplyAction="http://tempuri.org/IDespatchIntegration/SaveReceiptAdviceAsDraftResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<FlagResponse> SaveReceiptAdviceAsDraftAsync(ReceiptAdviceInfo[] receiptAdvices);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/CompressedSaveReceiptAdviceAsDraft", ReplyAction="http://tempuri.org/IDespatchIntegration/CompressedSaveReceiptAdviceAsDraftRespons" +
+        "e")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<FlagResponse> CompressedSaveReceiptAdviceAsDraftAsync(BinaryRequestData data);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/SendReceiptAdviceUbl", ReplyAction="http://tempuri.org/IDespatchIntegration/SendReceiptAdviceUblResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<ReceiptAdviceIdentitiesResponse> SendReceiptAdviceUblAsync(ReceiptAdviceTypeInfo[] receiptAdvices);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/CompressedSendReceiptAdviceUbl", ReplyAction="http://tempuri.org/IDespatchIntegration/CompressedSendReceiptAdviceUblResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<ReceiptAdviceIdentitiesResponse> CompressedSendReceiptAdviceUblAsync(BinaryRequestData data);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/SaveReceiptAdviceUblAsDraft", ReplyAction="http://tempuri.org/IDespatchIntegration/SaveReceiptAdviceUblAsDraftResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<ReceiptAdviceIdentitiesResponse> SaveReceiptAdviceUblAsDraftAsync(ReceiptAdviceTypeInfo[] receiptAdvices);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/CompressedSaveReceiptAdviceUblAsDraft", ReplyAction="http://tempuri.org/IDespatchIntegration/CompressedSaveReceiptAdviceUblAsDraftResp" +
+        "onse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<ReceiptAdviceIdentitiesResponse> CompressedSaveReceiptAdviceUblAsDraftAsync(BinaryRequestData data);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/QueryReceiptAdviceStatus", ReplyAction="http://tempuri.org/IDespatchIntegration/QueryReceiptAdviceStatusResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<ReceiptAdviceStatusResponse> QueryReceiptAdviceStatusAsync(string[] despatchId);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetInboxDespatchView", ReplyAction="http://tempuri.org/IDespatchIntegration/GetInboxDespatchViewResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<DespatchViewResponse> GetInboxDespatchViewAsync(string despatchId);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetInboxDespatchPdf", ReplyAction="http://tempuri.org/IDespatchIntegration/GetInboxDespatchPdfResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<DespatchesDataResponse> GetInboxDespatchPdfAsync(string despatchId);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetReceiptAdviceView", ReplyAction="http://tempuri.org/IDespatchIntegration/GetReceiptAdviceViewResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<DespatchViewResponse> GetReceiptAdviceViewAsync(ReceiptAdviceViewContext receiptAdviceViewContext);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetReceiptAdvicePdf", ReplyAction="http://tempuri.org/IDespatchIntegration/GetReceiptAdvicePdfResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<PdfDataResponse> GetReceiptAdvicePdfAsync(ReceiptAdviceViewContext receiptAdviceViewContext);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/ChangeDespatchArchiveStatus", ReplyAction="http://tempuri.org/IDespatchIntegration/ChangeDespatchArchiveStatusResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<FlagResponse> ChangeDespatchArchiveStatusAsync(string[] despatchesId, bool isInbox, bool isArchived);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetInboxReceiptAdvicesList", ReplyAction="http://tempuri.org/IDespatchIntegration/GetInboxReceiptAdvicesListResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<InboxReceiptAdviceListResponse> GetInboxReceiptAdvicesListAsync(InboxReceiptAdviceListQueryModel query);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/SetReceiptAdvicesTaken", ReplyAction="http://tempuri.org/IDespatchIntegration/SetReceiptAdvicesTakenResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<FlagResponse> SetReceiptAdvicesTakenAsync(string[] receiptAdviceDocumentIds);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetInboxReceiptAdvices", ReplyAction="http://tempuri.org/IDespatchIntegration/GetInboxReceiptAdvicesResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<InboxReceiptAdvicesResponse> GetInboxReceiptAdvicesAsync(InboxReceiptAdviceQueryModel query);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetInboxReceiptAdvicesData", ReplyAction="http://tempuri.org/IDespatchIntegration/GetInboxReceiptAdvicesDataResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<InboxReceiptAdviceDataResponse> GetInboxReceiptAdvicesDataAsync(InboxReceiptAdviceQueryModel query);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/MoveToDraftStatus", ReplyAction="http://tempuri.org/IDespatchIntegration/MoveToDraftStatusResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<FlagResponse> MoveToDraftStatusAsync(string[] despatchIds);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/TransformAndSend", ReplyAction="http://tempuri.org/IDespatchIntegration/TransformAndSendResponse")]
+    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
+    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
+    System.Threading.Tasks.Task<DespatchIdentitiesResponse> TransformAndSendAsync(UblTransformationRequest[] requests);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/TransferInboxDespatchToAnotherBranch", ReplyAction="http://tempuri.org/IDespatchIntegration/TransferInboxDespatchToAnotherBranchRespo" +
         "nse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
@@ -676,9 +1360,10 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchStatusWithLogResponse> GetOutboxDespatchStatusWithLogsAsync(UserInformation userInfo, string[] despatchIds);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/QueryOutboxDespatchStatus", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/QueryOutboxDespatchStatusResponse")]
+    System.Threading.Tasks.Task<FlagResponse> TransferInboxDespatchToAnotherBranchAsync(string[] despatchIds, string targetBranchAlias);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/TransferOutboxDespatchToAnotherBranch", ReplyAction="http://tempuri.org/IDespatchIntegration/TransferOutboxDespatchToAnotherBranchResp" +
+        "onse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -698,9 +1383,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchStatusResponse> QueryOutboxDespatchStatusAsync(UserInformation userInfo, string[] despatchIds);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetOutboxDespatchView", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetOutboxDespatchViewResponse")]
+    System.Threading.Tasks.Task<FlagResponse> TransferOutboxDespatchToAnotherBranchAsync(string[] despatchIds, string targetBranchAlias);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/ValidateDespath", ReplyAction="http://tempuri.org/IDespatchIntegration/ValidateDespathResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -720,9 +1405,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchViewResponse> GetOutboxDespatchViewAsync(UserInformation userInfo, string despatchId);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetOutboxDespatchPdf", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetOutboxDespatchPdfResponse")]
+    System.Threading.Tasks.Task<FlagResponse> ValidateDespathAsync(DespatchAdviceType despatch);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/GetDespatchEnvelope", ReplyAction="http://tempuri.org/IDespatchIntegration/GetDespatchEnvelopeResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -742,9 +1427,9 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchesDataResponse> GetOutboxDespatchPdfAsync(UserInformation userInfo, string despatchId);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetReceiptAdviceView", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetReceiptAdviceViewResponse")]
+    System.Threading.Tasks.Task<EnvelopeResponse> GetDespatchEnvelopeAsync(string despatchId, bool isInbox);
+
+    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IDespatchIntegration/QueryUserTempList", ReplyAction="http://tempuri.org/IDespatchIntegration/QueryUserTempListResponse")]
     [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
@@ -764,737 +1449,100 @@ public interface IBasicDespatchIntegration
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
     [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchViewResponse> GetReceiptAdviceViewAsync(UserInformation userInfo, ReceiptAdviceViewContext receiptAdviceViewContext);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetReceiptAdvicePdf", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetReceiptAdvicePdfResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<PdfDataResponse> GetReceiptAdvicePdfAsync(UserInformation userInfo, ReceiptAdviceViewContext receiptAdviceViewContext);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/SetDespatchReceiptAdvicesTaken", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/SetDespatchReceiptAdvicesTakenRespon" +
-        "se")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<FlagResponse> SetDespatchReceiptAdvicesTakenAsync(UserInformation userInfo, string[] despatchIds);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetInboxDespatch", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetInboxDespatchResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchResponse> GetInboxDespatchAsync(UserInformation userInfo, string despatchId);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetInboxDespatches", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetInboxDespatchesResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchesResponse> GetInboxDespatchesAsync(UserInformation userInfo, InboxDespatchQueryModel query);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetInboxDespatchList", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetInboxDespatchListResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<InboxDespatchListResponse> GetInboxDespatchListAsync(UserInformation userInfo, InboxDespatchListQueryModel query);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetInboxDespatchesData", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetInboxDespatchesDataResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchesDataResponse> GetInboxDespatchesDataAsync(UserInformation userInfo, InboxDespatchQueryModel query);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetInboxDespatchStatusWithLogs", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetInboxDespatchStatusWithLogsRespon" +
-        "se")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchStatusWithLogResponse> GetInboxDespatchStatusWithLogsAsync(UserInformation userInfo, string[] despatchIds);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/QueryInboxDespatchStatus", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/QueryInboxDespatchStatusResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchStatusResponse> QueryInboxDespatchStatusAsync(UserInformation userInfo, string[] despatchIds);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/SetDespatchesTaken", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/SetDespatchesTakenResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<FlagResponse> SetDespatchesTakenAsync(UserInformation userInfo, string[] despatchIds);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/SendReceiptAdvice", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/SendReceiptAdviceResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<FlagResponse> SendReceiptAdviceAsync(UserInformation userInfo, ReceiptAdviceInfo[] receiptAdvices);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/CompressedSendReceiptAdvice", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/CompressedSendReceiptAdviceResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<FlagResponse> CompressedSendReceiptAdviceAsync(UserInformation userInfo, BinaryRequestData data);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/SaveReceiptAdviceAsDraft", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/SaveReceiptAdviceAsDraftResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<FlagResponse> SaveReceiptAdviceAsDraftAsync(UserInformation userInfo, ReceiptAdviceInfo[] receiptAdvices);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/CompressedSaveReceiptAdviceAsDraft", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/CompressedSaveReceiptAdviceAsDraftRe" +
-        "sponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<FlagResponse> CompressedSaveReceiptAdviceAsDraftAsync(UserInformation userInfo, BinaryRequestData data);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/SendReceiptAdviceUbl", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/SendReceiptAdviceUblResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<ReceiptAdviceIdentitiesResponse> SendReceiptAdviceUblAsync(UserInformation userInfo, ReceiptAdviceTypeInfo[] receiptAdvices);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/CompressedSendReceiptAdviceUbl", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/CompressedSendReceiptAdviceUblRespon" +
-        "se")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<ReceiptAdviceIdentitiesResponse> CompressedSendReceiptAdviceUblAsync(UserInformation userInfo, BinaryRequestData data);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/SaveReceiptAdviceUblAsDraft", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/SaveReceiptAdviceUblAsDraftResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<ReceiptAdviceIdentitiesResponse> SaveReceiptAdviceUblAsDraftAsync(UserInformation userInfo, ReceiptAdviceTypeInfo[] receiptAdvices);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/CompressedSaveReceiptAdviceUblAsDraf" +
-        "t", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/CompressedSaveReceiptAdviceUblAsDraf" +
-        "tResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<ReceiptAdviceIdentitiesResponse> CompressedSaveReceiptAdviceUblAsDraftAsync(UserInformation userInfo, BinaryRequestData data);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/QueryReceiptAdviceStatus", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/QueryReceiptAdviceStatusResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<ReceiptAdviceStatusResponse> QueryReceiptAdviceStatusAsync(UserInformation userInfo, string[] despatchId);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetInboxDespatchView", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetInboxDespatchViewResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchViewResponse> GetInboxDespatchViewAsync(UserInformation userInfo, string despatchId);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetInboxDespatchPdf", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetInboxDespatchPdfResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchesDataResponse> GetInboxDespatchPdfAsync(UserInformation userInfo, string despatchId);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/ChangeDespatchArchiveStatus", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/ChangeDespatchArchiveStatusResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<FlagResponse> ChangeDespatchArchiveStatusAsync(UserInformation userInfo, string[] despatchesId, bool isInbox, bool isArchived);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetInboxReceiptAdvicesList", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetInboxReceiptAdvicesListResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<InboxReceiptAdviceListResponse> GetInboxReceiptAdvicesListAsync(UserInformation userInfo, InboxReceiptAdviceListQueryModel query);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/SetReceiptAdvicesTaken", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/SetReceiptAdvicesTakenResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<FlagResponse> SetReceiptAdvicesTakenAsync(UserInformation userInfo, string[] receiptAdviceDocumentIds);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetInboxReceiptAdvices", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetInboxReceiptAdvicesResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<InboxReceiptAdvicesResponse> GetInboxReceiptAdvicesAsync(UserInformation userInfo, InboxReceiptAdviceQueryModel query);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetInboxReceiptAdvicesData", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetInboxReceiptAdvicesDataResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<InboxReceiptAdviceDataResponse> GetInboxReceiptAdvicesDataAsync(UserInformation userInfo, InboxReceiptAdviceQueryModel query);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/MoveToDraftStatus", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/MoveToDraftStatusResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<FlagResponse> MoveToDraftStatusAsync(UserInformation userInfo, string[] despatchIds);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/TransformAndSend", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/TransformAndSendResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<DespatchIdentitiesResponse> TransformAndSendAsync(UserInformation userInfo, UblTransformationRequest[] requests);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/TransferInboxDespatchToAnotherBranch" +
-        "", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/TransferInboxDespatchToAnotherBranch" +
-        "Response")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<FlagResponse> TransferInboxDespatchToAnotherBranchAsync(UserInformation userInfo, string[] despatchIds, string targetBranchAlias);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/TransferOutboxDespatchToAnotherBranc" +
-        "h", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/TransferOutboxDespatchToAnotherBranc" +
-        "hResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<FlagResponse> TransferOutboxDespatchToAnotherBranchAsync(UserInformation userInfo, string[] despatchIds, string targetBranchAlias);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/ValidateDespath", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/ValidateDespathResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<FlagResponse> ValidateDespathAsync(UserInformation userInfo, DespatchAdviceType despatch);
-    
-    [System.ServiceModel.OperationContractAttribute(Action="http://tempuri.org/IBasicDespatchIntegration/GetDespatchEnvelope", ReplyAction="http://tempuri.org/IBasicDespatchIntegration/GetDespatchEnvelopeResponse")]
-    [System.ServiceModel.XmlSerializerFormatAttribute(SupportFaults=true)]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TokenRequestBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(LogRecordItem))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(QuantityType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(AmountType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(MeasureType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(BinaryObjectType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(NumericType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TextType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(CodeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(TimeType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DateType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IndicatorType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(IdentifierType))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemLineBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(DespatchListItemBase))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(ServisSonuc))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(WhoAmIInfo))]
-    [System.ServiceModel.ServiceKnownTypeAttribute(typeof(EntityBase))]
-    System.Threading.Tasks.Task<EnvelopeResponse> GetDespatchEnvelopeAsync(UserInformation userInfo, string despatchId, bool isInbox);
+    System.Threading.Tasks.Task<ResponseOfPagedResponseOfUserTempListItem> QueryUserTempListAsync(PagedUserTempListItemQueryContext query);
 }
 
 /// <remarks/>
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class UserInformation
+public partial class DateResponse : Response
 {
-    
-    private string usernameField;
-    
-    private string passwordField;
-    
+
+    private System.DateTime valueField;
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
-    public string Username
+    public System.DateTime Value
     {
         get
         {
-            return this.usernameField;
+            return this.valueField;
         }
         set
         {
-            this.usernameField = value;
+            this.valueField = value;
         }
     }
-    
+}
+
+/// <remarks/>
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ResponseOfPagedResponseOfUserTempListItem))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ResponseOfEnvelopeData))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EnvelopeResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(InboxReceiptAdviceDataResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(InboxReceiptAdvicesResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(InboxReceiptAdviceListResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PdfDataResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReceiptAdviceStatusResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReceiptAdviceIdentitiesResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(InboxDespatchListResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DespatchViewResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DespatchStatusResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DespatchStatusWithLogResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DespatchesDataResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DespatchesResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DespatchResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OutboxDespatchListResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ClonedDespatchServiceResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DespatchIdentitiesResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(UserAliassesResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SystemUsersResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ResponseOfListOfSimplifiedImpersonatedUser))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ResponseOfListOfCustomerCreditInfo))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ResponseOfTurmobResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ResponseOfUserVerificationInfo))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(UserVerificationInfoResult))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ResponseOfUserAccessToken))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TokenResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(FlagResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(StringResponse))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DateResponse))]
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class Response
+{
+
+    private bool isSuccededField;
+
+    private string messageField;
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
-    public string Password
+    public bool IsSucceded
     {
         get
         {
-            return this.passwordField;
+            return this.isSuccededField;
         }
         set
         {
-            this.passwordField = value;
+            this.isSuccededField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public string Message
+    {
+        get
+        {
+            return this.messageField;
+        }
+        set
+        {
+            this.messageField = value;
         }
     }
 }
@@ -1505,15 +1553,15 @@ public partial class UserInformation
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class UblTransformationRequest
 {
-    
+
     private string transformatorField;
-    
+
     private string localIdentifierField;
-    
+
     private byte[] sourceDataField;
-    
+
     private bool saveAsDraftField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string Transformator
@@ -1527,7 +1575,7 @@ public partial class UblTransformationRequest
             this.transformatorField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public string LocalIdentifier
@@ -1541,7 +1589,7 @@ public partial class UblTransformationRequest
             this.localIdentifierField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=2)]
     public byte[] SourceData
@@ -1555,7 +1603,7 @@ public partial class UblTransformationRequest
             this.sourceDataField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=3)]
     public bool SaveAsDraft
@@ -1575,15 +1623,103 @@ public partial class UblTransformationRequest
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class ReceiptAdviceViewContext
+{
+
+    private string receiptAdviceIdField;
+
+    private string despatchIdField;
+
+    private bool isInboxDespatchField;
+
+    private bool useDefaultXsltField;
+
+    private bool ifExceptionUseDefaultXsltField;
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
+    public string ReceiptAdviceId
+    {
+        get
+        {
+            return this.receiptAdviceIdField;
+        }
+        set
+        {
+            this.receiptAdviceIdField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=1)]
+    public string DespatchId
+    {
+        get
+        {
+            return this.despatchIdField;
+        }
+        set
+        {
+            this.despatchIdField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=2)]
+    public bool IsInboxDespatch
+    {
+        get
+        {
+            return this.isInboxDespatchField;
+        }
+        set
+        {
+            this.isInboxDespatchField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=3)]
+    public bool UseDefaultXslt
+    {
+        get
+        {
+            return this.useDefaultXsltField;
+        }
+        set
+        {
+            this.useDefaultXsltField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=4)]
+    public bool IfExceptionUseDefaultXslt
+    {
+        get
+        {
+            return this.ifExceptionUseDefaultXsltField;
+        }
+        set
+        {
+            this.ifExceptionUseDefaultXsltField = value;
+        }
+    }
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class ReceiptAdviceTypeInfo
 {
-    
+
     private ReceiptAdviceType receiptAdviceField;
-    
+
     private CustomerInfo targetCustomerField;
-    
+
     private string localDocumentIdField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:ReceiptAdvice-2", Order=0)]
     public ReceiptAdviceType ReceiptAdvice
@@ -1597,7 +1733,7 @@ public partial class ReceiptAdviceTypeInfo
             this.receiptAdviceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public CustomerInfo TargetCustomer
@@ -1611,7 +1747,7 @@ public partial class ReceiptAdviceTypeInfo
             this.targetCustomerField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string LocalDocumentId
@@ -1633,53 +1769,53 @@ public partial class ReceiptAdviceTypeInfo
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:ReceiptAdvice-2")]
 public partial class ReceiptAdviceType
 {
-    
+
     private UBLExtensionType[] uBLExtensionsField;
-    
+
     private UBLVersionIDType uBLVersionIDField;
-    
+
     private CustomizationIDType customizationIDField;
-    
+
     private ProfileIDType profileIDField;
-    
+
     private IDType idField;
-    
+
     private CopyIndicatorType copyIndicatorField;
-    
+
     private UUIDType uUIDField;
-    
+
     private IssueDateType issueDateField;
-    
+
     private IssueTimeType issueTimeField;
-    
+
     private ReceiptAdviceTypeCodeType receiptAdviceTypeCodeField;
-    
+
     private NoteType[] noteField;
-    
+
     private LineCountNumericType lineCountNumericField;
-    
+
     private OrderReferenceType[] orderReferenceField;
-    
+
     private DocumentReferenceType despatchDocumentReferenceField;
-    
+
     private DocumentReferenceType[] additionalDocumentReferenceField;
-    
+
     private SignatureType1[] signatureField;
-    
+
     private CustomerPartyType deliveryCustomerPartyField;
-    
+
     private SupplierPartyType despatchSupplierPartyField;
-    
+
     private CustomerPartyType buyerCustomerPartyField;
-    
+
     private SupplierPartyType sellerSupplierPartyField;
-    
+
     private ShipmentType shipmentField;
-    
+
     private ReceiptLineType[] receiptLineField;
-    
+
     private string schemaLocationField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlArrayAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2", Order=0)]
     [System.Xml.Serialization.XmlArrayItemAttribute("UBLExtension", IsNullable=false)]
@@ -1694,7 +1830,7 @@ public partial class ReceiptAdviceType
             this.uBLExtensionsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public UBLVersionIDType UBLVersionID
@@ -1708,7 +1844,7 @@ public partial class ReceiptAdviceType
             this.uBLVersionIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public CustomizationIDType CustomizationID
@@ -1722,7 +1858,7 @@ public partial class ReceiptAdviceType
             this.customizationIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public ProfileIDType ProfileID
@@ -1736,7 +1872,7 @@ public partial class ReceiptAdviceType
             this.profileIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public IDType ID
@@ -1750,7 +1886,7 @@ public partial class ReceiptAdviceType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public CopyIndicatorType CopyIndicator
@@ -1764,7 +1900,7 @@ public partial class ReceiptAdviceType
             this.copyIndicatorField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=6)]
     public UUIDType UUID
@@ -1778,7 +1914,7 @@ public partial class ReceiptAdviceType
             this.uUIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=7)]
     public IssueDateType IssueDate
@@ -1792,7 +1928,7 @@ public partial class ReceiptAdviceType
             this.issueDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=8)]
     public IssueTimeType IssueTime
@@ -1806,7 +1942,7 @@ public partial class ReceiptAdviceType
             this.issueTimeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=9)]
     public ReceiptAdviceTypeCodeType ReceiptAdviceTypeCode
@@ -1820,7 +1956,7 @@ public partial class ReceiptAdviceType
             this.receiptAdviceTypeCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Note", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=10)]
     public NoteType[] Note
@@ -1834,7 +1970,7 @@ public partial class ReceiptAdviceType
             this.noteField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=11)]
     public LineCountNumericType LineCountNumeric
@@ -1848,7 +1984,7 @@ public partial class ReceiptAdviceType
             this.lineCountNumericField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("OrderReference", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=12)]
     public OrderReferenceType[] OrderReference
@@ -1862,7 +1998,7 @@ public partial class ReceiptAdviceType
             this.orderReferenceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=13)]
     public DocumentReferenceType DespatchDocumentReference
@@ -1876,7 +2012,7 @@ public partial class ReceiptAdviceType
             this.despatchDocumentReferenceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("AdditionalDocumentReference", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=14)]
     public DocumentReferenceType[] AdditionalDocumentReference
@@ -1890,7 +2026,7 @@ public partial class ReceiptAdviceType
             this.additionalDocumentReferenceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Signature", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=15)]
     public SignatureType1[] Signature
@@ -1904,7 +2040,7 @@ public partial class ReceiptAdviceType
             this.signatureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=16)]
     public CustomerPartyType DeliveryCustomerParty
@@ -1918,7 +2054,7 @@ public partial class ReceiptAdviceType
             this.deliveryCustomerPartyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=17)]
     public SupplierPartyType DespatchSupplierParty
@@ -1932,7 +2068,7 @@ public partial class ReceiptAdviceType
             this.despatchSupplierPartyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=18)]
     public CustomerPartyType BuyerCustomerParty
@@ -1946,7 +2082,7 @@ public partial class ReceiptAdviceType
             this.buyerCustomerPartyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=19)]
     public SupplierPartyType SellerSupplierParty
@@ -1960,7 +2096,7 @@ public partial class ReceiptAdviceType
             this.sellerSupplierPartyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=20)]
     public ShipmentType Shipment
@@ -1974,7 +2110,7 @@ public partial class ReceiptAdviceType
             this.shipmentField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ReceiptLine", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=21)]
     public ReceiptLineType[] ReceiptLine
@@ -1988,7 +2124,7 @@ public partial class ReceiptAdviceType
             this.receiptLineField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string schemaLocation
@@ -2010,9 +2146,9 @@ public partial class ReceiptAdviceType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2")]
 public partial class UBLExtensionType
 {
-    
+
     private ExtensionContentType extensionContentField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public ExtensionContentType ExtensionContent
@@ -2034,9 +2170,9 @@ public partial class UBLExtensionType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2")]
 public partial class ExtensionContentType
 {
-    
+
     private SignatureType signatureField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#", Order=0)]
     public SignatureType Signature
@@ -2058,17 +2194,17 @@ public partial class ExtensionContentType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#")]
 public partial class SignatureType
 {
-    
+
     private SignedInfoType signedInfoField;
-    
+
     private SignatureValueType signatureValueField;
-    
+
     private KeyInfoType keyInfoField;
-    
+
     private ObjectType[] objectField;
-    
+
     private string idField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public SignedInfoType SignedInfo
@@ -2082,7 +2218,7 @@ public partial class SignatureType
             this.signedInfoField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public SignatureValueType SignatureValue
@@ -2096,7 +2232,7 @@ public partial class SignatureType
             this.signatureValueField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public KeyInfoType KeyInfo
@@ -2110,7 +2246,7 @@ public partial class SignatureType
             this.keyInfoField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Object", Order=3)]
     public ObjectType[] Object
@@ -2124,7 +2260,7 @@ public partial class SignatureType
             this.objectField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="ID")]
     public string Id
@@ -2146,15 +2282,15 @@ public partial class SignatureType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#")]
 public partial class SignedInfoType
 {
-    
+
     private CanonicalizationMethodType canonicalizationMethodField;
-    
+
     private SignatureMethodType signatureMethodField;
-    
+
     private ReferenceType[] referenceField;
-    
+
     private string idField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public CanonicalizationMethodType CanonicalizationMethod
@@ -2168,7 +2304,7 @@ public partial class SignedInfoType
             this.canonicalizationMethodField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public SignatureMethodType SignatureMethod
@@ -2182,7 +2318,7 @@ public partial class SignedInfoType
             this.signatureMethodField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Reference", Order=2)]
     public ReferenceType[] Reference
@@ -2196,7 +2332,7 @@ public partial class SignedInfoType
             this.referenceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="ID")]
     public string Id
@@ -2218,11 +2354,11 @@ public partial class SignedInfoType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#")]
 public partial class CanonicalizationMethodType
 {
-    
+
     private System.Xml.XmlNode[] anyField;
-    
+
     private string algorithmField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute()]
     [System.Xml.Serialization.XmlAnyElementAttribute(Order=0)]
@@ -2237,7 +2373,7 @@ public partial class CanonicalizationMethodType
             this.anyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="anyURI")]
     public string Algorithm
@@ -2259,13 +2395,13 @@ public partial class CanonicalizationMethodType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#")]
 public partial class SignatureMethodType
 {
-    
+
     private string hMACOutputLengthField;
-    
+
     private System.Xml.XmlNode[] anyField;
-    
+
     private string algorithmField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="integer", Order=0)]
     public string HMACOutputLength
@@ -2279,7 +2415,7 @@ public partial class SignatureMethodType
             this.hMACOutputLengthField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute()]
     [System.Xml.Serialization.XmlAnyElementAttribute(Order=1)]
@@ -2294,7 +2430,7 @@ public partial class SignatureMethodType
             this.anyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="anyURI")]
     public string Algorithm
@@ -2316,19 +2452,19 @@ public partial class SignatureMethodType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#")]
 public partial class ReferenceType
 {
-    
+
     private TransformType[] transformsField;
-    
+
     private DigestMethodType digestMethodField;
-    
+
     private byte[] digestValueField;
-    
+
     private string idField;
-    
+
     private string uRIField;
-    
+
     private string typeField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlArrayAttribute(Order=0)]
     [System.Xml.Serialization.XmlArrayItemAttribute("Transform", IsNullable=false)]
@@ -2343,7 +2479,7 @@ public partial class ReferenceType
             this.transformsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public DigestMethodType DigestMethod
@@ -2357,7 +2493,7 @@ public partial class ReferenceType
             this.digestMethodField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=2)]
     public byte[] DigestValue
@@ -2371,7 +2507,7 @@ public partial class ReferenceType
             this.digestValueField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="ID")]
     public string Id
@@ -2385,7 +2521,7 @@ public partial class ReferenceType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="anyURI")]
     public string URI
@@ -2399,7 +2535,7 @@ public partial class ReferenceType
             this.uRIField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="anyURI")]
     public string Type
@@ -2421,13 +2557,13 @@ public partial class ReferenceType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#")]
 public partial class TransformType
 {
-    
+
     private object[] itemsField;
-    
+
     private string[] textField;
-    
+
     private string algorithmField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAnyElementAttribute(Order=0)]
     [System.Xml.Serialization.XmlElementAttribute("XPath", typeof(string), Order=0)]
@@ -2442,7 +2578,7 @@ public partial class TransformType
             this.itemsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute()]
     public string[] Text
@@ -2456,7 +2592,7 @@ public partial class TransformType
             this.textField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="anyURI")]
     public string Algorithm
@@ -2478,11 +2614,11 @@ public partial class TransformType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#")]
 public partial class DigestMethodType
 {
-    
+
     private System.Xml.XmlNode[] anyField;
-    
+
     private string algorithmField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute()]
     [System.Xml.Serialization.XmlAnyElementAttribute(Order=0)]
@@ -2497,7 +2633,7 @@ public partial class DigestMethodType
             this.anyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="anyURI")]
     public string Algorithm
@@ -2519,11 +2655,11 @@ public partial class DigestMethodType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#")]
 public partial class SignatureValueType
 {
-    
+
     private string idField;
-    
+
     private byte[] valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="ID")]
     public string Id
@@ -2537,7 +2673,7 @@ public partial class SignatureValueType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute(DataType="base64Binary")]
     public byte[] Value
@@ -2559,15 +2695,15 @@ public partial class SignatureValueType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#")]
 public partial class KeyInfoType
 {
-    
+
     private object[] itemsField;
-    
+
     private ItemsChoiceType2[] itemsElementNameField;
-    
+
     private string[] textField;
-    
+
     private string idField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAnyElementAttribute(Order=0)]
     [System.Xml.Serialization.XmlElementAttribute("KeyName", typeof(string), Order=0)]
@@ -2589,7 +2725,7 @@ public partial class KeyInfoType
             this.itemsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ItemsElementName", Order=1)]
     [System.Xml.Serialization.XmlIgnoreAttribute()]
@@ -2604,7 +2740,7 @@ public partial class KeyInfoType
             this.itemsElementNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute()]
     public string[] Text
@@ -2618,7 +2754,7 @@ public partial class KeyInfoType
             this.textField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="ID")]
     public string Id
@@ -2640,11 +2776,11 @@ public partial class KeyInfoType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#")]
 public partial class KeyValueType
 {
-    
+
     private object itemField;
-    
+
     private string[] textField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAnyElementAttribute(Order=0)]
     [System.Xml.Serialization.XmlElementAttribute("DSAKeyValue", typeof(DSAKeyValueType), Order=0)]
@@ -2661,7 +2797,7 @@ public partial class KeyValueType
             this.itemField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute()]
     public string[] Text
@@ -2683,21 +2819,21 @@ public partial class KeyValueType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#")]
 public partial class DSAKeyValueType
 {
-    
+
     private byte[] pField;
-    
+
     private byte[] qField;
-    
+
     private byte[] gField;
-    
+
     private byte[] yField;
-    
+
     private byte[] jField;
-    
+
     private byte[] seedField;
-    
+
     private byte[] pgenCounterField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=0)]
     public byte[] P
@@ -2711,7 +2847,7 @@ public partial class DSAKeyValueType
             this.pField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=1)]
     public byte[] Q
@@ -2725,7 +2861,7 @@ public partial class DSAKeyValueType
             this.qField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=2)]
     public byte[] G
@@ -2739,7 +2875,7 @@ public partial class DSAKeyValueType
             this.gField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=3)]
     public byte[] Y
@@ -2753,7 +2889,7 @@ public partial class DSAKeyValueType
             this.yField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=4)]
     public byte[] J
@@ -2767,7 +2903,7 @@ public partial class DSAKeyValueType
             this.jField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=5)]
     public byte[] Seed
@@ -2781,7 +2917,7 @@ public partial class DSAKeyValueType
             this.seedField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=6)]
     public byte[] PgenCounter
@@ -2803,13 +2939,13 @@ public partial class DSAKeyValueType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2009/xmldsig11#")]
 public partial class ECKeyValueType
 {
-    
+
     private object itemField;
-    
+
     private byte[] publicKeyField;
-    
+
     private string idField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ECParameters", typeof(ECParametersType), Order=0)]
     [System.Xml.Serialization.XmlElementAttribute("NamedCurve", typeof(NamedCurveType), Order=0)]
@@ -2824,7 +2960,7 @@ public partial class ECKeyValueType
             this.itemField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=1)]
     public byte[] PublicKey
@@ -2838,7 +2974,7 @@ public partial class ECKeyValueType
             this.publicKeyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="ID")]
     public string Id
@@ -2860,19 +2996,19 @@ public partial class ECKeyValueType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2009/xmldsig11#")]
 public partial class ECParametersType
 {
-    
+
     private FieldIDType fieldIDField;
-    
+
     private CurveType curveField;
-    
+
     private byte[] baseField;
-    
+
     private byte[] orderField;
-    
+
     private string coFactorField;
-    
+
     private ECValidationDataType validationDataField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public FieldIDType FieldID
@@ -2886,7 +3022,7 @@ public partial class ECParametersType
             this.fieldIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public CurveType Curve
@@ -2900,7 +3036,7 @@ public partial class ECParametersType
             this.curveField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=2)]
     public byte[] Base
@@ -2914,7 +3050,7 @@ public partial class ECParametersType
             this.baseField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=3)]
     public byte[] Order
@@ -2928,7 +3064,7 @@ public partial class ECParametersType
             this.orderField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="integer", Order=4)]
     public string CoFactor
@@ -2942,7 +3078,7 @@ public partial class ECParametersType
             this.coFactorField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=5)]
     public ECValidationDataType ValidationData
@@ -2964,9 +3100,9 @@ public partial class ECParametersType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2009/xmldsig11#")]
 public partial class FieldIDType
 {
-    
+
     private object itemField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAnyElementAttribute(Order=0)]
     [System.Xml.Serialization.XmlElementAttribute("GnB", typeof(CharTwoFieldParamsType), Order=0)]
@@ -2994,9 +3130,9 @@ public partial class FieldIDType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2009/xmldsig11#")]
 public partial class CharTwoFieldParamsType
 {
-    
+
     private string mField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="positiveInteger", Order=0)]
     public string M
@@ -3018,13 +3154,13 @@ public partial class CharTwoFieldParamsType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2009/xmldsig11#")]
 public partial class PnBFieldParamsType : CharTwoFieldParamsType
 {
-    
+
     private string k1Field;
-    
+
     private string k2Field;
-    
+
     private string k3Field;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="positiveInteger", Order=0)]
     public string K1
@@ -3038,7 +3174,7 @@ public partial class PnBFieldParamsType : CharTwoFieldParamsType
             this.k1Field = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="positiveInteger", Order=1)]
     public string K2
@@ -3052,7 +3188,7 @@ public partial class PnBFieldParamsType : CharTwoFieldParamsType
             this.k2Field = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="positiveInteger", Order=2)]
     public string K3
@@ -3074,9 +3210,9 @@ public partial class PnBFieldParamsType : CharTwoFieldParamsType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2009/xmldsig11#")]
 public partial class TnBFieldParamsType : CharTwoFieldParamsType
 {
-    
+
     private string kField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="positiveInteger", Order=0)]
     public string K
@@ -3098,9 +3234,9 @@ public partial class TnBFieldParamsType : CharTwoFieldParamsType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2009/xmldsig11#")]
 public partial class PrimeFieldParamsType
 {
-    
+
     private byte[] pField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=0)]
     public byte[] P
@@ -3122,11 +3258,11 @@ public partial class PrimeFieldParamsType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2009/xmldsig11#")]
 public partial class CurveType
 {
-    
+
     private byte[] aField;
-    
+
     private byte[] bField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=0)]
     public byte[] A
@@ -3140,7 +3276,7 @@ public partial class CurveType
             this.aField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=1)]
     public byte[] B
@@ -3162,11 +3298,11 @@ public partial class CurveType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2009/xmldsig11#")]
 public partial class ECValidationDataType
 {
-    
+
     private byte[] seedField;
-    
+
     private string hashAlgorithmField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=0)]
     public byte[] seed
@@ -3180,7 +3316,7 @@ public partial class ECValidationDataType
             this.seedField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="anyURI")]
     public string hashAlgorithm
@@ -3202,9 +3338,9 @@ public partial class ECValidationDataType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2009/xmldsig11#")]
 public partial class NamedCurveType
 {
-    
+
     private string uRIField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="anyURI")]
     public string URI
@@ -3226,11 +3362,11 @@ public partial class NamedCurveType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#")]
 public partial class RSAKeyValueType
 {
-    
+
     private byte[] modulusField;
-    
+
     private byte[] exponentField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=0)]
     public byte[] Modulus
@@ -3244,7 +3380,7 @@ public partial class RSAKeyValueType
             this.modulusField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=1)]
     public byte[] Exponent
@@ -3266,11 +3402,11 @@ public partial class RSAKeyValueType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#")]
 public partial class PGPDataType
 {
-    
+
     private object[] itemsField;
-    
+
     private ItemsChoiceType1[] itemsElementNameField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAnyElementAttribute(Order=0)]
     [System.Xml.Serialization.XmlElementAttribute("PGPKeyID", typeof(byte[]), DataType="base64Binary", Order=0)]
@@ -3287,7 +3423,7 @@ public partial class PGPDataType
             this.itemsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ItemsElementName", Order=1)]
     [System.Xml.Serialization.XmlIgnoreAttribute()]
@@ -3309,14 +3445,14 @@ public partial class PGPDataType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#", IncludeInSchema=false)]
 public enum ItemsChoiceType1
 {
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlEnumAttribute("##any:")]
     Item,
-    
+
     /// <remarks/>
     PGPKeyID,
-    
+
     /// <remarks/>
     PGPKeyPacket,
 }
@@ -3327,13 +3463,13 @@ public enum ItemsChoiceType1
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#")]
 public partial class RetrievalMethodType
 {
-    
+
     private TransformType[] transformsField;
-    
+
     private string uRIField;
-    
+
     private string typeField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlArrayAttribute(Order=0)]
     [System.Xml.Serialization.XmlArrayItemAttribute("Transform", IsNullable=false)]
@@ -3348,7 +3484,7 @@ public partial class RetrievalMethodType
             this.transformsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="anyURI")]
     public string URI
@@ -3362,7 +3498,7 @@ public partial class RetrievalMethodType
             this.uRIField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="anyURI")]
     public string Type
@@ -3384,11 +3520,11 @@ public partial class RetrievalMethodType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#")]
 public partial class SPKIDataType
 {
-    
+
     private byte[][] sPKISexpField;
-    
+
     private System.Xml.XmlElement anyField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("SPKISexp", DataType="base64Binary", Order=0)]
     public byte[][] SPKISexp
@@ -3402,7 +3538,7 @@ public partial class SPKIDataType
             this.sPKISexpField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAnyElementAttribute(Order=1)]
     public System.Xml.XmlElement Any
@@ -3424,11 +3560,11 @@ public partial class SPKIDataType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#")]
 public partial class X509DataType
 {
-    
+
     private object[] itemsField;
-    
+
     private ItemsChoiceType[] itemsElementNameField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAnyElementAttribute(Order=0)]
     [System.Xml.Serialization.XmlElementAttribute("X509CRL", typeof(byte[]), DataType="base64Binary", Order=0)]
@@ -3448,7 +3584,7 @@ public partial class X509DataType
             this.itemsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ItemsElementName", Order=1)]
     [System.Xml.Serialization.XmlIgnoreAttribute()]
@@ -3471,11 +3607,11 @@ public partial class X509DataType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#")]
 public partial class X509IssuerSerialType
 {
-    
+
     private string x509IssuerNameField;
-    
+
     private string x509SerialNumberField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string X509IssuerName
@@ -3489,7 +3625,7 @@ public partial class X509IssuerSerialType
             this.x509IssuerNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="integer", Order=1)]
     public string X509SerialNumber
@@ -3510,23 +3646,23 @@ public partial class X509IssuerSerialType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#", IncludeInSchema=false)]
 public enum ItemsChoiceType
 {
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlEnumAttribute("##any:")]
     Item,
-    
+
     /// <remarks/>
     X509CRL,
-    
+
     /// <remarks/>
     X509Certificate,
-    
+
     /// <remarks/>
     X509IssuerSerial,
-    
+
     /// <remarks/>
     X509SKI,
-    
+
     /// <remarks/>
     X509SubjectName,
 }
@@ -3536,29 +3672,29 @@ public enum ItemsChoiceType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#", IncludeInSchema=false)]
 public enum ItemsChoiceType2
 {
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlEnumAttribute("##any:")]
     Item,
-    
+
     /// <remarks/>
     KeyName,
-    
+
     /// <remarks/>
     KeyValue,
-    
+
     /// <remarks/>
     MgmtData,
-    
+
     /// <remarks/>
     PGPData,
-    
+
     /// <remarks/>
     RetrievalMethod,
-    
+
     /// <remarks/>
     SPKIData,
-    
+
     /// <remarks/>
     X509Data,
 }
@@ -3569,15 +3705,15 @@ public enum ItemsChoiceType2
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://www.w3.org/2000/09/xmldsig#")]
 public partial class ObjectType
 {
-    
+
     private System.Xml.XmlNode[] anyField;
-    
+
     private string idField;
-    
+
     private string mimeTypeField;
-    
+
     private string encodingField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute()]
     [System.Xml.Serialization.XmlAnyElementAttribute(Order=0)]
@@ -3592,7 +3728,7 @@ public partial class ObjectType
             this.anyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="ID")]
     public string Id
@@ -3606,7 +3742,7 @@ public partial class ObjectType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string MimeType
@@ -3620,7 +3756,7 @@ public partial class ObjectType
             this.mimeTypeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="anyURI")]
     public string Encoding
@@ -3646,113 +3782,113 @@ public partial class UBLVersionIDType : IdentifierType1
 
 /// <remarks/>
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ReferencedSignatureIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(NationalityIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MarkingIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(NetworkIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(NationalityIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OntologyURIType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OriginalContractingSystemIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(OpenTenderIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LowerOrangeHazardPlacardIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LoadingSequenceIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LineIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LogoReferenceIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(LocationIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(LotNumberIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LogoReferenceIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentTermsDetailsURIType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentMeansIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PerformingCarrierAssignedIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PreviousJobIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PrepaidPaymentReferenceIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MarkingIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LowerOrangeHazardPlacardIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(OriginalJobIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OriginalContractingSystemIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ParentDocumentIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ParentDocumentVersionIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PerformingCarrierAssignedIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentTermsDetailsURIType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PrepaidPaymentReferenceIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PreviousVersionIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PreviousJobIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ParentDocumentLineReferenceIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LicensePlateIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EconomicOperatorRegistryURIType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ParentDocumentIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentMeansIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LoadingSequenceIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExchangeMarketIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(EndpointIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ExtendedIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExchangeMarketIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomizationIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionReportIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractFolderIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerAssignedAccountIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractedCarrierAssignedIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(IssueNumberIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(InstructionIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(IssuerIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LanguageIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(JourneyIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(InformationURIType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(HazardClassIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FreightForwarderAssignedIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerAssignedAccountIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractedCarrierAssignedIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomizationIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EconomicOperatorRegistryURIType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(IDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(JourneyIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(IssuerIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LanguageIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LineIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LicensePlateIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ImmobilizationCertificateIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(IdentificationIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(InformationURIType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(IssueNumberIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(InstructionIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PrimaryAccountNumberIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TraceIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TenderEnvelopeIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TrackingIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TransportExecutionPlanReferenceIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TrainIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SupplierAssignedAccountIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SignatureIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ShippingOrderIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(SpecificationIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SuccessiveSequenceIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SignatureIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(SubscriberIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SupplierAssignedAccountIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SuccessiveSequenceIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TransportationServiceDetailsURIType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(VersionIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(VariantIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(VesselIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(WebsiteURIType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ValidatorIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TransportationServiceDetailsURIType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(URIType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(UpperOrangeHazardPlacardIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(UUIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SerialIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReferenceIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RailCarIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ValidatorIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(UpperOrangeHazardPlacardIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ShippingOrderIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ReferencedConsignmentIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RegistrationNationalityIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReferenceIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(RegistrationIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RadioCallSignIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PrimaryAccountNumberIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PreviousVersionIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReleaseIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RegistrationNationalityIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ProfileExecutionIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ProductTraceIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ProfileIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ProfileExecutionIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SecurityIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SchemeURIType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SellerEventIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SequenceNumberIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SequenceIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SalesOrderLineIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RailCarIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RadioCallSignIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(RequestForQuotationLineIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReleaseIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SellerEventIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SecurityIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SequenceIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SerialIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SequenceNumberIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RevisedForecastLineIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(RequiredCustomsIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(SalesOrderIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RevisedForecastLineIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AccountIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SchemeURIType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SalesOrderLineIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AdditionalAccountIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AccountIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AgencyIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AuctionURIType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AttributeIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AircraftIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AgencyIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OntologyURIType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CarrierAssignedIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CV2IDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuyerProfileURIType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ChipApplicationIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsignorAssignedIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ParentDocumentVersionIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AwardingCriterionIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsigneeAssignedIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(CompanyIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BarcodeSymbologyIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AwardingCriterionIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AuctionURIType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BrokerAssignedIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuyerEventIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BusinessIdentityEvidenceIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ChipApplicationIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsignorAssignedIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractFolderIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionReportIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CarrierAssignedIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BusinessClassificationEvidenceIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BrokerAssignedIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BarcodeSymbologyIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BusinessIdentityEvidenceIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CV2IDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuyerProfileURIType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuyerEventIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(UBLVersionIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ExtensionAgencyURIType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ExtensionAgencyIDType))]
@@ -3768,113 +3904,113 @@ public partial class IdentifierType1 : IdentifierType
 /// <remarks/>
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(IdentifierType1))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ReferencedSignatureIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(NationalityIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MarkingIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(NetworkIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(NationalityIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OntologyURIType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OriginalContractingSystemIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(OpenTenderIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LowerOrangeHazardPlacardIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LoadingSequenceIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LineIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LogoReferenceIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(LocationIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(LotNumberIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LogoReferenceIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentTermsDetailsURIType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentMeansIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PerformingCarrierAssignedIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PreviousJobIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PrepaidPaymentReferenceIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MarkingIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LowerOrangeHazardPlacardIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(OriginalJobIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OriginalContractingSystemIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ParentDocumentIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ParentDocumentVersionIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PerformingCarrierAssignedIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentTermsDetailsURIType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PrepaidPaymentReferenceIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PreviousVersionIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PreviousJobIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ParentDocumentLineReferenceIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LicensePlateIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EconomicOperatorRegistryURIType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ParentDocumentIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentMeansIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LoadingSequenceIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExchangeMarketIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(EndpointIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ExtendedIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExchangeMarketIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomizationIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionReportIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractFolderIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerAssignedAccountIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractedCarrierAssignedIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(IssueNumberIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(InstructionIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(IssuerIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LanguageIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(JourneyIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(InformationURIType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(HazardClassIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FreightForwarderAssignedIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerAssignedAccountIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractedCarrierAssignedIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomizationIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EconomicOperatorRegistryURIType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(IDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(JourneyIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(IssuerIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LanguageIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LineIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LicensePlateIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ImmobilizationCertificateIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(IdentificationIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(InformationURIType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(IssueNumberIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(InstructionIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PrimaryAccountNumberIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TraceIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TenderEnvelopeIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TrackingIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TransportExecutionPlanReferenceIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TrainIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SupplierAssignedAccountIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SignatureIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ShippingOrderIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(SpecificationIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SuccessiveSequenceIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SignatureIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(SubscriberIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SupplierAssignedAccountIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SuccessiveSequenceIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TransportationServiceDetailsURIType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(VersionIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(VariantIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(VesselIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(WebsiteURIType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ValidatorIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TransportationServiceDetailsURIType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(URIType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(UpperOrangeHazardPlacardIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(UUIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SerialIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReferenceIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RailCarIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ValidatorIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(UpperOrangeHazardPlacardIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ShippingOrderIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ReferencedConsignmentIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RegistrationNationalityIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReferenceIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(RegistrationIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RadioCallSignIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PrimaryAccountNumberIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PreviousVersionIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReleaseIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RegistrationNationalityIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ProfileExecutionIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ProductTraceIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ProfileIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ProfileExecutionIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SecurityIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SchemeURIType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SellerEventIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SequenceNumberIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SequenceIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SalesOrderLineIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RailCarIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RadioCallSignIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(RequestForQuotationLineIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReleaseIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SellerEventIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SecurityIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SequenceIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SerialIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SequenceNumberIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RevisedForecastLineIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(RequiredCustomsIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(SalesOrderIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RevisedForecastLineIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AccountIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SchemeURIType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SalesOrderLineIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AdditionalAccountIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AccountIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AgencyIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AuctionURIType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AttributeIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AircraftIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AgencyIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OntologyURIType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CarrierAssignedIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CV2IDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuyerProfileURIType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ChipApplicationIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsignorAssignedIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ParentDocumentVersionIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AwardingCriterionIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsigneeAssignedIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(CompanyIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BarcodeSymbologyIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AwardingCriterionIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AuctionURIType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BrokerAssignedIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuyerEventIDType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BusinessIdentityEvidenceIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ChipApplicationIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsignorAssignedIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractFolderIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionReportIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CarrierAssignedIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BusinessClassificationEvidenceIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BrokerAssignedIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BarcodeSymbologyIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BusinessIdentityEvidenceIDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CV2IDType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuyerProfileURIType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuyerEventIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(UBLVersionIDType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ExtensionAgencyURIType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ExtensionAgencyIDType))]
@@ -3885,23 +4021,23 @@ public partial class IdentifierType1 : IdentifierType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:un:unece:uncefact:data:specification:CoreComponentTypeSchemaModule:2")]
 public partial class IdentifierType
 {
-    
+
     private string schemeIDField;
-    
+
     private string schemeNameField;
-    
+
     private string schemeAgencyIDField;
-    
+
     private string schemeAgencyNameField;
-    
+
     private string schemeVersionIDField;
-    
+
     private string schemeDataURIField;
-    
+
     private string schemeURIField;
-    
+
     private string valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="normalizedString")]
     public string schemeID
@@ -3915,7 +4051,7 @@ public partial class IdentifierType
             this.schemeIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string schemeName
@@ -3929,7 +4065,7 @@ public partial class IdentifierType
             this.schemeNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="normalizedString")]
     public string schemeAgencyID
@@ -3943,7 +4079,7 @@ public partial class IdentifierType
             this.schemeAgencyIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string schemeAgencyName
@@ -3957,7 +4093,7 @@ public partial class IdentifierType
             this.schemeAgencyNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="normalizedString")]
     public string schemeVersionID
@@ -3971,7 +4107,7 @@ public partial class IdentifierType
             this.schemeVersionIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="anyURI")]
     public string schemeDataURI
@@ -3985,7 +4121,7 @@ public partial class IdentifierType
             this.schemeDataURIField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="anyURI")]
     public string schemeURI
@@ -3999,7 +4135,7 @@ public partial class IdentifierType
             this.schemeURIField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute(DataType="normalizedString")]
     public string Value
@@ -4027,6 +4163,14 @@ public partial class ReferencedSignatureIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class NetworkIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class NationalityIDType : IdentifierType1
 {
 }
@@ -4035,7 +4179,7 @@ public partial class NationalityIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class MarkingIDType : IdentifierType1
+public partial class OntologyURIType : IdentifierType1
 {
 }
 
@@ -4043,7 +4187,7 @@ public partial class MarkingIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class NetworkIDType : IdentifierType1
+public partial class OriginalContractingSystemIDType : IdentifierType1
 {
 }
 
@@ -4059,23 +4203,7 @@ public partial class OpenTenderIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class LowerOrangeHazardPlacardIDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class LoadingSequenceIDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class LineIDType : IdentifierType1
+public partial class LogoReferenceIDType : IdentifierType1
 {
 }
 
@@ -4099,7 +4227,7 @@ public partial class LotNumberIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class LogoReferenceIDType : IdentifierType1
+public partial class MarkingIDType : IdentifierType1
 {
 }
 
@@ -4107,47 +4235,7 @@ public partial class LogoReferenceIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PaymentTermsDetailsURIType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PaymentMeansIDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PerformingCarrierAssignedIDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PreviousJobIDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PrepaidPaymentReferenceIDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PaymentIDType : IdentifierType1
+public partial class LowerOrangeHazardPlacardIDType : IdentifierType1
 {
 }
 
@@ -4163,7 +4251,7 @@ public partial class OriginalJobIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class OriginalContractingSystemIDType : IdentifierType1
+public partial class PerformingCarrierAssignedIDType : IdentifierType1
 {
 }
 
@@ -4171,7 +4259,7 @@ public partial class OriginalContractingSystemIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ParentDocumentIDType : IdentifierType1
+public partial class PaymentTermsDetailsURIType : IdentifierType1
 {
 }
 
@@ -4179,7 +4267,23 @@ public partial class ParentDocumentIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ParentDocumentVersionIDType : IdentifierType1
+public partial class PrepaidPaymentReferenceIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PreviousVersionIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PreviousJobIDType : IdentifierType1
 {
 }
 
@@ -4195,7 +4299,7 @@ public partial class ParentDocumentLineReferenceIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class LicensePlateIDType : IdentifierType1
+public partial class ParentDocumentIDType : IdentifierType1
 {
 }
 
@@ -4203,7 +4307,7 @@ public partial class LicensePlateIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class EconomicOperatorRegistryURIType : IdentifierType1
+public partial class PaymentMeansIDType : IdentifierType1
 {
 }
 
@@ -4211,7 +4315,23 @@ public partial class EconomicOperatorRegistryURIType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class DocumentIDType : IdentifierType1
+public partial class PaymentIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class LoadingSequenceIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class ExchangeMarketIDType : IdentifierType1
 {
 }
 
@@ -4235,7 +4355,7 @@ public partial class ExtendedIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ExchangeMarketIDType : IdentifierType1
+public partial class HazardClassIDType : IdentifierType1
 {
 }
 
@@ -4243,31 +4363,7 @@ public partial class ExchangeMarketIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CustomizationIDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ConsumptionReportIDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ConsumptionIDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ContractFolderIDType : IdentifierType1
+public partial class FreightForwarderAssignedIDType : IdentifierType1
 {
 }
 
@@ -4291,7 +4387,7 @@ public partial class ContractedCarrierAssignedIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class IssueNumberIDType : IdentifierType1
+public partial class CustomizationIDType : IdentifierType1
 {
 }
 
@@ -4299,7 +4395,31 @@ public partial class IssueNumberIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class InstructionIDType : IdentifierType1
+public partial class EconomicOperatorRegistryURIType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class DocumentIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class IDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class JourneyIDType : IdentifierType1
 {
 }
 
@@ -4323,7 +4443,7 @@ public partial class LanguageIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class JourneyIDType : IdentifierType1
+public partial class LineIDType : IdentifierType1
 {
 }
 
@@ -4331,31 +4451,7 @@ public partial class JourneyIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class InformationURIType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class HazardClassIDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class FreightForwarderAssignedIDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class IDType : IdentifierType1
+public partial class LicensePlateIDType : IdentifierType1
 {
 }
 
@@ -4372,6 +4468,38 @@ public partial class ImmobilizationCertificateIDType : IdentifierType1
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class IdentificationIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class InformationURIType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class IssueNumberIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class InstructionIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PrimaryAccountNumberIDType : IdentifierType1
 {
 }
 
@@ -4419,7 +4547,7 @@ public partial class TrainIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class SupplierAssignedAccountIDType : IdentifierType1
+public partial class SpecificationIDType : IdentifierType1
 {
 }
 
@@ -4435,7 +4563,7 @@ public partial class SignatureIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ShippingOrderIDType : IdentifierType1
+public partial class SubscriberIDType : IdentifierType1
 {
 }
 
@@ -4443,7 +4571,7 @@ public partial class ShippingOrderIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class SpecificationIDType : IdentifierType1
+public partial class SupplierAssignedAccountIDType : IdentifierType1
 {
 }
 
@@ -4459,7 +4587,7 @@ public partial class SuccessiveSequenceIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class SubscriberIDType : IdentifierType1
+public partial class TransportationServiceDetailsURIType : IdentifierType1
 {
 }
 
@@ -4499,31 +4627,7 @@ public partial class WebsiteURIType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ValidatorIDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TransportationServiceDetailsURIType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class URIType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class UpperOrangeHazardPlacardIDType : IdentifierType1
 {
 }
 
@@ -4539,7 +4643,7 @@ public partial class UUIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class SerialIDType : IdentifierType1
+public partial class ValidatorIDType : IdentifierType1
 {
 }
 
@@ -4547,7 +4651,7 @@ public partial class SerialIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ReferenceIDType : IdentifierType1
+public partial class UpperOrangeHazardPlacardIDType : IdentifierType1
 {
 }
 
@@ -4555,7 +4659,7 @@ public partial class ReferenceIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class RailCarIDType : IdentifierType1
+public partial class ShippingOrderIDType : IdentifierType1
 {
 }
 
@@ -4571,7 +4675,7 @@ public partial class ReferencedConsignmentIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class RegistrationNationalityIDType : IdentifierType1
+public partial class ReferenceIDType : IdentifierType1
 {
 }
 
@@ -4587,7 +4691,7 @@ public partial class RegistrationIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class RadioCallSignIDType : IdentifierType1
+public partial class ReleaseIDType : IdentifierType1
 {
 }
 
@@ -4595,7 +4699,7 @@ public partial class RadioCallSignIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PrimaryAccountNumberIDType : IdentifierType1
+public partial class RegistrationNationalityIDType : IdentifierType1
 {
 }
 
@@ -4603,7 +4707,7 @@ public partial class PrimaryAccountNumberIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PreviousVersionIDType : IdentifierType1
+public partial class ProfileExecutionIDType : IdentifierType1
 {
 }
 
@@ -4627,7 +4731,7 @@ public partial class ProfileIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ProfileExecutionIDType : IdentifierType1
+public partial class RailCarIDType : IdentifierType1
 {
 }
 
@@ -4635,47 +4739,7 @@ public partial class ProfileExecutionIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class SecurityIDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class SchemeURIType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class SellerEventIDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class SequenceNumberIDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class SequenceIDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class SalesOrderLineIDType : IdentifierType1
+public partial class RadioCallSignIDType : IdentifierType1
 {
 }
 
@@ -4691,7 +4755,47 @@ public partial class RequestForQuotationLineIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ReleaseIDType : IdentifierType1
+public partial class SellerEventIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class SecurityIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class SequenceIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class SerialIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class SequenceNumberIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class RevisedForecastLineIDType : IdentifierType1
 {
 }
 
@@ -4715,7 +4819,23 @@ public partial class SalesOrderIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class RevisedForecastLineIDType : IdentifierType1
+public partial class SchemeURIType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class SalesOrderLineIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class AdditionalAccountIDType : IdentifierType1
 {
 }
 
@@ -4731,7 +4851,15 @@ public partial class AccountIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class AdditionalAccountIDType : IdentifierType1
+public partial class AgencyIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class AuctionURIType : IdentifierType1
 {
 }
 
@@ -4755,7 +4883,7 @@ public partial class AircraftIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class AgencyIDType : IdentifierType1
+public partial class ParentDocumentVersionIDType : IdentifierType1
 {
 }
 
@@ -4763,47 +4891,7 @@ public partial class AgencyIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class OntologyURIType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CarrierAssignedIDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CV2IDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class BuyerProfileURIType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ChipApplicationIDType : IdentifierType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ConsignorAssignedIDType : IdentifierType1
+public partial class AwardingCriterionIDType : IdentifierType1
 {
 }
 
@@ -4827,7 +4915,7 @@ public partial class CompanyIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class BarcodeSymbologyIDType : IdentifierType1
+public partial class ChipApplicationIDType : IdentifierType1
 {
 }
 
@@ -4835,7 +4923,7 @@ public partial class BarcodeSymbologyIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class AwardingCriterionIDType : IdentifierType1
+public partial class ConsignorAssignedIDType : IdentifierType1
 {
 }
 
@@ -4843,7 +4931,39 @@ public partial class AwardingCriterionIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class AuctionURIType : IdentifierType1
+public partial class ContractFolderIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class ConsumptionReportIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class ConsumptionIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class CarrierAssignedIDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class BusinessClassificationEvidenceIDType : IdentifierType1
 {
 }
 
@@ -4859,7 +4979,7 @@ public partial class BrokerAssignedIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class BuyerEventIDType : IdentifierType1
+public partial class BarcodeSymbologyIDType : IdentifierType1
 {
 }
 
@@ -4875,7 +4995,23 @@ public partial class BusinessIdentityEvidenceIDType : IdentifierType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class BusinessClassificationEvidenceIDType : IdentifierType1
+public partial class CV2IDType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class BuyerProfileURIType : IdentifierType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class BuyerEventIDType : IdentifierType1
 {
 }
 
@@ -4939,55 +5075,55 @@ public partial class CopyIndicatorType : IndicatorType
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ItemUpdateRequestIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(HumanFoodApprovedIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(HumanFoodIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RequiredCurriculaIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReturnabilityIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RefrigeratedIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RefrigerationOnIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReturnableMaterialIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SplitConsignmentIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(StatusAvailableIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SoleProprietorshipIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SpecialSecurityIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PublishAwardIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(VariantConstraintIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PrizeIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PreCarriageIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PrepaidIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(UnknownPriceIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxIncludedIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxEvidenceIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SpecialSecurityIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SplitConsignmentIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxIncludedIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ToOrderIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ThirdPartyPayerIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(FreeOfChargeIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(VariantConstraintIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(UnknownPriceIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SoleProprietorshipIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PricingUpdateRequestIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PublishAwardIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PreCarriageIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PrepaidIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RefrigeratedIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReturnabilityIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReturnableMaterialIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RefrigerationOnIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RequiredCurriculaIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AuctionConstraintIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AnimalFoodIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AnimalFoodApprovedIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AdValoremIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BasedOnConsensusIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BalanceBroughtForwardIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BackOrderAllowedIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AuctionConstraintIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PricingUpdateRequestIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AdValoremIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PrizeIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AcceptedIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BasedOnConsensusIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomsImportClassifiedIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ContainerizedIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsolidatableIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(FreeOfChargeIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FollowupContractIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(DangerousGoodsApprovedIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomsImportClassifiedIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsolidatableIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(CandidateReductionConstraintIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BulkCargoIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BindingOnBuyerIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CompletionIndicatorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ChargeIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(CatalogueIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ChargeIndicatorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CompletionIndicatorType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(CopyIndicatorType))]
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:UnqualifiedDataTypes-2")]
 public partial class IndicatorType
 {
-    
+
     private bool valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute()]
     public bool Value
@@ -5159,54 +5295,6 @@ public partial class HumanFoodIndicatorType : IndicatorType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class RequiredCurriculaIndicatorType : IndicatorType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ReturnabilityIndicatorType : IndicatorType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class RefrigeratedIndicatorType : IndicatorType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class RefrigerationOnIndicatorType : IndicatorType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ReturnableMaterialIndicatorType : IndicatorType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class SplitConsignmentIndicatorType : IndicatorType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class StatusAvailableIndicatorType : IndicatorType
 {
 }
@@ -5215,7 +5303,7 @@ public partial class StatusAvailableIndicatorType : IndicatorType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class SoleProprietorshipIndicatorType : IndicatorType
+public partial class TaxEvidenceIndicatorType : IndicatorType
 {
 }
 
@@ -5231,47 +5319,7 @@ public partial class SpecialSecurityIndicatorType : IndicatorType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PublishAwardIndicatorType : IndicatorType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class VariantConstraintIndicatorType : IndicatorType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PrizeIndicatorType : IndicatorType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PreCarriageIndicatorType : IndicatorType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PrepaidIndicatorType : IndicatorType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class UnknownPriceIndicatorType : IndicatorType
+public partial class SplitConsignmentIndicatorType : IndicatorType
 {
 }
 
@@ -5280,14 +5328,6 @@ public partial class UnknownPriceIndicatorType : IndicatorType
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class TaxIncludedIndicatorType : IndicatorType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TaxEvidenceIndicatorType : IndicatorType
 {
 }
 
@@ -5311,7 +5351,103 @@ public partial class ThirdPartyPayerIndicatorType : IndicatorType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class FreeOfChargeIndicatorType : IndicatorType
+public partial class VariantConstraintIndicatorType : IndicatorType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class UnknownPriceIndicatorType : IndicatorType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class SoleProprietorshipIndicatorType : IndicatorType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PricingUpdateRequestIndicatorType : IndicatorType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PublishAwardIndicatorType : IndicatorType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PreCarriageIndicatorType : IndicatorType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PrepaidIndicatorType : IndicatorType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class RefrigeratedIndicatorType : IndicatorType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class ReturnabilityIndicatorType : IndicatorType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class ReturnableMaterialIndicatorType : IndicatorType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class RefrigerationOnIndicatorType : IndicatorType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class RequiredCurriculaIndicatorType : IndicatorType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class AuctionConstraintIndicatorType : IndicatorType
 {
 }
 
@@ -5335,7 +5471,7 @@ public partial class AnimalFoodApprovedIndicatorType : IndicatorType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class AdValoremIndicatorType : IndicatorType
+public partial class BasedOnConsensusIndicatorType : IndicatorType
 {
 }
 
@@ -5359,7 +5495,7 @@ public partial class BackOrderAllowedIndicatorType : IndicatorType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class AuctionConstraintIndicatorType : IndicatorType
+public partial class AdValoremIndicatorType : IndicatorType
 {
 }
 
@@ -5367,7 +5503,7 @@ public partial class AuctionConstraintIndicatorType : IndicatorType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PricingUpdateRequestIndicatorType : IndicatorType
+public partial class PrizeIndicatorType : IndicatorType
 {
 }
 
@@ -5383,7 +5519,7 @@ public partial class AcceptedIndicatorType : IndicatorType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class BasedOnConsensusIndicatorType : IndicatorType
+public partial class CustomsImportClassifiedIndicatorType : IndicatorType
 {
 }
 
@@ -5399,7 +5535,7 @@ public partial class ContainerizedIndicatorType : IndicatorType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ConsolidatableIndicatorType : IndicatorType
+public partial class FreeOfChargeIndicatorType : IndicatorType
 {
 }
 
@@ -5423,7 +5559,7 @@ public partial class DangerousGoodsApprovedIndicatorType : IndicatorType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CustomsImportClassifiedIndicatorType : IndicatorType
+public partial class ConsolidatableIndicatorType : IndicatorType
 {
 }
 
@@ -5455,7 +5591,7 @@ public partial class BindingOnBuyerIndicatorType : IndicatorType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CompletionIndicatorType : IndicatorType
+public partial class CatalogueIndicatorType : IndicatorType
 {
 }
 
@@ -5471,7 +5607,7 @@ public partial class ChargeIndicatorType : IndicatorType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CatalogueIndicatorType : IndicatorType
+public partial class CompletionIndicatorType : IndicatorType
 {
 }
 
@@ -5484,12 +5620,12 @@ public partial class IssueDateType : DateType
 }
 
 /// <remarks/>
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EndDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(EffectiveDateType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EndDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(EstimatedDeliveryDateType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DateType1))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(DueDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(EarliestPickupDateType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DateType1))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(EstimatedDespatchDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(LastRevisionDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(LatestDeliveryDateType))]
@@ -5500,7 +5636,7 @@ public partial class IssueDateType : DateType
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ComparisonForecastIssueDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ActualDeliveryDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ActualDespatchDateType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RequiredDeliveryDateType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RequestedPublicationDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BestBeforeDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BirthDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(CallDateType))]
@@ -5508,16 +5644,16 @@ public partial class IssueDateType : DateType
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ActualPickupDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ApprovalDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AvailabilityDateType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ResponseDateType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ResolutionDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(RevisionDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(SourceForecastIssueDateType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ResolutionDateType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RequiredDeliveryDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(RegistrationExpirationDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(RequestedDeliveryDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(RequestedDespatchDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ValidationDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ValidityStartDateType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RequestedPublicationDateType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ResponseDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxPointDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(StartDateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(SubmissionDateType))]
@@ -5543,9 +5679,9 @@ public partial class IssueDateType : DateType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:UnqualifiedDataTypes-2")]
 public partial class DateType
 {
-    
+
     private System.DateTime valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute(DataType="date")]
     public System.DateTime Value
@@ -5565,14 +5701,6 @@ public partial class DateType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class EndDateType : DateType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class EffectiveDateType : DateType
 {
 }
@@ -5581,15 +5709,15 @@ public partial class EffectiveDateType : DateType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class EstimatedDeliveryDateType : DateType
+public partial class EndDateType : DateType
 {
 }
 
 /// <remarks/>
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(TypeName="DateType", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class DateType1 : DateType
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class EstimatedDeliveryDateType : DateType
 {
 }
 
@@ -5606,6 +5734,14 @@ public partial class DueDateType : DateType
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class EarliestPickupDateType : DateType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(TypeName="DateType", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class DateType1 : DateType
 {
 }
 
@@ -5693,7 +5829,7 @@ public partial class ActualDespatchDateType : DateType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class RequiredDeliveryDateType : DateType
+public partial class RequestedPublicationDateType : DateType
 {
 }
 
@@ -5757,7 +5893,7 @@ public partial class AvailabilityDateType : DateType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ResponseDateType : DateType
+public partial class ResolutionDateType : DateType
 {
 }
 
@@ -5781,7 +5917,7 @@ public partial class SourceForecastIssueDateType : DateType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ResolutionDateType : DateType
+public partial class RequiredDeliveryDateType : DateType
 {
 }
 
@@ -5829,7 +5965,7 @@ public partial class ValidityStartDateType : DateType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class RequestedPublicationDateType : DateType
+public partial class ResponseDateType : DateType
 {
 }
 
@@ -6030,9 +6166,9 @@ public partial class IssueTimeType : TimeType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:UnqualifiedDataTypes-2")]
 public partial class TimeType
 {
-    
+
     private System.DateTime valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute(DataType="time")]
     public System.DateTime Value
@@ -6297,32 +6433,32 @@ public partial class ReceiptAdviceTypeCodeType : CodeType1
 }
 
 /// <remarks/>
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExpressionCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FeatureTacticTypeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FinancingInstrumentCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ForecastPurposeCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExecutionRequirementCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ExemptionReasonCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ExpenseCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExpressionCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ForecastTypeCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(FundingProgramCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DisplayTacticTypeCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentStatusReasonCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(FormatCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FreightRateClassCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FullnessIndicationCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(FundingProgramCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ForecastPurposeCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ForecastTypeCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(FormatCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentStatusReasonCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentTypeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(DutyCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EmergencyProceduresCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentCurrencyCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentStatusCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DisplayTacticTypeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(DispositionCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EncodingCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentCurrencyCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EvidenceTypeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ExceptionResolutionCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ExceptionStatusCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExecutionRequirementCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EnvironmentalEmissionTypeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(EvaluationCriterionTypeCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EvidenceTypeCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EmergencyProceduresCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EncodingCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EnvironmentalEmissionTypeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(LocationTypeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(LongitudeDirectionCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(LossRiskResponsibilityCodeType))]
@@ -6507,8 +6643,8 @@ public partial class ReceiptAdviceTypeCodeType : CodeType1
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ReferenceEventCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(RejectActionCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(QualityControlCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PurposeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(QuantityDiscrepancyCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PurposeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(DespatchAdviceTypeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ExtensionReasonCodeType))]
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
@@ -6520,32 +6656,32 @@ public partial class CodeType1 : CodeType
 
 /// <remarks/>
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(CodeType1))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExpressionCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FeatureTacticTypeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FinancingInstrumentCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ForecastPurposeCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExecutionRequirementCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ExemptionReasonCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ExpenseCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExpressionCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ForecastTypeCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(FundingProgramCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DisplayTacticTypeCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentStatusReasonCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(FormatCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FreightRateClassCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FullnessIndicationCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(FundingProgramCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ForecastPurposeCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ForecastTypeCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(FormatCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentStatusReasonCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentTypeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(DutyCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EmergencyProceduresCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentCurrencyCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentStatusCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DisplayTacticTypeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(DispositionCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EncodingCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentCurrencyCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EvidenceTypeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ExceptionResolutionCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ExceptionStatusCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExecutionRequirementCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EnvironmentalEmissionTypeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(EvaluationCriterionTypeCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EvidenceTypeCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EmergencyProceduresCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EncodingCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EnvironmentalEmissionTypeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(LocationTypeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(LongitudeDirectionCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(LossRiskResponsibilityCodeType))]
@@ -6730,8 +6866,8 @@ public partial class CodeType1 : CodeType
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ReferenceEventCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(RejectActionCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(QualityControlCodeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PurposeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(QuantityDiscrepancyCodeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PurposeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(DespatchAdviceTypeCodeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ExtensionReasonCodeType))]
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
@@ -6739,27 +6875,27 @@ public partial class CodeType1 : CodeType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:un:unece:uncefact:data:specification:CoreComponentTypeSchemaModule:2")]
 public partial class CodeType
 {
-    
+
     private string listIDField;
-    
+
     private string listAgencyIDField;
-    
+
     private string listAgencyNameField;
-    
+
     private string listNameField;
-    
+
     private string listVersionIDField;
-    
+
     private string nameField;
-    
+
     private string languageIDField;
-    
+
     private string listURIField;
-    
+
     private string listSchemeURIField;
-    
+
     private string valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="normalizedString")]
     public string listID
@@ -6773,7 +6909,7 @@ public partial class CodeType
             this.listIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="normalizedString")]
     public string listAgencyID
@@ -6787,7 +6923,7 @@ public partial class CodeType
             this.listAgencyIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string listAgencyName
@@ -6801,7 +6937,7 @@ public partial class CodeType
             this.listAgencyNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string listName
@@ -6815,7 +6951,7 @@ public partial class CodeType
             this.listNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="normalizedString")]
     public string listVersionID
@@ -6829,7 +6965,7 @@ public partial class CodeType
             this.listVersionIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string name
@@ -6843,7 +6979,7 @@ public partial class CodeType
             this.nameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="language")]
     public string languageID
@@ -6857,7 +6993,7 @@ public partial class CodeType
             this.languageIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="anyURI")]
     public string listURI
@@ -6871,7 +7007,7 @@ public partial class CodeType
             this.listURIField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="anyURI")]
     public string listSchemeURI
@@ -6885,7 +7021,7 @@ public partial class CodeType
             this.listSchemeURIField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute(DataType="normalizedString")]
     public string Value
@@ -6899,6 +7035,14 @@ public partial class CodeType
             this.valueField = value;
         }
     }
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class ExpressionCodeType : CodeType1
+{
 }
 
 /// <remarks/>
@@ -6921,7 +7065,7 @@ public partial class FinancingInstrumentCodeType : CodeType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ForecastPurposeCodeType : CodeType1
+public partial class ExecutionRequirementCodeType : CodeType1
 {
 }
 
@@ -6945,7 +7089,7 @@ public partial class ExpenseCodeType : CodeType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ExpressionCodeType : CodeType1
+public partial class FreightRateClassCodeType : CodeType1
 {
 }
 
@@ -6953,7 +7097,7 @@ public partial class ExpressionCodeType : CodeType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ForecastTypeCodeType : CodeType1
+public partial class FullnessIndicationCodeType : CodeType1
 {
 }
 
@@ -6969,7 +7113,7 @@ public partial class FundingProgramCodeType : CodeType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class DisplayTacticTypeCodeType : CodeType1
+public partial class ForecastPurposeCodeType : CodeType1
 {
 }
 
@@ -6977,7 +7121,7 @@ public partial class DisplayTacticTypeCodeType : CodeType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class DocumentStatusReasonCodeType : CodeType1
+public partial class ForecastTypeCodeType : CodeType1
 {
 }
 
@@ -6993,15 +7137,7 @@ public partial class FormatCodeType : CodeType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class FreightRateClassCodeType : CodeType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class FullnessIndicationCodeType : CodeType1
+public partial class DocumentStatusReasonCodeType : CodeType1
 {
 }
 
@@ -7025,23 +7161,15 @@ public partial class DutyCodeType : CodeType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class EmergencyProceduresCodeType : CodeType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class DocumentCurrencyCodeType : CodeType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class DocumentStatusCodeType : CodeType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class DisplayTacticTypeCodeType : CodeType1
 {
 }
 
@@ -7057,7 +7185,15 @@ public partial class DispositionCodeType : CodeType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class EncodingCodeType : CodeType1
+public partial class DocumentCurrencyCodeType : CodeType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class EvidenceTypeCodeType : CodeType1
 {
 }
 
@@ -7081,22 +7217,6 @@ public partial class ExceptionStatusCodeType : CodeType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ExecutionRequirementCodeType : CodeType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class EnvironmentalEmissionTypeCodeType : CodeType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class EvaluationCriterionTypeCodeType : CodeType1
 {
 }
@@ -7105,7 +7225,23 @@ public partial class EvaluationCriterionTypeCodeType : CodeType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class EvidenceTypeCodeType : CodeType1
+public partial class EmergencyProceduresCodeType : CodeType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class EncodingCodeType : CodeType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class EnvironmentalEmissionTypeCodeType : CodeType1
 {
 }
 
@@ -8577,7 +8713,7 @@ public partial class QualityControlCodeType : CodeType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PurposeCodeType : CodeType1
+public partial class QuantityDiscrepancyCodeType : CodeType1
 {
 }
 
@@ -8585,7 +8721,7 @@ public partial class PurposeCodeType : CodeType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class QuantityDiscrepancyCodeType : CodeType1
+public partial class PurposeCodeType : CodeType1
 {
 }
 
@@ -8645,98 +8781,98 @@ public partial class NoteType : TextType1
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(InhouseMailType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(InvoicingPartyReferenceType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(InstructionsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentNoteType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PersonalSituationType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentOrderReferenceType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PasswordType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PartyTypeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayerReferenceType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayPerViewType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PostboxType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PostalZoneType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PriceChangeReasonType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PreviousMeterReadingMethodType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PlacardEndorsementType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PhoneNumberType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PlotIdentificationType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PlacardNotationType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MovieTitleType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MonetaryScopeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(NegotiationDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(NameSuffixType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MeterReadingTypeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MeterReadingCommentsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumValueType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumImprovementBidType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OtherInstructionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OrganizationDepartmentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PackingMaterialType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OutstandingReasonType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OneTimeChargeTypeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OrderableUnitType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OptionsDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(FloorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CanonicalizationMethodType1))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CarrierServiceInstructionsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CertificateTypeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CandidateStatementType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuyerReferenceType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CalculationExpressionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CancellationNoteType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ChangeConditionsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CompanyLegalFormType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConditionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConditionsDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CommentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ChannelType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CharacteristicsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CodeValueType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuildingNumberType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AcceptedVariantsDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AccountingCostType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ActivityTypeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AdditionalConditionsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AwardingCriterionDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BackorderReasonType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BirthplaceNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ApprovalStatusType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AdditionalInformationType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AgencyNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AllowanceChargeReasonType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConditionsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentHashType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentStatusReasonDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentTypeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DepartmentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DistrictType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DutyType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExpressionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExtensionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(FeeDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExemptionReasonType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ElectronicDeviceDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ElectronicMailType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExclusionReasonType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DemurrageInstructionsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractSubdivisionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractTypeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumersEnergyLevelType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionLevelType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionTypeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CorrectionTypeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DamageRemarksType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DataSendingCapabilityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeliveryInstructionsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomsClearanceServiceInstructionsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CountrySubentityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CurrentChargeTypeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerReferenceType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentOrderReferenceType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentNoteType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PhoneNumberType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PersonalSituationType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayPerViewType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PasswordType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayerReferenceType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PreviousMeterReadingMethodType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PostboxType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(PriceRevisionFormulaDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PriceChangeReasonType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PlacardNotationType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PlacardEndorsementType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PostalZoneType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PlotIdentificationType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(NameSuffixType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MovieTitleType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(NegotiationDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumImprovementBidType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MeterReadingTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MonetaryScopeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumValueType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OutstandingReasonType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OtherInstructionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PartyTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PackingMaterialType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OptionsDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OneTimeChargeTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OrganizationDepartmentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OrderableUnitType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CarrierServiceInstructionsType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CanonicalizationMethodType1))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ChangeConditionsType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CertificateTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CalculationExpressionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuyerReferenceType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CandidateStatementType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CancellationNoteType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConditionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CompanyLegalFormType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConditionsType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConditionsDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CharacteristicsType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ChannelType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CommentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CodeValueType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AccountingCostType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AcceptedVariantsDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AdditionalConditionsType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ActivityTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BackorderReasonType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AwardingCriterionDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuildingNumberType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BirthplaceNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AgencyNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AdditionalInformationType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ApprovalStatusType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AllowanceChargeReasonType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentStatusReasonDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentHashType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DutyType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DepartmentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DistrictType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExtensionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExpressionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(FloorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(FeeDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ElectronicMailType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ElectronicDeviceDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExemptionReasonType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExclusionReasonType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractSubdivisionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CorrectionTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionLevelType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumersEnergyLevelType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DataSendingCapabilityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DamageRemarksType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DemurrageInstructionsType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeliveryInstructionsType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CurrentChargeTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CountrySubentityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomsClearanceServiceInstructionsType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerReferenceType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(WarrantyInformationType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(WeightType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ValueType))]
@@ -8812,28 +8948,28 @@ public partial class TextType1 : TextType
 
 /// <remarks/>
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(NameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CategoryNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CityNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CitySubdivisionNameType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FileNameType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FamilyNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AliasNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuildingNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BrandNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BlockNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ServiceNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(StreetNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TechnicalNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RegistrationNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RetailEventNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RoamingPartnerNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MiddleNameType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(HolderNameType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FirstNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(VesselNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TechnicalNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuildingNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CitySubdivisionNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CityNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MiddleNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RoamingPartnerNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RetailEventNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(StreetNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ServiceNameType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(NameType1))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ModelNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RegistrationNameType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(OtherNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BrandNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CategoryNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BlockNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(VesselNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AliasNameType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AdditionalStreetNameType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TextType1))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(LegalReferenceType))]
@@ -8867,98 +9003,98 @@ public partial class TextType1 : TextType
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(InhouseMailType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(InvoicingPartyReferenceType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(InstructionsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentNoteType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PersonalSituationType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentOrderReferenceType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PasswordType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PartyTypeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayerReferenceType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayPerViewType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PostboxType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PostalZoneType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PriceChangeReasonType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PreviousMeterReadingMethodType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PlacardEndorsementType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PhoneNumberType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PlotIdentificationType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PlacardNotationType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MovieTitleType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MonetaryScopeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(NegotiationDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(NameSuffixType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MeterReadingTypeType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MeterReadingCommentsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumValueType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumImprovementBidType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OtherInstructionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OrganizationDepartmentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PackingMaterialType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OutstandingReasonType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OneTimeChargeTypeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OrderableUnitType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OptionsDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(FloorType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CanonicalizationMethodType1))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CarrierServiceInstructionsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CertificateTypeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CandidateStatementType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuyerReferenceType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CalculationExpressionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CancellationNoteType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ChangeConditionsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CompanyLegalFormType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConditionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConditionsDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CommentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ChannelType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CharacteristicsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CodeValueType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuildingNumberType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AcceptedVariantsDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AccountingCostType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ActivityTypeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AdditionalConditionsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AwardingCriterionDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BackorderReasonType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BirthplaceNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ApprovalStatusType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AdditionalInformationType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AgencyNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AllowanceChargeReasonType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConditionsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentHashType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentStatusReasonDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentTypeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DepartmentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DistrictType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DutyType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExpressionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExtensionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(FeeDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExemptionReasonType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ElectronicDeviceDescriptionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ElectronicMailType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExclusionReasonType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DemurrageInstructionsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractSubdivisionType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractTypeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumersEnergyLevelType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionLevelType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionTypeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CorrectionTypeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DamageRemarksType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DataSendingCapabilityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeliveryInstructionsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomsClearanceServiceInstructionsType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CountrySubentityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CurrentChargeTypeType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerReferenceType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentOrderReferenceType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentNoteType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PhoneNumberType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PersonalSituationType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayPerViewType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PasswordType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayerReferenceType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PreviousMeterReadingMethodType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PostboxType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(PriceRevisionFormulaDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PriceChangeReasonType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PlacardNotationType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PlacardEndorsementType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PostalZoneType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PlotIdentificationType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(NameSuffixType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MovieTitleType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(NegotiationDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumImprovementBidType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MeterReadingTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MonetaryScopeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumValueType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OutstandingReasonType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OtherInstructionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PartyTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PackingMaterialType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OptionsDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OneTimeChargeTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OrganizationDepartmentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OrderableUnitType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CarrierServiceInstructionsType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CanonicalizationMethodType1))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ChangeConditionsType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CertificateTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CalculationExpressionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuyerReferenceType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CandidateStatementType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CancellationNoteType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConditionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CompanyLegalFormType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConditionsType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConditionsDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CharacteristicsType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ChannelType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CommentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CodeValueType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AccountingCostType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AcceptedVariantsDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AdditionalConditionsType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ActivityTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BackorderReasonType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AwardingCriterionDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuildingNumberType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BirthplaceNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AgencyNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AdditionalInformationType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ApprovalStatusType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AllowanceChargeReasonType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentStatusReasonDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentHashType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DutyType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DepartmentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DistrictType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExtensionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExpressionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(FloorType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(FeeDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ElectronicMailType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ElectronicDeviceDescriptionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExemptionReasonType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExclusionReasonType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractSubdivisionType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CorrectionTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContractTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionLevelType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumersEnergyLevelType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DataSendingCapabilityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DamageRemarksType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DemurrageInstructionsType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeliveryInstructionsType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CurrentChargeTypeType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CountrySubentityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomsClearanceServiceInstructionsType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerReferenceType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(WarrantyInformationType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(WeightType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ValueType))]
@@ -9030,13 +9166,13 @@ public partial class TextType1 : TextType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:un:unece:uncefact:data:specification:CoreComponentTypeSchemaModule:2")]
 public partial class TextType
 {
-    
+
     private string languageIDField;
-    
+
     private string languageLocaleIDField;
-    
+
     private string valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="language")]
     public string languageID
@@ -9050,7 +9186,7 @@ public partial class TextType
             this.languageIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="normalizedString")]
     public string languageLocaleID
@@ -9064,7 +9200,7 @@ public partial class TextType
             this.languageLocaleIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute()]
     public string Value
@@ -9081,57 +9217,33 @@ public partial class TextType
 }
 
 /// <remarks/>
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CategoryNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CityNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CitySubdivisionNameType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FileNameType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FamilyNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AliasNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuildingNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BrandNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BlockNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ServiceNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(StreetNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TechnicalNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RegistrationNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RetailEventNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RoamingPartnerNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MiddleNameType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(HolderNameType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FirstNameType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(VesselNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TechnicalNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BuildingNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CitySubdivisionNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CityNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MiddleNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RoamingPartnerNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RetailEventNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(StreetNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ServiceNameType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(NameType1))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ModelNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RegistrationNameType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(OtherNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BrandNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CategoryNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BlockNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(VesselNameType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AliasNameType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AdditionalStreetNameType))]
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:UnqualifiedDataTypes-2")]
 public partial class NameType : TextType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CategoryNameType : NameType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CityNameType : NameType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CitySubdivisionNameType : NameType
 {
 }
 
@@ -9155,94 +9267,6 @@ public partial class FamilyNameType : NameType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class AliasNameType : NameType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class BuildingNameType : NameType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class BrandNameType : NameType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class BlockNameType : NameType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ServiceNameType : NameType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class StreetNameType : NameType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TechnicalNameType : NameType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class RegistrationNameType : NameType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class RetailEventNameType : NameType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class RoamingPartnerNameType : NameType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class MiddleNameType : NameType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class HolderNameType : NameType
 {
 }
@@ -9259,7 +9283,71 @@ public partial class FirstNameType : NameType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class VesselNameType : NameType
+public partial class TechnicalNameType : NameType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class BuildingNameType : NameType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class CitySubdivisionNameType : NameType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class CityNameType : NameType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class MiddleNameType : NameType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class RoamingPartnerNameType : NameType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class RetailEventNameType : NameType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class StreetNameType : NameType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class ServiceNameType : NameType
 {
 }
 
@@ -9283,7 +9371,55 @@ public partial class ModelNameType : NameType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class RegistrationNameType : NameType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class OtherNameType : NameType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class BrandNameType : NameType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class CategoryNameType : NameType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class BlockNameType : NameType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class VesselNameType : NameType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class AliasNameType : NameType
 {
 }
 
@@ -9547,23 +9683,7 @@ public partial class InstructionsType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PaymentNoteType : TextType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PaymentDescriptionType : TextType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PersonalSituationType : TextType1
+public partial class MeterReadingCommentsType : TextType1
 {
 }
 
@@ -9579,71 +9699,7 @@ public partial class PaymentOrderReferenceType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PasswordType : TextType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PartyTypeType : TextType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PayerReferenceType : TextType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PayPerViewType : TextType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PostboxType : TextType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PostalZoneType : TextType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PriceChangeReasonType : TextType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PreviousMeterReadingMethodType : TextType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PlacardEndorsementType : TextType1
+public partial class PaymentNoteType : TextType1
 {
 }
 
@@ -9659,7 +9715,71 @@ public partial class PhoneNumberType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PlotIdentificationType : TextType1
+public partial class PersonalSituationType : TextType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PayPerViewType : TextType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PasswordType : TextType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PaymentDescriptionType : TextType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PayerReferenceType : TextType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PreviousMeterReadingMethodType : TextType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PostboxType : TextType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PriceRevisionFormulaDescriptionType : TextType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PriceChangeReasonType : TextType1
 {
 }
 
@@ -9675,7 +9795,7 @@ public partial class PlacardNotationType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class MovieTitleType : TextType1
+public partial class PlacardEndorsementType : TextType1
 {
 }
 
@@ -9683,7 +9803,7 @@ public partial class MovieTitleType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class MonetaryScopeType : TextType1
+public partial class PostalZoneType : TextType1
 {
 }
 
@@ -9691,7 +9811,7 @@ public partial class MonetaryScopeType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class NegotiationDescriptionType : TextType1
+public partial class PlotIdentificationType : TextType1
 {
 }
 
@@ -9707,7 +9827,7 @@ public partial class NameSuffixType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class MeterReadingTypeType : TextType1
+public partial class MovieTitleType : TextType1
 {
 }
 
@@ -9715,15 +9835,7 @@ public partial class MeterReadingTypeType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class MeterReadingCommentsType : TextType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class MinimumValueType : TextType1
+public partial class NegotiationDescriptionType : TextType1
 {
 }
 
@@ -9739,7 +9851,7 @@ public partial class MinimumImprovementBidType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class OtherInstructionType : TextType1
+public partial class MeterReadingTypeType : TextType1
 {
 }
 
@@ -9747,7 +9859,7 @@ public partial class OtherInstructionType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class OrganizationDepartmentType : TextType1
+public partial class MonetaryScopeType : TextType1
 {
 }
 
@@ -9755,7 +9867,7 @@ public partial class OrganizationDepartmentType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PackingMaterialType : TextType1
+public partial class MinimumValueType : TextType1
 {
 }
 
@@ -9771,7 +9883,7 @@ public partial class OutstandingReasonType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class OneTimeChargeTypeType : TextType1
+public partial class OtherInstructionType : TextType1
 {
 }
 
@@ -9779,7 +9891,15 @@ public partial class OneTimeChargeTypeType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class OrderableUnitType : TextType1
+public partial class PartyTypeType : TextType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PackingMaterialType : TextType1
 {
 }
 
@@ -9795,7 +9915,31 @@ public partial class OptionsDescriptionType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class FloorType : TextType1
+public partial class OneTimeChargeTypeType : TextType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class OrganizationDepartmentType : TextType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class OrderableUnitType : TextType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class CarrierServiceInstructionsType : TextType1
 {
 }
 
@@ -9811,7 +9955,7 @@ public partial class CanonicalizationMethodType1 : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CarrierServiceInstructionsType : TextType1
+public partial class ChangeConditionsType : TextType1
 {
 }
 
@@ -9827,7 +9971,7 @@ public partial class CertificateTypeType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CandidateStatementType : TextType1
+public partial class CalculationExpressionType : TextType1
 {
 }
 
@@ -9843,7 +9987,7 @@ public partial class BuyerReferenceType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CalculationExpressionType : TextType1
+public partial class CandidateStatementType : TextType1
 {
 }
 
@@ -9859,7 +10003,7 @@ public partial class CancellationNoteType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ChangeConditionsType : TextType1
+public partial class ConditionType : TextType1
 {
 }
 
@@ -9875,7 +10019,7 @@ public partial class CompanyLegalFormType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ConditionType : TextType1
+public partial class ConditionsType : TextType1
 {
 }
 
@@ -9891,7 +10035,7 @@ public partial class ConditionsDescriptionType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CommentType : TextType1
+public partial class CharacteristicsType : TextType1
 {
 }
 
@@ -9907,7 +10051,7 @@ public partial class ChannelType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CharacteristicsType : TextType1
+public partial class CommentType : TextType1
 {
 }
 
@@ -9923,7 +10067,7 @@ public partial class CodeValueType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class BuildingNumberType : TextType1
+public partial class AccountingCostType : TextType1
 {
 }
 
@@ -9939,7 +10083,7 @@ public partial class AcceptedVariantsDescriptionType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class AccountingCostType : TextType1
+public partial class AdditionalConditionsType : TextType1
 {
 }
 
@@ -9955,7 +10099,7 @@ public partial class ActivityTypeType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class AdditionalConditionsType : TextType1
+public partial class BackorderReasonType : TextType1
 {
 }
 
@@ -9971,7 +10115,7 @@ public partial class AwardingCriterionDescriptionType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class BackorderReasonType : TextType1
+public partial class BuildingNumberType : TextType1
 {
 }
 
@@ -9987,7 +10131,7 @@ public partial class BirthplaceNameType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ApprovalStatusType : TextType1
+public partial class AgencyNameType : TextType1
 {
 }
 
@@ -10003,7 +10147,7 @@ public partial class AdditionalInformationType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class AgencyNameType : TextType1
+public partial class ApprovalStatusType : TextType1
 {
 }
 
@@ -10019,7 +10163,7 @@ public partial class AllowanceChargeReasonType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ConditionsType : TextType1
+public partial class DocumentStatusReasonDescriptionType : TextType1
 {
 }
 
@@ -10035,7 +10179,7 @@ public partial class DocumentHashType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class DocumentStatusReasonDescriptionType : TextType1
+public partial class DutyType : TextType1
 {
 }
 
@@ -10051,7 +10195,7 @@ public partial class DocumentTypeType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class DocumentDescriptionType : TextType1
+public partial class DescriptionType : TextType1
 {
 }
 
@@ -10067,7 +10211,7 @@ public partial class DepartmentType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class DescriptionType : TextType1
+public partial class DocumentDescriptionType : TextType1
 {
 }
 
@@ -10083,7 +10227,7 @@ public partial class DistrictType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class DutyType : TextType1
+public partial class ExtensionType : TextType1
 {
 }
 
@@ -10099,7 +10243,7 @@ public partial class ExpressionType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ExtensionType : TextType1
+public partial class FloorType : TextType1
 {
 }
 
@@ -10115,7 +10259,7 @@ public partial class FeeDescriptionType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ExemptionReasonType : TextType1
+public partial class ElectronicMailType : TextType1
 {
 }
 
@@ -10131,7 +10275,7 @@ public partial class ElectronicDeviceDescriptionType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ElectronicMailType : TextType1
+public partial class ExemptionReasonType : TextType1
 {
 }
 
@@ -10147,7 +10291,7 @@ public partial class ExclusionReasonType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class DemurrageInstructionsType : TextType1
+public partial class ContractSubdivisionType : TextType1
 {
 }
 
@@ -10163,7 +10307,7 @@ public partial class ContractNameType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ContractSubdivisionType : TextType1
+public partial class CorrectionTypeType : TextType1
 {
 }
 
@@ -10179,7 +10323,7 @@ public partial class ContractTypeType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ContentType : TextType1
+public partial class ConsumptionLevelType : TextType1
 {
 }
 
@@ -10195,7 +10339,7 @@ public partial class ConsumersEnergyLevelType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ConsumptionLevelType : TextType1
+public partial class ContentType : TextType1
 {
 }
 
@@ -10211,7 +10355,7 @@ public partial class ConsumptionTypeType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CorrectionTypeType : TextType1
+public partial class DataSendingCapabilityType : TextType1
 {
 }
 
@@ -10227,7 +10371,7 @@ public partial class DamageRemarksType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class DataSendingCapabilityType : TextType1
+public partial class DemurrageInstructionsType : TextType1
 {
 }
 
@@ -10243,7 +10387,7 @@ public partial class DeliveryInstructionsType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CustomsClearanceServiceInstructionsType : TextType1
+public partial class CurrentChargeTypeType : TextType1
 {
 }
 
@@ -10259,7 +10403,7 @@ public partial class CountrySubentityType : TextType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CurrentChargeTypeType : TextType1
+public partial class CustomsClearanceServiceInstructionsType : TextType1
 {
 }
 
@@ -10268,14 +10412,6 @@ public partial class CurrentChargeTypeType : TextType1
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class CustomerReferenceType : TextType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PriceRevisionFormulaDescriptionType : TextType1
 {
 }
 
@@ -10819,9 +10955,9 @@ public partial class LineCountNumericType : NumericType1
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FrozenPeriodDaysNumericType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BudgetYearNumericType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(CalculationSequenceNumericType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PackSizeNumericType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(SequenceNumericType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(WeightNumericType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PackSizeNumericType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ReminderSequenceNumericType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ResidentOccupantsNumericType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(LineCountNumericType))]
@@ -10833,21 +10969,6 @@ public partial class NumericType1 : NumericType
 }
 
 /// <remarks/>
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(HumidityPercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReliabilityPercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TargetServicePercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SettlementDiscountPercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AirFlowPercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TierRatePercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentPercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PenaltySurchargePercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PercentType1))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ParticipationPercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumPercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumPercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PartecipationPercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ProgressPercentType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(RateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(SourceCurrencyBaseRateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(RateType1))]
@@ -10855,6 +10976,21 @@ public partial class NumericType1 : NumericType
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(CalculationRateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AmountRateType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TargetCurrencyBaseRateType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SettlementDiscountPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReliabilityPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TargetServicePercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ParticipationPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TierRatePercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PartecipationPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AirFlowPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(HumidityPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PenaltySurchargePercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ProgressPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PercentType1))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ValueType1))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(NumericType1))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumNumberNumericType))]
@@ -10868,9 +11004,9 @@ public partial class NumericType1 : NumericType
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FrozenPeriodDaysNumericType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BudgetYearNumericType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(CalculationSequenceNumericType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PackSizeNumericType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(SequenceNumericType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(WeightNumericType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PackSizeNumericType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ReminderSequenceNumericType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ResidentOccupantsNumericType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(LineCountNumericType))]
@@ -10879,11 +11015,11 @@ public partial class NumericType1 : NumericType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:un:unece:uncefact:data:specification:CoreComponentTypeSchemaModule:2")]
 public partial class NumericType
 {
-    
+
     private string formatField;
-    
+
     private decimal valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string format
@@ -10897,7 +11033,7 @@ public partial class NumericType
             this.formatField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute()]
     public decimal Value
@@ -10911,140 +11047,6 @@ public partial class NumericType
             this.valueField = value;
         }
     }
-}
-
-/// <remarks/>
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(HumidityPercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReliabilityPercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TargetServicePercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SettlementDiscountPercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AirFlowPercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TierRatePercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentPercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PenaltySurchargePercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PercentType1))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ParticipationPercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumPercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumPercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PartecipationPercentType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ProgressPercentType))]
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:UnqualifiedDataTypes-2")]
-public partial class PercentType : NumericType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class HumidityPercentType : PercentType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ReliabilityPercentType : PercentType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TargetServicePercentType : PercentType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class SettlementDiscountPercentType : PercentType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class AirFlowPercentType : PercentType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TierRatePercentType : PercentType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PaymentPercentType : PercentType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PenaltySurchargePercentType : PercentType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(TypeName="PercentType", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PercentType1 : PercentType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ParticipationPercentType : PercentType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class MaximumPercentType : PercentType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class MinimumPercentType : PercentType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PartecipationPercentType : PercentType
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ProgressPercentType : PercentType
-{
 }
 
 /// <remarks/>
@@ -11106,6 +11108,140 @@ public partial class AmountRateType : RateType
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class TargetCurrencyBaseRateType : RateType
+{
+}
+
+/// <remarks/>
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SettlementDiscountPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReliabilityPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TargetServicePercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaymentPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ParticipationPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TierRatePercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PartecipationPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AirFlowPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(HumidityPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PenaltySurchargePercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ProgressPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumPercentType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PercentType1))]
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:UnqualifiedDataTypes-2")]
+public partial class PercentType : NumericType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class SettlementDiscountPercentType : PercentType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class MinimumPercentType : PercentType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class ReliabilityPercentType : PercentType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class TargetServicePercentType : PercentType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PaymentPercentType : PercentType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class ParticipationPercentType : PercentType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class TierRatePercentType : PercentType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PartecipationPercentType : PercentType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class AirFlowPercentType : PercentType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class HumidityPercentType : PercentType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PenaltySurchargePercentType : PercentType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class ProgressPercentType : PercentType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class MaximumPercentType : PercentType
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(TypeName="PercentType", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PercentType1 : PercentType
 {
 }
 
@@ -11209,6 +11345,14 @@ public partial class CalculationSequenceNumericType : NumericType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PackSizeNumericType : NumericType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class SequenceNumericType : NumericType1
 {
 }
@@ -11218,14 +11362,6 @@ public partial class SequenceNumericType : NumericType1
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class WeightNumericType : NumericType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PackSizeNumericType : NumericType1
 {
 }
 
@@ -11251,17 +11387,17 @@ public partial class ResidentOccupantsNumericType : NumericType1
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class OrderReferenceType
 {
-    
+
     private IDType idField;
-    
+
     private SalesOrderIDType salesOrderIDField;
-    
+
     private IssueDateType issueDateField;
-    
+
     private OrderTypeCodeType orderTypeCodeField;
-    
+
     private DocumentReferenceType documentReferenceField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -11275,7 +11411,7 @@ public partial class OrderReferenceType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public SalesOrderIDType SalesOrderID
@@ -11289,7 +11425,7 @@ public partial class OrderReferenceType
             this.salesOrderIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public IssueDateType IssueDate
@@ -11303,7 +11439,7 @@ public partial class OrderReferenceType
             this.issueDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public OrderTypeCodeType OrderTypeCode
@@ -11317,7 +11453,7 @@ public partial class OrderReferenceType
             this.orderTypeCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=4)]
     public DocumentReferenceType DocumentReference
@@ -11339,23 +11475,23 @@ public partial class OrderReferenceType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class DocumentReferenceType
 {
-    
+
     private IDType idField;
-    
+
     private IssueDateType issueDateField;
-    
+
     private DocumentTypeCodeType documentTypeCodeField;
-    
+
     private DocumentTypeType documentTypeField;
-    
+
     private DocumentDescriptionType[] documentDescriptionField;
-    
+
     private AttachmentType attachmentField;
-    
+
     private PeriodType validityPeriodField;
-    
+
     private PartyType issuerPartyField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -11369,7 +11505,7 @@ public partial class DocumentReferenceType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public IssueDateType IssueDate
@@ -11383,7 +11519,7 @@ public partial class DocumentReferenceType
             this.issueDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public DocumentTypeCodeType DocumentTypeCode
@@ -11397,7 +11533,7 @@ public partial class DocumentReferenceType
             this.documentTypeCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public DocumentTypeType DocumentType
@@ -11411,7 +11547,7 @@ public partial class DocumentReferenceType
             this.documentTypeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("DocumentDescription", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public DocumentDescriptionType[] DocumentDescription
@@ -11425,7 +11561,7 @@ public partial class DocumentReferenceType
             this.documentDescriptionField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=5)]
     public AttachmentType Attachment
@@ -11439,7 +11575,7 @@ public partial class DocumentReferenceType
             this.attachmentField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public PeriodType ValidityPeriod
@@ -11453,7 +11589,7 @@ public partial class DocumentReferenceType
             this.validityPeriodField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=7)]
     public PartyType IssuerParty
@@ -11475,11 +11611,11 @@ public partial class DocumentReferenceType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class AttachmentType
 {
-    
+
     private EmbeddedDocumentBinaryObjectType embeddedDocumentBinaryObjectField;
-    
+
     private ExternalReferenceType externalReferenceField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public EmbeddedDocumentBinaryObjectType EmbeddedDocumentBinaryObject
@@ -11493,7 +11629,7 @@ public partial class AttachmentType
             this.embeddedDocumentBinaryObjectField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public ExternalReferenceType ExternalReference
@@ -11528,8 +11664,8 @@ public partial class BinaryObjectType1 : BinaryObjectType
 
 /// <remarks/>
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(SoundType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(VideoType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(PictureType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(VideoType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(GraphicType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BinaryObjectType1))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(EmbeddedDocumentBinaryObjectType))]
@@ -11538,21 +11674,21 @@ public partial class BinaryObjectType1 : BinaryObjectType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:un:unece:uncefact:data:specification:CoreComponentTypeSchemaModule:2")]
 public partial class BinaryObjectType
 {
-    
+
     private string formatField;
-    
+
     private string mimeCodeField;
-    
+
     private string encodingCodeField;
-    
+
     private string characterSetCodeField;
-    
+
     private string uriField;
-    
+
     private string filenameField;
-    
+
     private byte[] valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string format
@@ -11566,7 +11702,7 @@ public partial class BinaryObjectType
             this.formatField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="normalizedString")]
     public string mimeCode
@@ -11580,7 +11716,7 @@ public partial class BinaryObjectType
             this.mimeCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="normalizedString")]
     public string encodingCode
@@ -11594,7 +11730,7 @@ public partial class BinaryObjectType
             this.encodingCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="normalizedString")]
     public string characterSetCode
@@ -11608,7 +11744,7 @@ public partial class BinaryObjectType
             this.characterSetCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="anyURI")]
     public string uri
@@ -11622,7 +11758,7 @@ public partial class BinaryObjectType
             this.uriField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string filename
@@ -11636,7 +11772,7 @@ public partial class BinaryObjectType
             this.filenameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute(DataType="base64Binary")]
     public byte[] Value
@@ -11664,7 +11800,7 @@ public partial class SoundType : BinaryObjectType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:UnqualifiedDataTypes-2")]
-public partial class VideoType : BinaryObjectType
+public partial class PictureType : BinaryObjectType
 {
 }
 
@@ -11672,7 +11808,7 @@ public partial class VideoType : BinaryObjectType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:UnqualifiedDataTypes-2")]
-public partial class PictureType : BinaryObjectType
+public partial class VideoType : BinaryObjectType
 {
 }
 
@@ -11690,9 +11826,9 @@ public partial class GraphicType : BinaryObjectType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class ExternalReferenceType
 {
-    
+
     private URIType uRIField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public URIType URI
@@ -11714,19 +11850,19 @@ public partial class ExternalReferenceType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class PeriodType
 {
-    
+
     private StartDateType startDateField;
-    
+
     private StartTimeType startTimeField;
-    
+
     private EndDateType endDateField;
-    
+
     private EndTimeType endTimeField;
-    
+
     private DurationMeasureType durationMeasureField;
-    
+
     private DescriptionType descriptionField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public StartDateType StartDate
@@ -11740,7 +11876,7 @@ public partial class PeriodType
             this.startDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public StartTimeType StartTime
@@ -11754,7 +11890,7 @@ public partial class PeriodType
             this.startTimeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public EndDateType EndDate
@@ -11768,7 +11904,7 @@ public partial class PeriodType
             this.endDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public EndTimeType EndTime
@@ -11782,7 +11918,7 @@ public partial class PeriodType
             this.endTimeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public DurationMeasureType DurationMeasure
@@ -11796,7 +11932,7 @@ public partial class PeriodType
             this.durationMeasureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public DescriptionType Description
@@ -11887,13 +12023,13 @@ public partial class MeasureType1 : MeasureType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:un:unece:uncefact:data:specification:CoreComponentTypeSchemaModule:2")]
 public partial class MeasureType
 {
-    
+
     private string unitCodeField;
-    
+
     private string unitCodeListVersionIDField;
-    
+
     private decimal valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="normalizedString")]
     public string unitCode
@@ -11907,7 +12043,7 @@ public partial class MeasureType
             this.unitCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="normalizedString")]
     public string unitCodeListVersionID
@@ -11921,7 +12057,7 @@ public partial class MeasureType
             this.unitCodeListVersionIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute()]
     public decimal Value
@@ -12143,31 +12279,31 @@ public partial class MinimumMeasureType : MeasureType1
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class PartyType
 {
-    
+
     private WebsiteURIType websiteURIField;
-    
+
     private EndpointIDType endpointIDField;
-    
+
     private IndustryClassificationCodeType industryClassificationCodeField;
-    
+
     private PartyIdentificationType[] partyIdentificationField;
-    
+
     private PartyNameType partyNameField;
-    
+
     private AddressType postalAddressField;
-    
+
     private LocationType1 physicalLocationField;
-    
+
     private PartyTaxSchemeType partyTaxSchemeField;
-    
+
     private PartyLegalEntityType[] partyLegalEntityField;
-    
+
     private ContactType contactField;
-    
+
     private PersonType personField;
-    
+
     private PartyType agentPartyField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public WebsiteURIType WebsiteURI
@@ -12181,7 +12317,7 @@ public partial class PartyType
             this.websiteURIField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public EndpointIDType EndpointID
@@ -12195,7 +12331,7 @@ public partial class PartyType
             this.endpointIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public IndustryClassificationCodeType IndustryClassificationCode
@@ -12209,7 +12345,7 @@ public partial class PartyType
             this.industryClassificationCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("PartyIdentification", Order=3)]
     public PartyIdentificationType[] PartyIdentification
@@ -12223,7 +12359,7 @@ public partial class PartyType
             this.partyIdentificationField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=4)]
     public PartyNameType PartyName
@@ -12237,7 +12373,7 @@ public partial class PartyType
             this.partyNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=5)]
     public AddressType PostalAddress
@@ -12251,7 +12387,7 @@ public partial class PartyType
             this.postalAddressField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public LocationType1 PhysicalLocation
@@ -12265,7 +12401,7 @@ public partial class PartyType
             this.physicalLocationField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=7)]
     public PartyTaxSchemeType PartyTaxScheme
@@ -12279,7 +12415,7 @@ public partial class PartyType
             this.partyTaxSchemeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("PartyLegalEntity", Order=8)]
     public PartyLegalEntityType[] PartyLegalEntity
@@ -12293,7 +12429,7 @@ public partial class PartyType
             this.partyLegalEntityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=9)]
     public ContactType Contact
@@ -12307,7 +12443,7 @@ public partial class PartyType
             this.contactField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=10)]
     public PersonType Person
@@ -12321,7 +12457,7 @@ public partial class PartyType
             this.personField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=11)]
     public PartyType AgentParty
@@ -12343,9 +12479,9 @@ public partial class PartyType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class PartyIdentificationType
 {
-    
+
     private IDType idField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -12367,9 +12503,9 @@ public partial class PartyIdentificationType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class PartyNameType
 {
-    
+
     private NameType1 nameField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public NameType1 Name
@@ -12391,33 +12527,33 @@ public partial class PartyNameType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class AddressType
 {
-    
+
     private IDType idField;
-    
+
     private PostboxType postboxField;
-    
+
     private RoomType roomField;
-    
+
     private StreetNameType streetNameField;
-    
+
     private BlockNameType blockNameField;
-    
+
     private BuildingNameType buildingNameField;
-    
+
     private BuildingNumberType buildingNumberField;
-    
+
     private CitySubdivisionNameType citySubdivisionNameField;
-    
+
     private CityNameType cityNameField;
-    
+
     private PostalZoneType postalZoneField;
-    
+
     private RegionType regionField;
-    
+
     private DistrictType districtField;
-    
+
     private CountryType countryField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -12431,7 +12567,7 @@ public partial class AddressType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public PostboxType Postbox
@@ -12445,7 +12581,7 @@ public partial class AddressType
             this.postboxField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public RoomType Room
@@ -12459,7 +12595,7 @@ public partial class AddressType
             this.roomField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public StreetNameType StreetName
@@ -12473,7 +12609,7 @@ public partial class AddressType
             this.streetNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public BlockNameType BlockName
@@ -12487,7 +12623,7 @@ public partial class AddressType
             this.blockNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public BuildingNameType BuildingName
@@ -12501,7 +12637,7 @@ public partial class AddressType
             this.buildingNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=6)]
     public BuildingNumberType BuildingNumber
@@ -12515,7 +12651,7 @@ public partial class AddressType
             this.buildingNumberField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=7)]
     public CitySubdivisionNameType CitySubdivisionName
@@ -12529,7 +12665,7 @@ public partial class AddressType
             this.citySubdivisionNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=8)]
     public CityNameType CityName
@@ -12543,7 +12679,7 @@ public partial class AddressType
             this.cityNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=9)]
     public PostalZoneType PostalZone
@@ -12557,7 +12693,7 @@ public partial class AddressType
             this.postalZoneField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=10)]
     public RegionType Region
@@ -12571,7 +12707,7 @@ public partial class AddressType
             this.regionField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=11)]
     public DistrictType District
@@ -12585,7 +12721,7 @@ public partial class AddressType
             this.districtField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=12)]
     public CountryType Country
@@ -12607,11 +12743,11 @@ public partial class AddressType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class CountryType
 {
-    
+
     private IdentificationCodeType identificationCodeField;
-    
+
     private NameType1 nameField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IdentificationCodeType IdentificationCode
@@ -12625,7 +12761,7 @@ public partial class CountryType
             this.identificationCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public NameType1 Name
@@ -12647,11 +12783,11 @@ public partial class CountryType
 [System.Xml.Serialization.XmlTypeAttribute(TypeName="LocationType", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class LocationType1
 {
-    
+
     private IDType idField;
-    
+
     private AddressType addressField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -12665,7 +12801,7 @@ public partial class LocationType1
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public AddressType Address
@@ -12687,13 +12823,13 @@ public partial class LocationType1
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class PartyTaxSchemeType
 {
-    
+
     private RegistrationNameType registrationNameField;
-    
+
     private CompanyIDType companyIDField;
-    
+
     private TaxSchemeType taxSchemeField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public RegistrationNameType RegistrationName
@@ -12707,7 +12843,7 @@ public partial class PartyTaxSchemeType
             this.registrationNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public CompanyIDType CompanyID
@@ -12721,7 +12857,7 @@ public partial class PartyTaxSchemeType
             this.companyIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public TaxSchemeType TaxScheme
@@ -12743,13 +12879,13 @@ public partial class PartyTaxSchemeType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class TaxSchemeType
 {
-    
+
     private IDType idField;
-    
+
     private NameType1 nameField;
-    
+
     private TaxTypeCodeType taxTypeCodeField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -12763,7 +12899,7 @@ public partial class TaxSchemeType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public NameType1 Name
@@ -12777,7 +12913,7 @@ public partial class TaxSchemeType
             this.nameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public TaxTypeCodeType TaxTypeCode
@@ -12799,23 +12935,23 @@ public partial class TaxSchemeType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class PartyLegalEntityType
 {
-    
+
     private RegistrationNameType registrationNameField;
-    
+
     private CompanyIDType companyIDField;
-    
+
     private RegistrationDateType registrationDateField;
-    
+
     private SoleProprietorshipIndicatorType soleProprietorshipIndicatorField;
-    
+
     private CorporateStockAmountType corporateStockAmountField;
-    
+
     private FullyPaidSharesIndicatorType fullyPaidSharesIndicatorField;
-    
+
     private CorporateRegistrationSchemeType corporateRegistrationSchemeField;
-    
+
     private PartyType headOfficePartyField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public RegistrationNameType RegistrationName
@@ -12829,7 +12965,7 @@ public partial class PartyLegalEntityType
             this.registrationNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public CompanyIDType CompanyID
@@ -12843,7 +12979,7 @@ public partial class PartyLegalEntityType
             this.companyIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public RegistrationDateType RegistrationDate
@@ -12857,7 +12993,7 @@ public partial class PartyLegalEntityType
             this.registrationDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public SoleProprietorshipIndicatorType SoleProprietorshipIndicator
@@ -12871,7 +13007,7 @@ public partial class PartyLegalEntityType
             this.soleProprietorshipIndicatorField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public CorporateStockAmountType CorporateStockAmount
@@ -12885,7 +13021,7 @@ public partial class PartyLegalEntityType
             this.corporateStockAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public FullyPaidSharesIndicatorType FullyPaidSharesIndicator
@@ -12899,7 +13035,7 @@ public partial class PartyLegalEntityType
             this.fullyPaidSharesIndicatorField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public CorporateRegistrationSchemeType CorporateRegistrationScheme
@@ -12913,7 +13049,7 @@ public partial class PartyLegalEntityType
             this.corporateRegistrationSchemeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=7)]
     public PartyType HeadOfficeParty
@@ -12938,73 +13074,73 @@ public partial class CorporateStockAmountType : AmountType1
 }
 
 /// <remarks/>
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayableRoundingAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PenaltyAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayableAlternativeAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayableAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RequiredFeeAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RoundingAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PriceAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PerUnitAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PrepaidAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PartyCapacityAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LowerTenderAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MarketValueAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LiabilityAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LineExtensionAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumAdvertisementAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaidAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayableAlternativeAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LowerTenderAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaidAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PartyCapacityAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumPaidAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SettlementDiscountAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalInvoiceAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalPaymentAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalCreditAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LineExtensionAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(FeeAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalDebitAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalTaskAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ValueAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalTaxAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TransactionCurrencyTaxAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalBalanceAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EstimatedOverallContractAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(FaceValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(HigherTenderAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(InventoryValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LiabilityAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(InsurancePremiumAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(InsuranceValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayableAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxExclusiveAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxInclusiveAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxEnergyBalanceAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxEnergyOnAccountAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxEnergyAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxExclusiveAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxableAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalBalanceAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalCreditAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ThresholdAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxInclusiveAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxableAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(InventoryValueAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BalanceAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BaseAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AverageAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AverageSubsequentContractAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ChargeTotalAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CallBaseAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CallExtensionAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxEnergyAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PerUnitAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PrepaidAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayableRoundingAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PenaltyAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PriceAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SettlementDiscountAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RequiredFeeAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RoundingAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EstimatedAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AmountType2))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AnnualAverageAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AdvertisementAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AllowanceTotalAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CorrectionAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(FaceValueAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(FeeAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EstimatedAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EstimatedOverallContractAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(InsuranceValueAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(InsurancePremiumAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TransactionCurrencyTaxAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FreeOnBoardValueAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(HigherTenderAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DebitLineAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeclaredCarriageValueAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CorrectionUnitAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalPaymentAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalInvoiceAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalTaxAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalTaskAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AverageAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(CreditLineAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeclaredStatisticsValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DebitLineAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentationFeeAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeclaredCustomsValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CorrectionUnitAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(DeclaredForCarriageValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeclaredStatisticsValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeclaredCarriageValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeclaredCustomsValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ChargeTotalAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BaseAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CallBaseAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CallExtensionAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BalanceAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AverageSubsequentContractAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CorrectionAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(CorporateStockAmountType))]
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
@@ -13015,86 +13151,86 @@ public partial class AmountType1 : AmountType
 
 /// <remarks/>
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AmountType1))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayableRoundingAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PenaltyAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayableAlternativeAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayableAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RequiredFeeAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(RoundingAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PriceAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PerUnitAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PrepaidAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PartyCapacityAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LowerTenderAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MarketValueAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LiabilityAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LineExtensionAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumAdvertisementAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaidAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayableAlternativeAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LowerTenderAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PaidAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PartyCapacityAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumPaidAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SettlementDiscountAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalInvoiceAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalPaymentAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalCreditAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LineExtensionAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(FeeAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalDebitAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalTaskAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ValueAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalTaxAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TransactionCurrencyTaxAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalBalanceAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EstimatedOverallContractAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(FaceValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(HigherTenderAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(InventoryValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LiabilityAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(InsurancePremiumAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(InsuranceValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayableAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxExclusiveAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxInclusiveAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxEnergyBalanceAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxEnergyOnAccountAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxEnergyAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxExclusiveAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxableAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalBalanceAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalCreditAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ThresholdAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxInclusiveAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxableAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(InventoryValueAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BalanceAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BaseAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AverageAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(AverageSubsequentContractAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ChargeTotalAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CallBaseAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CallExtensionAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxEnergyAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PerUnitAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PrepaidAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PayableRoundingAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PenaltyAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PriceAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SettlementDiscountAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TaxAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RequiredFeeAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(RoundingAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EstimatedAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AmountType2))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AnnualAverageAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AdvertisementAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(AllowanceTotalAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CorrectionAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(FaceValueAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(FeeAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EstimatedAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EstimatedOverallContractAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(InsuranceValueAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(InsurancePremiumAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TransactionCurrencyTaxAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(FreeOnBoardValueAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(HigherTenderAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DebitLineAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeclaredCarriageValueAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CorrectionUnitAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalPaymentAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalInvoiceAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalTaxAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalTaskAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AverageAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(CreditLineAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeclaredStatisticsValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DebitLineAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(DocumentationFeeAmountType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeclaredCustomsValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CorrectionUnitAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(DeclaredForCarriageValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeclaredStatisticsValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeclaredCarriageValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeclaredCustomsValueAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ChargeTotalAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BaseAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CallBaseAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CallExtensionAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(BalanceAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(AverageSubsequentContractAmountType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CorrectionAmountType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(CorporateStockAmountType))]
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:un:unece:uncefact:data:specification:CoreComponentTypeSchemaModule:2")]
 public partial class AmountType
 {
-    
+
     private string currencyIDField;
-    
+
     private string currencyCodeListVersionIDField;
-    
+
     private decimal valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="normalizedString")]
     public string currencyID
@@ -13108,7 +13244,7 @@ public partial class AmountType
             this.currencyIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="normalizedString")]
     public string currencyCodeListVersionID
@@ -13122,7 +13258,7 @@ public partial class AmountType
             this.currencyCodeListVersionIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute()]
     public decimal Value
@@ -13142,111 +13278,7 @@ public partial class AmountType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PayableRoundingAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PenaltyAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PayableAlternativeAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PayableAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class RequiredFeeAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class RoundingAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PriceAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PerUnitAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PrepaidAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PartyCapacityAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class LowerTenderAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class MarketValueAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class LiabilityAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class LineExtensionAmountType : AmountType1
 {
 }
 
@@ -13262,7 +13294,7 @@ public partial class MaximumAdvertisementAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class MinimumAmountType : AmountType1
+public partial class PayableAlternativeAmountType : AmountType1
 {
 }
 
@@ -13270,7 +13302,7 @@ public partial class MinimumAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PaidAmountType : AmountType1
+public partial class LowerTenderAmountType : AmountType1
 {
 }
 
@@ -13286,6 +13318,22 @@ public partial class MaximumAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PaidAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PartyCapacityAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class MaximumPaidAmountType : AmountType1
 {
 }
@@ -13294,7 +13342,7 @@ public partial class MaximumPaidAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class SettlementDiscountAmountType : AmountType1
+public partial class MinimumAmountType : AmountType1
 {
 }
 
@@ -13302,7 +13350,7 @@ public partial class SettlementDiscountAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TotalInvoiceAmountType : AmountType1
+public partial class LineExtensionAmountType : AmountType1
 {
 }
 
@@ -13310,15 +13358,7 @@ public partial class TotalInvoiceAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TotalPaymentAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TotalCreditAmountType : AmountType1
+public partial class FeeAmountType : AmountType1
 {
 }
 
@@ -13334,7 +13374,7 @@ public partial class TotalDebitAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TotalTaskAmountType : AmountType1
+public partial class EstimatedOverallContractAmountType : AmountType1
 {
 }
 
@@ -13342,7 +13382,7 @@ public partial class TotalTaskAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ValueAmountType : AmountType1
+public partial class FaceValueAmountType : AmountType1
 {
 }
 
@@ -13350,7 +13390,7 @@ public partial class ValueAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TotalTaxAmountType : AmountType1
+public partial class HigherTenderAmountType : AmountType1
 {
 }
 
@@ -13358,7 +13398,7 @@ public partial class TotalTaxAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TransactionCurrencyTaxAmountType : AmountType1
+public partial class InventoryValueAmountType : AmountType1
 {
 }
 
@@ -13366,7 +13406,47 @@ public partial class TransactionCurrencyTaxAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TotalBalanceAmountType : AmountType1
+public partial class LiabilityAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class InsurancePremiumAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class InsuranceValueAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PayableAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class TaxExclusiveAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class TaxInclusiveAmountType : AmountType1
 {
 }
 
@@ -13390,7 +13470,7 @@ public partial class TaxEnergyOnAccountAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TaxAmountType : AmountType1
+public partial class TaxableAmountType : AmountType1
 {
 }
 
@@ -13398,7 +13478,7 @@ public partial class TaxAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TaxEnergyAmountType : AmountType1
+public partial class TotalBalanceAmountType : AmountType1
 {
 }
 
@@ -13406,7 +13486,7 @@ public partial class TaxEnergyAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TaxExclusiveAmountType : AmountType1
+public partial class TotalCreditAmountType : AmountType1
 {
 }
 
@@ -13430,7 +13510,7 @@ public partial class TotalAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TaxInclusiveAmountType : AmountType1
+public partial class TaxEnergyAmountType : AmountType1
 {
 }
 
@@ -13438,7 +13518,7 @@ public partial class TaxInclusiveAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TaxableAmountType : AmountType1
+public partial class PerUnitAmountType : AmountType1
 {
 }
 
@@ -13446,7 +13526,7 @@ public partial class TaxableAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class InventoryValueAmountType : AmountType1
+public partial class PrepaidAmountType : AmountType1
 {
 }
 
@@ -13454,7 +13534,7 @@ public partial class InventoryValueAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class BalanceAmountType : AmountType1
+public partial class PayableRoundingAmountType : AmountType1
 {
 }
 
@@ -13462,7 +13542,7 @@ public partial class BalanceAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class BaseAmountType : AmountType1
+public partial class PenaltyAmountType : AmountType1
 {
 }
 
@@ -13470,7 +13550,7 @@ public partial class BaseAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class AverageAmountType : AmountType1
+public partial class PriceAmountType : AmountType1
 {
 }
 
@@ -13478,7 +13558,7 @@ public partial class AverageAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class AverageSubsequentContractAmountType : AmountType1
+public partial class SettlementDiscountAmountType : AmountType1
 {
 }
 
@@ -13486,7 +13566,7 @@ public partial class AverageSubsequentContractAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ChargeTotalAmountType : AmountType1
+public partial class TaxAmountType : AmountType1
 {
 }
 
@@ -13494,7 +13574,7 @@ public partial class ChargeTotalAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CallBaseAmountType : AmountType1
+public partial class RequiredFeeAmountType : AmountType1
 {
 }
 
@@ -13502,7 +13582,15 @@ public partial class CallBaseAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CallExtensionAmountType : AmountType1
+public partial class RoundingAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class EstimatedAmountType : AmountType1
 {
 }
 
@@ -13542,7 +13630,7 @@ public partial class AllowanceTotalAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CorrectionAmountType : AmountType1
+public partial class ValueAmountType : AmountType1
 {
 }
 
@@ -13550,47 +13638,7 @@ public partial class CorrectionAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class FaceValueAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class FeeAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class EstimatedAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class EstimatedOverallContractAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class InsuranceValueAmountType : AmountType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class InsurancePremiumAmountType : AmountType1
+public partial class TransactionCurrencyTaxAmountType : AmountType1
 {
 }
 
@@ -13606,7 +13654,7 @@ public partial class FreeOnBoardValueAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class HigherTenderAmountType : AmountType1
+public partial class TotalPaymentAmountType : AmountType1
 {
 }
 
@@ -13614,7 +13662,7 @@ public partial class HigherTenderAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class DebitLineAmountType : AmountType1
+public partial class TotalInvoiceAmountType : AmountType1
 {
 }
 
@@ -13622,7 +13670,7 @@ public partial class DebitLineAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class DeclaredCarriageValueAmountType : AmountType1
+public partial class TotalTaxAmountType : AmountType1
 {
 }
 
@@ -13630,7 +13678,15 @@ public partial class DeclaredCarriageValueAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CorrectionUnitAmountType : AmountType1
+public partial class TotalTaskAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class AverageAmountType : AmountType1
 {
 }
 
@@ -13646,7 +13702,7 @@ public partial class CreditLineAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class DeclaredStatisticsValueAmountType : AmountType1
+public partial class DebitLineAmountType : AmountType1
 {
 }
 
@@ -13662,7 +13718,7 @@ public partial class DocumentationFeeAmountType : AmountType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class DeclaredCustomsValueAmountType : AmountType1
+public partial class CorrectionUnitAmountType : AmountType1
 {
 }
 
@@ -13677,18 +13733,98 @@ public partial class DeclaredForCarriageValueAmountType : AmountType1
 /// <remarks/>
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class DeclaredStatisticsValueAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class DeclaredCarriageValueAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class DeclaredCustomsValueAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class ChargeTotalAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class BaseAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class CallBaseAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class CallExtensionAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class BalanceAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class AverageSubsequentContractAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class CorrectionAmountType : AmountType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class CorporateRegistrationSchemeType
 {
-    
+
     private IDType idField;
-    
+
     private NameType1 nameField;
-    
+
     private CorporateRegistrationTypeCodeType corporateRegistrationTypeCodeField;
-    
+
     private AddressType[] jurisdictionRegionAddressField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -13702,7 +13838,7 @@ public partial class CorporateRegistrationSchemeType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public NameType1 Name
@@ -13716,7 +13852,7 @@ public partial class CorporateRegistrationSchemeType
             this.nameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public CorporateRegistrationTypeCodeType CorporateRegistrationTypeCode
@@ -13730,7 +13866,7 @@ public partial class CorporateRegistrationSchemeType
             this.corporateRegistrationTypeCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("JurisdictionRegionAddress", Order=3)]
     public AddressType[] JurisdictionRegionAddress
@@ -13752,21 +13888,21 @@ public partial class CorporateRegistrationSchemeType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class ContactType
 {
-    
+
     private IDType idField;
-    
+
     private NameType1 nameField;
-    
+
     private TelephoneType telephoneField;
-    
+
     private TelefaxType telefaxField;
-    
+
     private ElectronicMailType electronicMailField;
-    
+
     private NoteType noteField;
-    
+
     private CommunicationType[] otherCommunicationField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -13780,7 +13916,7 @@ public partial class ContactType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public NameType1 Name
@@ -13794,7 +13930,7 @@ public partial class ContactType
             this.nameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public TelephoneType Telephone
@@ -13808,7 +13944,7 @@ public partial class ContactType
             this.telephoneField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public TelefaxType Telefax
@@ -13822,7 +13958,7 @@ public partial class ContactType
             this.telefaxField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public ElectronicMailType ElectronicMail
@@ -13836,7 +13972,7 @@ public partial class ContactType
             this.electronicMailField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public NoteType Note
@@ -13850,7 +13986,7 @@ public partial class ContactType
             this.noteField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("OtherCommunication", Order=6)]
     public CommunicationType[] OtherCommunication
@@ -13872,13 +14008,13 @@ public partial class ContactType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class CommunicationType
 {
-    
+
     private ChannelCodeType channelCodeField;
-    
+
     private ChannelType channelField;
-    
+
     private ValueType valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public ChannelCodeType ChannelCode
@@ -13892,7 +14028,7 @@ public partial class CommunicationType
             this.channelCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public ChannelType Channel
@@ -13906,7 +14042,7 @@ public partial class CommunicationType
             this.channelField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public ValueType Value
@@ -13928,23 +14064,23 @@ public partial class CommunicationType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class PersonType
 {
-    
+
     private FirstNameType firstNameField;
-    
+
     private FamilyNameType familyNameField;
-    
+
     private TitleType titleField;
-    
+
     private MiddleNameType middleNameField;
-    
+
     private NameSuffixType nameSuffixField;
-    
+
     private NationalityIDType nationalityIDField;
-    
+
     private FinancialAccountType financialAccountField;
-    
+
     private DocumentReferenceType identityDocumentReferenceField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public FirstNameType FirstName
@@ -13958,7 +14094,7 @@ public partial class PersonType
             this.firstNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public FamilyNameType FamilyName
@@ -13972,7 +14108,7 @@ public partial class PersonType
             this.familyNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public TitleType Title
@@ -13986,7 +14122,7 @@ public partial class PersonType
             this.titleField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public MiddleNameType MiddleName
@@ -14000,7 +14136,7 @@ public partial class PersonType
             this.middleNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public NameSuffixType NameSuffix
@@ -14014,7 +14150,7 @@ public partial class PersonType
             this.nameSuffixField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public NationalityIDType NationalityID
@@ -14028,7 +14164,7 @@ public partial class PersonType
             this.nationalityIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public FinancialAccountType FinancialAccount
@@ -14042,7 +14178,7 @@ public partial class PersonType
             this.financialAccountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=7)]
     public DocumentReferenceType IdentityDocumentReference
@@ -14064,15 +14200,15 @@ public partial class PersonType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class FinancialAccountType
 {
-    
+
     private IDType idField;
-    
+
     private CurrencyCodeType currencyCodeField;
-    
+
     private PaymentNoteType paymentNoteField;
-    
+
     private BranchType financialInstitutionBranchField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -14086,7 +14222,7 @@ public partial class FinancialAccountType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public CurrencyCodeType CurrencyCode
@@ -14100,7 +14236,7 @@ public partial class FinancialAccountType
             this.currencyCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public PaymentNoteType PaymentNote
@@ -14114,7 +14250,7 @@ public partial class FinancialAccountType
             this.paymentNoteField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=3)]
     public BranchType FinancialInstitutionBranch
@@ -14136,11 +14272,11 @@ public partial class FinancialAccountType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class BranchType
 {
-    
+
     private NameType1 nameField;
-    
+
     private FinancialInstitutionType financialInstitutionField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public NameType1 Name
@@ -14154,7 +14290,7 @@ public partial class BranchType
             this.nameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public FinancialInstitutionType FinancialInstitution
@@ -14176,9 +14312,9 @@ public partial class BranchType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class FinancialInstitutionType
 {
-    
+
     private NameType1 nameField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public NameType1 Name
@@ -14200,13 +14336,13 @@ public partial class FinancialInstitutionType
 [System.Xml.Serialization.XmlTypeAttribute(TypeName="SignatureType", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class SignatureType1
 {
-    
+
     private IDType idField;
-    
+
     private PartyType signatoryPartyField;
-    
+
     private AttachmentType digitalSignatureAttachmentField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -14220,7 +14356,7 @@ public partial class SignatureType1
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public PartyType SignatoryParty
@@ -14234,7 +14370,7 @@ public partial class SignatureType1
             this.signatoryPartyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public AttachmentType DigitalSignatureAttachment
@@ -14256,11 +14392,11 @@ public partial class SignatureType1
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class CustomerPartyType
 {
-    
+
     private PartyType partyField;
-    
+
     private ContactType deliveryContactField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public PartyType Party
@@ -14274,7 +14410,7 @@ public partial class CustomerPartyType
             this.partyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public ContactType DeliveryContact
@@ -14296,11 +14432,11 @@ public partial class CustomerPartyType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class SupplierPartyType
 {
-    
+
     private PartyType partyField;
-    
+
     private ContactType despatchContactField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public PartyType Party
@@ -14314,7 +14450,7 @@ public partial class SupplierPartyType
             this.partyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public ContactType DespatchContact
@@ -14336,51 +14472,51 @@ public partial class SupplierPartyType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class ShipmentType
 {
-    
+
     private IDType idField;
-    
+
     private HandlingCodeType handlingCodeField;
-    
+
     private HandlingInstructionsType handlingInstructionsField;
-    
+
     private GrossWeightMeasureType grossWeightMeasureField;
-    
+
     private NetWeightMeasureType netWeightMeasureField;
-    
+
     private GrossVolumeMeasureType grossVolumeMeasureField;
-    
+
     private NetVolumeMeasureType netVolumeMeasureField;
-    
+
     private TotalGoodsItemQuantityType totalGoodsItemQuantityField;
-    
+
     private TotalTransportHandlingUnitQuantityType totalTransportHandlingUnitQuantityField;
-    
+
     private InsuranceValueAmountType insuranceValueAmountField;
-    
+
     private DeclaredCustomsValueAmountType declaredCustomsValueAmountField;
-    
+
     private DeclaredForCarriageValueAmountType declaredForCarriageValueAmountField;
-    
+
     private DeclaredStatisticsValueAmountType declaredStatisticsValueAmountField;
-    
+
     private FreeOnBoardValueAmountType freeOnBoardValueAmountField;
-    
+
     private SpecialInstructionsType[] specialInstructionsField;
-    
+
     private GoodsItemType[] goodsItemField;
-    
+
     private ShipmentStageType[] shipmentStageField;
-    
+
     private DeliveryType deliveryField;
-    
+
     private TransportHandlingUnitType[] transportHandlingUnitField;
-    
+
     private AddressType returnAddressField;
-    
+
     private LocationType1 firstArrivalPortLocationField;
-    
+
     private LocationType1 lastExitPortLocationField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -14394,7 +14530,7 @@ public partial class ShipmentType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public HandlingCodeType HandlingCode
@@ -14408,7 +14544,7 @@ public partial class ShipmentType
             this.handlingCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public HandlingInstructionsType HandlingInstructions
@@ -14422,7 +14558,7 @@ public partial class ShipmentType
             this.handlingInstructionsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public GrossWeightMeasureType GrossWeightMeasure
@@ -14436,7 +14572,7 @@ public partial class ShipmentType
             this.grossWeightMeasureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public NetWeightMeasureType NetWeightMeasure
@@ -14450,7 +14586,7 @@ public partial class ShipmentType
             this.netWeightMeasureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public GrossVolumeMeasureType GrossVolumeMeasure
@@ -14464,7 +14600,7 @@ public partial class ShipmentType
             this.grossVolumeMeasureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=6)]
     public NetVolumeMeasureType NetVolumeMeasure
@@ -14478,7 +14614,7 @@ public partial class ShipmentType
             this.netVolumeMeasureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=7)]
     public TotalGoodsItemQuantityType TotalGoodsItemQuantity
@@ -14492,7 +14628,7 @@ public partial class ShipmentType
             this.totalGoodsItemQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=8)]
     public TotalTransportHandlingUnitQuantityType TotalTransportHandlingUnitQuantity
@@ -14506,7 +14642,7 @@ public partial class ShipmentType
             this.totalTransportHandlingUnitQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=9)]
     public InsuranceValueAmountType InsuranceValueAmount
@@ -14520,7 +14656,7 @@ public partial class ShipmentType
             this.insuranceValueAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=10)]
     public DeclaredCustomsValueAmountType DeclaredCustomsValueAmount
@@ -14534,7 +14670,7 @@ public partial class ShipmentType
             this.declaredCustomsValueAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=11)]
     public DeclaredForCarriageValueAmountType DeclaredForCarriageValueAmount
@@ -14548,7 +14684,7 @@ public partial class ShipmentType
             this.declaredForCarriageValueAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=12)]
     public DeclaredStatisticsValueAmountType DeclaredStatisticsValueAmount
@@ -14562,7 +14698,7 @@ public partial class ShipmentType
             this.declaredStatisticsValueAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=13)]
     public FreeOnBoardValueAmountType FreeOnBoardValueAmount
@@ -14576,7 +14712,7 @@ public partial class ShipmentType
             this.freeOnBoardValueAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("SpecialInstructions", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=14)]
     public SpecialInstructionsType[] SpecialInstructions
@@ -14590,7 +14726,7 @@ public partial class ShipmentType
             this.specialInstructionsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("GoodsItem", Order=15)]
     public GoodsItemType[] GoodsItem
@@ -14604,7 +14740,7 @@ public partial class ShipmentType
             this.goodsItemField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ShipmentStage", Order=16)]
     public ShipmentStageType[] ShipmentStage
@@ -14618,7 +14754,7 @@ public partial class ShipmentType
             this.shipmentStageField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=17)]
     public DeliveryType Delivery
@@ -14632,7 +14768,7 @@ public partial class ShipmentType
             this.deliveryField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("TransportHandlingUnit", Order=18)]
     public TransportHandlingUnitType[] TransportHandlingUnit
@@ -14646,7 +14782,7 @@ public partial class ShipmentType
             this.transportHandlingUnitField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=19)]
     public AddressType ReturnAddress
@@ -14660,7 +14796,7 @@ public partial class ShipmentType
             this.returnAddressField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=20)]
     public LocationType1 FirstArrivalPortLocation
@@ -14674,7 +14810,7 @@ public partial class ShipmentType
             this.firstArrivalPortLocationField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=21)]
     public LocationType1 LastExitPortLocation
@@ -14699,7 +14835,8 @@ public partial class TotalGoodsItemQuantityType : QuantityType1
 }
 
 /// <remarks/>
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExpectedQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OutstandingQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(OperatingYearsQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MultipleOrderQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(NormalTemperatureReductionQuantityType))]
@@ -14708,18 +14845,17 @@ public partial class TotalGoodsItemQuantityType : QuantityType1
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(EstimatedConsumedQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ExpectedOperatorQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(EstimatedOverallContractQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumOperatorQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumOrderQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumBackorderQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumOperatorQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LatestMeterQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExpectedQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(GasPressureQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(InvoicedQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumOrderQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumInventoryQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumOrderQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumBackorderQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumVariantQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeliveredQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BasicConsumedQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BaseQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BatchQuantityType))]
@@ -14727,42 +14863,42 @@ public partial class TotalGoodsItemQuantityType : QuantityType1
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ChargeableQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BackorderQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ActualTemperatureReductionQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CreditedQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContentUnitQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CrewQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DebitedQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomsTariffQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumerUnitQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsignmentQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CrewQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CreditedQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomsTariffQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeliveredQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DebitedQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionEnergyQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumerUnitQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionWaterQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OutstandingQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContentUnitQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OversupplyQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalDeliveredQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalMeteredQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalConsumedQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TargetInventoryQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ThresholdQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TimeDeltaDaysQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(VarianceQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LatestMeterQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ValueQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalConsumedQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalPackageQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(VarianceQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(InvoicedQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalPackagesQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalTransportHandlingUnitQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ShortQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PreviousMeterQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ValueQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TargetInventoryQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(QuantityType2))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ReceivedElectronicTenderQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PerformanceValueQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OversupplyQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReceivedForeignTenderQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(PackQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PerformanceValueQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PreviousMeterQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReceivedQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SharesNumberQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ShortQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(PassengerQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReceivedTenderQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(RejectedQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ReturnableQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SharesNumberQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReceivedForeignTenderQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReceivedQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReceivedTenderQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalGoodsItemQuantityType))]
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
@@ -14773,7 +14909,8 @@ public partial class QuantityType1 : QuantityType
 
 /// <remarks/>
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(QuantityType1))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExpectedQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OutstandingQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(OperatingYearsQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MultipleOrderQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(NormalTemperatureReductionQuantityType))]
@@ -14782,18 +14919,17 @@ public partial class QuantityType1 : QuantityType
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(EstimatedConsumedQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ExpectedOperatorQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(EstimatedOverallContractQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumOperatorQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumOrderQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumBackorderQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumOperatorQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(LatestMeterQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ExpectedQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(GasPressureQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(InvoicedQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumOrderQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumInventoryQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumOrderQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MinimumBackorderQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(MaximumVariantQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeliveredQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BasicConsumedQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BaseQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BatchQuantityType))]
@@ -14801,59 +14937,59 @@ public partial class QuantityType1 : QuantityType
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ChargeableQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(BackorderQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ActualTemperatureReductionQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CreditedQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContentUnitQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CrewQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DebitedQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomsTariffQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumerUnitQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsignmentQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CrewQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CreditedQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomsTariffQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DeliveredQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(DebitedQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionEnergyQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumerUnitQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ConsumptionWaterQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OutstandingQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ContentUnitQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(OversupplyQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalDeliveredQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalMeteredQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalConsumedQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TargetInventoryQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ThresholdQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TimeDeltaDaysQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(VarianceQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(LatestMeterQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ValueQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalConsumedQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalPackageQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(VarianceQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(InvoicedQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalPackagesQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalTransportHandlingUnitQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ShortQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PreviousMeterQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ValueQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(TargetInventoryQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(QuantityType2))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ReceivedElectronicTenderQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PerformanceValueQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OversupplyQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReceivedForeignTenderQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(PackQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PerformanceValueQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PreviousMeterQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReceivedQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SharesNumberQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ShortQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(PassengerQuantityType))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReceivedTenderQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(RejectedQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(ReturnableQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SharesNumberQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReceivedForeignTenderQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReceivedQuantityType))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReceivedTenderQuantityType))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(TotalGoodsItemQuantityType))]
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:un:unece:uncefact:data:specification:CoreComponentTypeSchemaModule:2")]
 public partial class QuantityType
 {
-    
+
     private string unitCodeField;
-    
+
     private string unitCodeListIDField;
-    
+
     private string unitCodeListAgencyIDField;
-    
+
     private string unitCodeListAgencyNameField;
-    
+
     private decimal valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="normalizedString")]
     public string unitCode
@@ -14867,7 +15003,7 @@ public partial class QuantityType
             this.unitCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="normalizedString")]
     public string unitCodeListID
@@ -14881,7 +15017,7 @@ public partial class QuantityType
             this.unitCodeListIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute(DataType="normalizedString")]
     public string unitCodeListAgencyID
@@ -14895,7 +15031,7 @@ public partial class QuantityType
             this.unitCodeListAgencyIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string unitCodeListAgencyName
@@ -14909,7 +15045,7 @@ public partial class QuantityType
             this.unitCodeListAgencyNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlTextAttribute()]
     public decimal Value
@@ -14929,7 +15065,15 @@ public partial class QuantityType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ExpectedQuantityType : QuantityType1
+public partial class OutstandingQuantityType : QuantityType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class MinimumQuantityType : QuantityType1
 {
 }
 
@@ -15001,7 +15145,7 @@ public partial class EstimatedOverallContractQuantityType : QuantityType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class MinimumQuantityType : QuantityType1
+public partial class MaximumBackorderQuantityType : QuantityType1
 {
 }
 
@@ -15017,7 +15161,7 @@ public partial class MaximumOperatorQuantityType : QuantityType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class MaximumOrderQuantityType : QuantityType1
+public partial class LatestMeterQuantityType : QuantityType1
 {
 }
 
@@ -15025,7 +15169,7 @@ public partial class MaximumOrderQuantityType : QuantityType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class MaximumBackorderQuantityType : QuantityType1
+public partial class ExpectedQuantityType : QuantityType1
 {
 }
 
@@ -15041,7 +15185,7 @@ public partial class GasPressureQuantityType : QuantityType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class InvoicedQuantityType : QuantityType1
+public partial class MaximumOrderQuantityType : QuantityType1
 {
 }
 
@@ -15082,14 +15226,6 @@ public partial class MaximumQuantityType : QuantityType1
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class MaximumVariantQuantityType : QuantityType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class DeliveredQuantityType : QuantityType1
 {
 }
 
@@ -15153,15 +15289,7 @@ public partial class ActualTemperatureReductionQuantityType : QuantityType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class CreditedQuantityType : QuantityType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ContentUnitQuantityType : QuantityType1
+public partial class ConsignmentQuantityType : QuantityType1
 {
 }
 
@@ -15177,7 +15305,7 @@ public partial class CrewQuantityType : QuantityType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class DebitedQuantityType : QuantityType1
+public partial class CreditedQuantityType : QuantityType1
 {
 }
 
@@ -15193,7 +15321,7 @@ public partial class CustomsTariffQuantityType : QuantityType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ConsumerUnitQuantityType : QuantityType1
+public partial class DeliveredQuantityType : QuantityType1
 {
 }
 
@@ -15201,7 +15329,7 @@ public partial class ConsumerUnitQuantityType : QuantityType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ConsignmentQuantityType : QuantityType1
+public partial class DebitedQuantityType : QuantityType1
 {
 }
 
@@ -15217,6 +15345,14 @@ public partial class ConsumptionEnergyQuantityType : QuantityType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class ConsumerUnitQuantityType : QuantityType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class ConsumptionWaterQuantityType : QuantityType1
 {
 }
@@ -15225,7 +15361,15 @@ public partial class ConsumptionWaterQuantityType : QuantityType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class OutstandingQuantityType : QuantityType1
+public partial class ContentUnitQuantityType : QuantityType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class OversupplyQuantityType : QuantityType1
 {
 }
 
@@ -15249,22 +15393,6 @@ public partial class TotalMeteredQuantityType : QuantityType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TotalConsumedQuantityType : QuantityType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class TargetInventoryQuantityType : QuantityType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class ThresholdQuantityType : QuantityType1
 {
 }
@@ -15281,23 +15409,7 @@ public partial class TimeDeltaDaysQuantityType : QuantityType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class VarianceQuantityType : QuantityType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class LatestMeterQuantityType : QuantityType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ValueQuantityType : QuantityType1
+public partial class TotalConsumedQuantityType : QuantityType1
 {
 }
 
@@ -15306,6 +15418,22 @@ public partial class ValueQuantityType : QuantityType1
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class TotalPackageQuantityType : QuantityType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class VarianceQuantityType : QuantityType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class InvoicedQuantityType : QuantityType1
 {
 }
 
@@ -15329,7 +15457,7 @@ public partial class TotalTransportHandlingUnitQuantityType : QuantityType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ShortQuantityType : QuantityType1
+public partial class ValueQuantityType : QuantityType1
 {
 }
 
@@ -15337,7 +15465,7 @@ public partial class ShortQuantityType : QuantityType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PreviousMeterQuantityType : QuantityType1
+public partial class TargetInventoryQuantityType : QuantityType1
 {
 }
 
@@ -15361,15 +15489,7 @@ public partial class ReceivedElectronicTenderQuantityType : QuantityType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class PerformanceValueQuantityType : QuantityType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class OversupplyQuantityType : QuantityType1
+public partial class ReceivedForeignTenderQuantityType : QuantityType1
 {
 }
 
@@ -15385,7 +15505,55 @@ public partial class PackQuantityType : QuantityType1
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PerformanceValueQuantityType : QuantityType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class PreviousMeterQuantityType : QuantityType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class ReceivedQuantityType : QuantityType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class SharesNumberQuantityType : QuantityType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class ShortQuantityType : QuantityType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
 public partial class PassengerQuantityType : QuantityType1
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
+public partial class ReceivedTenderQuantityType : QuantityType1
 {
 }
 
@@ -15408,98 +15576,66 @@ public partial class ReturnableQuantityType : QuantityType1
 /// <remarks/>
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class SharesNumberQuantityType : QuantityType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ReceivedForeignTenderQuantityType : QuantityType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ReceivedQuantityType : QuantityType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2")]
-public partial class ReceivedTenderQuantityType : QuantityType1
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class GoodsItemType
 {
-    
+
     private IDType idField;
-    
+
     private DescriptionType[] descriptionField;
-    
+
     private HazardousRiskIndicatorType hazardousRiskIndicatorField;
-    
+
     private DeclaredCustomsValueAmountType declaredCustomsValueAmountField;
-    
+
     private DeclaredForCarriageValueAmountType declaredForCarriageValueAmountField;
-    
+
     private DeclaredStatisticsValueAmountType declaredStatisticsValueAmountField;
-    
+
     private FreeOnBoardValueAmountType freeOnBoardValueAmountField;
-    
+
     private InsuranceValueAmountType insuranceValueAmountField;
-    
+
     private ValueAmountType valueAmountField;
-    
+
     private GrossWeightMeasureType grossWeightMeasureField;
-    
+
     private NetWeightMeasureType netWeightMeasureField;
-    
+
     private ChargeableWeightMeasureType chargeableWeightMeasureField;
-    
+
     private GrossVolumeMeasureType grossVolumeMeasureField;
-    
+
     private NetVolumeMeasureType netVolumeMeasureField;
-    
+
     private QuantityType2 quantityField;
-    
+
     private RequiredCustomsIDType requiredCustomsIDField;
-    
+
     private CustomsStatusCodeType customsStatusCodeField;
-    
+
     private CustomsTariffQuantityType customsTariffQuantityField;
-    
+
     private CustomsImportClassifiedIndicatorType customsImportClassifiedIndicatorField;
-    
+
     private ChargeableQuantityType chargeableQuantityField;
-    
+
     private ReturnableQuantityType returnableQuantityField;
-    
+
     private TraceIDType traceIDField;
-    
+
     private ItemType[] itemField;
-    
+
     private AllowanceChargeType[] freightAllowanceChargeField;
-    
+
     private InvoiceLineType[] invoiceLineField;
-    
+
     private TemperatureType[] temperatureField;
-    
+
     private AddressType originAddressField;
-    
+
     private DimensionType[] measurementDimensionField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -15513,7 +15649,7 @@ public partial class GoodsItemType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Description", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public DescriptionType[] Description
@@ -15527,7 +15663,7 @@ public partial class GoodsItemType
             this.descriptionField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public HazardousRiskIndicatorType HazardousRiskIndicator
@@ -15541,7 +15677,7 @@ public partial class GoodsItemType
             this.hazardousRiskIndicatorField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public DeclaredCustomsValueAmountType DeclaredCustomsValueAmount
@@ -15555,7 +15691,7 @@ public partial class GoodsItemType
             this.declaredCustomsValueAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public DeclaredForCarriageValueAmountType DeclaredForCarriageValueAmount
@@ -15569,7 +15705,7 @@ public partial class GoodsItemType
             this.declaredForCarriageValueAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public DeclaredStatisticsValueAmountType DeclaredStatisticsValueAmount
@@ -15583,7 +15719,7 @@ public partial class GoodsItemType
             this.declaredStatisticsValueAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=6)]
     public FreeOnBoardValueAmountType FreeOnBoardValueAmount
@@ -15597,7 +15733,7 @@ public partial class GoodsItemType
             this.freeOnBoardValueAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=7)]
     public InsuranceValueAmountType InsuranceValueAmount
@@ -15611,7 +15747,7 @@ public partial class GoodsItemType
             this.insuranceValueAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=8)]
     public ValueAmountType ValueAmount
@@ -15625,7 +15761,7 @@ public partial class GoodsItemType
             this.valueAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=9)]
     public GrossWeightMeasureType GrossWeightMeasure
@@ -15639,7 +15775,7 @@ public partial class GoodsItemType
             this.grossWeightMeasureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=10)]
     public NetWeightMeasureType NetWeightMeasure
@@ -15653,7 +15789,7 @@ public partial class GoodsItemType
             this.netWeightMeasureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=11)]
     public ChargeableWeightMeasureType ChargeableWeightMeasure
@@ -15667,7 +15803,7 @@ public partial class GoodsItemType
             this.chargeableWeightMeasureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=12)]
     public GrossVolumeMeasureType GrossVolumeMeasure
@@ -15681,7 +15817,7 @@ public partial class GoodsItemType
             this.grossVolumeMeasureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=13)]
     public NetVolumeMeasureType NetVolumeMeasure
@@ -15695,7 +15831,7 @@ public partial class GoodsItemType
             this.netVolumeMeasureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=14)]
     public QuantityType2 Quantity
@@ -15709,7 +15845,7 @@ public partial class GoodsItemType
             this.quantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=15)]
     public RequiredCustomsIDType RequiredCustomsID
@@ -15723,7 +15859,7 @@ public partial class GoodsItemType
             this.requiredCustomsIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=16)]
     public CustomsStatusCodeType CustomsStatusCode
@@ -15737,7 +15873,7 @@ public partial class GoodsItemType
             this.customsStatusCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=17)]
     public CustomsTariffQuantityType CustomsTariffQuantity
@@ -15751,7 +15887,7 @@ public partial class GoodsItemType
             this.customsTariffQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=18)]
     public CustomsImportClassifiedIndicatorType CustomsImportClassifiedIndicator
@@ -15765,7 +15901,7 @@ public partial class GoodsItemType
             this.customsImportClassifiedIndicatorField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=19)]
     public ChargeableQuantityType ChargeableQuantity
@@ -15779,7 +15915,7 @@ public partial class GoodsItemType
             this.chargeableQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=20)]
     public ReturnableQuantityType ReturnableQuantity
@@ -15793,7 +15929,7 @@ public partial class GoodsItemType
             this.returnableQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=21)]
     public TraceIDType TraceID
@@ -15807,7 +15943,7 @@ public partial class GoodsItemType
             this.traceIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Item", Order=22)]
     public ItemType[] Item
@@ -15821,7 +15957,7 @@ public partial class GoodsItemType
             this.itemField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("FreightAllowanceCharge", Order=23)]
     public AllowanceChargeType[] FreightAllowanceCharge
@@ -15835,7 +15971,7 @@ public partial class GoodsItemType
             this.freightAllowanceChargeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("InvoiceLine", Order=24)]
     public InvoiceLineType[] InvoiceLine
@@ -15849,7 +15985,7 @@ public partial class GoodsItemType
             this.invoiceLineField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Temperature", Order=25)]
     public TemperatureType[] Temperature
@@ -15863,7 +15999,7 @@ public partial class GoodsItemType
             this.temperatureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=26)]
     public AddressType OriginAddress
@@ -15877,7 +16013,7 @@ public partial class GoodsItemType
             this.originAddressField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("MeasurementDimension", Order=27)]
     public DimensionType[] MeasurementDimension
@@ -15899,31 +16035,31 @@ public partial class GoodsItemType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class ItemType
 {
-    
+
     private DescriptionType descriptionField;
-    
+
     private NameType1 nameField;
-    
+
     private KeywordType keywordField;
-    
+
     private BrandNameType brandNameField;
-    
+
     private ModelNameType modelNameField;
-    
+
     private ItemIdentificationType buyersItemIdentificationField;
-    
+
     private ItemIdentificationType sellersItemIdentificationField;
-    
+
     private ItemIdentificationType manufacturersItemIdentificationField;
-    
+
     private ItemIdentificationType[] additionalItemIdentificationField;
-    
+
     private CountryType originCountryField;
-    
+
     private CommodityClassificationType[] commodityClassificationField;
-    
+
     private ItemInstanceType[] itemInstanceField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public DescriptionType Description
@@ -15937,7 +16073,7 @@ public partial class ItemType
             this.descriptionField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public NameType1 Name
@@ -15951,7 +16087,7 @@ public partial class ItemType
             this.nameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public KeywordType Keyword
@@ -15965,7 +16101,7 @@ public partial class ItemType
             this.keywordField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public BrandNameType BrandName
@@ -15979,7 +16115,7 @@ public partial class ItemType
             this.brandNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public ModelNameType ModelName
@@ -15993,7 +16129,7 @@ public partial class ItemType
             this.modelNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=5)]
     public ItemIdentificationType BuyersItemIdentification
@@ -16007,7 +16143,7 @@ public partial class ItemType
             this.buyersItemIdentificationField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public ItemIdentificationType SellersItemIdentification
@@ -16021,7 +16157,7 @@ public partial class ItemType
             this.sellersItemIdentificationField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=7)]
     public ItemIdentificationType ManufacturersItemIdentification
@@ -16035,7 +16171,7 @@ public partial class ItemType
             this.manufacturersItemIdentificationField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("AdditionalItemIdentification", Order=8)]
     public ItemIdentificationType[] AdditionalItemIdentification
@@ -16049,7 +16185,7 @@ public partial class ItemType
             this.additionalItemIdentificationField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=9)]
     public CountryType OriginCountry
@@ -16063,7 +16199,7 @@ public partial class ItemType
             this.originCountryField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("CommodityClassification", Order=10)]
     public CommodityClassificationType[] CommodityClassification
@@ -16077,7 +16213,7 @@ public partial class ItemType
             this.commodityClassificationField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ItemInstance", Order=11)]
     public ItemInstanceType[] ItemInstance
@@ -16099,9 +16235,9 @@ public partial class ItemType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class ItemIdentificationType
 {
-    
+
     private IDType idField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -16123,9 +16259,9 @@ public partial class ItemIdentificationType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class CommodityClassificationType
 {
-    
+
     private ItemClassificationCodeType itemClassificationCodeField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public ItemClassificationCodeType ItemClassificationCode
@@ -16147,23 +16283,23 @@ public partial class CommodityClassificationType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class ItemInstanceType
 {
-    
+
     private ProductTraceIDType productTraceIDField;
-    
+
     private ManufactureDateType manufactureDateField;
-    
+
     private ManufactureTimeType manufactureTimeField;
-    
+
     private BestBeforeDateType bestBeforeDateField;
-    
+
     private RegistrationIDType registrationIDField;
-    
+
     private SerialIDType serialIDField;
-    
+
     private ItemPropertyType[] additionalItemPropertyField;
-    
+
     private LotIdentificationType lotIdentificationField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public ProductTraceIDType ProductTraceID
@@ -16177,7 +16313,7 @@ public partial class ItemInstanceType
             this.productTraceIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public ManufactureDateType ManufactureDate
@@ -16191,7 +16327,7 @@ public partial class ItemInstanceType
             this.manufactureDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public ManufactureTimeType ManufactureTime
@@ -16205,7 +16341,7 @@ public partial class ItemInstanceType
             this.manufactureTimeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public BestBeforeDateType BestBeforeDate
@@ -16219,7 +16355,7 @@ public partial class ItemInstanceType
             this.bestBeforeDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public RegistrationIDType RegistrationID
@@ -16233,7 +16369,7 @@ public partial class ItemInstanceType
             this.registrationIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public SerialIDType SerialID
@@ -16247,7 +16383,7 @@ public partial class ItemInstanceType
             this.serialIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("AdditionalItemProperty", Order=6)]
     public ItemPropertyType[] AdditionalItemProperty
@@ -16261,7 +16397,7 @@ public partial class ItemInstanceType
             this.additionalItemPropertyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=7)]
     public LotIdentificationType LotIdentification
@@ -16283,33 +16419,33 @@ public partial class ItemInstanceType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class ItemPropertyType
 {
-    
+
     private IDType idField;
-    
+
     private NameType1 nameField;
-    
+
     private NameCodeType nameCodeField;
-    
+
     private TestMethodType testMethodField;
-    
+
     private ValueType valueField;
-    
+
     private ValueQuantityType valueQuantityField;
-    
+
     private ValueQualifierType[] valueQualifierField;
-    
+
     private ImportanceCodeType importanceCodeField;
-    
+
     private ListValueType[] listValueField;
-    
+
     private PeriodType usabilityPeriodField;
-    
+
     private ItemPropertyGroupType[] itemPropertyGroupField;
-    
+
     private DimensionType rangeDimensionField;
-    
+
     private ItemPropertyRangeType itemPropertyRangeField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -16323,7 +16459,7 @@ public partial class ItemPropertyType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public NameType1 Name
@@ -16337,7 +16473,7 @@ public partial class ItemPropertyType
             this.nameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public NameCodeType NameCode
@@ -16351,7 +16487,7 @@ public partial class ItemPropertyType
             this.nameCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public TestMethodType TestMethod
@@ -16365,7 +16501,7 @@ public partial class ItemPropertyType
             this.testMethodField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public ValueType Value
@@ -16379,7 +16515,7 @@ public partial class ItemPropertyType
             this.valueField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public ValueQuantityType ValueQuantity
@@ -16393,7 +16529,7 @@ public partial class ItemPropertyType
             this.valueQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ValueQualifier", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=6)]
     public ValueQualifierType[] ValueQualifier
@@ -16407,7 +16543,7 @@ public partial class ItemPropertyType
             this.valueQualifierField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=7)]
     public ImportanceCodeType ImportanceCode
@@ -16421,7 +16557,7 @@ public partial class ItemPropertyType
             this.importanceCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ListValue", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=8)]
     public ListValueType[] ListValue
@@ -16435,7 +16571,7 @@ public partial class ItemPropertyType
             this.listValueField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=9)]
     public PeriodType UsabilityPeriod
@@ -16449,7 +16585,7 @@ public partial class ItemPropertyType
             this.usabilityPeriodField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ItemPropertyGroup", Order=10)]
     public ItemPropertyGroupType[] ItemPropertyGroup
@@ -16463,7 +16599,7 @@ public partial class ItemPropertyType
             this.itemPropertyGroupField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=11)]
     public DimensionType RangeDimension
@@ -16477,7 +16613,7 @@ public partial class ItemPropertyType
             this.rangeDimensionField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=12)]
     public ItemPropertyRangeType ItemPropertyRange
@@ -16499,13 +16635,13 @@ public partial class ItemPropertyType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class ItemPropertyGroupType
 {
-    
+
     private IDType idField;
-    
+
     private NameType1 nameField;
-    
+
     private ImportanceCodeType importanceCodeField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -16519,7 +16655,7 @@ public partial class ItemPropertyGroupType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public NameType1 Name
@@ -16533,7 +16669,7 @@ public partial class ItemPropertyGroupType
             this.nameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public ImportanceCodeType ImportanceCode
@@ -16555,17 +16691,17 @@ public partial class ItemPropertyGroupType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class DimensionType
 {
-    
+
     private AttributeIDType attributeIDField;
-    
+
     private MeasureType2 measureField;
-    
+
     private DescriptionType[] descriptionField;
-    
+
     private MinimumMeasureType minimumMeasureField;
-    
+
     private MaximumMeasureType maximumMeasureField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public AttributeIDType AttributeID
@@ -16579,7 +16715,7 @@ public partial class DimensionType
             this.attributeIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public MeasureType2 Measure
@@ -16593,7 +16729,7 @@ public partial class DimensionType
             this.measureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Description", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public DescriptionType[] Description
@@ -16607,7 +16743,7 @@ public partial class DimensionType
             this.descriptionField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public MinimumMeasureType MinimumMeasure
@@ -16621,7 +16757,7 @@ public partial class DimensionType
             this.minimumMeasureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public MaximumMeasureType MaximumMeasure
@@ -16643,11 +16779,11 @@ public partial class DimensionType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class ItemPropertyRangeType
 {
-    
+
     private MinimumValueType minimumValueField;
-    
+
     private MaximumValueType maximumValueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public MinimumValueType MinimumValue
@@ -16661,7 +16797,7 @@ public partial class ItemPropertyRangeType
             this.minimumValueField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public MaximumValueType MaximumValue
@@ -16683,13 +16819,13 @@ public partial class ItemPropertyRangeType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class LotIdentificationType
 {
-    
+
     private LotNumberIDType lotNumberIDField;
-    
+
     private ExpiryDateType expiryDateField;
-    
+
     private ItemPropertyType[] additionalItemPropertyField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public LotNumberIDType LotNumberID
@@ -16703,7 +16839,7 @@ public partial class LotIdentificationType
             this.lotNumberIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public ExpiryDateType ExpiryDate
@@ -16717,7 +16853,7 @@ public partial class LotIdentificationType
             this.expiryDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("AdditionalItemProperty", Order=2)]
     public ItemPropertyType[] AdditionalItemProperty
@@ -16739,21 +16875,21 @@ public partial class LotIdentificationType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class AllowanceChargeType
 {
-    
+
     private ChargeIndicatorType chargeIndicatorField;
-    
+
     private AllowanceChargeReasonType allowanceChargeReasonField;
-    
+
     private MultiplierFactorNumericType multiplierFactorNumericField;
-    
+
     private SequenceNumericType sequenceNumericField;
-    
+
     private AmountType2 amountField;
-    
+
     private BaseAmountType baseAmountField;
-    
+
     private PerUnitAmountType perUnitAmountField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public ChargeIndicatorType ChargeIndicator
@@ -16767,7 +16903,7 @@ public partial class AllowanceChargeType
             this.chargeIndicatorField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public AllowanceChargeReasonType AllowanceChargeReason
@@ -16781,7 +16917,7 @@ public partial class AllowanceChargeType
             this.allowanceChargeReasonField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public MultiplierFactorNumericType MultiplierFactorNumeric
@@ -16795,7 +16931,7 @@ public partial class AllowanceChargeType
             this.multiplierFactorNumericField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public SequenceNumericType SequenceNumeric
@@ -16809,7 +16945,7 @@ public partial class AllowanceChargeType
             this.sequenceNumericField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public AmountType2 Amount
@@ -16823,7 +16959,7 @@ public partial class AllowanceChargeType
             this.amountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public BaseAmountType BaseAmount
@@ -16837,7 +16973,7 @@ public partial class AllowanceChargeType
             this.baseAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=6)]
     public PerUnitAmountType PerUnitAmount
@@ -16859,35 +16995,35 @@ public partial class AllowanceChargeType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class InvoiceLineType
 {
-    
+
     private IDType idField;
-    
+
     private NoteType[] noteField;
-    
+
     private InvoicedQuantityType invoicedQuantityField;
-    
+
     private LineExtensionAmountType lineExtensionAmountField;
-    
+
     private OrderLineReferenceType[] orderLineReferenceField;
-    
+
     private LineReferenceType[] despatchLineReferenceField;
-    
+
     private LineReferenceType[] receiptLineReferenceField;
-    
+
     private DeliveryType[] deliveryField;
-    
+
     private AllowanceChargeType[] allowanceChargeField;
-    
+
     private TaxTotalType taxTotalField;
-    
+
     private TaxTotalType[] withholdingTaxTotalField;
-    
+
     private ItemType itemField;
-    
+
     private PriceType priceField;
-    
+
     private InvoiceLineType[] subInvoiceLineField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -16901,7 +17037,7 @@ public partial class InvoiceLineType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Note", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public NoteType[] Note
@@ -16915,7 +17051,7 @@ public partial class InvoiceLineType
             this.noteField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public InvoicedQuantityType InvoicedQuantity
@@ -16929,7 +17065,7 @@ public partial class InvoiceLineType
             this.invoicedQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public LineExtensionAmountType LineExtensionAmount
@@ -16943,7 +17079,7 @@ public partial class InvoiceLineType
             this.lineExtensionAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("OrderLineReference", Order=4)]
     public OrderLineReferenceType[] OrderLineReference
@@ -16957,7 +17093,7 @@ public partial class InvoiceLineType
             this.orderLineReferenceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("DespatchLineReference", Order=5)]
     public LineReferenceType[] DespatchLineReference
@@ -16971,7 +17107,7 @@ public partial class InvoiceLineType
             this.despatchLineReferenceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ReceiptLineReference", Order=6)]
     public LineReferenceType[] ReceiptLineReference
@@ -16985,7 +17121,7 @@ public partial class InvoiceLineType
             this.receiptLineReferenceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Delivery", Order=7)]
     public DeliveryType[] Delivery
@@ -16999,7 +17135,7 @@ public partial class InvoiceLineType
             this.deliveryField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("AllowanceCharge", Order=8)]
     public AllowanceChargeType[] AllowanceCharge
@@ -17013,7 +17149,7 @@ public partial class InvoiceLineType
             this.allowanceChargeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=9)]
     public TaxTotalType TaxTotal
@@ -17027,7 +17163,7 @@ public partial class InvoiceLineType
             this.taxTotalField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("WithholdingTaxTotal", Order=10)]
     public TaxTotalType[] WithholdingTaxTotal
@@ -17041,7 +17177,7 @@ public partial class InvoiceLineType
             this.withholdingTaxTotalField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=11)]
     public ItemType Item
@@ -17055,7 +17191,7 @@ public partial class InvoiceLineType
             this.itemField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=12)]
     public PriceType Price
@@ -17069,7 +17205,7 @@ public partial class InvoiceLineType
             this.priceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("SubInvoiceLine", Order=13)]
     public InvoiceLineType[] SubInvoiceLine
@@ -17091,17 +17227,17 @@ public partial class InvoiceLineType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class OrderLineReferenceType
 {
-    
+
     private LineIDType lineIDField;
-    
+
     private SalesOrderLineIDType salesOrderLineIDField;
-    
+
     private UUIDType uUIDField;
-    
+
     private LineStatusCodeType lineStatusCodeField;
-    
+
     private OrderReferenceType orderReferenceField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public LineIDType LineID
@@ -17115,7 +17251,7 @@ public partial class OrderLineReferenceType
             this.lineIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public SalesOrderLineIDType SalesOrderLineID
@@ -17129,7 +17265,7 @@ public partial class OrderLineReferenceType
             this.salesOrderLineIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public UUIDType UUID
@@ -17143,7 +17279,7 @@ public partial class OrderLineReferenceType
             this.uUIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public LineStatusCodeType LineStatusCode
@@ -17157,7 +17293,7 @@ public partial class OrderLineReferenceType
             this.lineStatusCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=4)]
     public OrderReferenceType OrderReference
@@ -17179,13 +17315,13 @@ public partial class OrderLineReferenceType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class LineReferenceType
 {
-    
+
     private LineIDType lineIDField;
-    
+
     private LineStatusCodeType lineStatusCodeField;
-    
+
     private DocumentReferenceType documentReferenceField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public LineIDType LineID
@@ -17199,7 +17335,7 @@ public partial class LineReferenceType
             this.lineIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public LineStatusCodeType LineStatusCode
@@ -17213,7 +17349,7 @@ public partial class LineReferenceType
             this.lineStatusCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public DocumentReferenceType DocumentReference
@@ -17235,37 +17371,37 @@ public partial class LineReferenceType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class DeliveryType
 {
-    
+
     private IDType idField;
-    
+
     private QuantityType2 quantityField;
-    
+
     private ActualDeliveryDateType actualDeliveryDateField;
-    
+
     private ActualDeliveryTimeType actualDeliveryTimeField;
-    
+
     private LatestDeliveryDateType latestDeliveryDateField;
-    
+
     private LatestDeliveryTimeType latestDeliveryTimeField;
-    
+
     private TrackingIDType trackingIDField;
-    
+
     private AddressType deliveryAddressField;
-    
+
     private LocationType1 alternativeDeliveryLocationField;
-    
+
     private PeriodType estimatedDeliveryPeriodField;
-    
+
     private PartyType carrierPartyField;
-    
+
     private PartyType deliveryPartyField;
-    
+
     private DespatchType despatchField;
-    
+
     private DeliveryTermsType[] deliveryTermsField;
-    
+
     private ShipmentType shipmentField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -17279,7 +17415,7 @@ public partial class DeliveryType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public QuantityType2 Quantity
@@ -17293,7 +17429,7 @@ public partial class DeliveryType
             this.quantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public ActualDeliveryDateType ActualDeliveryDate
@@ -17307,7 +17443,7 @@ public partial class DeliveryType
             this.actualDeliveryDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public ActualDeliveryTimeType ActualDeliveryTime
@@ -17321,7 +17457,7 @@ public partial class DeliveryType
             this.actualDeliveryTimeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public LatestDeliveryDateType LatestDeliveryDate
@@ -17335,7 +17471,7 @@ public partial class DeliveryType
             this.latestDeliveryDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public LatestDeliveryTimeType LatestDeliveryTime
@@ -17349,7 +17485,7 @@ public partial class DeliveryType
             this.latestDeliveryTimeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=6)]
     public TrackingIDType TrackingID
@@ -17363,7 +17499,7 @@ public partial class DeliveryType
             this.trackingIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=7)]
     public AddressType DeliveryAddress
@@ -17377,7 +17513,7 @@ public partial class DeliveryType
             this.deliveryAddressField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=8)]
     public LocationType1 AlternativeDeliveryLocation
@@ -17391,7 +17527,7 @@ public partial class DeliveryType
             this.alternativeDeliveryLocationField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=9)]
     public PeriodType EstimatedDeliveryPeriod
@@ -17405,7 +17541,7 @@ public partial class DeliveryType
             this.estimatedDeliveryPeriodField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=10)]
     public PartyType CarrierParty
@@ -17419,7 +17555,7 @@ public partial class DeliveryType
             this.carrierPartyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=11)]
     public PartyType DeliveryParty
@@ -17433,7 +17569,7 @@ public partial class DeliveryType
             this.deliveryPartyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=12)]
     public DespatchType Despatch
@@ -17447,7 +17583,7 @@ public partial class DeliveryType
             this.despatchField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("DeliveryTerms", Order=13)]
     public DeliveryTermsType[] DeliveryTerms
@@ -17461,7 +17597,7 @@ public partial class DeliveryType
             this.deliveryTermsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=14)]
     public ShipmentType Shipment
@@ -17483,23 +17619,23 @@ public partial class DeliveryType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class DespatchType
 {
-    
+
     private IDType idField;
-    
+
     private ActualDespatchDateType actualDespatchDateField;
-    
+
     private ActualDespatchTimeType actualDespatchTimeField;
-    
+
     private InstructionsType instructionsField;
-    
+
     private AddressType despatchAddressField;
-    
+
     private PartyType despatchPartyField;
-    
+
     private ContactType contactField;
-    
+
     private PeriodType estimatedDespatchPeriodField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -17513,7 +17649,7 @@ public partial class DespatchType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public ActualDespatchDateType ActualDespatchDate
@@ -17527,7 +17663,7 @@ public partial class DespatchType
             this.actualDespatchDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public ActualDespatchTimeType ActualDespatchTime
@@ -17541,7 +17677,7 @@ public partial class DespatchType
             this.actualDespatchTimeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public InstructionsType Instructions
@@ -17555,7 +17691,7 @@ public partial class DespatchType
             this.instructionsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=4)]
     public AddressType DespatchAddress
@@ -17569,7 +17705,7 @@ public partial class DespatchType
             this.despatchAddressField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=5)]
     public PartyType DespatchParty
@@ -17583,7 +17719,7 @@ public partial class DespatchType
             this.despatchPartyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public ContactType Contact
@@ -17597,7 +17733,7 @@ public partial class DespatchType
             this.contactField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=7)]
     public PeriodType EstimatedDespatchPeriod
@@ -17619,13 +17755,13 @@ public partial class DespatchType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class DeliveryTermsType
 {
-    
+
     private IDType idField;
-    
+
     private SpecialTermsType specialTermsField;
-    
+
     private AmountType2 amountField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -17639,7 +17775,7 @@ public partial class DeliveryTermsType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public SpecialTermsType SpecialTerms
@@ -17653,7 +17789,7 @@ public partial class DeliveryTermsType
             this.specialTermsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public AmountType2 Amount
@@ -17675,11 +17811,11 @@ public partial class DeliveryTermsType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class TaxTotalType
 {
-    
+
     private TaxAmountType taxAmountField;
-    
+
     private TaxSubtotalType[] taxSubtotalField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public TaxAmountType TaxAmount
@@ -17693,7 +17829,7 @@ public partial class TaxTotalType
             this.taxAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("TaxSubtotal", Order=1)]
     public TaxSubtotalType[] TaxSubtotal
@@ -17715,23 +17851,23 @@ public partial class TaxTotalType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class TaxSubtotalType
 {
-    
+
     private TaxableAmountType taxableAmountField;
-    
+
     private TaxAmountType taxAmountField;
-    
+
     private CalculationSequenceNumericType calculationSequenceNumericField;
-    
+
     private TransactionCurrencyTaxAmountType transactionCurrencyTaxAmountField;
-    
+
     private PercentType1 percentField;
-    
+
     private BaseUnitMeasureType baseUnitMeasureField;
-    
+
     private PerUnitAmountType perUnitAmountField;
-    
+
     private TaxCategoryType taxCategoryField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public TaxableAmountType TaxableAmount
@@ -17745,7 +17881,7 @@ public partial class TaxSubtotalType
             this.taxableAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public TaxAmountType TaxAmount
@@ -17759,7 +17895,7 @@ public partial class TaxSubtotalType
             this.taxAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public CalculationSequenceNumericType CalculationSequenceNumeric
@@ -17773,7 +17909,7 @@ public partial class TaxSubtotalType
             this.calculationSequenceNumericField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public TransactionCurrencyTaxAmountType TransactionCurrencyTaxAmount
@@ -17787,7 +17923,7 @@ public partial class TaxSubtotalType
             this.transactionCurrencyTaxAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public PercentType1 Percent
@@ -17801,7 +17937,7 @@ public partial class TaxSubtotalType
             this.percentField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public BaseUnitMeasureType BaseUnitMeasure
@@ -17815,7 +17951,7 @@ public partial class TaxSubtotalType
             this.baseUnitMeasureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=6)]
     public PerUnitAmountType PerUnitAmount
@@ -17829,7 +17965,7 @@ public partial class TaxSubtotalType
             this.perUnitAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=7)]
     public TaxCategoryType TaxCategory
@@ -17851,15 +17987,15 @@ public partial class TaxSubtotalType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class TaxCategoryType
 {
-    
+
     private NameType1 nameField;
-    
+
     private TaxExemptionReasonCodeType taxExemptionReasonCodeField;
-    
+
     private TaxExemptionReasonType taxExemptionReasonField;
-    
+
     private TaxSchemeType taxSchemeField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public NameType1 Name
@@ -17873,7 +18009,7 @@ public partial class TaxCategoryType
             this.nameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public TaxExemptionReasonCodeType TaxExemptionReasonCode
@@ -17887,7 +18023,7 @@ public partial class TaxCategoryType
             this.taxExemptionReasonCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public TaxExemptionReasonType TaxExemptionReason
@@ -17901,7 +18037,7 @@ public partial class TaxCategoryType
             this.taxExemptionReasonField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=3)]
     public TaxSchemeType TaxScheme
@@ -17923,9 +18059,9 @@ public partial class TaxCategoryType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class PriceType
 {
-    
+
     private PriceAmountType priceAmountField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public PriceAmountType PriceAmount
@@ -17947,13 +18083,13 @@ public partial class PriceType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class TemperatureType
 {
-    
+
     private AttributeIDType attributeIDField;
-    
+
     private MeasureType2 measureField;
-    
+
     private DescriptionType[] descriptionField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public AttributeIDType AttributeID
@@ -17967,7 +18103,7 @@ public partial class TemperatureType
             this.attributeIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public MeasureType2 Measure
@@ -17981,7 +18117,7 @@ public partial class TemperatureType
             this.measureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Description", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public DescriptionType[] Description
@@ -18003,23 +18139,23 @@ public partial class TemperatureType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class ShipmentStageType
 {
-    
+
     private IDType idField;
-    
+
     private TransportModeCodeType transportModeCodeField;
-    
+
     private TransportMeansTypeCodeType transportMeansTypeCodeField;
-    
+
     private TransitDirectionCodeType transitDirectionCodeField;
-    
+
     private InstructionsType[] instructionsField;
-    
+
     private PeriodType transitPeriodField;
-    
+
     private TransportMeansType transportMeansField;
-    
+
     private PersonType[] driverPersonField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -18033,7 +18169,7 @@ public partial class ShipmentStageType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public TransportModeCodeType TransportModeCode
@@ -18047,7 +18183,7 @@ public partial class ShipmentStageType
             this.transportModeCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public TransportMeansTypeCodeType TransportMeansTypeCode
@@ -18061,7 +18197,7 @@ public partial class ShipmentStageType
             this.transportMeansTypeCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public TransitDirectionCodeType TransitDirectionCode
@@ -18075,7 +18211,7 @@ public partial class ShipmentStageType
             this.transitDirectionCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Instructions", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public InstructionsType[] Instructions
@@ -18089,7 +18225,7 @@ public partial class ShipmentStageType
             this.instructionsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=5)]
     public PeriodType TransitPeriod
@@ -18103,7 +18239,7 @@ public partial class ShipmentStageType
             this.transitPeriodField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public TransportMeansType TransportMeans
@@ -18117,7 +18253,7 @@ public partial class ShipmentStageType
             this.transportMeansField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("DriverPerson", Order=7)]
     public PersonType[] DriverPerson
@@ -18139,33 +18275,33 @@ public partial class ShipmentStageType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class TransportMeansType
 {
-    
+
     private JourneyIDType journeyIDField;
-    
+
     private RegistrationNationalityIDType registrationNationalityIDField;
-    
+
     private RegistrationNationalityType[] registrationNationalityField;
-    
+
     private DirectionCodeType directionCodeField;
-    
+
     private TransportMeansTypeCodeType transportMeansTypeCodeField;
-    
+
     private TradeServiceCodeType tradeServiceCodeField;
-    
+
     private StowageType stowageField;
-    
+
     private AirTransportType airTransportField;
-    
+
     private RoadTransportType roadTransportField;
-    
+
     private RailTransportType railTransportField;
-    
+
     private MaritimeTransportType maritimeTransportField;
-    
+
     private PartyType ownerPartyField;
-    
+
     private DimensionType[] measurementDimensionField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public JourneyIDType JourneyID
@@ -18179,7 +18315,7 @@ public partial class TransportMeansType
             this.journeyIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public RegistrationNationalityIDType RegistrationNationalityID
@@ -18193,7 +18329,7 @@ public partial class TransportMeansType
             this.registrationNationalityIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("RegistrationNationality", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public RegistrationNationalityType[] RegistrationNationality
@@ -18207,7 +18343,7 @@ public partial class TransportMeansType
             this.registrationNationalityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public DirectionCodeType DirectionCode
@@ -18221,7 +18357,7 @@ public partial class TransportMeansType
             this.directionCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public TransportMeansTypeCodeType TransportMeansTypeCode
@@ -18235,7 +18371,7 @@ public partial class TransportMeansType
             this.transportMeansTypeCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public TradeServiceCodeType TradeServiceCode
@@ -18249,7 +18385,7 @@ public partial class TransportMeansType
             this.tradeServiceCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public StowageType Stowage
@@ -18263,7 +18399,7 @@ public partial class TransportMeansType
             this.stowageField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=7)]
     public AirTransportType AirTransport
@@ -18277,7 +18413,7 @@ public partial class TransportMeansType
             this.airTransportField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=8)]
     public RoadTransportType RoadTransport
@@ -18291,7 +18427,7 @@ public partial class TransportMeansType
             this.roadTransportField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=9)]
     public RailTransportType RailTransport
@@ -18305,7 +18441,7 @@ public partial class TransportMeansType
             this.railTransportField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=10)]
     public MaritimeTransportType MaritimeTransport
@@ -18319,7 +18455,7 @@ public partial class TransportMeansType
             this.maritimeTransportField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=11)]
     public PartyType OwnerParty
@@ -18333,7 +18469,7 @@ public partial class TransportMeansType
             this.ownerPartyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("MeasurementDimension", Order=12)]
     public DimensionType[] MeasurementDimension
@@ -18355,13 +18491,13 @@ public partial class TransportMeansType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class StowageType
 {
-    
+
     private LocationIDType locationIDField;
-    
+
     private LocationType[] locationField;
-    
+
     private DimensionType[] measurementDimensionField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public LocationIDType LocationID
@@ -18375,7 +18511,7 @@ public partial class StowageType
             this.locationIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Location", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public LocationType[] Location
@@ -18389,7 +18525,7 @@ public partial class StowageType
             this.locationField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("MeasurementDimension", Order=2)]
     public DimensionType[] MeasurementDimension
@@ -18411,9 +18547,9 @@ public partial class StowageType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class AirTransportType
 {
-    
+
     private AircraftIDType aircraftIDField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public AircraftIDType AircraftID
@@ -18435,9 +18571,9 @@ public partial class AirTransportType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class RoadTransportType
 {
-    
+
     private LicensePlateIDType licensePlateIDField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public LicensePlateIDType LicensePlateID
@@ -18459,11 +18595,11 @@ public partial class RoadTransportType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class RailTransportType
 {
-    
+
     private TrainIDType trainIDField;
-    
+
     private RailCarIDType railCarIDField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public TrainIDType TrainID
@@ -18477,7 +18613,7 @@ public partial class RailTransportType
             this.trainIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public RailCarIDType RailCarID
@@ -18499,23 +18635,23 @@ public partial class RailTransportType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class MaritimeTransportType
 {
-    
+
     private VesselIDType vesselIDField;
-    
+
     private VesselNameType vesselNameField;
-    
+
     private RadioCallSignIDType radioCallSignIDField;
-    
+
     private ShipsRequirementsType[] shipsRequirementsField;
-    
+
     private GrossTonnageMeasureType grossTonnageMeasureField;
-    
+
     private NetTonnageMeasureType netTonnageMeasureField;
-    
+
     private DocumentReferenceType registryCertificateDocumentReferenceField;
-    
+
     private LocationType1 registryPortLocationField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public VesselIDType VesselID
@@ -18529,7 +18665,7 @@ public partial class MaritimeTransportType
             this.vesselIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public VesselNameType VesselName
@@ -18543,7 +18679,7 @@ public partial class MaritimeTransportType
             this.vesselNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public RadioCallSignIDType RadioCallSignID
@@ -18557,7 +18693,7 @@ public partial class MaritimeTransportType
             this.radioCallSignIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ShipsRequirements", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public ShipsRequirementsType[] ShipsRequirements
@@ -18571,7 +18707,7 @@ public partial class MaritimeTransportType
             this.shipsRequirementsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public GrossTonnageMeasureType GrossTonnageMeasure
@@ -18585,7 +18721,7 @@ public partial class MaritimeTransportType
             this.grossTonnageMeasureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public NetTonnageMeasureType NetTonnageMeasure
@@ -18599,7 +18735,7 @@ public partial class MaritimeTransportType
             this.netTonnageMeasureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public DocumentReferenceType RegistryCertificateDocumentReference
@@ -18613,7 +18749,7 @@ public partial class MaritimeTransportType
             this.registryCertificateDocumentReferenceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=7)]
     public LocationType1 RegistryPortLocation
@@ -18635,47 +18771,47 @@ public partial class MaritimeTransportType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class TransportHandlingUnitType
 {
-    
+
     private IDType idField;
-    
+
     private TransportHandlingUnitTypeCodeType transportHandlingUnitTypeCodeField;
-    
+
     private HandlingCodeType handlingCodeField;
-    
+
     private HandlingInstructionsType handlingInstructionsField;
-    
+
     private HazardousRiskIndicatorType hazardousRiskIndicatorField;
-    
+
     private TotalGoodsItemQuantityType totalGoodsItemQuantityField;
-    
+
     private TotalPackageQuantityType totalPackageQuantityField;
-    
+
     private DamageRemarksType[] damageRemarksField;
-    
+
     private TraceIDType traceIDField;
-    
+
     private PackageType[] actualPackageField;
-    
+
     private TransportEquipmentType[] transportEquipmentField;
-    
+
     private TransportMeansType[] transportMeansField;
-    
+
     private HazardousGoodsTransitType[] hazardousGoodsTransitField;
-    
+
     private DimensionType[] measurementDimensionField;
-    
+
     private TemperatureType minimumTemperatureField;
-    
+
     private TemperatureType maximumTemperatureField;
-    
+
     private DimensionType floorSpaceMeasurementDimensionField;
-    
+
     private DimensionType palletSpaceMeasurementDimensionField;
-    
+
     private DocumentReferenceType[] shipmentDocumentReferenceField;
-    
+
     private CustomsDeclarationType[] customsDeclarationField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -18689,7 +18825,7 @@ public partial class TransportHandlingUnitType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public TransportHandlingUnitTypeCodeType TransportHandlingUnitTypeCode
@@ -18703,7 +18839,7 @@ public partial class TransportHandlingUnitType
             this.transportHandlingUnitTypeCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public HandlingCodeType HandlingCode
@@ -18717,7 +18853,7 @@ public partial class TransportHandlingUnitType
             this.handlingCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public HandlingInstructionsType HandlingInstructions
@@ -18731,7 +18867,7 @@ public partial class TransportHandlingUnitType
             this.handlingInstructionsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public HazardousRiskIndicatorType HazardousRiskIndicator
@@ -18745,7 +18881,7 @@ public partial class TransportHandlingUnitType
             this.hazardousRiskIndicatorField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public TotalGoodsItemQuantityType TotalGoodsItemQuantity
@@ -18759,7 +18895,7 @@ public partial class TransportHandlingUnitType
             this.totalGoodsItemQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=6)]
     public TotalPackageQuantityType TotalPackageQuantity
@@ -18773,7 +18909,7 @@ public partial class TransportHandlingUnitType
             this.totalPackageQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("DamageRemarks", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=7)]
     public DamageRemarksType[] DamageRemarks
@@ -18787,7 +18923,7 @@ public partial class TransportHandlingUnitType
             this.damageRemarksField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=8)]
     public TraceIDType TraceID
@@ -18801,7 +18937,7 @@ public partial class TransportHandlingUnitType
             this.traceIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ActualPackage", Order=9)]
     public PackageType[] ActualPackage
@@ -18815,7 +18951,7 @@ public partial class TransportHandlingUnitType
             this.actualPackageField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("TransportEquipment", Order=10)]
     public TransportEquipmentType[] TransportEquipment
@@ -18829,7 +18965,7 @@ public partial class TransportHandlingUnitType
             this.transportEquipmentField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("TransportMeans", Order=11)]
     public TransportMeansType[] TransportMeans
@@ -18843,7 +18979,7 @@ public partial class TransportHandlingUnitType
             this.transportMeansField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("HazardousGoodsTransit", Order=12)]
     public HazardousGoodsTransitType[] HazardousGoodsTransit
@@ -18857,7 +18993,7 @@ public partial class TransportHandlingUnitType
             this.hazardousGoodsTransitField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("MeasurementDimension", Order=13)]
     public DimensionType[] MeasurementDimension
@@ -18871,7 +19007,7 @@ public partial class TransportHandlingUnitType
             this.measurementDimensionField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=14)]
     public TemperatureType MinimumTemperature
@@ -18885,7 +19021,7 @@ public partial class TransportHandlingUnitType
             this.minimumTemperatureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=15)]
     public TemperatureType MaximumTemperature
@@ -18899,7 +19035,7 @@ public partial class TransportHandlingUnitType
             this.maximumTemperatureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=16)]
     public DimensionType FloorSpaceMeasurementDimension
@@ -18913,7 +19049,7 @@ public partial class TransportHandlingUnitType
             this.floorSpaceMeasurementDimensionField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=17)]
     public DimensionType PalletSpaceMeasurementDimension
@@ -18927,7 +19063,7 @@ public partial class TransportHandlingUnitType
             this.palletSpaceMeasurementDimensionField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ShipmentDocumentReference", Order=18)]
     public DocumentReferenceType[] ShipmentDocumentReference
@@ -18941,7 +19077,7 @@ public partial class TransportHandlingUnitType
             this.shipmentDocumentReferenceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("CustomsDeclaration", Order=19)]
     public CustomsDeclarationType[] CustomsDeclaration
@@ -18963,25 +19099,25 @@ public partial class TransportHandlingUnitType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class PackageType
 {
-    
+
     private IDType idField;
-    
+
     private QuantityType2 quantityField;
-    
+
     private ReturnableMaterialIndicatorType returnableMaterialIndicatorField;
-    
+
     private PackageLevelCodeType packageLevelCodeField;
-    
+
     private PackagingTypeCodeType packagingTypeCodeField;
-    
+
     private PackingMaterialType[] packingMaterialField;
-    
+
     private PackageType[] containedPackageField;
-    
+
     private GoodsItemType[] goodsItemField;
-    
+
     private DimensionType[] measurementDimensionField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -18995,7 +19131,7 @@ public partial class PackageType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public QuantityType2 Quantity
@@ -19009,7 +19145,7 @@ public partial class PackageType
             this.quantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public ReturnableMaterialIndicatorType ReturnableMaterialIndicator
@@ -19023,7 +19159,7 @@ public partial class PackageType
             this.returnableMaterialIndicatorField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public PackageLevelCodeType PackageLevelCode
@@ -19037,7 +19173,7 @@ public partial class PackageType
             this.packageLevelCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public PackagingTypeCodeType PackagingTypeCode
@@ -19051,7 +19187,7 @@ public partial class PackageType
             this.packagingTypeCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("PackingMaterial", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public PackingMaterialType[] PackingMaterial
@@ -19065,7 +19201,7 @@ public partial class PackageType
             this.packingMaterialField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ContainedPackage", Order=6)]
     public PackageType[] ContainedPackage
@@ -19079,7 +19215,7 @@ public partial class PackageType
             this.containedPackageField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("GoodsItem", Order=7)]
     public GoodsItemType[] GoodsItem
@@ -19093,7 +19229,7 @@ public partial class PackageType
             this.goodsItemField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("MeasurementDimension", Order=8)]
     public DimensionType[] MeasurementDimension
@@ -19115,13 +19251,13 @@ public partial class PackageType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class TransportEquipmentType
 {
-    
+
     private IDType idField;
-    
+
     private TransportEquipmentTypeCodeType transportEquipmentTypeCodeField;
-    
+
     private DescriptionType descriptionField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -19135,7 +19271,7 @@ public partial class TransportEquipmentType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public TransportEquipmentTypeCodeType TransportEquipmentTypeCode
@@ -19149,7 +19285,7 @@ public partial class TransportEquipmentType
             this.transportEquipmentTypeCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public DescriptionType Description
@@ -19171,21 +19307,21 @@ public partial class TransportEquipmentType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class HazardousGoodsTransitType
 {
-    
+
     private TransportEmergencyCardCodeType transportEmergencyCardCodeField;
-    
+
     private PackingCriteriaCodeType packingCriteriaCodeField;
-    
+
     private HazardousRegulationCodeType hazardousRegulationCodeField;
-    
+
     private InhalationToxicityZoneCodeType inhalationToxicityZoneCodeField;
-    
+
     private TransportAuthorizationCodeType transportAuthorizationCodeField;
-    
+
     private TemperatureType maximumTemperatureField;
-    
+
     private TemperatureType minimumTemperatureField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public TransportEmergencyCardCodeType TransportEmergencyCardCode
@@ -19199,7 +19335,7 @@ public partial class HazardousGoodsTransitType
             this.transportEmergencyCardCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public PackingCriteriaCodeType PackingCriteriaCode
@@ -19213,7 +19349,7 @@ public partial class HazardousGoodsTransitType
             this.packingCriteriaCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public HazardousRegulationCodeType HazardousRegulationCode
@@ -19227,7 +19363,7 @@ public partial class HazardousGoodsTransitType
             this.hazardousRegulationCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public InhalationToxicityZoneCodeType InhalationToxicityZoneCode
@@ -19241,7 +19377,7 @@ public partial class HazardousGoodsTransitType
             this.inhalationToxicityZoneCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public TransportAuthorizationCodeType TransportAuthorizationCode
@@ -19255,7 +19391,7 @@ public partial class HazardousGoodsTransitType
             this.transportAuthorizationCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=5)]
     public TemperatureType MaximumTemperature
@@ -19269,7 +19405,7 @@ public partial class HazardousGoodsTransitType
             this.maximumTemperatureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public TemperatureType MinimumTemperature
@@ -19291,11 +19427,11 @@ public partial class HazardousGoodsTransitType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class CustomsDeclarationType
 {
-    
+
     private IDType idField;
-    
+
     private PartyType issuerPartyField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -19309,7 +19445,7 @@ public partial class CustomsDeclarationType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public PartyType IssuerParty
@@ -19331,39 +19467,39 @@ public partial class CustomsDeclarationType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class ReceiptLineType
 {
-    
+
     private IDType idField;
-    
+
     private NoteType[] noteField;
-    
+
     private ReceivedQuantityType receivedQuantityField;
-    
+
     private ShortQuantityType shortQuantityField;
-    
+
     private RejectedQuantityType rejectedQuantityField;
-    
+
     private RejectReasonCodeType rejectReasonCodeField;
-    
+
     private RejectReasonType[] rejectReasonField;
-    
+
     private OversupplyQuantityType oversupplyQuantityField;
-    
+
     private ReceivedDateType receivedDateField;
-    
+
     private TimingComplaintCodeType timingComplaintCodeField;
-    
+
     private TimingComplaintType timingComplaintField;
-    
+
     private OrderLineReferenceType orderLineReferenceField;
-    
+
     private LineReferenceType despatchLineReferenceField;
-    
+
     private DocumentReferenceType[] documentReferenceField;
-    
+
     private ItemType itemField;
-    
+
     private ShipmentType[] shipmentField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -19377,7 +19513,7 @@ public partial class ReceiptLineType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Note", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public NoteType[] Note
@@ -19391,7 +19527,7 @@ public partial class ReceiptLineType
             this.noteField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public ReceivedQuantityType ReceivedQuantity
@@ -19405,7 +19541,7 @@ public partial class ReceiptLineType
             this.receivedQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public ShortQuantityType ShortQuantity
@@ -19419,7 +19555,7 @@ public partial class ReceiptLineType
             this.shortQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public RejectedQuantityType RejectedQuantity
@@ -19433,7 +19569,7 @@ public partial class ReceiptLineType
             this.rejectedQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public RejectReasonCodeType RejectReasonCode
@@ -19447,7 +19583,7 @@ public partial class ReceiptLineType
             this.rejectReasonCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("RejectReason", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=6)]
     public RejectReasonType[] RejectReason
@@ -19461,7 +19597,7 @@ public partial class ReceiptLineType
             this.rejectReasonField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=7)]
     public OversupplyQuantityType OversupplyQuantity
@@ -19475,7 +19611,7 @@ public partial class ReceiptLineType
             this.oversupplyQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=8)]
     public ReceivedDateType ReceivedDate
@@ -19489,7 +19625,7 @@ public partial class ReceiptLineType
             this.receivedDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=9)]
     public TimingComplaintCodeType TimingComplaintCode
@@ -19503,7 +19639,7 @@ public partial class ReceiptLineType
             this.timingComplaintCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=10)]
     public TimingComplaintType TimingComplaint
@@ -19517,7 +19653,7 @@ public partial class ReceiptLineType
             this.timingComplaintField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=11)]
     public OrderLineReferenceType OrderLineReference
@@ -19531,7 +19667,7 @@ public partial class ReceiptLineType
             this.orderLineReferenceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=12)]
     public LineReferenceType DespatchLineReference
@@ -19545,7 +19681,7 @@ public partial class ReceiptLineType
             this.despatchLineReferenceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("DocumentReference", Order=13)]
     public DocumentReferenceType[] DocumentReference
@@ -19559,7 +19695,7 @@ public partial class ReceiptLineType
             this.documentReferenceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=14)]
     public ItemType Item
@@ -19573,7 +19709,7 @@ public partial class ReceiptLineType
             this.itemField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Shipment", Order=15)]
     public ShipmentType[] Shipment
@@ -19595,13 +19731,13 @@ public partial class ReceiptLineType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class CustomerInfo
 {
-    
+
     private string vknTcknField;
-    
+
     private string aliasField;
-    
+
     private string titleField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string VknTckn
@@ -19615,7 +19751,7 @@ public partial class CustomerInfo
             this.vknTcknField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string Alias
@@ -19629,7 +19765,7 @@ public partial class CustomerInfo
             this.aliasField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string Title
@@ -19651,23 +19787,23 @@ public partial class CustomerInfo
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class ReceiptAdviceLineInfo
 {
-    
+
     private string lineIdField;
-    
+
     private string timingComplaintField;
-    
+
     private decimal receivedQuantityField;
-    
+
     private decimal rejectedQuantityField;
-    
+
     private string rejectReasonField;
-    
+
     private string rejectReasonCodeField;
-    
+
     private decimal shortQuantityField;
-    
+
     private decimal oversupplyQuantityField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string LineId
@@ -19681,7 +19817,7 @@ public partial class ReceiptAdviceLineInfo
             this.lineIdField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public string TimingComplaint
@@ -19695,7 +19831,7 @@ public partial class ReceiptAdviceLineInfo
             this.timingComplaintField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public decimal ReceivedQuantity
@@ -19709,7 +19845,7 @@ public partial class ReceiptAdviceLineInfo
             this.receivedQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=3)]
     public decimal RejectedQuantity
@@ -19723,7 +19859,7 @@ public partial class ReceiptAdviceLineInfo
             this.rejectedQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=4)]
     public string RejectReason
@@ -19737,7 +19873,7 @@ public partial class ReceiptAdviceLineInfo
             this.rejectReasonField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=5)]
     public string RejectReasonCode
@@ -19751,7 +19887,7 @@ public partial class ReceiptAdviceLineInfo
             this.rejectReasonCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public decimal ShortQuantity
@@ -19765,7 +19901,7 @@ public partial class ReceiptAdviceLineInfo
             this.shortQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=7)]
     public decimal OversupplyQuantity
@@ -19787,25 +19923,25 @@ public partial class ReceiptAdviceLineInfo
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class ReceiptAdviceInfo
 {
-    
+
     private string receiptAdviceNumberField;
-    
+
     private string localDocumentIdField;
-    
+
     private string inboxDespatchIdField;
-    
+
     private string noteField;
-    
+
     private string deliveryContactNameField;
-    
+
     private string despatchContactNameField;
-    
+
     private System.DateTime actualDeliveryDateField;
-    
+
     private ReceiptAdviceLineInfo[] receiptAdviceLineInfosField;
-    
+
     private System.DateTime issueDateField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string ReceiptAdviceNumber
@@ -19819,7 +19955,7 @@ public partial class ReceiptAdviceInfo
             this.receiptAdviceNumberField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public string LocalDocumentId
@@ -19833,7 +19969,7 @@ public partial class ReceiptAdviceInfo
             this.localDocumentIdField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public string InboxDespatchId
@@ -19847,7 +19983,7 @@ public partial class ReceiptAdviceInfo
             this.inboxDespatchIdField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=3)]
     public string Note
@@ -19861,7 +19997,7 @@ public partial class ReceiptAdviceInfo
             this.noteField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=4)]
     public string DeliveryContactName
@@ -19875,7 +20011,7 @@ public partial class ReceiptAdviceInfo
             this.deliveryContactNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=5)]
     public string DespatchContactName
@@ -19889,7 +20025,7 @@ public partial class ReceiptAdviceInfo
             this.despatchContactNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public System.DateTime ActualDeliveryDate
@@ -19903,7 +20039,7 @@ public partial class ReceiptAdviceInfo
             this.actualDeliveryDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ReceiptAdviceLineInfos", Order=7)]
     public ReceiptAdviceLineInfo[] ReceiptAdviceLineInfos
@@ -19917,7 +20053,7 @@ public partial class ReceiptAdviceInfo
             this.receiptAdviceLineInfosField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=8)]
     public System.DateTime IssueDate
@@ -19937,101 +20073,13 @@ public partial class ReceiptAdviceInfo
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class ReceiptAdviceViewContext
-{
-    
-    private string receiptAdviceIdField;
-    
-    private string despatchIdField;
-    
-    private bool isInboxDespatchField;
-    
-    private bool useDefaultXsltField;
-    
-    private bool ifExceptionUseDefaultXsltField;
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
-    public string ReceiptAdviceId
-    {
-        get
-        {
-            return this.receiptAdviceIdField;
-        }
-        set
-        {
-            this.receiptAdviceIdField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=1)]
-    public string DespatchId
-    {
-        get
-        {
-            return this.despatchIdField;
-        }
-        set
-        {
-            this.despatchIdField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=2)]
-    public bool IsInboxDespatch
-    {
-        get
-        {
-            return this.isInboxDespatchField;
-        }
-        set
-        {
-            this.isInboxDespatchField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=3)]
-    public bool UseDefaultXslt
-    {
-        get
-        {
-            return this.useDefaultXsltField;
-        }
-        set
-        {
-            this.useDefaultXsltField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=4)]
-    public bool IfExceptionUseDefaultXslt
-    {
-        get
-        {
-            return this.ifExceptionUseDefaultXsltField;
-        }
-        set
-        {
-            this.ifExceptionUseDefaultXsltField = value;
-        }
-    }
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class BinaryRequestData
 {
-    
+
     private string hashField;
-    
+
     private byte[] dataField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string Hash
@@ -20045,7 +20093,7 @@ public partial class BinaryRequestData
             this.hashField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=1)]
     public byte[] Data
@@ -20062,6 +20110,8 @@ public partial class BinaryRequestData
 }
 
 /// <remarks/>
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SortablePagedQueryContext))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PagedUserTempListItemQueryContext))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(InboxReceiptAdviceListQueryModel))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(InboxReceiptAdviceQueryModel))]
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(DespatchQueryModel))]
@@ -20077,11 +20127,11 @@ public partial class BinaryRequestData
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class PagedQueryContext
 {
-    
+
     private int pageIndexField;
-    
+
     private int pageSizeField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int PageIndex
@@ -20095,7 +20145,7 @@ public partial class PagedQueryContext
             this.pageIndexField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int PageSize
@@ -20112,33 +20162,114 @@ public partial class PagedQueryContext
 }
 
 /// <remarks/>
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(PagedUserTempListItemQueryContext))]
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class SortablePagedQueryContext : PagedQueryContext
+{
+
+    private string sortColumnField;
+
+    private bool sortAscendingField;
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public string SortColumn
+    {
+        get
+        {
+            return this.sortColumnField;
+        }
+        set
+        {
+            this.sortColumnField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public bool SortAscending
+    {
+        get
+        {
+            return this.sortAscendingField;
+        }
+        set
+        {
+            this.sortAscendingField = value;
+        }
+    }
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class PagedUserTempListItemQueryContext : SortablePagedQueryContext
+{
+
+    private string identifierField;
+
+    private int[] statusField;
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
+    public string Identifier
+    {
+        get
+        {
+            return this.identifierField;
+        }
+        set
+        {
+            this.identifierField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute("Status", Order=1)]
+    public int[] Status
+    {
+        get
+        {
+            return this.statusField;
+        }
+        set
+        {
+            this.statusField = value;
+        }
+    }
+}
+
+/// <remarks/>
 [System.Xml.Serialization.XmlIncludeAttribute(typeof(InboxReceiptAdviceQueryModel))]
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class InboxReceiptAdviceListQueryModel : PagedQueryContext
 {
-    
+
     private System.Nullable<System.DateTime> issueDateStartField;
-    
+
     private System.Nullable<System.DateTime> issueDateEndField;
-    
+
     private System.Nullable<System.DateTime> createDateStartField;
-    
+
     private System.Nullable<System.DateTime> createDateEndField;
-    
+
     private string[] documentIdsField;
-    
+
     private string[] despatchDocumentIdsField;
-    
+
     private string[] despatchNumbersField;
-    
+
     private string[] receiptAdviceNumbersField;
-    
+
     private System.Nullable<bool> isArchivedField;
-    
+
     private bool onlyNewestReceiptAdvicesField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=0)]
     public System.Nullable<System.DateTime> IssueDateStart
@@ -20152,7 +20283,7 @@ public partial class InboxReceiptAdviceListQueryModel : PagedQueryContext
             this.issueDateStartField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=1)]
     public System.Nullable<System.DateTime> IssueDateEnd
@@ -20166,7 +20297,7 @@ public partial class InboxReceiptAdviceListQueryModel : PagedQueryContext
             this.issueDateEndField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=2)]
     public System.Nullable<System.DateTime> CreateDateStart
@@ -20180,7 +20311,7 @@ public partial class InboxReceiptAdviceListQueryModel : PagedQueryContext
             this.createDateStartField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=3)]
     public System.Nullable<System.DateTime> CreateDateEnd
@@ -20194,7 +20325,7 @@ public partial class InboxReceiptAdviceListQueryModel : PagedQueryContext
             this.createDateEndField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("DocumentIds", Order=4)]
     public string[] DocumentIds
@@ -20208,7 +20339,7 @@ public partial class InboxReceiptAdviceListQueryModel : PagedQueryContext
             this.documentIdsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("DespatchDocumentIds", Order=5)]
     public string[] DespatchDocumentIds
@@ -20222,7 +20353,7 @@ public partial class InboxReceiptAdviceListQueryModel : PagedQueryContext
             this.despatchDocumentIdsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("DespatchNumbers", Order=6)]
     public string[] DespatchNumbers
@@ -20236,7 +20367,7 @@ public partial class InboxReceiptAdviceListQueryModel : PagedQueryContext
             this.despatchNumbersField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ReceiptAdviceNumbers", Order=7)]
     public string[] ReceiptAdviceNumbers
@@ -20250,7 +20381,7 @@ public partial class InboxReceiptAdviceListQueryModel : PagedQueryContext
             this.receiptAdviceNumbersField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=8)]
     public System.Nullable<bool> IsArchived
@@ -20264,7 +20395,7 @@ public partial class InboxReceiptAdviceListQueryModel : PagedQueryContext
             this.isArchivedField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool OnlyNewestReceiptAdvices
@@ -20286,9 +20417,9 @@ public partial class InboxReceiptAdviceListQueryModel : PagedQueryContext
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class InboxReceiptAdviceQueryModel : InboxReceiptAdviceListQueryModel
 {
-    
+
     private bool setTakenField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public bool SetTaken
@@ -20312,25 +20443,25 @@ public partial class InboxReceiptAdviceQueryModel : InboxReceiptAdviceListQueryM
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class DespatchQueryModel : PagedQueryContext
 {
-    
+
     private System.Nullable<System.DateTime> executionStartDateField;
-    
+
     private System.Nullable<System.DateTime> executionEndDateField;
-    
+
     private System.Nullable<System.DateTime> actualDespatchStartDateField;
-    
+
     private System.Nullable<System.DateTime> actualDespatchEndDateField;
-    
+
     private System.Nullable<System.DateTime> createStartDateField;
-    
+
     private System.Nullable<System.DateTime> createEndDateField;
-    
+
     private int[] statusesField;
-    
+
     private string[] despatchIdsField;
-    
+
     private string[] despatchNumbersField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=0)]
     public System.Nullable<System.DateTime> ExecutionStartDate
@@ -20344,7 +20475,7 @@ public partial class DespatchQueryModel : PagedQueryContext
             this.executionStartDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=1)]
     public System.Nullable<System.DateTime> ExecutionEndDate
@@ -20358,7 +20489,7 @@ public partial class DespatchQueryModel : PagedQueryContext
             this.executionEndDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=2)]
     public System.Nullable<System.DateTime> ActualDespatchStartDate
@@ -20372,7 +20503,7 @@ public partial class DespatchQueryModel : PagedQueryContext
             this.actualDespatchStartDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=3)]
     public System.Nullable<System.DateTime> ActualDespatchEndDate
@@ -20386,7 +20517,7 @@ public partial class DespatchQueryModel : PagedQueryContext
             this.actualDespatchEndDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=4)]
     public System.Nullable<System.DateTime> CreateStartDate
@@ -20400,7 +20531,7 @@ public partial class DespatchQueryModel : PagedQueryContext
             this.createStartDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=5)]
     public System.Nullable<System.DateTime> CreateEndDate
@@ -20414,7 +20545,7 @@ public partial class DespatchQueryModel : PagedQueryContext
             this.createEndDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Statuses", Order=6)]
     public int[] Statuses
@@ -20428,7 +20559,7 @@ public partial class DespatchQueryModel : PagedQueryContext
             this.statusesField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("DespatchIds", Order=7)]
     public string[] DespatchIds
@@ -20442,7 +20573,7 @@ public partial class DespatchQueryModel : PagedQueryContext
             this.despatchIdsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("DespatchNumbers", Order=8)]
     public string[] DespatchNumbers
@@ -20464,11 +20595,11 @@ public partial class DespatchQueryModel : PagedQueryContext
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class InboxDespatchQueryModel : DespatchQueryModel
 {
-    
+
     private bool setTakenField;
-    
+
     private bool onlyNewestDespatchesField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool SetTaken
@@ -20482,7 +20613,7 @@ public partial class InboxDespatchQueryModel : DespatchQueryModel
             this.setTakenField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool OnlyNewestDespatches
@@ -20504,13 +20635,13 @@ public partial class InboxDespatchQueryModel : DespatchQueryModel
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class OutboxDespatchQueryModel : DespatchQueryModel
 {
-    
+
     private System.Nullable<System.DateTime> receiptAdviceStartDateField;
-    
+
     private System.Nullable<System.DateTime> receiptAdviceEndDateField;
-    
+
     private bool isOnlyNewReceiptAdviceTakenField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=0)]
     public System.Nullable<System.DateTime> ReceiptAdviceStartDate
@@ -20524,7 +20655,7 @@ public partial class OutboxDespatchQueryModel : DespatchQueryModel
             this.receiptAdviceStartDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=1)]
     public System.Nullable<System.DateTime> ReceiptAdviceEndDate
@@ -20538,7 +20669,7 @@ public partial class OutboxDespatchQueryModel : DespatchQueryModel
             this.receiptAdviceEndDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool IsOnlyNewReceiptAdviceTaken
@@ -20562,35 +20693,35 @@ public partial class OutboxDespatchQueryModel : DespatchQueryModel
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class DespatchListQueryModel : PagedQueryContext
 {
-    
+
     private System.Nullable<System.DateTime> executionStartDateField;
-    
+
     private System.Nullable<System.DateTime> executionEndDateField;
-    
+
     private System.Nullable<System.DateTime> actualDespatchStartDateField;
-    
+
     private System.Nullable<System.DateTime> actualDespatchEndDateField;
-    
+
     private System.Nullable<System.DateTime> createStartDateField;
-    
+
     private System.Nullable<System.DateTime> createEndDateField;
-    
+
     private int[] statusesField;
-    
+
     private string[] despatchIdsField;
-    
+
     private string[] despatchNumbersField;
-    
+
     private System.Nullable<DespatchListSortingColumn> sortColumnField;
-    
+
     private System.Nullable<QuerySortMode> sortModeField;
-    
+
     private System.Nullable<bool> isArchivedField;
-    
+
     private string targetTcknVknField;
-    
+
     private string targetTitleField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=0)]
     public System.Nullable<System.DateTime> ExecutionStartDate
@@ -20604,7 +20735,7 @@ public partial class DespatchListQueryModel : PagedQueryContext
             this.executionStartDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=1)]
     public System.Nullable<System.DateTime> ExecutionEndDate
@@ -20618,7 +20749,7 @@ public partial class DespatchListQueryModel : PagedQueryContext
             this.executionEndDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=2)]
     public System.Nullable<System.DateTime> ActualDespatchStartDate
@@ -20632,7 +20763,7 @@ public partial class DespatchListQueryModel : PagedQueryContext
             this.actualDespatchStartDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=3)]
     public System.Nullable<System.DateTime> ActualDespatchEndDate
@@ -20646,7 +20777,7 @@ public partial class DespatchListQueryModel : PagedQueryContext
             this.actualDespatchEndDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=4)]
     public System.Nullable<System.DateTime> CreateStartDate
@@ -20660,7 +20791,7 @@ public partial class DespatchListQueryModel : PagedQueryContext
             this.createStartDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=5)]
     public System.Nullable<System.DateTime> CreateEndDate
@@ -20674,7 +20805,7 @@ public partial class DespatchListQueryModel : PagedQueryContext
             this.createEndDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Statuses", Order=6)]
     public int[] Statuses
@@ -20688,7 +20819,7 @@ public partial class DespatchListQueryModel : PagedQueryContext
             this.statusesField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("DespatchIds", Order=7)]
     public string[] DespatchIds
@@ -20702,7 +20833,7 @@ public partial class DespatchListQueryModel : PagedQueryContext
             this.despatchIdsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("DespatchNumbers", Order=8)]
     public string[] DespatchNumbers
@@ -20716,7 +20847,7 @@ public partial class DespatchListQueryModel : PagedQueryContext
             this.despatchNumbersField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=9)]
     public System.Nullable<DespatchListSortingColumn> SortColumn
@@ -20730,7 +20861,7 @@ public partial class DespatchListQueryModel : PagedQueryContext
             this.sortColumnField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=10)]
     public System.Nullable<QuerySortMode> SortMode
@@ -20744,7 +20875,7 @@ public partial class DespatchListQueryModel : PagedQueryContext
             this.sortModeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=11)]
     public System.Nullable<bool> IsArchived
@@ -20758,7 +20889,7 @@ public partial class DespatchListQueryModel : PagedQueryContext
             this.isArchivedField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=12)]
     public string TargetTcknVkn
@@ -20772,7 +20903,7 @@ public partial class DespatchListQueryModel : PagedQueryContext
             this.targetTcknVknField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=13)]
     public string TargetTitle
@@ -20793,16 +20924,16 @@ public partial class DespatchListQueryModel : PagedQueryContext
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public enum DespatchListSortingColumn
 {
-    
+
     /// <remarks/>
     Default,
-    
+
     /// <remarks/>
     Id,
-    
+
     /// <remarks/>
     CreateDate,
-    
+
     /// <remarks/>
     ActualDespatchDate,
 }
@@ -20812,13 +20943,13 @@ public enum DespatchListSortingColumn
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public enum QuerySortMode
 {
-    
+
     /// <remarks/>
     Default,
-    
+
     /// <remarks/>
     Ascending,
-    
+
     /// <remarks/>
     Descending,
 }
@@ -20829,9 +20960,9 @@ public enum QuerySortMode
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class InboxDespatchListQueryModel : DespatchListQueryModel
 {
-    
+
     private bool onlyNewestDespatchesField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool OnlyNewestDespatches
@@ -20853,13 +20984,13 @@ public partial class InboxDespatchListQueryModel : DespatchListQueryModel
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class OutboxDespatchListQueryModel : DespatchListQueryModel
 {
-    
+
     private System.Nullable<System.DateTime> receiptAdviceStartDateField;
-    
+
     private System.Nullable<System.DateTime> receiptAdviceEndDateField;
-    
+
     private bool isOnlyNewReceiptAdviceField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=0)]
     public System.Nullable<System.DateTime> ReceiptAdviceStartDate
@@ -20873,7 +21004,7 @@ public partial class OutboxDespatchListQueryModel : DespatchListQueryModel
             this.receiptAdviceStartDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=1)]
     public System.Nullable<System.DateTime> ReceiptAdviceEndDate
@@ -20887,7 +21018,7 @@ public partial class OutboxDespatchListQueryModel : DespatchListQueryModel
             this.receiptAdviceEndDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool IsOnlyNewReceiptAdvice
@@ -20910,9 +21041,9 @@ public partial class OutboxDespatchListQueryModel : DespatchListQueryModel
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class FilterablePagedQueryContext : PagedQueryContext
 {
-    
+
     private string filterField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string Filter
@@ -20934,19 +21065,19 @@ public partial class FilterablePagedQueryContext : PagedQueryContext
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class SystemUserFilterContext : FilterablePagedQueryContext
 {
-    
+
     private System.Nullable<System.DateTime> systemCreateDateBeginField;
-    
+
     private System.Nullable<System.DateTime> systemCreateDateEndField;
-    
+
     private System.Nullable<System.DateTime> firstCreateDateBeginField;
-    
+
     private System.Nullable<System.DateTime> firstCreateDateEndField;
-    
+
     private System.Nullable<System.DateTime> updateDateBeginField;
-    
+
     private System.Nullable<System.DateTime> updateDateEndField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=0)]
     public System.Nullable<System.DateTime> SystemCreateDateBegin
@@ -20960,7 +21091,7 @@ public partial class SystemUserFilterContext : FilterablePagedQueryContext
             this.systemCreateDateBeginField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=1)]
     public System.Nullable<System.DateTime> SystemCreateDateEnd
@@ -20974,7 +21105,7 @@ public partial class SystemUserFilterContext : FilterablePagedQueryContext
             this.systemCreateDateEndField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=2)]
     public System.Nullable<System.DateTime> FirstCreateDateBegin
@@ -20988,7 +21119,7 @@ public partial class SystemUserFilterContext : FilterablePagedQueryContext
             this.firstCreateDateBeginField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=3)]
     public System.Nullable<System.DateTime> FirstCreateDateEnd
@@ -21002,7 +21133,7 @@ public partial class SystemUserFilterContext : FilterablePagedQueryContext
             this.firstCreateDateEndField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=4)]
     public System.Nullable<System.DateTime> UpdateDateBegin
@@ -21016,7 +21147,7 @@ public partial class SystemUserFilterContext : FilterablePagedQueryContext
             this.updateDateBeginField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=5)]
     public System.Nullable<System.DateTime> UpdateDateEnd
@@ -21038,15 +21169,15 @@ public partial class SystemUserFilterContext : FilterablePagedQueryContext
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class ApplicationUsageModel
 {
-    
+
     private string operatingSystemField;
-    
+
     private string additionalData1Field;
-    
+
     private string additionalData2Field;
-    
+
     private string additionalData3Field;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string OperatingSystem
@@ -21060,7 +21191,7 @@ public partial class ApplicationUsageModel
             this.operatingSystemField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public string AdditionalData1
@@ -21074,7 +21205,7 @@ public partial class ApplicationUsageModel
             this.additionalData1Field = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public string AdditionalData2
@@ -21088,7 +21219,7 @@ public partial class ApplicationUsageModel
             this.additionalData2Field = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=3)]
     public string AdditionalData3
@@ -21112,13 +21243,13 @@ public partial class ApplicationUsageModel
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class TokenRequestBase
 {
-    
+
     private System.Nullable<System.DateTime> expiresAtUtcField;
-    
+
     private System.Nullable<System.DateTime> refreshExpiresAtUtcField;
-    
+
     private bool allowRefreshField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=0)]
     public System.Nullable<System.DateTime> ExpiresAtUtc
@@ -21132,7 +21263,7 @@ public partial class TokenRequestBase
             this.expiresAtUtcField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=1)]
     public System.Nullable<System.DateTime> RefreshExpiresAtUtc
@@ -21146,7 +21277,7 @@ public partial class TokenRequestBase
             this.refreshExpiresAtUtcField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public bool AllowRefresh
@@ -21168,9 +21299,9 @@ public partial class TokenRequestBase
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class TokenRefreshRequest : TokenRequestBase
 {
-    
+
     private string refreshTokenField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string RefreshToken
@@ -21192,9 +21323,9 @@ public partial class TokenRefreshRequest : TokenRequestBase
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class TokenRequest : TokenRequestBase
 {
-    
+
     private string claimTextField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string ClaimText
@@ -21216,15 +21347,15 @@ public partial class TokenRequest : TokenRequestBase
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class DocumentAccessInfo
 {
-    
+
     private SystemDocumentType documentTypeField;
-    
+
     private string documentIdField;
-    
+
     private DocumentAccessFileType allowedFileTypesField;
-    
+
     private DocumentAccessFileType fileTypeField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public SystemDocumentType DocumentType
@@ -21238,7 +21369,7 @@ public partial class DocumentAccessInfo
             this.documentTypeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public string DocumentId
@@ -21252,7 +21383,7 @@ public partial class DocumentAccessInfo
             this.documentIdField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public DocumentAccessFileType AllowedFileTypes
@@ -21266,7 +21397,7 @@ public partial class DocumentAccessInfo
             this.allowedFileTypesField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=3)]
     public DocumentAccessFileType FileType
@@ -21287,63 +21418,66 @@ public partial class DocumentAccessInfo
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public enum SystemDocumentType
 {
-    
+
     /// <remarks/>
     Unknown,
-    
+
     /// <remarks/>
     OutboxInvoice,
-    
+
     /// <remarks/>
     Voucher,
-    
+
     /// <remarks/>
     ProducerReceipt,
-    
+
     /// <remarks/>
     InboxInvoice,
-    
+
     /// <remarks/>
     OutboxDespatch,
-    
+
     /// <remarks/>
     InboxDespatch,
-    
+
     /// <remarks/>
     GuestCheck,
-    
+
     /// <remarks/>
     ForeignExchange,
-    
+
     /// <remarks/>
     GibArchive,
-    
+
     /// <remarks/>
     Ticket,
-    
+
     /// <remarks/>
     PassengerList,
-    
+
     /// <remarks/>
     BankReceipt,
-    
+
     /// <remarks/>
     InsuranceCommission,
-    
+
     /// <remarks/>
     Ledger,
-    
+
     /// <remarks/>
     AssetsLedger,
-    
+
     /// <remarks/>
     Reconciliation,
-    
+
     /// <remarks/>
     OkcReport,
-    
+
     /// <remarks/>
     ExpenseReceipt,
+
+    /// <remarks/>
+    InboxVoucher,
 }
 
 /// <remarks/>
@@ -21351,19 +21485,19 @@ public enum SystemDocumentType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public enum DocumentAccessFileType
 {
-    
+
     /// <remarks/>
     All,
-    
+
     /// <remarks/>
     Default,
-    
+
     /// <remarks/>
     Xml,
-    
+
     /// <remarks/>
     Pdf,
-    
+
     /// <remarks/>
     Html,
 }
@@ -21372,17 +21506,2111 @@ public enum DocumentAccessFileType
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class PagedResponseOfUserTempListItem
+{
+
+    private UserTempListItem[] itemsField;
+
+    private int pageIndexField;
+
+    private int pageSizeField;
+
+    private int totalCountField;
+
+    private int totalPagesField;
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute("Items", Order=0)]
+    public UserTempListItem[] Items
+    {
+        get
+        {
+            return this.itemsField;
+        }
+        set
+        {
+            this.itemsField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public int PageIndex
+    {
+        get
+        {
+            return this.pageIndexField;
+        }
+        set
+        {
+            this.pageIndexField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public int PageSize
+    {
+        get
+        {
+            return this.pageSizeField;
+        }
+        set
+        {
+            this.pageSizeField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public int TotalCount
+    {
+        get
+        {
+            return this.totalCountField;
+        }
+        set
+        {
+            this.totalCountField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public int TotalPages
+    {
+        get
+        {
+            return this.totalPagesField;
+        }
+        set
+        {
+            this.totalPagesField = value;
+        }
+    }
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class UserTempListItem : EntityUpdatedHistory
+{
+
+    private string identifierField;
+
+    private string newIdentifierField;
+
+    private string closureDateField;
+
+    private int statusField;
+
+    private string registrationCodeField;
+
+    private string registrationDescriptionField;
+
+    private System.Nullable<System.DateTime> reopenDateField;
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
+    public string Identifier
+    {
+        get
+        {
+            return this.identifierField;
+        }
+        set
+        {
+            this.identifierField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=1)]
+    public string NewIdentifier
+    {
+        get
+        {
+            return this.newIdentifierField;
+        }
+        set
+        {
+            this.newIdentifierField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=2)]
+    public string ClosureDate
+    {
+        get
+        {
+            return this.closureDateField;
+        }
+        set
+        {
+            this.closureDateField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=3)]
+    public int Status
+    {
+        get
+        {
+            return this.statusField;
+        }
+        set
+        {
+            this.statusField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=4)]
+    public string RegistrationCode
+    {
+        get
+        {
+            return this.registrationCodeField;
+        }
+        set
+        {
+            this.registrationCodeField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=5)]
+    public string RegistrationDescription
+    {
+        get
+        {
+            return this.registrationDescriptionField;
+        }
+        set
+        {
+            this.registrationDescriptionField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=6)]
+    public System.Nullable<System.DateTime> ReopenDate
+    {
+        get
+        {
+            return this.reopenDateField;
+        }
+        set
+        {
+            this.reopenDateField = value;
+        }
+    }
+}
+
+/// <remarks/>
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(UserTempListItem))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SystemUser))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CompanyBaseEntity))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerServiceStatus))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerWithoutServiceInformation))]
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public abstract partial class EntityUpdatedHistory : EntityCreateHistory
+{
+}
+
+/// <remarks/>
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EntityUpdatedHistory))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(UserTempListItem))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SystemUser))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CompanyBaseEntity))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerServiceStatus))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerWithoutServiceInformation))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(UserAccessToken))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ProductInformationRequest))]
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public abstract partial class EntityCreateHistory : EntityBaseInt
+{
+}
+
+/// <remarks/>
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SystemUserAlias))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SystemUserDefinition))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerCreditInfo))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EntityCreateHistory))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EntityUpdatedHistory))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(UserTempListItem))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SystemUser))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CompanyBaseEntity))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerServiceStatus))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerWithoutServiceInformation))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(UserAccessToken))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ProductInformationRequest))]
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class EntityBaseInt : EntityBase
+{
+}
+
+/// <remarks/>
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EntityBaseInt))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SystemUserAlias))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SystemUserDefinition))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerCreditInfo))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EntityCreateHistory))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(EntityUpdatedHistory))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(UserTempListItem))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(SystemUser))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CompanyBaseEntity))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerServiceStatus))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerWithoutServiceInformation))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(UserAccessToken))]
+[System.Xml.Serialization.XmlIncludeAttribute(typeof(ProductInformationRequest))]
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class EntityBase
+{
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class SystemUserAlias : EntityBaseInt
+{
+
+    private string aliasField;
+
+    private int typeField;
+
+    private string systemCreateDateField;
+
+    private string systemDeleteDateField;
+
+    private bool enabledField;
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public string Alias
+    {
+        get
+        {
+            return this.aliasField;
+        }
+        set
+        {
+            this.aliasField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public int Type
+    {
+        get
+        {
+            return this.typeField;
+        }
+        set
+        {
+            this.typeField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public string SystemCreateDate
+    {
+        get
+        {
+            return this.systemCreateDateField;
+        }
+        set
+        {
+            this.systemCreateDateField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public string SystemDeleteDate
+    {
+        get
+        {
+            return this.systemDeleteDateField;
+        }
+        set
+        {
+            this.systemDeleteDateField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public bool Enabled
+    {
+        get
+        {
+            return this.enabledField;
+        }
+        set
+        {
+            this.enabledField = value;
+        }
+    }
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class SystemUserDefinition : EntityBaseInt
+{
+
+    private System.DateTime createDateUtcField;
+
+    private string identifierField;
+
+    private string titleField;
+
+    private string typeField;
+
+    private string systemCreateDateField;
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public System.DateTime CreateDateUtc
+    {
+        get
+        {
+            return this.createDateUtcField;
+        }
+        set
+        {
+            this.createDateUtcField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public string Identifier
+    {
+        get
+        {
+            return this.identifierField;
+        }
+        set
+        {
+            this.identifierField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public string Title
+    {
+        get
+        {
+            return this.titleField;
+        }
+        set
+        {
+            this.titleField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public string Type
+    {
+        get
+        {
+            return this.typeField;
+        }
+        set
+        {
+            this.typeField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public string SystemCreateDate
+    {
+        get
+        {
+            return this.systemCreateDateField;
+        }
+        set
+        {
+            this.systemCreateDateField = value;
+        }
+    }
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class CustomerCreditInfo : EntityBaseInt
+{
+
+    private string vknTcknField;
+
+    private string productField;
+
+    private int typeIdField;
+
+    private System.Nullable<System.DateTime> contractStartDateField;
+
+    private System.Nullable<System.DateTime> contractEndDateField;
+
+    private int creditsField;
+
+    private System.Nullable<System.DateTime> maxFreeDateField;
+
+    private int lastBuyedQuantityField;
+
+    private bool isNeedToBuyField;
+
+    private bool isPrepaidField;
+
+    private int tunedUsageField;
+
+    private int calculatedCreditsField;
+
+    private QuantityUnitType quantityUnitEnumField;
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
+    public string VknTckn
+    {
+        get
+        {
+            return this.vknTcknField;
+        }
+        set
+        {
+            this.vknTcknField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=1)]
+    public string Product
+    {
+        get
+        {
+            return this.productField;
+        }
+        set
+        {
+            this.productField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=2)]
+    public int TypeId
+    {
+        get
+        {
+            return this.typeIdField;
+        }
+        set
+        {
+            this.typeIdField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=3)]
+    public System.Nullable<System.DateTime> ContractStartDate
+    {
+        get
+        {
+            return this.contractStartDateField;
+        }
+        set
+        {
+            this.contractStartDateField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=4)]
+    public System.Nullable<System.DateTime> ContractEndDate
+    {
+        get
+        {
+            return this.contractEndDateField;
+        }
+        set
+        {
+            this.contractEndDateField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=5)]
+    public int Credits
+    {
+        get
+        {
+            return this.creditsField;
+        }
+        set
+        {
+            this.creditsField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=6)]
+    public System.Nullable<System.DateTime> MaxFreeDate
+    {
+        get
+        {
+            return this.maxFreeDateField;
+        }
+        set
+        {
+            this.maxFreeDateField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=7)]
+    public int LastBuyedQuantity
+    {
+        get
+        {
+            return this.lastBuyedQuantityField;
+        }
+        set
+        {
+            this.lastBuyedQuantityField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=8)]
+    public bool IsNeedToBuy
+    {
+        get
+        {
+            return this.isNeedToBuyField;
+        }
+        set
+        {
+            this.isNeedToBuyField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=9)]
+    public bool IsPrepaid
+    {
+        get
+        {
+            return this.isPrepaidField;
+        }
+        set
+        {
+            this.isPrepaidField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=10)]
+    public int TunedUsage
+    {
+        get
+        {
+            return this.tunedUsageField;
+        }
+        set
+        {
+            this.tunedUsageField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=11)]
+    public int CalculatedCredits
+    {
+        get
+        {
+            return this.calculatedCreditsField;
+        }
+        set
+        {
+            this.calculatedCreditsField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=12)]
+    public QuantityUnitType QuantityUnitEnum
+    {
+        get
+        {
+            return this.quantityUnitEnumField;
+        }
+        set
+        {
+            this.quantityUnitEnumField = value;
+        }
+    }
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public enum QuantityUnitType
+{
+
+    /// <remarks/>
+    Adet,
+
+    /// <remarks/>
+    Sayfa,
+
+    /// <remarks/>
+    GB,
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class UserAccessToken : EntityCreateHistory
+{
+
+    private string tokenField;
+
+    private System.DateTime expiresAtUtcField;
+
+    private string claimTextField;
+
+    private string refreshTokenField;
+
+    private System.Nullable<System.DateTime> refreshExpiresAtUtcField;
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
+    public string Token
+    {
+        get
+        {
+            return this.tokenField;
+        }
+        set
+        {
+            this.tokenField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=1)]
+    public System.DateTime ExpiresAtUtc
+    {
+        get
+        {
+            return this.expiresAtUtcField;
+        }
+        set
+        {
+            this.expiresAtUtcField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=2)]
+    public string ClaimText
+    {
+        get
+        {
+            return this.claimTextField;
+        }
+        set
+        {
+            this.claimTextField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=3)]
+    public string RefreshToken
+    {
+        get
+        {
+            return this.refreshTokenField;
+        }
+        set
+        {
+            this.refreshTokenField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=4)]
+    public System.Nullable<System.DateTime> RefreshExpiresAtUtc
+    {
+        get
+        {
+            return this.refreshExpiresAtUtcField;
+        }
+        set
+        {
+            this.refreshExpiresAtUtcField = value;
+        }
+    }
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class ProductInformationRequest : EntityCreateHistory
+{
+
+    private ProductType productTypeEnumField;
+
+    private System.Nullable<System.DateTime> dateField;
+
+    private string nameField;
+
+    private string phoneNumberField;
+
+    private string emailAddressField;
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
+    public ProductType ProductTypeEnum
+    {
+        get
+        {
+            return this.productTypeEnumField;
+        }
+        set
+        {
+            this.productTypeEnumField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=1)]
+    public System.Nullable<System.DateTime> Date
+    {
+        get
+        {
+            return this.dateField;
+        }
+        set
+        {
+            this.dateField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=2)]
+    public string Name
+    {
+        get
+        {
+            return this.nameField;
+        }
+        set
+        {
+            this.nameField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=3)]
+    public string PhoneNumber
+    {
+        get
+        {
+            return this.phoneNumberField;
+        }
+        set
+        {
+            this.phoneNumberField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=4)]
+    public string EmailAddress
+    {
+        get
+        {
+            return this.emailAddressField;
+        }
+        set
+        {
+            this.emailAddressField = value;
+        }
+    }
+}
+
+/// <remarks/>
+[System.FlagsAttribute()]
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public enum ProductType
+{
+
+    /// <remarks/>
+    eInvoice = 1,
+
+    /// <remarks/>
+    eArchive = 2,
+
+    /// <remarks/>
+    eDespatch = 4,
+
+    /// <remarks/>
+    eMM = 8,
+
+    /// <remarks/>
+    eSMM = 16,
+
+    /// <remarks/>
+    gibArchiveInvoice = 32,
+
+    /// <remarks/>
+    eLedger = 64,
+
+    /// <remarks/>
+    eForeignExchange = 128,
+
+    /// <remarks/>
+    eGuestCheck = 256,
+
+    /// <remarks/>
+    eInsuranceCommission = 512,
+
+    /// <remarks/>
+    PreAccounting = 1024,
+
+    /// <remarks/>
+    eBankReceipt = 2048,
+
+    /// <remarks/>
+    eAssetsLedger = 4096,
+
+    /// <remarks/>
+    eExpenseReceipt = 8192,
+
+    /// <remarks/>
+    eTicket = 16384,
+
+    /// <remarks/>
+    ePassengerList = 32768,
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class SystemUser : EntityUpdatedHistory
+{
+
+    private string identifierField;
+
+    private string postboxAliasField;
+
+    private string senderboxAliasField;
+
+    private string titleField;
+
+    private string typeField;
+
+    private string systemCreateDateField;
+
+    private string firstCreateDateField;
+
+    private bool enabledField;
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public string Identifier
+    {
+        get
+        {
+            return this.identifierField;
+        }
+        set
+        {
+            this.identifierField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public string PostboxAlias
+    {
+        get
+        {
+            return this.postboxAliasField;
+        }
+        set
+        {
+            this.postboxAliasField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public string SenderboxAlias
+    {
+        get
+        {
+            return this.senderboxAliasField;
+        }
+        set
+        {
+            this.senderboxAliasField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public string Title
+    {
+        get
+        {
+            return this.titleField;
+        }
+        set
+        {
+            this.titleField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public string Type
+    {
+        get
+        {
+            return this.typeField;
+        }
+        set
+        {
+            this.typeField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public string SystemCreateDate
+    {
+        get
+        {
+            return this.systemCreateDateField;
+        }
+        set
+        {
+            this.systemCreateDateField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public string FirstCreateDate
+    {
+        get
+        {
+            return this.firstCreateDateField;
+        }
+        set
+        {
+            this.firstCreateDateField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public bool Enabled
+    {
+        get
+        {
+            return this.enabledField;
+        }
+        set
+        {
+            this.enabledField = value;
+        }
+    }
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class CompanyBaseEntity : EntityUpdatedHistory
+{
+
+    private string branchNameField;
+
+    private string branchNoField;
+
+    private string businessDescriptionField;
+
+    private string emailField;
+
+    private string faxNumberField;
+
+    private int fiscalYearMonthField;
+
+    private string phoneNumberField;
+
+    private PhoneType phoneTypeEnumField;
+
+    private System.Nullable<System.DateTime> ledgerStartDateField;
+
+    private int ledgerMasterCounterField;
+
+    private int ledgerDetailCounterField;
+
+    private int ledgerDocumentIdField;
+
+    private int ledgerSendingPeriodField;
+
+    private System.Nullable<System.DateTime> assetsLedgerStartDateField;
+
+    private int assetsLedgerMasterCounterField;
+
+    private int assetsLedgerDetailCounterField;
+
+    private int assetsLedgerDocumentIdField;
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
+    public string BranchName
+    {
+        get
+        {
+            return this.branchNameField;
+        }
+        set
+        {
+            this.branchNameField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=1)]
+    public string BranchNo
+    {
+        get
+        {
+            return this.branchNoField;
+        }
+        set
+        {
+            this.branchNoField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=2)]
+    public string BusinessDescription
+    {
+        get
+        {
+            return this.businessDescriptionField;
+        }
+        set
+        {
+            this.businessDescriptionField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=3)]
+    public string Email
+    {
+        get
+        {
+            return this.emailField;
+        }
+        set
+        {
+            this.emailField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=4)]
+    public string FaxNumber
+    {
+        get
+        {
+            return this.faxNumberField;
+        }
+        set
+        {
+            this.faxNumberField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=5)]
+    public int FiscalYearMonth
+    {
+        get
+        {
+            return this.fiscalYearMonthField;
+        }
+        set
+        {
+            this.fiscalYearMonthField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=6)]
+    public string PhoneNumber
+    {
+        get
+        {
+            return this.phoneNumberField;
+        }
+        set
+        {
+            this.phoneNumberField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=7)]
+    public PhoneType PhoneTypeEnum
+    {
+        get
+        {
+            return this.phoneTypeEnumField;
+        }
+        set
+        {
+            this.phoneTypeEnumField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=8)]
+    public System.Nullable<System.DateTime> LedgerStartDate
+    {
+        get
+        {
+            return this.ledgerStartDateField;
+        }
+        set
+        {
+            this.ledgerStartDateField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=9)]
+    public int LedgerMasterCounter
+    {
+        get
+        {
+            return this.ledgerMasterCounterField;
+        }
+        set
+        {
+            this.ledgerMasterCounterField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=10)]
+    public int LedgerDetailCounter
+    {
+        get
+        {
+            return this.ledgerDetailCounterField;
+        }
+        set
+        {
+            this.ledgerDetailCounterField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=11)]
+    public int LedgerDocumentId
+    {
+        get
+        {
+            return this.ledgerDocumentIdField;
+        }
+        set
+        {
+            this.ledgerDocumentIdField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=12)]
+    public int LedgerSendingPeriod
+    {
+        get
+        {
+            return this.ledgerSendingPeriodField;
+        }
+        set
+        {
+            this.ledgerSendingPeriodField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=13)]
+    public System.Nullable<System.DateTime> AssetsLedgerStartDate
+    {
+        get
+        {
+            return this.assetsLedgerStartDateField;
+        }
+        set
+        {
+            this.assetsLedgerStartDateField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=14)]
+    public int AssetsLedgerMasterCounter
+    {
+        get
+        {
+            return this.assetsLedgerMasterCounterField;
+        }
+        set
+        {
+            this.assetsLedgerMasterCounterField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=15)]
+    public int AssetsLedgerDetailCounter
+    {
+        get
+        {
+            return this.assetsLedgerDetailCounterField;
+        }
+        set
+        {
+            this.assetsLedgerDetailCounterField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=16)]
+    public int AssetsLedgerDocumentId
+    {
+        get
+        {
+            return this.assetsLedgerDocumentIdField;
+        }
+        set
+        {
+            this.assetsLedgerDocumentIdField = value;
+        }
+    }
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public enum PhoneType
+{
+
+    /// <remarks/>
+    Bookkeeper,
+
+    /// <remarks/>
+    Controller,
+
+    /// <remarks/>
+    Direct,
+
+    /// <remarks/>
+    Fax,
+
+    /// <remarks/>
+    InvestorRelations,
+
+    /// <remarks/>
+    Main,
+
+    /// <remarks/>
+    Switchboard,
+
+    /// <remarks/>
+    Other,
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class CustomerServiceStatus : EntityUpdatedHistory
+{
+
+    private CustomerServiceType serviceTypeEnumField;
+
+    private CustomerStatus statusEnumField;
+
+    private System.Nullable<System.DateTime> lastActivatedDateUtcField;
+
+    private System.Nullable<System.DateTime> lastDeactivatedDateUtcField;
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
+    public CustomerServiceType ServiceTypeEnum
+    {
+        get
+        {
+            return this.serviceTypeEnumField;
+        }
+        set
+        {
+            this.serviceTypeEnumField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=1)]
+    public CustomerStatus StatusEnum
+    {
+        get
+        {
+            return this.statusEnumField;
+        }
+        set
+        {
+            this.statusEnumField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=2)]
+    public System.Nullable<System.DateTime> LastActivatedDateUtc
+    {
+        get
+        {
+            return this.lastActivatedDateUtcField;
+        }
+        set
+        {
+            this.lastActivatedDateUtcField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=3)]
+    public System.Nullable<System.DateTime> LastDeactivatedDateUtc
+    {
+        get
+        {
+            return this.lastDeactivatedDateUtcField;
+        }
+        set
+        {
+            this.lastDeactivatedDateUtcField = value;
+        }
+    }
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public enum CustomerServiceType
+{
+
+    /// <remarks/>
+    EInvoice,
+
+    /// <remarks/>
+    SubscriveArchive,
+
+    /// <remarks/>
+    EArchive,
+
+    /// <remarks/>
+    ETicket,
+
+    /// <remarks/>
+    EArchiveArchive,
+
+    /// <remarks/>
+    EDespatch,
+
+    /// <remarks/>
+    EDespatchArchive,
+
+    /// <remarks/>
+    EseVoucher,
+
+    /// <remarks/>
+    EpReceipt,
+
+    /// <remarks/>
+    EseVoucherArchive,
+
+    /// <remarks/>
+    EpReceiptArchive,
+
+    /// <remarks/>
+    ERevenue_Old,
+
+    /// <remarks/>
+    ERevenue_New,
+
+    /// <remarks/>
+    ELedger,
+
+    /// <remarks/>
+    ELedgerArchive,
+
+    /// <remarks/>
+    ELedgerVip,
+
+    /// <remarks/>
+    Reconciliation,
+
+    /// <remarks/>
+    GuestCheck,
+
+    /// <remarks/>
+    ForeignExchange,
+
+    /// <remarks/>
+    GibArchive,
+
+    /// <remarks/>
+    EBReceipt,
+
+    /// <remarks/>
+    PreAccounting,
+
+    /// <remarks/>
+    LucaIntegration,
+
+    /// <remarks/>
+    InsuranceCommission,
+
+    /// <remarks/>
+    DocumentAccess,
+
+    /// <remarks/>
+    ExpenseReceipt,
+
+    /// <remarks/>
+    EAssetsLedger,
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public enum CustomerStatus
+{
+
+    /// <remarks/>
+    Passive,
+
+    /// <remarks/>
+    WaitingForActive,
+
+    /// <remarks/>
+    Active,
+
+    /// <remarks/>
+    WaitingForPassive,
+
+    /// <remarks/>
+    Invalid,
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class CustomerWithoutServiceInformation : EntityUpdatedHistory
+{
+
+    private string nameField;
+
+    private string vkTckNoField;
+
+    private string registerNumberField;
+
+    private string mersisNoField;
+
+    private CustomerType typeEnumField;
+
+    private string taxOfficeField;
+
+    private CustomerOwnerType ownerTypeEnumField;
+
+    private string webSiteField;
+
+    private string addressCountryField;
+
+    private string addressCityField;
+
+    private string addressSubDivisionNameField;
+
+    private string addressStreetNameField;
+
+    private string addressStreetName2Field;
+
+    private string addressBuildingNameField;
+
+    private string addressBuildingNumberField;
+
+    private string addressRoomField;
+
+    private string addressPostalZoneField;
+
+    private string addressRegionField;
+
+    private string surnameField;
+
+    private string middleNameField;
+
+    private string nameSuffixField;
+
+    private string titleField;
+
+    private string contactNameField;
+
+    private string contactPhoneField;
+
+    private string contactEmailField;
+
+    private int parentCustomerField;
+
+    private int sourceTypeField;
+
+    private CustomerSourceType sourceTypeEnumField;
+
+    private int agentIdField;
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
+    public string Name
+    {
+        get
+        {
+            return this.nameField;
+        }
+        set
+        {
+            this.nameField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=1)]
+    public string VkTckNo
+    {
+        get
+        {
+            return this.vkTckNoField;
+        }
+        set
+        {
+            this.vkTckNoField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=2)]
+    public string RegisterNumber
+    {
+        get
+        {
+            return this.registerNumberField;
+        }
+        set
+        {
+            this.registerNumberField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=3)]
+    public string MersisNo
+    {
+        get
+        {
+            return this.mersisNoField;
+        }
+        set
+        {
+            this.mersisNoField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=4)]
+    public CustomerType TypeEnum
+    {
+        get
+        {
+            return this.typeEnumField;
+        }
+        set
+        {
+            this.typeEnumField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=5)]
+    public string TaxOffice
+    {
+        get
+        {
+            return this.taxOfficeField;
+        }
+        set
+        {
+            this.taxOfficeField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=6)]
+    public CustomerOwnerType OwnerTypeEnum
+    {
+        get
+        {
+            return this.ownerTypeEnumField;
+        }
+        set
+        {
+            this.ownerTypeEnumField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=7)]
+    public string WebSite
+    {
+        get
+        {
+            return this.webSiteField;
+        }
+        set
+        {
+            this.webSiteField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=8)]
+    public string AddressCountry
+    {
+        get
+        {
+            return this.addressCountryField;
+        }
+        set
+        {
+            this.addressCountryField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=9)]
+    public string AddressCity
+    {
+        get
+        {
+            return this.addressCityField;
+        }
+        set
+        {
+            this.addressCityField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=10)]
+    public string AddressSubDivisionName
+    {
+        get
+        {
+            return this.addressSubDivisionNameField;
+        }
+        set
+        {
+            this.addressSubDivisionNameField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=11)]
+    public string AddressStreetName
+    {
+        get
+        {
+            return this.addressStreetNameField;
+        }
+        set
+        {
+            this.addressStreetNameField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=12)]
+    public string AddressStreetName2
+    {
+        get
+        {
+            return this.addressStreetName2Field;
+        }
+        set
+        {
+            this.addressStreetName2Field = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=13)]
+    public string AddressBuildingName
+    {
+        get
+        {
+            return this.addressBuildingNameField;
+        }
+        set
+        {
+            this.addressBuildingNameField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=14)]
+    public string AddressBuildingNumber
+    {
+        get
+        {
+            return this.addressBuildingNumberField;
+        }
+        set
+        {
+            this.addressBuildingNumberField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=15)]
+    public string AddressRoom
+    {
+        get
+        {
+            return this.addressRoomField;
+        }
+        set
+        {
+            this.addressRoomField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=16)]
+    public string AddressPostalZone
+    {
+        get
+        {
+            return this.addressPostalZoneField;
+        }
+        set
+        {
+            this.addressPostalZoneField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=17)]
+    public string AddressRegion
+    {
+        get
+        {
+            return this.addressRegionField;
+        }
+        set
+        {
+            this.addressRegionField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=18)]
+    public string Surname
+    {
+        get
+        {
+            return this.surnameField;
+        }
+        set
+        {
+            this.surnameField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=19)]
+    public string MiddleName
+    {
+        get
+        {
+            return this.middleNameField;
+        }
+        set
+        {
+            this.middleNameField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=20)]
+    public string NameSuffix
+    {
+        get
+        {
+            return this.nameSuffixField;
+        }
+        set
+        {
+            this.nameSuffixField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=21)]
+    public string Title
+    {
+        get
+        {
+            return this.titleField;
+        }
+        set
+        {
+            this.titleField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=22)]
+    public string ContactName
+    {
+        get
+        {
+            return this.contactNameField;
+        }
+        set
+        {
+            this.contactNameField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=23)]
+    public string ContactPhone
+    {
+        get
+        {
+            return this.contactPhoneField;
+        }
+        set
+        {
+            this.contactPhoneField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=24)]
+    public string ContactEmail
+    {
+        get
+        {
+            return this.contactEmailField;
+        }
+        set
+        {
+            this.contactEmailField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=25)]
+    public int ParentCustomer
+    {
+        get
+        {
+            return this.parentCustomerField;
+        }
+        set
+        {
+            this.parentCustomerField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=26)]
+    public int SourceType
+    {
+        get
+        {
+            return this.sourceTypeField;
+        }
+        set
+        {
+            this.sourceTypeField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=27)]
+    public CustomerSourceType SourceTypeEnum
+    {
+        get
+        {
+            return this.sourceTypeEnumField;
+        }
+        set
+        {
+            this.sourceTypeEnumField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=28)]
+    public int AgentId
+    {
+        get
+        {
+            return this.agentIdField;
+        }
+        set
+        {
+            this.agentIdField = value;
+        }
+    }
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public enum CustomerType
+{
+
+    /// <remarks/>
+    Enterprise,
+
+    /// <remarks/>
+    Person,
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public enum CustomerOwnerType
+{
+
+    /// <remarks/>
+    Government,
+
+    /// <remarks/>
+    Private,
+
+    /// <remarks/>
+    Vuk507Government,
+
+    /// <remarks/>
+    Vuk507Private,
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public enum CustomerSourceType
+{
+
+    /// <remarks/>
+    Default,
+
+    /// <remarks/>
+    eBelge,
+
+    /// <remarks/>
+    Hepsiburada,
+
+    /// <remarks/>
+    Trendyol,
+
+    /// <remarks/>
+    K_01,
+
+    /// <remarks/>
+    K_02,
+
+    /// <remarks/>
+    K_03,
+
+    /// <remarks/>
+    Paynet,
+
+    /// <remarks/>
+    KiviPavo507,
+
+    /// <remarks/>
+    Odeal507,
+
+    /// <remarks/>
+    Pavo507,
+
+    /// <remarks/>
+    EmlakKivi507,
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class EnvelopeData
 {
-    
+
     private byte[] envelopeField;
-    
+
     private EnvelopeStatus statusField;
-    
+
     private int statusCodeField;
-    
+
     private string envelopeIdentifierField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=0)]
     public byte[] Envelope
@@ -21396,7 +23624,7 @@ public partial class EnvelopeData
             this.envelopeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public EnvelopeStatus Status
@@ -21410,7 +23638,7 @@ public partial class EnvelopeData
             this.statusField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public int StatusCode
@@ -21424,7 +23652,7 @@ public partial class EnvelopeData
             this.statusCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string EnvelopeIdentifier
@@ -21445,124 +23673,124 @@ public partial class EnvelopeData
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public enum EnvelopeStatus
 {
-    
+
     /// <remarks/>
     NoEnvelope,
-    
+
     /// <remarks/>
     Preparing,
-    
+
     /// <remarks/>
     EnvelopIsQueued,
-    
+
     /// <remarks/>
     EnvelopIsProcessing,
-    
+
     /// <remarks/>
     FileIsNotZip,
-    
+
     /// <remarks/>
     InvalidEnvelopIdLength,
-    
+
     /// <remarks/>
     EnvelopCouldNotCopiedFromArchive,
-    
+
     /// <remarks/>
     CouldNotOpenZip,
-    
+
     /// <remarks/>
     ZipIsEmpty,
-    
+
     /// <remarks/>
     FileIsNotXml,
-    
+
     /// <remarks/>
     EnvelopeIdAndXmlNameMustBeSame,
-    
+
     /// <remarks/>
     CouldNotParseDocument,
-    
+
     /// <remarks/>
     EnvelopeIdNotFound,
-    
+
     /// <remarks/>
     EnvelopeIdAndZipNameMustBeSame,
-    
+
     /// <remarks/>
     InvalidVersion,
-    
+
     /// <remarks/>
     SchematronCheckFailed,
-    
+
     /// <remarks/>
     XmlSchemaCheckFailed,
-    
+
     /// <remarks/>
     CouldNotTakeTcknVknForSigner,
-    
+
     /// <remarks/>
     CouldNotSaveSigniture,
-    
+
     /// <remarks/>
     EnvelopeIdIsAlreadyUsed,
-    
+
     /// <remarks/>
     EnvelopeContainsIdIsAlreadyUsed,
-    
+
     /// <remarks/>
     CouldNotCheckPermission,
-    
+
     /// <remarks/>
     DoesNotHaveSenderUnitPermission,
-    
+
     /// <remarks/>
     DoesNotHavePostBoxPermission,
-    
+
     /// <remarks/>
     CouldNotCheckSignPermission,
-    
+
     /// <remarks/>
     SignerHasNoPermission,
-    
+
     /// <remarks/>
     IllegalSign,
-    
+
     /// <remarks/>
     CouldNotCheckAddress,
-    
+
     /// <remarks/>
     AddressNotFound,
-    
+
     /// <remarks/>
     DoesNotHaveEntegratorApplication,
-    
+
     /// <remarks/>
     CouldNotPrepareSystemResponse,
-    
+
     /// <remarks/>
     SystemError,
-    
+
     /// <remarks/>
     EnvelopedProcessSuccessfully,
-    
+
     /// <remarks/>
     CouldNotSendDocumentToTheAddress,
-    
+
     /// <remarks/>
     DocumentSendingFailedWillNotRetry,
-    
+
     /// <remarks/>
     TargetDoesNotSendSystemResponse,
-    
+
     /// <remarks/>
     TargetSendFailedSystemResponse,
-    
+
     /// <remarks/>
     InvoiceLinkedToCancel,
-    
+
     /// <remarks/>
     CompletedSuccessfully,
-    
+
     /// <remarks/>
     CouldNotFindEnvelopeId,
 }
@@ -21573,11 +23801,11 @@ public enum EnvelopeStatus
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class InboxReceiptAdviceDataInfo
 {
-    
+
     private InboxReceiptAdviceListItem itemField;
-    
+
     private byte[] dataField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public InboxReceiptAdviceListItem Item
@@ -21591,7 +23819,7 @@ public partial class InboxReceiptAdviceDataInfo
             this.itemField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=1)]
     public byte[] Data
@@ -21613,25 +23841,25 @@ public partial class InboxReceiptAdviceDataInfo
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class InboxReceiptAdviceListItem
 {
-    
+
     private string documentIdField;
-    
+
     private string envelopeIdentifierField;
-    
+
     private string despatchDocumentIdField;
-    
+
     private string despatchNumberField;
-    
+
     private System.Nullable<System.DateTime> issueDateField;
-    
+
     private System.Nullable<System.DateTime> createDateUtcField;
-    
+
     private bool isNewField;
-    
+
     private bool isSeenField;
-    
+
     private string receiptAdviceNumberField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string DocumentId
@@ -21645,7 +23873,7 @@ public partial class InboxReceiptAdviceListItem
             this.documentIdField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public string EnvelopeIdentifier
@@ -21659,7 +23887,7 @@ public partial class InboxReceiptAdviceListItem
             this.envelopeIdentifierField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public string DespatchDocumentId
@@ -21673,7 +23901,7 @@ public partial class InboxReceiptAdviceListItem
             this.despatchDocumentIdField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=3)]
     public string DespatchNumber
@@ -21687,7 +23915,7 @@ public partial class InboxReceiptAdviceListItem
             this.despatchNumberField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=4)]
     public System.Nullable<System.DateTime> IssueDate
@@ -21701,7 +23929,7 @@ public partial class InboxReceiptAdviceListItem
             this.issueDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=5)]
     public System.Nullable<System.DateTime> CreateDateUtc
@@ -21715,7 +23943,7 @@ public partial class InboxReceiptAdviceListItem
             this.createDateUtcField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public bool IsNew
@@ -21729,7 +23957,7 @@ public partial class InboxReceiptAdviceListItem
             this.isNewField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=7)]
     public bool IsSeen
@@ -21743,7 +23971,7 @@ public partial class InboxReceiptAdviceListItem
             this.isSeenField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=8)]
     public string ReceiptAdviceNumber
@@ -21765,17 +23993,17 @@ public partial class InboxReceiptAdviceListItem
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class PagedResponseOfInboxReceiptAdviceDataInfo
 {
-    
+
     private InboxReceiptAdviceDataInfo[] itemsField;
-    
+
     private int pageIndexField;
-    
+
     private int pageSizeField;
-    
+
     private int totalCountField;
-    
+
     private int totalPagesField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Items", Order=0)]
     public InboxReceiptAdviceDataInfo[] Items
@@ -21789,7 +24017,7 @@ public partial class PagedResponseOfInboxReceiptAdviceDataInfo
             this.itemsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int PageIndex
@@ -21803,7 +24031,7 @@ public partial class PagedResponseOfInboxReceiptAdviceDataInfo
             this.pageIndexField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int PageSize
@@ -21817,7 +24045,7 @@ public partial class PagedResponseOfInboxReceiptAdviceDataInfo
             this.pageSizeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int TotalCount
@@ -21831,7 +24059,7 @@ public partial class PagedResponseOfInboxReceiptAdviceDataInfo
             this.totalCountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int TotalPages
@@ -21853,11 +24081,11 @@ public partial class PagedResponseOfInboxReceiptAdviceDataInfo
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class InboxReceiptAdviceInfo
 {
-    
+
     private InboxReceiptAdviceListItem itemField;
-    
+
     private ReceiptAdviceType receiptAdviceField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public InboxReceiptAdviceListItem Item
@@ -21871,7 +24099,7 @@ public partial class InboxReceiptAdviceInfo
             this.itemField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public ReceiptAdviceType ReceiptAdvice
@@ -21893,17 +24121,17 @@ public partial class InboxReceiptAdviceInfo
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class PagedResponseOfInboxReceiptAdviceInfo
 {
-    
+
     private InboxReceiptAdviceInfo[] itemsField;
-    
+
     private int pageIndexField;
-    
+
     private int pageSizeField;
-    
+
     private int totalCountField;
-    
+
     private int totalPagesField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Items", Order=0)]
     public InboxReceiptAdviceInfo[] Items
@@ -21917,7 +24145,7 @@ public partial class PagedResponseOfInboxReceiptAdviceInfo
             this.itemsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int PageIndex
@@ -21931,7 +24159,7 @@ public partial class PagedResponseOfInboxReceiptAdviceInfo
             this.pageIndexField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int PageSize
@@ -21945,7 +24173,7 @@ public partial class PagedResponseOfInboxReceiptAdviceInfo
             this.pageSizeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int TotalCount
@@ -21959,7 +24187,7 @@ public partial class PagedResponseOfInboxReceiptAdviceInfo
             this.totalCountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int TotalPages
@@ -21981,17 +24209,17 @@ public partial class PagedResponseOfInboxReceiptAdviceInfo
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class PagedResponseOfInboxReceiptAdviceListItem
 {
-    
+
     private InboxReceiptAdviceListItem[] itemsField;
-    
+
     private int pageIndexField;
-    
+
     private int pageSizeField;
-    
+
     private int totalCountField;
-    
+
     private int totalPagesField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Items", Order=0)]
     public InboxReceiptAdviceListItem[] Items
@@ -22005,7 +24233,7 @@ public partial class PagedResponseOfInboxReceiptAdviceListItem
             this.itemsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int PageIndex
@@ -22019,7 +24247,7 @@ public partial class PagedResponseOfInboxReceiptAdviceListItem
             this.pageIndexField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int PageSize
@@ -22033,7 +24261,7 @@ public partial class PagedResponseOfInboxReceiptAdviceListItem
             this.pageSizeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int TotalCount
@@ -22047,7 +24275,7 @@ public partial class PagedResponseOfInboxReceiptAdviceListItem
             this.totalCountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int TotalPages
@@ -22067,17 +24295,57 @@ public partial class PagedResponseOfInboxReceiptAdviceListItem
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class PdfData
+{
+
+    private byte[] dataField;
+
+    private bool isDefaultXsltUsedField;
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=0)]
+    public byte[] Data
+    {
+        get
+        {
+            return this.dataField;
+        }
+        set
+        {
+            this.dataField = value;
+        }
+    }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=1)]
+    public bool IsDefaultXsltUsed
+    {
+        get
+        {
+            return this.isDefaultXsltUsedField;
+        }
+        set
+        {
+            this.isDefaultXsltUsedField = value;
+        }
+    }
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class ReceiptAdviceStatusInfo
 {
-    
+
     private ReceiptAdviceStatus statusField;
-    
+
     private int statusCodeField;
-    
+
     private string despatchIdField;
-    
+
     private string messageField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public ReceiptAdviceStatus Status
@@ -22091,7 +24359,7 @@ public partial class ReceiptAdviceStatusInfo
             this.statusField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int StatusCode
@@ -22105,7 +24373,7 @@ public partial class ReceiptAdviceStatusInfo
             this.statusCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string DespatchId
@@ -22119,7 +24387,7 @@ public partial class ReceiptAdviceStatusInfo
             this.despatchIdField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string Message
@@ -22140,22 +24408,22 @@ public partial class ReceiptAdviceStatusInfo
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public enum ReceiptAdviceStatus
 {
-    
+
     /// <remarks/>
     Draft,
-    
+
     /// <remarks/>
     Queued,
-    
+
     /// <remarks/>
     Processing,
-    
+
     /// <remarks/>
     SentToGib,
-    
+
     /// <remarks/>
     Success,
-    
+
     /// <remarks/>
     Error,
 }
@@ -22166,11 +24434,11 @@ public enum ReceiptAdviceStatus
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class ReceiptAdviceIdentity
 {
-    
+
     private string receiptAdviceNumberField;
-    
+
     private string documentIdField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string ReceiptAdviceNumber
@@ -22184,7 +24452,7 @@ public partial class ReceiptAdviceIdentity
             this.receiptAdviceNumberField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string DocumentId
@@ -22206,17 +24474,17 @@ public partial class ReceiptAdviceIdentity
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class PagedResponseOfInboxDespatchListItem
 {
-    
+
     private InboxDespatchListItem[] itemsField;
-    
+
     private int pageIndexField;
-    
+
     private int pageSizeField;
-    
+
     private int totalCountField;
-    
+
     private int totalPagesField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Items", Order=0)]
     public InboxDespatchListItem[] Items
@@ -22230,7 +24498,7 @@ public partial class PagedResponseOfInboxDespatchListItem
             this.itemsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int PageIndex
@@ -22244,7 +24512,7 @@ public partial class PagedResponseOfInboxDespatchListItem
             this.pageIndexField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int PageSize
@@ -22258,7 +24526,7 @@ public partial class PagedResponseOfInboxDespatchListItem
             this.pageSizeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int TotalCount
@@ -22272,7 +24540,7 @@ public partial class PagedResponseOfInboxDespatchListItem
             this.totalCountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int TotalPages
@@ -22294,19 +24562,19 @@ public partial class PagedResponseOfInboxDespatchListItem
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class InboxDespatchListItem : DespatchListItemBase
 {
-    
+
     private bool isNewField;
-    
+
     private bool isSeenField;
-    
+
     private bool isVerifiedField;
-    
+
     private System.Nullable<System.DateTime> signingDateField;
-    
+
     private string verificationResultField;
-    
+
     private InboxDespatchListItemLine[] linesField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public bool IsNew
@@ -22320,7 +24588,7 @@ public partial class InboxDespatchListItem : DespatchListItemBase
             this.isNewField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public bool IsSeen
@@ -22334,7 +24602,7 @@ public partial class InboxDespatchListItem : DespatchListItemBase
             this.isSeenField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public bool IsVerified
@@ -22348,7 +24616,7 @@ public partial class InboxDespatchListItem : DespatchListItemBase
             this.isVerifiedField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=3)]
     public System.Nullable<System.DateTime> SigningDate
@@ -22362,7 +24630,7 @@ public partial class InboxDespatchListItem : DespatchListItemBase
             this.signingDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=4)]
     public string VerificationResult
@@ -22376,7 +24644,7 @@ public partial class InboxDespatchListItem : DespatchListItemBase
             this.verificationResultField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Lines", Order=5)]
     public InboxDespatchListItemLine[] Lines
@@ -22408,43 +24676,43 @@ public partial class InboxDespatchListItemLine : DespatchListItemLineBase
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class DespatchListItemLineBase
 {
-    
+
     private string despatchIdField;
-    
+
     private int statusField;
-    
+
     private string despatchLineIdField;
-    
+
     private string unitCodeField;
-    
+
     private System.Nullable<decimal> deliveredQuantityField;
-    
+
     private string itemNameField;
-    
+
     private string sellerItemIdentificationField;
-    
+
     private string orderLineReferenceIdField;
-    
+
     private System.Nullable<decimal> priceField;
-    
+
     private System.Nullable<decimal> lineExtensionAmountField;
-    
+
     private string timingComplaintField;
-    
+
     private decimal receivedQuantityField;
-    
+
     private decimal rejectedQuantityField;
-    
+
     private string rejectReasonField;
-    
+
     private string rejectReasonCodeField;
-    
+
     private decimal shortQuantityField;
-    
+
     private decimal oversupplyQuantityField;
-    
+
     private System.Nullable<decimal> outstandingQuantityField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string DespatchId
@@ -22458,7 +24726,7 @@ public partial class DespatchListItemLineBase
             this.despatchIdField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public int Status
@@ -22472,7 +24740,7 @@ public partial class DespatchListItemLineBase
             this.statusField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public string DespatchLineId
@@ -22486,7 +24754,7 @@ public partial class DespatchListItemLineBase
             this.despatchLineIdField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=3)]
     public string UnitCode
@@ -22500,7 +24768,7 @@ public partial class DespatchListItemLineBase
             this.unitCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=4)]
     public System.Nullable<decimal> DeliveredQuantity
@@ -22514,7 +24782,7 @@ public partial class DespatchListItemLineBase
             this.deliveredQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=5)]
     public string ItemName
@@ -22528,7 +24796,7 @@ public partial class DespatchListItemLineBase
             this.itemNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public string SellerItemIdentification
@@ -22542,7 +24810,7 @@ public partial class DespatchListItemLineBase
             this.sellerItemIdentificationField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=7)]
     public string OrderLineReferenceId
@@ -22556,7 +24824,7 @@ public partial class DespatchListItemLineBase
             this.orderLineReferenceIdField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=8)]
     public System.Nullable<decimal> Price
@@ -22570,7 +24838,7 @@ public partial class DespatchListItemLineBase
             this.priceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=9)]
     public System.Nullable<decimal> LineExtensionAmount
@@ -22584,7 +24852,7 @@ public partial class DespatchListItemLineBase
             this.lineExtensionAmountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=10)]
     public string TimingComplaint
@@ -22598,7 +24866,7 @@ public partial class DespatchListItemLineBase
             this.timingComplaintField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=11)]
     public decimal ReceivedQuantity
@@ -22612,7 +24880,7 @@ public partial class DespatchListItemLineBase
             this.receivedQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=12)]
     public decimal RejectedQuantity
@@ -22626,7 +24894,7 @@ public partial class DespatchListItemLineBase
             this.rejectedQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=13)]
     public string RejectReason
@@ -22640,7 +24908,7 @@ public partial class DespatchListItemLineBase
             this.rejectReasonField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=14)]
     public string RejectReasonCode
@@ -22654,7 +24922,7 @@ public partial class DespatchListItemLineBase
             this.rejectReasonCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=15)]
     public decimal ShortQuantity
@@ -22668,7 +24936,7 @@ public partial class DespatchListItemLineBase
             this.shortQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=16)]
     public decimal OversupplyQuantity
@@ -22682,7 +24950,7 @@ public partial class DespatchListItemLineBase
             this.oversupplyQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=17)]
     public System.Nullable<decimal> OutstandingQuantity
@@ -22714,53 +24982,53 @@ public partial class OutboxDespatchListItemLine : DespatchListItemLineBase
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class DespatchListItemBase
 {
-    
+
     private System.Nullable<System.DateTime> actualDespatchDateField;
-    
+
     private string envelopeIdentifierField;
-    
+
     private string despatchIdField;
-    
+
     private string despatchNumberField;
-    
+
     private System.DateTime createDateUtcField;
-    
+
     private System.Nullable<System.DateTime> issueDateField;
-    
+
     private DespatchStatus statusEnumField;
-    
+
     private int statusCodeField;
-    
+
     private DespatchTypeEnum typeEnumField;
-    
+
     private int typeField;
-    
+
     private int profileTypeField;
-    
+
     private DespatchProfileType profileTypeEnumField;
-    
+
     private int lineNumberField;
-    
+
     private string targetTitleField;
-    
+
     private string targetTcknVknField;
-    
+
     private string targetAliasField;
-    
+
     private bool isArchivedField;
-    
+
     private bool isAgentNewField;
-    
+
     private bool isImportedField;
-    
+
     private string hashField;
-    
+
     private int additionalDocumentCountField;
-    
+
     private string messageField;
-    
+
     private int envelopeStatusCodeField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=0)]
     public System.Nullable<System.DateTime> ActualDespatchDate
@@ -22774,7 +25042,7 @@ public partial class DespatchListItemBase
             this.actualDespatchDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public string EnvelopeIdentifier
@@ -22788,7 +25056,7 @@ public partial class DespatchListItemBase
             this.envelopeIdentifierField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public string DespatchId
@@ -22802,7 +25070,7 @@ public partial class DespatchListItemBase
             this.despatchIdField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=3)]
     public string DespatchNumber
@@ -22816,7 +25084,7 @@ public partial class DespatchListItemBase
             this.despatchNumberField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=4)]
     public System.DateTime CreateDateUtc
@@ -22830,7 +25098,7 @@ public partial class DespatchListItemBase
             this.createDateUtcField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=5)]
     public System.Nullable<System.DateTime> IssueDate
@@ -22844,7 +25112,7 @@ public partial class DespatchListItemBase
             this.issueDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public DespatchStatus StatusEnum
@@ -22858,7 +25126,7 @@ public partial class DespatchListItemBase
             this.statusEnumField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=7)]
     public int StatusCode
@@ -22872,7 +25140,7 @@ public partial class DespatchListItemBase
             this.statusCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=8)]
     public DespatchTypeEnum TypeEnum
@@ -22886,7 +25154,7 @@ public partial class DespatchListItemBase
             this.typeEnumField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=9)]
     public int Type
@@ -22900,7 +25168,7 @@ public partial class DespatchListItemBase
             this.typeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=10)]
     public int ProfileType
@@ -22914,7 +25182,7 @@ public partial class DespatchListItemBase
             this.profileTypeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=11)]
     public DespatchProfileType ProfileTypeEnum
@@ -22928,7 +25196,7 @@ public partial class DespatchListItemBase
             this.profileTypeEnumField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=12)]
     public int LineNumber
@@ -22942,7 +25210,7 @@ public partial class DespatchListItemBase
             this.lineNumberField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=13)]
     public string TargetTitle
@@ -22956,7 +25224,7 @@ public partial class DespatchListItemBase
             this.targetTitleField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=14)]
     public string TargetTcknVkn
@@ -22970,7 +25238,7 @@ public partial class DespatchListItemBase
             this.targetTcknVknField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=15)]
     public string TargetAlias
@@ -22984,7 +25252,7 @@ public partial class DespatchListItemBase
             this.targetAliasField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=16)]
     public bool IsArchived
@@ -22998,7 +25266,7 @@ public partial class DespatchListItemBase
             this.isArchivedField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=17)]
     public bool IsAgentNew
@@ -23012,7 +25280,7 @@ public partial class DespatchListItemBase
             this.isAgentNewField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=18)]
     public bool IsImported
@@ -23026,7 +25294,7 @@ public partial class DespatchListItemBase
             this.isImportedField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=19)]
     public string Hash
@@ -23040,7 +25308,7 @@ public partial class DespatchListItemBase
             this.hashField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=20)]
     public int AdditionalDocumentCount
@@ -23054,7 +25322,7 @@ public partial class DespatchListItemBase
             this.additionalDocumentCountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=21)]
     public string Message
@@ -23068,7 +25336,7 @@ public partial class DespatchListItemBase
             this.messageField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=22)]
     public int EnvelopeStatusCode
@@ -23089,34 +25357,34 @@ public partial class DespatchListItemBase
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public enum DespatchStatus
 {
-    
+
     /// <remarks/>
     Deleted,
-    
+
     /// <remarks/>
     Draft,
-    
+
     /// <remarks/>
     Canceled,
-    
+
     /// <remarks/>
     Queued,
-    
+
     /// <remarks/>
     Processing,
-    
+
     /// <remarks/>
     SentToGib,
-    
+
     /// <remarks/>
     Approved,
-    
+
     /// <remarks/>
     PartialApproved,
-    
+
     /// <remarks/>
     WaitingForApprovement,
-    
+
     /// <remarks/>
     Error,
 }
@@ -23126,10 +25394,10 @@ public enum DespatchStatus
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public enum DespatchTypeEnum
 {
-    
+
     /// <remarks/>
     Sending,
-    
+
     /// <remarks/>
     Print,
 }
@@ -23139,13 +25407,13 @@ public enum DespatchTypeEnum
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public enum DespatchProfileType
 {
-    
+
     /// <remarks/>
     Base,
-    
+
     /// <remarks/>
     HksDespatch,
-    
+
     /// <remarks/>
     IdisSystem,
 }
@@ -23156,17 +25424,17 @@ public enum DespatchProfileType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class OutboxDespatchListItem : DespatchListItemBase
 {
-    
+
     private string localDocumentIdField;
-    
+
     private string extraInformationField;
-    
+
     private System.Nullable<System.DateTime> receiptAdviceDateField;
-    
+
     private bool isNewReceiptAdviceField;
-    
+
     private OutboxDespatchListItemLine[] linesField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string LocalDocumentId
@@ -23180,7 +25448,7 @@ public partial class OutboxDespatchListItem : DespatchListItemBase
             this.localDocumentIdField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public string ExtraInformation
@@ -23194,7 +25462,7 @@ public partial class OutboxDespatchListItem : DespatchListItemBase
             this.extraInformationField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=2)]
     public System.Nullable<System.DateTime> ReceiptAdviceDate
@@ -23208,7 +25476,7 @@ public partial class OutboxDespatchListItem : DespatchListItemBase
             this.receiptAdviceDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=3)]
     public bool IsNewReceiptAdvice
@@ -23222,7 +25490,7 @@ public partial class OutboxDespatchListItem : DespatchListItemBase
             this.isNewReceiptAdviceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Lines", Order=4)]
     public OutboxDespatchListItemLine[] Lines
@@ -23242,55 +25510,15 @@ public partial class OutboxDespatchListItem : DespatchListItemBase
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class PdfData
-{
-    
-    private byte[] dataField;
-    
-    private bool isDefaultXsltUsedField;
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=0)]
-    public byte[] Data
-    {
-        get
-        {
-            return this.dataField;
-        }
-        set
-        {
-            this.dataField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=1)]
-    public bool IsDefaultXsltUsed
-    {
-        get
-        {
-            return this.isDefaultXsltUsedField;
-        }
-        set
-        {
-            this.isDefaultXsltUsedField = value;
-        }
-    }
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class VerificationResult
 {
-    
+
     private string dataField;
-    
+
     private System.Nullable<System.DateTime> signingDateField;
-    
+
     private bool isVerifiedField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string Data
@@ -23304,7 +25532,7 @@ public partial class VerificationResult
             this.dataField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=1)]
     public System.Nullable<System.DateTime> SigningDate
@@ -23318,7 +25546,7 @@ public partial class VerificationResult
             this.signingDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool IsVerified
@@ -23340,13 +25568,13 @@ public partial class VerificationResult
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class ViewResult
 {
-    
+
     private string htmlField;
-    
+
     private VerificationResult verificationField;
-    
+
     private bool isUsingDefaultXsltField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string Html
@@ -23360,7 +25588,7 @@ public partial class ViewResult
             this.htmlField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public VerificationResult Verification
@@ -23374,7 +25602,7 @@ public partial class ViewResult
             this.verificationField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public bool IsUsingDefaultXslt
@@ -23396,15 +25624,15 @@ public partial class ViewResult
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class DespatchStatusInfo
 {
-    
+
     private string despatchIdField;
-    
+
     private string messageField;
-    
+
     private int statusCodeField;
-    
+
     private DespatchStatus statusEnumField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string DespatchId
@@ -23418,7 +25646,7 @@ public partial class DespatchStatusInfo
             this.despatchIdField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string Message
@@ -23432,7 +25660,7 @@ public partial class DespatchStatusInfo
             this.messageField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int StatusCode
@@ -23446,7 +25674,7 @@ public partial class DespatchStatusInfo
             this.statusCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public DespatchStatus StatusEnum
@@ -23469,21 +25697,21 @@ public partial class DespatchStatusInfo
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class LogRecordItem
 {
-    
+
     private string creatorField;
-    
+
     private System.DateTime createDateUtcField;
-    
+
     private string remoteIpAddressField;
-    
+
     private string localIpAddressField;
-    
+
     private string machineNameField;
-    
+
     private byte typeField;
-    
+
     private string messageField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string Creator
@@ -23497,7 +25725,7 @@ public partial class LogRecordItem
             this.creatorField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public System.DateTime CreateDateUtc
@@ -23511,7 +25739,7 @@ public partial class LogRecordItem
             this.createDateUtcField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public string RemoteIpAddress
@@ -23525,7 +25753,7 @@ public partial class LogRecordItem
             this.remoteIpAddressField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=3)]
     public string LocalIpAddress
@@ -23539,7 +25767,7 @@ public partial class LogRecordItem
             this.localIpAddressField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=4)]
     public string MachineName
@@ -23553,7 +25781,7 @@ public partial class LogRecordItem
             this.machineNameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=5)]
     public byte Type
@@ -23567,7 +25795,7 @@ public partial class LogRecordItem
             this.typeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public string Message
@@ -23597,21 +25825,21 @@ public partial class DespatchLogItem : LogRecordItem
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class DespatchStatusWithLogInfo
 {
-    
+
     private string despatchIdField;
-    
+
     private string localDocumentIdField;
-    
+
     private string messageField;
-    
+
     private int statusCodeField;
-    
+
     private DespatchStatus statusEnumField;
-    
+
     private DespatchLogItem[] logsField;
-    
+
     private int envelopeStatusCodeField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string DespatchId
@@ -23625,7 +25853,7 @@ public partial class DespatchStatusWithLogInfo
             this.despatchIdField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public string LocalDocumentId
@@ -23639,7 +25867,7 @@ public partial class DespatchStatusWithLogInfo
             this.localDocumentIdField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public string Message
@@ -23653,7 +25881,7 @@ public partial class DespatchStatusWithLogInfo
             this.messageField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=3)]
     public int StatusCode
@@ -23667,7 +25895,7 @@ public partial class DespatchStatusWithLogInfo
             this.statusCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=4)]
     public DespatchStatus StatusEnum
@@ -23681,7 +25909,7 @@ public partial class DespatchStatusWithLogInfo
             this.statusEnumField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Logs", Order=5)]
     public DespatchLogItem[] Logs
@@ -23695,7 +25923,7 @@ public partial class DespatchStatusWithLogInfo
             this.logsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int EnvelopeStatusCode
@@ -23717,15 +25945,15 @@ public partial class DespatchStatusWithLogInfo
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class DespatchData
 {
-    
+
     private byte[] dataField;
-    
+
     private string localDocumentIdField;
-    
+
     private string extraInformationField;
-    
+
     private string despatchIdField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(DataType="base64Binary", Order=0)]
     public byte[] Data
@@ -23739,7 +25967,7 @@ public partial class DespatchData
             this.dataField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string LocalDocumentId
@@ -23753,7 +25981,7 @@ public partial class DespatchData
             this.localDocumentIdField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string ExtraInformation
@@ -23767,7 +25995,7 @@ public partial class DespatchData
             this.extraInformationField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string DespatchId
@@ -23789,17 +26017,17 @@ public partial class DespatchData
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class PagedResponseOfDespatchData
 {
-    
+
     private DespatchData[] itemsField;
-    
+
     private int pageIndexField;
-    
+
     private int pageSizeField;
-    
+
     private int totalCountField;
-    
+
     private int totalPagesField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Items", Order=0)]
     public DespatchData[] Items
@@ -23813,7 +26041,7 @@ public partial class PagedResponseOfDespatchData
             this.itemsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int PageIndex
@@ -23827,7 +26055,7 @@ public partial class PagedResponseOfDespatchData
             this.pageIndexField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int PageSize
@@ -23841,7 +26069,7 @@ public partial class PagedResponseOfDespatchData
             this.pageSizeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int TotalCount
@@ -23855,7 +26083,7 @@ public partial class PagedResponseOfDespatchData
             this.totalCountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int TotalPages
@@ -23877,17 +26105,17 @@ public partial class PagedResponseOfDespatchData
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class PagedResponseOfDespatchInfo
 {
-    
+
     private DespatchInfo[] itemsField;
-    
+
     private int pageIndexField;
-    
+
     private int pageSizeField;
-    
+
     private int totalCountField;
-    
+
     private int totalPagesField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Items", Order=0)]
     public DespatchInfo[] Items
@@ -23901,7 +26129,7 @@ public partial class PagedResponseOfDespatchInfo
             this.itemsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int PageIndex
@@ -23915,7 +26143,7 @@ public partial class PagedResponseOfDespatchInfo
             this.pageIndexField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int PageSize
@@ -23929,7 +26157,7 @@ public partial class PagedResponseOfDespatchInfo
             this.pageSizeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int TotalCount
@@ -23943,7 +26171,7 @@ public partial class PagedResponseOfDespatchInfo
             this.totalCountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int TotalPages
@@ -23965,17 +26193,17 @@ public partial class PagedResponseOfDespatchInfo
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class DespatchInfo
 {
-    
+
     private DespatchAdviceType despatchAdviceField;
-    
+
     private CustomerInfo targetCustomerField;
-    
+
     private NotificationInformation notificationField;
-    
+
     private string localDocumentIdField;
-    
+
     private string extraInformationField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:DespatchAdvice-2", Order=0)]
     public DespatchAdviceType DespatchAdvice
@@ -23989,7 +26217,7 @@ public partial class DespatchInfo
             this.despatchAdviceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public CustomerInfo TargetCustomer
@@ -24003,7 +26231,7 @@ public partial class DespatchInfo
             this.targetCustomerField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public NotificationInformation Notification
@@ -24017,7 +26245,7 @@ public partial class DespatchInfo
             this.notificationField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string LocalDocumentId
@@ -24031,7 +26259,7 @@ public partial class DespatchInfo
             this.localDocumentIdField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string ExtraInformation
@@ -24053,53 +26281,53 @@ public partial class DespatchInfo
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:DespatchAdvice-2")]
 public partial class DespatchAdviceType
 {
-    
+
     private UBLExtensionType[] uBLExtensionsField;
-    
+
     private UBLVersionIDType uBLVersionIDField;
-    
+
     private CustomizationIDType customizationIDField;
-    
+
     private ProfileIDType profileIDField;
-    
+
     private IDType idField;
-    
+
     private CopyIndicatorType copyIndicatorField;
-    
+
     private UUIDType uUIDField;
-    
+
     private IssueDateType issueDateField;
-    
+
     private IssueTimeType issueTimeField;
-    
+
     private DespatchAdviceTypeCodeType despatchAdviceTypeCodeField;
-    
+
     private NoteType[] noteField;
-    
+
     private LineCountNumericType lineCountNumericField;
-    
+
     private OrderReferenceType[] orderReferenceField;
-    
+
     private DocumentReferenceType[] additionalDocumentReferenceField;
-    
+
     private SignatureType1[] signatureField;
-    
+
     private SupplierPartyType despatchSupplierPartyField;
-    
+
     private CustomerPartyType deliveryCustomerPartyField;
-    
+
     private CustomerPartyType buyerCustomerPartyField;
-    
+
     private SupplierPartyType sellerSupplierPartyField;
-    
+
     private CustomerPartyType originatorCustomerPartyField;
-    
+
     private ShipmentType shipmentField;
-    
+
     private DespatchLineType[] despatchLineField;
-    
+
     private string schemaLocationField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlArrayAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2", Order=0)]
     [System.Xml.Serialization.XmlArrayItemAttribute("UBLExtension", IsNullable=false)]
@@ -24114,7 +26342,7 @@ public partial class DespatchAdviceType
             this.uBLExtensionsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public UBLVersionIDType UBLVersionID
@@ -24128,7 +26356,7 @@ public partial class DespatchAdviceType
             this.uBLVersionIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public CustomizationIDType CustomizationID
@@ -24142,7 +26370,7 @@ public partial class DespatchAdviceType
             this.customizationIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public ProfileIDType ProfileID
@@ -24156,7 +26384,7 @@ public partial class DespatchAdviceType
             this.profileIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public IDType ID
@@ -24170,7 +26398,7 @@ public partial class DespatchAdviceType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public CopyIndicatorType CopyIndicator
@@ -24184,7 +26412,7 @@ public partial class DespatchAdviceType
             this.copyIndicatorField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=6)]
     public UUIDType UUID
@@ -24198,7 +26426,7 @@ public partial class DespatchAdviceType
             this.uUIDField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=7)]
     public IssueDateType IssueDate
@@ -24212,7 +26440,7 @@ public partial class DespatchAdviceType
             this.issueDateField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=8)]
     public IssueTimeType IssueTime
@@ -24226,7 +26454,7 @@ public partial class DespatchAdviceType
             this.issueTimeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=9)]
     public DespatchAdviceTypeCodeType DespatchAdviceTypeCode
@@ -24240,7 +26468,7 @@ public partial class DespatchAdviceType
             this.despatchAdviceTypeCodeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Note", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=10)]
     public NoteType[] Note
@@ -24254,7 +26482,7 @@ public partial class DespatchAdviceType
             this.noteField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=11)]
     public LineCountNumericType LineCountNumeric
@@ -24268,7 +26496,7 @@ public partial class DespatchAdviceType
             this.lineCountNumericField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("OrderReference", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=12)]
     public OrderReferenceType[] OrderReference
@@ -24282,7 +26510,7 @@ public partial class DespatchAdviceType
             this.orderReferenceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("AdditionalDocumentReference", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=13)]
     public DocumentReferenceType[] AdditionalDocumentReference
@@ -24296,7 +26524,7 @@ public partial class DespatchAdviceType
             this.additionalDocumentReferenceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Signature", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=14)]
     public SignatureType1[] Signature
@@ -24310,7 +26538,7 @@ public partial class DespatchAdviceType
             this.signatureField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=15)]
     public SupplierPartyType DespatchSupplierParty
@@ -24324,7 +26552,7 @@ public partial class DespatchAdviceType
             this.despatchSupplierPartyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=16)]
     public CustomerPartyType DeliveryCustomerParty
@@ -24338,7 +26566,7 @@ public partial class DespatchAdviceType
             this.deliveryCustomerPartyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=17)]
     public CustomerPartyType BuyerCustomerParty
@@ -24352,7 +26580,7 @@ public partial class DespatchAdviceType
             this.buyerCustomerPartyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=18)]
     public SupplierPartyType SellerSupplierParty
@@ -24366,7 +26594,7 @@ public partial class DespatchAdviceType
             this.sellerSupplierPartyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=19)]
     public CustomerPartyType OriginatorCustomerParty
@@ -24380,7 +26608,7 @@ public partial class DespatchAdviceType
             this.originatorCustomerPartyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=20)]
     public ShipmentType Shipment
@@ -24394,7 +26622,7 @@ public partial class DespatchAdviceType
             this.shipmentField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("DespatchLine", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2", Order=21)]
     public DespatchLineType[] DespatchLine
@@ -24408,7 +26636,7 @@ public partial class DespatchAdviceType
             this.despatchLineField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string schemaLocation
@@ -24430,27 +26658,27 @@ public partial class DespatchAdviceType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2")]
 public partial class DespatchLineType
 {
-    
+
     private IDType idField;
-    
+
     private NoteType[] noteField;
-    
+
     private DeliveredQuantityType deliveredQuantityField;
-    
+
     private OutstandingQuantityType outstandingQuantityField;
-    
+
     private OutstandingReasonType[] outstandingReasonField;
-    
+
     private OversupplyQuantityType oversupplyQuantityField;
-    
+
     private OrderLineReferenceType orderLineReferenceField;
-    
+
     private DocumentReferenceType[] documentReferenceField;
-    
+
     private ItemType itemField;
-    
+
     private ShipmentType[] shipmentField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=0)]
     public IDType ID
@@ -24464,7 +26692,7 @@ public partial class DespatchLineType
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Note", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=1)]
     public NoteType[] Note
@@ -24478,7 +26706,7 @@ public partial class DespatchLineType
             this.noteField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=2)]
     public DeliveredQuantityType DeliveredQuantity
@@ -24492,7 +26720,7 @@ public partial class DespatchLineType
             this.deliveredQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=3)]
     public OutstandingQuantityType OutstandingQuantity
@@ -24506,7 +26734,7 @@ public partial class DespatchLineType
             this.outstandingQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("OutstandingReason", Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=4)]
     public OutstandingReasonType[] OutstandingReason
@@ -24520,7 +26748,7 @@ public partial class DespatchLineType
             this.outstandingReasonField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Namespace="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2", Order=5)]
     public OversupplyQuantityType OversupplyQuantity
@@ -24534,7 +26762,7 @@ public partial class DespatchLineType
             this.oversupplyQuantityField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public OrderLineReferenceType OrderLineReference
@@ -24548,7 +26776,7 @@ public partial class DespatchLineType
             this.orderLineReferenceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("DocumentReference", Order=7)]
     public DocumentReferenceType[] DocumentReference
@@ -24562,7 +26790,7 @@ public partial class DespatchLineType
             this.documentReferenceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=8)]
     public ItemType Item
@@ -24576,7 +26804,7 @@ public partial class DespatchLineType
             this.itemField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Shipment", Order=9)]
     public ShipmentType[] Shipment
@@ -24598,11 +26826,11 @@ public partial class DespatchLineType
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class NotificationInformation
 {
-    
+
     private MailingInformation[] mailingField;
-    
+
     private SmsMessageInformation[] messagingField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Mailing", Order=0)]
     public MailingInformation[] Mailing
@@ -24616,7 +26844,7 @@ public partial class NotificationInformation
             this.mailingField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Messaging", Order=1)]
     public SmsMessageInformation[] Messaging
@@ -24638,19 +26866,19 @@ public partial class NotificationInformation
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class MailingInformation
 {
-    
+
     private string subjectField;
-    
+
     private MailAttachmentInformation attachmentField;
-    
+
     private bool enableNotificationField;
-    
+
     private string toField;
-    
+
     private string bodyXsltIdentifierField;
-    
+
     private string emailAccountIdentifierField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string Subject
@@ -24664,7 +26892,7 @@ public partial class MailingInformation
             this.subjectField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public MailAttachmentInformation Attachment
@@ -24678,7 +26906,7 @@ public partial class MailingInformation
             this.attachmentField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool EnableNotification
@@ -24692,7 +26920,7 @@ public partial class MailingInformation
             this.enableNotificationField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string To
@@ -24706,7 +26934,7 @@ public partial class MailingInformation
             this.toField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string BodyXsltIdentifier
@@ -24720,7 +26948,7 @@ public partial class MailingInformation
             this.bodyXsltIdentifierField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string EmailAccountIdentifier
@@ -24742,15 +26970,15 @@ public partial class MailingInformation
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class MailAttachmentInformation
 {
-    
+
     private bool xmlField;
-    
+
     private bool pdfField;
-    
+
     private bool htmlField;
-    
+
     private bool additionalDocumentsField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool Xml
@@ -24764,7 +26992,7 @@ public partial class MailAttachmentInformation
             this.xmlField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool Pdf
@@ -24778,7 +27006,7 @@ public partial class MailAttachmentInformation
             this.pdfField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool Html
@@ -24792,7 +27020,7 @@ public partial class MailAttachmentInformation
             this.htmlField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool AdditionalDocuments
@@ -24814,15 +27042,15 @@ public partial class MailAttachmentInformation
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class SmsMessageInformation
 {
-    
+
     private string subjectField;
-    
+
     private string toField;
-    
+
     private string bodyXsltIdentifierField;
-    
+
     private string smsAccountIdentifierField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string Subject
@@ -24836,7 +27064,7 @@ public partial class SmsMessageInformation
             this.subjectField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string To
@@ -24850,7 +27078,7 @@ public partial class SmsMessageInformation
             this.toField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string BodyXsltIdentifier
@@ -24864,7 +27092,7 @@ public partial class SmsMessageInformation
             this.bodyXsltIdentifierField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string SmsAccountIdentifier
@@ -24886,17 +27114,17 @@ public partial class SmsMessageInformation
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class PagedResponseOfOutboxDespatchListItem
 {
-    
+
     private OutboxDespatchListItem[] itemsField;
-    
+
     private int pageIndexField;
-    
+
     private int pageSizeField;
-    
+
     private int totalCountField;
-    
+
     private int totalPagesField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Items", Order=0)]
     public OutboxDespatchListItem[] Items
@@ -24910,7 +27138,7 @@ public partial class PagedResponseOfOutboxDespatchListItem
             this.itemsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int PageIndex
@@ -24924,7 +27152,7 @@ public partial class PagedResponseOfOutboxDespatchListItem
             this.pageIndexField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int PageSize
@@ -24938,7 +27166,7 @@ public partial class PagedResponseOfOutboxDespatchListItem
             this.pageSizeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int TotalCount
@@ -24952,7 +27180,7 @@ public partial class PagedResponseOfOutboxDespatchListItem
             this.totalCountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int TotalPages
@@ -24974,11 +27202,11 @@ public partial class PagedResponseOfOutboxDespatchListItem
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class ClonedDespatchInfo
 {
-    
+
     private string sourceDespatchIdField;
-    
+
     private string clonedDespatchIdField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string SourceDespatchId
@@ -24992,7 +27220,7 @@ public partial class ClonedDespatchInfo
             this.sourceDespatchIdField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string ClonedDespatchId
@@ -25014,11 +27242,11 @@ public partial class ClonedDespatchInfo
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class DespatchIdentity
 {
-    
+
     private string idField;
-    
+
     private string numberField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string Id
@@ -25032,7 +27260,7 @@ public partial class DespatchIdentity
             this.idField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string Number
@@ -25054,17 +27282,17 @@ public partial class DespatchIdentity
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class SystemUserWithAlias
 {
-    
+
     private SystemUserDefinition definitionField;
-    
+
     private SystemUserAlias[] receiverboxAliasesField;
-    
+
     private SystemUserAlias[] senderboxAliasesField;
-    
+
     private SystemUserAlias[] despatchReceiverboxAliasesField;
-    
+
     private SystemUserAlias[] despatchSenderboxAliasesField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public SystemUserDefinition Definition
@@ -25078,7 +27306,7 @@ public partial class SystemUserWithAlias
             this.definitionField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ReceiverboxAliases", Order=1)]
     public SystemUserAlias[] ReceiverboxAliases
@@ -25092,7 +27320,7 @@ public partial class SystemUserWithAlias
             this.receiverboxAliasesField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("SenderboxAliases", Order=2)]
     public SystemUserAlias[] SenderboxAliases
@@ -25106,7 +27334,7 @@ public partial class SystemUserWithAlias
             this.senderboxAliasesField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("DespatchReceiverboxAliases", Order=3)]
     public SystemUserAlias[] DespatchReceiverboxAliases
@@ -25120,7 +27348,7 @@ public partial class SystemUserWithAlias
             this.despatchReceiverboxAliasesField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("DespatchSenderboxAliases", Order=4)]
     public SystemUserAlias[] DespatchSenderboxAliases
@@ -25140,1838 +27368,19 @@ public partial class SystemUserWithAlias
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class SystemUserDefinition : EntityBaseInt
-{
-    
-    private System.DateTime createDateUtcField;
-    
-    private string identifierField;
-    
-    private string titleField;
-    
-    private string typeField;
-    
-    private string systemCreateDateField;
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public System.DateTime CreateDateUtc
-    {
-        get
-        {
-            return this.createDateUtcField;
-        }
-        set
-        {
-            this.createDateUtcField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public string Identifier
-    {
-        get
-        {
-            return this.identifierField;
-        }
-        set
-        {
-            this.identifierField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public string Title
-    {
-        get
-        {
-            return this.titleField;
-        }
-        set
-        {
-            this.titleField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public string Type
-    {
-        get
-        {
-            return this.typeField;
-        }
-        set
-        {
-            this.typeField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public string SystemCreateDate
-    {
-        get
-        {
-            return this.systemCreateDateField;
-        }
-        set
-        {
-            this.systemCreateDateField = value;
-        }
-    }
-}
-
-/// <remarks/>
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SystemUserAlias))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SystemUserDefinition))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerCreditInfo))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EntityCreateHistory))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EntityUpdatedHistory))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SystemUser))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CompanyBaseEntity))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerServiceStatus))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerWithoutServiceInformation))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(UserAccessToken))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ProductInformationRequest))]
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class EntityBaseInt : EntityBase
-{
-}
-
-/// <remarks/>
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EntityBaseInt))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SystemUserAlias))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SystemUserDefinition))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerCreditInfo))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EntityCreateHistory))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EntityUpdatedHistory))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SystemUser))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CompanyBaseEntity))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerServiceStatus))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerWithoutServiceInformation))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(UserAccessToken))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ProductInformationRequest))]
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class EntityBase
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class SystemUserAlias : EntityBaseInt
-{
-    
-    private string aliasField;
-    
-    private int typeField;
-    
-    private string systemCreateDateField;
-    
-    private string systemDeleteDateField;
-    
-    private bool enabledField;
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public string Alias
-    {
-        get
-        {
-            return this.aliasField;
-        }
-        set
-        {
-            this.aliasField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public int Type
-    {
-        get
-        {
-            return this.typeField;
-        }
-        set
-        {
-            this.typeField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public string SystemCreateDate
-    {
-        get
-        {
-            return this.systemCreateDateField;
-        }
-        set
-        {
-            this.systemCreateDateField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public string SystemDeleteDate
-    {
-        get
-        {
-            return this.systemDeleteDateField;
-        }
-        set
-        {
-            this.systemDeleteDateField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public bool Enabled
-    {
-        get
-        {
-            return this.enabledField;
-        }
-        set
-        {
-            this.enabledField = value;
-        }
-    }
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class CustomerCreditInfo : EntityBaseInt
-{
-    
-    private string vknTcknField;
-    
-    private string productField;
-    
-    private int typeIdField;
-    
-    private System.Nullable<System.DateTime> contractStartDateField;
-    
-    private System.Nullable<System.DateTime> contractEndDateField;
-    
-    private int creditsField;
-    
-    private System.Nullable<System.DateTime> maxFreeDateField;
-    
-    private int lastBuyedQuantityField;
-    
-    private bool isNeedToBuyField;
-    
-    private bool isPrepaidField;
-    
-    private QuantityUnitType quantityUnitEnumField;
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
-    public string VknTckn
-    {
-        get
-        {
-            return this.vknTcknField;
-        }
-        set
-        {
-            this.vknTcknField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=1)]
-    public string Product
-    {
-        get
-        {
-            return this.productField;
-        }
-        set
-        {
-            this.productField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=2)]
-    public int TypeId
-    {
-        get
-        {
-            return this.typeIdField;
-        }
-        set
-        {
-            this.typeIdField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=3)]
-    public System.Nullable<System.DateTime> ContractStartDate
-    {
-        get
-        {
-            return this.contractStartDateField;
-        }
-        set
-        {
-            this.contractStartDateField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=4)]
-    public System.Nullable<System.DateTime> ContractEndDate
-    {
-        get
-        {
-            return this.contractEndDateField;
-        }
-        set
-        {
-            this.contractEndDateField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=5)]
-    public int Credits
-    {
-        get
-        {
-            return this.creditsField;
-        }
-        set
-        {
-            this.creditsField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=6)]
-    public System.Nullable<System.DateTime> MaxFreeDate
-    {
-        get
-        {
-            return this.maxFreeDateField;
-        }
-        set
-        {
-            this.maxFreeDateField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=7)]
-    public int LastBuyedQuantity
-    {
-        get
-        {
-            return this.lastBuyedQuantityField;
-        }
-        set
-        {
-            this.lastBuyedQuantityField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=8)]
-    public bool IsNeedToBuy
-    {
-        get
-        {
-            return this.isNeedToBuyField;
-        }
-        set
-        {
-            this.isNeedToBuyField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=9)]
-    public bool IsPrepaid
-    {
-        get
-        {
-            return this.isPrepaidField;
-        }
-        set
-        {
-            this.isPrepaidField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=10)]
-    public QuantityUnitType QuantityUnitEnum
-    {
-        get
-        {
-            return this.quantityUnitEnumField;
-        }
-        set
-        {
-            this.quantityUnitEnumField = value;
-        }
-    }
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public enum QuantityUnitType
-{
-    
-    /// <remarks/>
-    Adet,
-    
-    /// <remarks/>
-    Sayfa,
-    
-    /// <remarks/>
-    GB,
-}
-
-/// <remarks/>
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EntityUpdatedHistory))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SystemUser))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CompanyBaseEntity))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerServiceStatus))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerWithoutServiceInformation))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(UserAccessToken))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ProductInformationRequest))]
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public abstract partial class EntityCreateHistory : EntityBaseInt
-{
-}
-
-/// <remarks/>
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SystemUser))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CompanyBaseEntity))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerServiceStatus))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(CustomerWithoutServiceInformation))]
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public abstract partial class EntityUpdatedHistory : EntityCreateHistory
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class SystemUser : EntityUpdatedHistory
-{
-    
-    private string identifierField;
-    
-    private string postboxAliasField;
-    
-    private string senderboxAliasField;
-    
-    private string titleField;
-    
-    private string typeField;
-    
-    private string systemCreateDateField;
-    
-    private string firstCreateDateField;
-    
-    private bool enabledField;
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public string Identifier
-    {
-        get
-        {
-            return this.identifierField;
-        }
-        set
-        {
-            this.identifierField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public string PostboxAlias
-    {
-        get
-        {
-            return this.postboxAliasField;
-        }
-        set
-        {
-            this.postboxAliasField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public string SenderboxAlias
-    {
-        get
-        {
-            return this.senderboxAliasField;
-        }
-        set
-        {
-            this.senderboxAliasField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public string Title
-    {
-        get
-        {
-            return this.titleField;
-        }
-        set
-        {
-            this.titleField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public string Type
-    {
-        get
-        {
-            return this.typeField;
-        }
-        set
-        {
-            this.typeField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public string SystemCreateDate
-    {
-        get
-        {
-            return this.systemCreateDateField;
-        }
-        set
-        {
-            this.systemCreateDateField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public string FirstCreateDate
-    {
-        get
-        {
-            return this.firstCreateDateField;
-        }
-        set
-        {
-            this.firstCreateDateField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public bool Enabled
-    {
-        get
-        {
-            return this.enabledField;
-        }
-        set
-        {
-            this.enabledField = value;
-        }
-    }
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class CompanyBaseEntity : EntityUpdatedHistory
-{
-    
-    private string branchNameField;
-    
-    private string branchNoField;
-    
-    private string businessDescriptionField;
-    
-    private string emailField;
-    
-    private string faxNumberField;
-    
-    private int fiscalYearMonthField;
-    
-    private string phoneNumberField;
-    
-    private PhoneType phoneTypeEnumField;
-    
-    private System.Nullable<System.DateTime> ledgerStartDateField;
-    
-    private int ledgerMasterCounterField;
-    
-    private int ledgerDetailCounterField;
-    
-    private int ledgerDocumentIdField;
-    
-    private int ledgerSendingPeriodField;
-    
-    private System.Nullable<System.DateTime> assetsLedgerStartDateField;
-    
-    private int assetsLedgerMasterCounterField;
-    
-    private int assetsLedgerDetailCounterField;
-    
-    private int assetsLedgerDocumentIdField;
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
-    public string BranchName
-    {
-        get
-        {
-            return this.branchNameField;
-        }
-        set
-        {
-            this.branchNameField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=1)]
-    public string BranchNo
-    {
-        get
-        {
-            return this.branchNoField;
-        }
-        set
-        {
-            this.branchNoField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=2)]
-    public string BusinessDescription
-    {
-        get
-        {
-            return this.businessDescriptionField;
-        }
-        set
-        {
-            this.businessDescriptionField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=3)]
-    public string Email
-    {
-        get
-        {
-            return this.emailField;
-        }
-        set
-        {
-            this.emailField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=4)]
-    public string FaxNumber
-    {
-        get
-        {
-            return this.faxNumberField;
-        }
-        set
-        {
-            this.faxNumberField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=5)]
-    public int FiscalYearMonth
-    {
-        get
-        {
-            return this.fiscalYearMonthField;
-        }
-        set
-        {
-            this.fiscalYearMonthField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=6)]
-    public string PhoneNumber
-    {
-        get
-        {
-            return this.phoneNumberField;
-        }
-        set
-        {
-            this.phoneNumberField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=7)]
-    public PhoneType PhoneTypeEnum
-    {
-        get
-        {
-            return this.phoneTypeEnumField;
-        }
-        set
-        {
-            this.phoneTypeEnumField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=8)]
-    public System.Nullable<System.DateTime> LedgerStartDate
-    {
-        get
-        {
-            return this.ledgerStartDateField;
-        }
-        set
-        {
-            this.ledgerStartDateField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=9)]
-    public int LedgerMasterCounter
-    {
-        get
-        {
-            return this.ledgerMasterCounterField;
-        }
-        set
-        {
-            this.ledgerMasterCounterField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=10)]
-    public int LedgerDetailCounter
-    {
-        get
-        {
-            return this.ledgerDetailCounterField;
-        }
-        set
-        {
-            this.ledgerDetailCounterField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=11)]
-    public int LedgerDocumentId
-    {
-        get
-        {
-            return this.ledgerDocumentIdField;
-        }
-        set
-        {
-            this.ledgerDocumentIdField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=12)]
-    public int LedgerSendingPeriod
-    {
-        get
-        {
-            return this.ledgerSendingPeriodField;
-        }
-        set
-        {
-            this.ledgerSendingPeriodField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=13)]
-    public System.Nullable<System.DateTime> AssetsLedgerStartDate
-    {
-        get
-        {
-            return this.assetsLedgerStartDateField;
-        }
-        set
-        {
-            this.assetsLedgerStartDateField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=14)]
-    public int AssetsLedgerMasterCounter
-    {
-        get
-        {
-            return this.assetsLedgerMasterCounterField;
-        }
-        set
-        {
-            this.assetsLedgerMasterCounterField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=15)]
-    public int AssetsLedgerDetailCounter
-    {
-        get
-        {
-            return this.assetsLedgerDetailCounterField;
-        }
-        set
-        {
-            this.assetsLedgerDetailCounterField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=16)]
-    public int AssetsLedgerDocumentId
-    {
-        get
-        {
-            return this.assetsLedgerDocumentIdField;
-        }
-        set
-        {
-            this.assetsLedgerDocumentIdField = value;
-        }
-    }
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public enum PhoneType
-{
-    
-    /// <remarks/>
-    Bookkeeper,
-    
-    /// <remarks/>
-    Controller,
-    
-    /// <remarks/>
-    Direct,
-    
-    /// <remarks/>
-    Fax,
-    
-    /// <remarks/>
-    InvestorRelations,
-    
-    /// <remarks/>
-    Main,
-    
-    /// <remarks/>
-    Switchboard,
-    
-    /// <remarks/>
-    Other,
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class CustomerServiceStatus : EntityUpdatedHistory
-{
-    
-    private CustomerServiceType serviceTypeEnumField;
-    
-    private CustomerStatus statusEnumField;
-    
-    private System.Nullable<System.DateTime> lastActivatedDateUtcField;
-    
-    private System.Nullable<System.DateTime> lastDeactivatedDateUtcField;
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
-    public CustomerServiceType ServiceTypeEnum
-    {
-        get
-        {
-            return this.serviceTypeEnumField;
-        }
-        set
-        {
-            this.serviceTypeEnumField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=1)]
-    public CustomerStatus StatusEnum
-    {
-        get
-        {
-            return this.statusEnumField;
-        }
-        set
-        {
-            this.statusEnumField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=2)]
-    public System.Nullable<System.DateTime> LastActivatedDateUtc
-    {
-        get
-        {
-            return this.lastActivatedDateUtcField;
-        }
-        set
-        {
-            this.lastActivatedDateUtcField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=3)]
-    public System.Nullable<System.DateTime> LastDeactivatedDateUtc
-    {
-        get
-        {
-            return this.lastDeactivatedDateUtcField;
-        }
-        set
-        {
-            this.lastDeactivatedDateUtcField = value;
-        }
-    }
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public enum CustomerServiceType
-{
-    
-    /// <remarks/>
-    EInvoice,
-    
-    /// <remarks/>
-    SubscriveArchive,
-    
-    /// <remarks/>
-    EArchive,
-    
-    /// <remarks/>
-    ETicket,
-    
-    /// <remarks/>
-    EArchiveArchive,
-    
-    /// <remarks/>
-    EDespatch,
-    
-    /// <remarks/>
-    EDespatchArchive,
-    
-    /// <remarks/>
-    EseVoucher,
-    
-    /// <remarks/>
-    EpReceipt,
-    
-    /// <remarks/>
-    EseVoucherArchive,
-    
-    /// <remarks/>
-    EpReceiptArchive,
-    
-    /// <remarks/>
-    ERevenue_Old,
-    
-    /// <remarks/>
-    ERevenue_New,
-    
-    /// <remarks/>
-    ELedger,
-    
-    /// <remarks/>
-    ELedgerArchive,
-    
-    /// <remarks/>
-    ELedgerVip,
-    
-    /// <remarks/>
-    Reconciliation,
-    
-    /// <remarks/>
-    GuestCheck,
-    
-    /// <remarks/>
-    ForeignExchange,
-    
-    /// <remarks/>
-    GibArchive,
-    
-    /// <remarks/>
-    EBReceipt,
-    
-    /// <remarks/>
-    PreAccounting,
-    
-    /// <remarks/>
-    LucaIntegration,
-    
-    /// <remarks/>
-    InsuranceCommission,
-    
-    /// <remarks/>
-    DocumentAccess,
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public enum CustomerStatus
-{
-    
-    /// <remarks/>
-    Passive,
-    
-    /// <remarks/>
-    WaitingForActive,
-    
-    /// <remarks/>
-    Active,
-    
-    /// <remarks/>
-    WaitingForPassive,
-    
-    /// <remarks/>
-    Invalid,
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class CustomerWithoutServiceInformation : EntityUpdatedHistory
-{
-    
-    private string nameField;
-    
-    private string vkTckNoField;
-    
-    private string registerNumberField;
-    
-    private string mersisNoField;
-    
-    private CustomerType typeEnumField;
-    
-    private string taxOfficeField;
-    
-    private CustomerOwnerType ownerTypeEnumField;
-    
-    private string webSiteField;
-    
-    private string addressCountryField;
-    
-    private string addressCityField;
-    
-    private string addressSubDivisionNameField;
-    
-    private string addressStreetNameField;
-    
-    private string addressStreetName2Field;
-    
-    private string addressBuildingNameField;
-    
-    private string addressBuildingNumberField;
-    
-    private string addressRoomField;
-    
-    private string addressPostalZoneField;
-    
-    private string addressRegionField;
-    
-    private string surnameField;
-    
-    private string middleNameField;
-    
-    private string nameSuffixField;
-    
-    private string titleField;
-    
-    private string contactNameField;
-    
-    private string contactPhoneField;
-    
-    private string contactEmailField;
-    
-    private int parentCustomerField;
-    
-    private int sourceTypeField;
-    
-    private CustomerSourceType sourceTypeEnumField;
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
-    public string Name
-    {
-        get
-        {
-            return this.nameField;
-        }
-        set
-        {
-            this.nameField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=1)]
-    public string VkTckNo
-    {
-        get
-        {
-            return this.vkTckNoField;
-        }
-        set
-        {
-            this.vkTckNoField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=2)]
-    public string RegisterNumber
-    {
-        get
-        {
-            return this.registerNumberField;
-        }
-        set
-        {
-            this.registerNumberField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=3)]
-    public string MersisNo
-    {
-        get
-        {
-            return this.mersisNoField;
-        }
-        set
-        {
-            this.mersisNoField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=4)]
-    public CustomerType TypeEnum
-    {
-        get
-        {
-            return this.typeEnumField;
-        }
-        set
-        {
-            this.typeEnumField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=5)]
-    public string TaxOffice
-    {
-        get
-        {
-            return this.taxOfficeField;
-        }
-        set
-        {
-            this.taxOfficeField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=6)]
-    public CustomerOwnerType OwnerTypeEnum
-    {
-        get
-        {
-            return this.ownerTypeEnumField;
-        }
-        set
-        {
-            this.ownerTypeEnumField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=7)]
-    public string WebSite
-    {
-        get
-        {
-            return this.webSiteField;
-        }
-        set
-        {
-            this.webSiteField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=8)]
-    public string AddressCountry
-    {
-        get
-        {
-            return this.addressCountryField;
-        }
-        set
-        {
-            this.addressCountryField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=9)]
-    public string AddressCity
-    {
-        get
-        {
-            return this.addressCityField;
-        }
-        set
-        {
-            this.addressCityField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=10)]
-    public string AddressSubDivisionName
-    {
-        get
-        {
-            return this.addressSubDivisionNameField;
-        }
-        set
-        {
-            this.addressSubDivisionNameField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=11)]
-    public string AddressStreetName
-    {
-        get
-        {
-            return this.addressStreetNameField;
-        }
-        set
-        {
-            this.addressStreetNameField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=12)]
-    public string AddressStreetName2
-    {
-        get
-        {
-            return this.addressStreetName2Field;
-        }
-        set
-        {
-            this.addressStreetName2Field = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=13)]
-    public string AddressBuildingName
-    {
-        get
-        {
-            return this.addressBuildingNameField;
-        }
-        set
-        {
-            this.addressBuildingNameField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=14)]
-    public string AddressBuildingNumber
-    {
-        get
-        {
-            return this.addressBuildingNumberField;
-        }
-        set
-        {
-            this.addressBuildingNumberField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=15)]
-    public string AddressRoom
-    {
-        get
-        {
-            return this.addressRoomField;
-        }
-        set
-        {
-            this.addressRoomField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=16)]
-    public string AddressPostalZone
-    {
-        get
-        {
-            return this.addressPostalZoneField;
-        }
-        set
-        {
-            this.addressPostalZoneField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=17)]
-    public string AddressRegion
-    {
-        get
-        {
-            return this.addressRegionField;
-        }
-        set
-        {
-            this.addressRegionField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=18)]
-    public string Surname
-    {
-        get
-        {
-            return this.surnameField;
-        }
-        set
-        {
-            this.surnameField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=19)]
-    public string MiddleName
-    {
-        get
-        {
-            return this.middleNameField;
-        }
-        set
-        {
-            this.middleNameField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=20)]
-    public string NameSuffix
-    {
-        get
-        {
-            return this.nameSuffixField;
-        }
-        set
-        {
-            this.nameSuffixField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=21)]
-    public string Title
-    {
-        get
-        {
-            return this.titleField;
-        }
-        set
-        {
-            this.titleField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=22)]
-    public string ContactName
-    {
-        get
-        {
-            return this.contactNameField;
-        }
-        set
-        {
-            this.contactNameField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=23)]
-    public string ContactPhone
-    {
-        get
-        {
-            return this.contactPhoneField;
-        }
-        set
-        {
-            this.contactPhoneField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=24)]
-    public string ContactEmail
-    {
-        get
-        {
-            return this.contactEmailField;
-        }
-        set
-        {
-            this.contactEmailField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=25)]
-    public int ParentCustomer
-    {
-        get
-        {
-            return this.parentCustomerField;
-        }
-        set
-        {
-            this.parentCustomerField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=26)]
-    public int SourceType
-    {
-        get
-        {
-            return this.sourceTypeField;
-        }
-        set
-        {
-            this.sourceTypeField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=27)]
-    public CustomerSourceType SourceTypeEnum
-    {
-        get
-        {
-            return this.sourceTypeEnumField;
-        }
-        set
-        {
-            this.sourceTypeEnumField = value;
-        }
-    }
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public enum CustomerType
-{
-    
-    /// <remarks/>
-    Enterprise,
-    
-    /// <remarks/>
-    Person,
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public enum CustomerOwnerType
-{
-    
-    /// <remarks/>
-    Government,
-    
-    /// <remarks/>
-    Private,
-    
-    /// <remarks/>
-    Vuk507Government,
-    
-    /// <remarks/>
-    Vuk507Private,
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public enum CustomerSourceType
-{
-    
-    /// <remarks/>
-    Default,
-    
-    /// <remarks/>
-    eBelge,
-    
-    /// <remarks/>
-    Hepsiburada,
-    
-    /// <remarks/>
-    Trendyol,
-    
-    /// <remarks/>
-    K_01,
-    
-    /// <remarks/>
-    K_02,
-    
-    /// <remarks/>
-    K_03,
-    
-    /// <remarks/>
-    Paynet,
-    
-    /// <remarks/>
-    KiviPavo507,
-    
-    /// <remarks/>
-    Odeal507,
-    
-    /// <remarks/>
-    Pavo507,
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class UserAccessToken : EntityCreateHistory
-{
-    
-    private string tokenField;
-    
-    private System.DateTime expiresAtUtcField;
-    
-    private string claimTextField;
-    
-    private string refreshTokenField;
-    
-    private System.Nullable<System.DateTime> refreshExpiresAtUtcField;
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
-    public string Token
-    {
-        get
-        {
-            return this.tokenField;
-        }
-        set
-        {
-            this.tokenField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=1)]
-    public System.DateTime ExpiresAtUtc
-    {
-        get
-        {
-            return this.expiresAtUtcField;
-        }
-        set
-        {
-            this.expiresAtUtcField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=2)]
-    public string ClaimText
-    {
-        get
-        {
-            return this.claimTextField;
-        }
-        set
-        {
-            this.claimTextField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=3)]
-    public string RefreshToken
-    {
-        get
-        {
-            return this.refreshTokenField;
-        }
-        set
-        {
-            this.refreshTokenField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=4)]
-    public System.Nullable<System.DateTime> RefreshExpiresAtUtc
-    {
-        get
-        {
-            return this.refreshExpiresAtUtcField;
-        }
-        set
-        {
-            this.refreshExpiresAtUtcField = value;
-        }
-    }
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class ProductInformationRequest : EntityCreateHistory
-{
-    
-    private ProductType productTypeEnumField;
-    
-    private System.Nullable<System.DateTime> dateField;
-    
-    private string nameField;
-    
-    private string phoneNumberField;
-    
-    private string emailAddressField;
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
-    public ProductType ProductTypeEnum
-    {
-        get
-        {
-            return this.productTypeEnumField;
-        }
-        set
-        {
-            this.productTypeEnumField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(IsNullable=true, Order=1)]
-    public System.Nullable<System.DateTime> Date
-    {
-        get
-        {
-            return this.dateField;
-        }
-        set
-        {
-            this.dateField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=2)]
-    public string Name
-    {
-        get
-        {
-            return this.nameField;
-        }
-        set
-        {
-            this.nameField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=3)]
-    public string PhoneNumber
-    {
-        get
-        {
-            return this.phoneNumberField;
-        }
-        set
-        {
-            this.phoneNumberField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=4)]
-    public string EmailAddress
-    {
-        get
-        {
-            return this.emailAddressField;
-        }
-        set
-        {
-            this.emailAddressField = value;
-        }
-    }
-}
-
-/// <remarks/>
-[System.FlagsAttribute()]
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public enum ProductType
-{
-    
-    /// <remarks/>
-    eInvoice = 1,
-    
-    /// <remarks/>
-    eArchive = 2,
-    
-    /// <remarks/>
-    eDespatch = 4,
-    
-    /// <remarks/>
-    eMM = 8,
-    
-    /// <remarks/>
-    eSMM = 16,
-    
-    /// <remarks/>
-    gibArchiveInvoice = 32,
-    
-    /// <remarks/>
-    eLedger = 64,
-    
-    /// <remarks/>
-    eForeignExchange = 128,
-    
-    /// <remarks/>
-    eGuestCheck = 256,
-    
-    /// <remarks/>
-    eInsuranceCommission = 512,
-    
-    /// <remarks/>
-    PreAccounting = 1024,
-    
-    /// <remarks/>
-    eBankReceipt = 2048,
-    
-    /// <remarks/>
-    eAssetsLedger = 4096,
-    
-    /// <remarks/>
-    eExpenseReceipt = 8192,
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class PagedResponseOfSystemUser
 {
-    
+
     private SystemUser[] itemsField;
-    
+
     private int pageIndexField;
-    
+
     private int pageSizeField;
-    
+
     private int totalCountField;
-    
+
     private int totalPagesField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Items", Order=0)]
     public SystemUser[] Items
@@ -26985,7 +27394,7 @@ public partial class PagedResponseOfSystemUser
             this.itemsField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int PageIndex
@@ -26999,7 +27408,7 @@ public partial class PagedResponseOfSystemUser
             this.pageIndexField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int PageSize
@@ -27013,7 +27422,7 @@ public partial class PagedResponseOfSystemUser
             this.pageSizeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int TotalCount
@@ -27027,7 +27436,7 @@ public partial class PagedResponseOfSystemUser
             this.totalCountField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public int TotalPages
@@ -27047,29 +27456,71 @@ public partial class PagedResponseOfSystemUser
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class TwoFAVerificationPointModel
+public partial class SimplifiedCustomerInfo
 {
-    
-    private string identifierField;
-    
-    private string nameField;
-    
-    private TwoFAVerificationMethod methodEnumField;
-    
+
+    private string fullNameField;
+
+    private string vknTcknField;
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
-    public string Identifier
+    public string FullName
     {
         get
         {
-            return this.identifierField;
+            return this.fullNameField;
         }
         set
         {
-            this.identifierField = value;
+            this.fullNameField = value;
         }
     }
-    
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=1)]
+    public string VknTckn
+    {
+        get
+        {
+            return this.vknTcknField;
+        }
+        set
+        {
+            this.vknTcknField = value;
+        }
+    }
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class SimplifiedUserInfo
+{
+
+    private string usernameField;
+
+    private string nameField;
+
+    private string surnameField;
+
+    private string emailField;
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
+    public string Username
+    {
+        get
+        {
+            return this.usernameField;
+        }
+        set
+        {
+            this.usernameField = value;
+        }
+    }
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public string Name
@@ -27083,105 +27534,74 @@ public partial class TwoFAVerificationPointModel
             this.nameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
-    public TwoFAVerificationMethod MethodEnum
+    public string Surname
     {
         get
         {
-            return this.methodEnumField;
+            return this.surnameField;
         }
         set
         {
-            this.methodEnumField = value;
+            this.surnameField = value;
         }
     }
-}
 
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public enum TwoFAVerificationMethod
-{
-    
     /// <remarks/>
-    EmailCodeVerification,
-    
-    /// <remarks/>
-    SmsCodeVerification,
+    [System.Xml.Serialization.XmlElementAttribute(Order=3)]
+    public string Email
+    {
+        get
+        {
+            return this.emailField;
+        }
+        set
+        {
+            this.emailField = value;
+        }
+    }
 }
 
 /// <remarks/>
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class BeginTwoFAData
+public partial class SimplifiedImpersonatedUser
 {
-    
-    private TwoFACurrentMode modeField;
-    
-    private string usedTwoFAPointField;
-    
-    private TwoFAVerificationPointModel[] verificationPointsField;
-    
+
+    private SimplifiedUserInfo userField;
+
+    private SimplifiedCustomerInfo customerField;
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
-    public TwoFACurrentMode Mode
+    public SimplifiedUserInfo User
     {
         get
         {
-            return this.modeField;
+            return this.userField;
         }
         set
         {
-            this.modeField = value;
+            this.userField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
-    public string UsedTwoFAPoint
+    public SimplifiedCustomerInfo Customer
     {
         get
         {
-            return this.usedTwoFAPointField;
+            return this.customerField;
         }
         set
         {
-            this.usedTwoFAPointField = value;
+            this.customerField = value;
         }
     }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlArrayAttribute(Order=2)]
-    public TwoFAVerificationPointModel[] VerificationPoints
-    {
-        get
-        {
-            return this.verificationPointsField;
-        }
-        set
-        {
-            this.verificationPointsField = value;
-        }
-    }
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public enum TwoFACurrentMode
-{
-    
-    /// <remarks/>
-    NotRequired,
-    
-    /// <remarks/>
-    VerificationPointSelectionRequired,
-    
-    /// <remarks/>
-    VerificationSent,
 }
 
 /// <remarks/>
@@ -27190,13 +27610,13 @@ public enum TwoFACurrentMode
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class Meslek
 {
-    
+
     private ExtensionDataObject extensionDataField;
-    
+
     private string meslekAdiField;
-    
+
     private string meslekKoduField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public ExtensionDataObject ExtensionData
@@ -27210,7 +27630,7 @@ public partial class Meslek
             this.extensionDataField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public string MeslekAdi
@@ -27224,7 +27644,7 @@ public partial class Meslek
             this.meslekAdiField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public string MeslekKodu
@@ -27254,23 +27674,23 @@ public partial class ExtensionDataObject
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class Adres
 {
-    
+
     private ExtensionDataObject extensionDataField;
-    
+
     private string mahalleSemtField;
-    
+
     private string caddeSokakField;
-    
+
     private string kapiNOField;
-    
+
     private string daireNOField;
-    
+
     private string ilceAdiField;
-    
+
     private string ilKoduField;
-    
+
     private string ilAdiField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public ExtensionDataObject ExtensionData
@@ -27284,7 +27704,7 @@ public partial class Adres
             this.extensionDataField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public string MahalleSemt
@@ -27298,7 +27718,7 @@ public partial class Adres
             this.mahalleSemtField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public string CaddeSokak
@@ -27312,7 +27732,7 @@ public partial class Adres
             this.caddeSokakField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=3)]
     public string KapiNO
@@ -27326,7 +27746,7 @@ public partial class Adres
             this.kapiNOField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=4)]
     public string DaireNO
@@ -27340,7 +27760,7 @@ public partial class Adres
             this.daireNOField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=5)]
     public string IlceAdi
@@ -27354,7 +27774,7 @@ public partial class Adres
             this.ilceAdiField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public string IlKodu
@@ -27368,7 +27788,7 @@ public partial class Adres
             this.ilKoduField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=7)]
     public string IlAdi
@@ -27393,13 +27813,13 @@ public partial class Adres
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class ServisSonuc
 {
-    
+
     private ExtensionDataObject extensionDataField;
-    
+
     private short sonucKodField;
-    
+
     private string sonucAciklamaField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public ExtensionDataObject ExtensionData
@@ -27413,7 +27833,7 @@ public partial class ServisSonuc
             this.extensionDataField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public short SonucKod
@@ -27427,7 +27847,7 @@ public partial class ServisSonuc
             this.sonucKodField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public string SonucAciklama
@@ -27451,9 +27871,9 @@ public partial class ServisSonuc
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class BilgiSorguSonuc : ServisSonuc
 {
-    
+
     private long sonucReferansNOField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public long SonucReferansNO
@@ -27476,35 +27896,35 @@ public partial class BilgiSorguSonuc : ServisSonuc
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class MerkezBilgiSorguSonuc : BilgiSorguSonuc
 {
-    
+
     private string adiField;
-    
+
     private string soyadiField;
-    
+
     private string babaAdiField;
-    
+
     private string vergiDairesiAdiField;
-    
+
     private string vergiDairesiKoduField;
-    
+
     private string vKNField;
-    
+
     private string unvanField;
-    
+
     private Adres isAdresiField;
-    
+
     private Adres ikametgahAdresiField;
-    
+
     private Meslek[] meslekListesiField;
-    
+
     private GIBFaalKodlari faalTerkBilgisiField;
-    
+
     private GIBSirketTurleri sirketTuruField;
-    
+
     private KimlikNOTipi sorguKimlikNOTipiField;
-    
+
     private string sorguKimlikNOField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string Adi
@@ -27518,7 +27938,7 @@ public partial class MerkezBilgiSorguSonuc : BilgiSorguSonuc
             this.adiField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public string Soyadi
@@ -27532,7 +27952,7 @@ public partial class MerkezBilgiSorguSonuc : BilgiSorguSonuc
             this.soyadiField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public string BabaAdi
@@ -27546,7 +27966,7 @@ public partial class MerkezBilgiSorguSonuc : BilgiSorguSonuc
             this.babaAdiField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=3)]
     public string VergiDairesiAdi
@@ -27560,7 +27980,7 @@ public partial class MerkezBilgiSorguSonuc : BilgiSorguSonuc
             this.vergiDairesiAdiField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=4)]
     public string VergiDairesiKodu
@@ -27574,7 +27994,7 @@ public partial class MerkezBilgiSorguSonuc : BilgiSorguSonuc
             this.vergiDairesiKoduField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=5)]
     public string VKN
@@ -27588,7 +28008,7 @@ public partial class MerkezBilgiSorguSonuc : BilgiSorguSonuc
             this.vKNField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=6)]
     public string Unvan
@@ -27602,7 +28022,7 @@ public partial class MerkezBilgiSorguSonuc : BilgiSorguSonuc
             this.unvanField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=7)]
     public Adres IsAdresi
@@ -27616,7 +28036,7 @@ public partial class MerkezBilgiSorguSonuc : BilgiSorguSonuc
             this.isAdresiField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=8)]
     public Adres IkametgahAdresi
@@ -27630,7 +28050,7 @@ public partial class MerkezBilgiSorguSonuc : BilgiSorguSonuc
             this.ikametgahAdresiField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlArrayAttribute(Order=9)]
     public Meslek[] MeslekListesi
@@ -27644,7 +28064,7 @@ public partial class MerkezBilgiSorguSonuc : BilgiSorguSonuc
             this.meslekListesiField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=10)]
     public GIBFaalKodlari FaalTerkBilgisi
@@ -27658,7 +28078,7 @@ public partial class MerkezBilgiSorguSonuc : BilgiSorguSonuc
             this.faalTerkBilgisiField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=11)]
     public GIBSirketTurleri SirketTuru
@@ -27672,7 +28092,7 @@ public partial class MerkezBilgiSorguSonuc : BilgiSorguSonuc
             this.sirketTuruField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=12)]
     public KimlikNOTipi SorguKimlikNOTipi
@@ -27686,7 +28106,7 @@ public partial class MerkezBilgiSorguSonuc : BilgiSorguSonuc
             this.sorguKimlikNOTipiField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=13)]
     public string SorguKimlikNO
@@ -27707,13 +28127,13 @@ public partial class MerkezBilgiSorguSonuc : BilgiSorguSonuc
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public enum GIBFaalKodlari
 {
-    
+
     /// <remarks/>
     Belirtilmemis,
-    
+
     /// <remarks/>
     Faal,
-    
+
     /// <remarks/>
     Tanimsiz,
 }
@@ -27723,34 +28143,34 @@ public enum GIBFaalKodlari
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public enum GIBSirketTurleri
 {
-    
+
     /// <remarks/>
     Belirtilmemis,
-    
+
     /// <remarks/>
     Gercek,
-    
+
     /// <remarks/>
     Adi,
-    
+
     /// <remarks/>
     Kollektif,
-    
+
     /// <remarks/>
     AdiKomandit,
-    
+
     /// <remarks/>
     ESHKomandit,
-    
+
     /// <remarks/>
     LTD,
-    
+
     /// <remarks/>
     Anonim,
-    
+
     /// <remarks/>
     Koop,
-    
+
     /// <remarks/>
     Diger,
 }
@@ -27760,19 +28180,19 @@ public enum GIBSirketTurleri
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public enum KimlikNOTipi
 {
-    
+
     /// <remarks/>
     Belirtilmemis,
-    
+
     /// <remarks/>
     TCKN,
-    
+
     /// <remarks/>
     VKN,
-    
+
     /// <remarks/>
     MTKN,
-    
+
     /// <remarks/>
     TCSN,
 }
@@ -27783,11 +28203,11 @@ public enum KimlikNOTipi
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class TurmobResponse : MerkezBilgiSorguSonuc
 {
-    
+
     private int fromDbField;
-    
+
     private System.DateTime lastQueryDateField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public int FromDb
@@ -27801,7 +28221,7 @@ public partial class TurmobResponse : MerkezBilgiSorguSonuc
             this.fromDbField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public System.DateTime LastQueryDate
@@ -27823,33 +28243,35 @@ public partial class TurmobResponse : MerkezBilgiSorguSonuc
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class CustomerServiceInformation
 {
-    
+
     private bool hasEarchiveField;
-    
+
     private bool hasEInvoiceField;
-    
+
     private bool hasELedgerField;
-    
+
     private bool hasETicketField;
-    
+
     private bool hasVoucherField;
-    
+
     private bool hasProducerReceiptField;
-    
+
     private bool hasEDespatchField;
-    
+
     private bool hasEGuestCheckField;
-    
+
     private bool hasEForeignExchangeField;
-    
+
     private bool hasEGibArchiveField;
-    
+
     private bool hasEInsuranceCommissionField;
-    
+
     private bool hasPreAccountingField;
-    
+
     private bool hasLucaIntegrationField;
-    
+
+    private bool hasExpenseReceiptField;
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool HasEarchive
@@ -27863,7 +28285,7 @@ public partial class CustomerServiceInformation
             this.hasEarchiveField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool HasEInvoice
@@ -27877,7 +28299,7 @@ public partial class CustomerServiceInformation
             this.hasEInvoiceField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool HasELedger
@@ -27891,7 +28313,7 @@ public partial class CustomerServiceInformation
             this.hasELedgerField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool HasETicket
@@ -27905,7 +28327,7 @@ public partial class CustomerServiceInformation
             this.hasETicketField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool HasVoucher
@@ -27919,7 +28341,7 @@ public partial class CustomerServiceInformation
             this.hasVoucherField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool HasProducerReceipt
@@ -27933,7 +28355,7 @@ public partial class CustomerServiceInformation
             this.hasProducerReceiptField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool HasEDespatch
@@ -27947,7 +28369,7 @@ public partial class CustomerServiceInformation
             this.hasEDespatchField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool HasEGuestCheck
@@ -27961,7 +28383,7 @@ public partial class CustomerServiceInformation
             this.hasEGuestCheckField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool HasEForeignExchange
@@ -27975,7 +28397,7 @@ public partial class CustomerServiceInformation
             this.hasEForeignExchangeField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool HasEGibArchive
@@ -27989,7 +28411,7 @@ public partial class CustomerServiceInformation
             this.hasEGibArchiveField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool HasEInsuranceCommission
@@ -28003,7 +28425,7 @@ public partial class CustomerServiceInformation
             this.hasEInsuranceCommissionField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool HasPreAccounting
@@ -28017,7 +28439,7 @@ public partial class CustomerServiceInformation
             this.hasPreAccountingField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool HasLucaIntegration
@@ -28031,6 +28453,20 @@ public partial class CustomerServiceInformation
             this.hasLucaIntegrationField = value;
         }
     }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlAttributeAttribute()]
+    public bool HasExpenseReceipt
+    {
+        get
+        {
+            return this.hasExpenseReceiptField;
+        }
+        set
+        {
+            this.hasExpenseReceiptField = value;
+        }
+    }
 }
 
 /// <remarks/>
@@ -28039,15 +28475,17 @@ public partial class CustomerServiceInformation
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class UserShortInfo
 {
-    
+
     private string usernameField;
-    
+
     private string nameField;
-    
+
     private string surnameField;
-    
+
     private string emailField;
-    
+
+    private UserPasswordStatus passwordStatusField;
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public string Username
@@ -28061,7 +28499,7 @@ public partial class UserShortInfo
             this.usernameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public string Name
@@ -28075,7 +28513,7 @@ public partial class UserShortInfo
             this.nameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public string Surname
@@ -28089,7 +28527,7 @@ public partial class UserShortInfo
             this.surnameField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=3)]
     public string Email
@@ -28103,6 +28541,36 @@ public partial class UserShortInfo
             this.emailField = value;
         }
     }
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=4)]
+    public UserPasswordStatus PasswordStatus
+    {
+        get
+        {
+            return this.passwordStatusField;
+        }
+        set
+        {
+            this.passwordStatusField = value;
+        }
+    }
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public enum UserPasswordStatus
+{
+
+    /// <remarks/>
+    None,
+
+    /// <remarks/>
+    ChangeRequested,
+
+    /// <remarks/>
+    ChangeRequired,
 }
 
 /// <remarks/>
@@ -28112,17 +28580,17 @@ public partial class UserShortInfo
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class WhoAmIInfo
 {
-    
+
     private UserShortInfo userField;
-    
+
     private CustomerWithoutServiceInformation customerField;
-    
+
     private CompanyBaseEntity companyField;
-    
+
     private CustomerServiceInformation servicesField;
-    
+
     private CustomerServiceStatus[] detailedServiceInfoField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public UserShortInfo User
@@ -28136,7 +28604,7 @@ public partial class WhoAmIInfo
             this.userField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public CustomerWithoutServiceInformation Customer
@@ -28150,7 +28618,7 @@ public partial class WhoAmIInfo
             this.customerField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=2)]
     public CompanyBaseEntity Company
@@ -28164,7 +28632,7 @@ public partial class WhoAmIInfo
             this.companyField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=3)]
     public CustomerServiceInformation Services
@@ -28178,7 +28646,7 @@ public partial class WhoAmIInfo
             this.servicesField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("DetailedServiceInfo", Order=4)]
     public CustomerServiceStatus[] DetailedServiceInfo
@@ -28200,11 +28668,11 @@ public partial class WhoAmIInfo
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class UserVerificationInfo : WhoAmIInfo
 {
-    
+
     private bool isPortalAdminField;
-    
+
     private bool isWebServiceAdminField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public bool IsPortalAdmin
@@ -28218,7 +28686,7 @@ public partial class UserVerificationInfo : WhoAmIInfo
             this.isPortalAdminField = value;
         }
     }
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=1)]
     public bool IsWebServiceAdmin
@@ -28235,72 +28703,25 @@ public partial class UserVerificationInfo : WhoAmIInfo
 }
 
 /// <remarks/>
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ResponseOfEnvelopeData))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(EnvelopeResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(InboxReceiptAdviceDataResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(InboxReceiptAdvicesResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(InboxReceiptAdviceListResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReceiptAdviceStatusResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ReceiptAdviceIdentitiesResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(InboxDespatchListResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(PdfDataResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DespatchViewResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DespatchStatusResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DespatchStatusWithLogResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DespatchesDataResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DespatchesResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DespatchResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(OutboxDespatchListResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ClonedDespatchServiceResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DespatchIdentitiesResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(UserAliassesResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(SystemUsersResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ResponseOfBeginTwoFAData))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BeginTwoFALoginResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ResponseOfListOfCustomerCreditInfo))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ResponseOfTurmobResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ResponseOfUserVerificationInfo))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(UserVerificationInfoResult))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(ResponseOfUserAccessToken))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(TokenResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(FlagResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(StringResponse))]
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(DateResponse))]
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class Response
+public partial class ResponseOfPagedResponseOfUserTempListItem : Response
 {
-    
-    private bool isSuccededField;
-    
-    private string messageField;
-    
+
+    private PagedResponseOfUserTempListItem valueField;
+
     /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public bool IsSucceded
+    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
+    public PagedResponseOfUserTempListItem Value
     {
         get
         {
-            return this.isSuccededField;
+            return this.valueField;
         }
         set
         {
-            this.isSuccededField = value;
-        }
-    }
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public string Message
-    {
-        get
-        {
-            return this.messageField;
-        }
-        set
-        {
-            this.messageField = value;
+            this.valueField = value;
         }
     }
 }
@@ -28312,9 +28733,9 @@ public partial class Response
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class ResponseOfEnvelopeData : Response
 {
-    
+
     private EnvelopeData valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public EnvelopeData Value
@@ -28344,9 +28765,9 @@ public partial class EnvelopeResponse : ResponseOfEnvelopeData
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class InboxReceiptAdviceDataResponse : Response
 {
-    
+
     private PagedResponseOfInboxReceiptAdviceDataInfo valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public PagedResponseOfInboxReceiptAdviceDataInfo Value
@@ -28368,9 +28789,9 @@ public partial class InboxReceiptAdviceDataResponse : Response
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class InboxReceiptAdvicesResponse : Response
 {
-    
+
     private PagedResponseOfInboxReceiptAdviceInfo valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public PagedResponseOfInboxReceiptAdviceInfo Value
@@ -28392,9 +28813,9 @@ public partial class InboxReceiptAdvicesResponse : Response
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class InboxReceiptAdviceListResponse : Response
 {
-    
+
     private PagedResponseOfInboxReceiptAdviceListItem valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public PagedResponseOfInboxReceiptAdviceListItem Value
@@ -28414,11 +28835,35 @@ public partial class InboxReceiptAdviceListResponse : Response
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
+public partial class PdfDataResponse : Response
+{
+
+    private PdfData valueField;
+
+    /// <remarks/>
+    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
+    public PdfData Value
+    {
+        get
+        {
+            return this.valueField;
+        }
+        set
+        {
+            this.valueField = value;
+        }
+    }
+}
+
+/// <remarks/>
+[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
+[System.Diagnostics.DebuggerStepThroughAttribute()]
+[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class ReceiptAdviceStatusResponse : Response
 {
-    
+
     private ReceiptAdviceStatusInfo[] valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Value", Order=0)]
     public ReceiptAdviceStatusInfo[] Value
@@ -28440,9 +28885,9 @@ public partial class ReceiptAdviceStatusResponse : Response
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class ReceiptAdviceIdentitiesResponse : Response
 {
-    
+
     private ReceiptAdviceIdentity[] receiptAdviceIdentityField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("ReceiptAdviceIdentity", Order=0)]
     public ReceiptAdviceIdentity[] ReceiptAdviceIdentity
@@ -28464,9 +28909,9 @@ public partial class ReceiptAdviceIdentitiesResponse : Response
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class InboxDespatchListResponse : Response
 {
-    
+
     private PagedResponseOfInboxDespatchListItem valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public PagedResponseOfInboxDespatchListItem Value
@@ -28486,35 +28931,11 @@ public partial class InboxDespatchListResponse : Response
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class PdfDataResponse : Response
-{
-    
-    private PdfData valueField;
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
-    public PdfData Value
-    {
-        get
-        {
-            return this.valueField;
-        }
-        set
-        {
-            this.valueField = value;
-        }
-    }
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class DespatchViewResponse : Response
 {
-    
+
     private ViewResult valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public ViewResult Value
@@ -28536,9 +28957,9 @@ public partial class DespatchViewResponse : Response
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class DespatchStatusResponse : Response
 {
-    
+
     private DespatchStatusInfo[] valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Value", Order=0)]
     public DespatchStatusInfo[] Value
@@ -28560,9 +28981,9 @@ public partial class DespatchStatusResponse : Response
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class DespatchStatusWithLogResponse : Response
 {
-    
+
     private DespatchStatusWithLogInfo[] valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Value", Order=0)]
     public DespatchStatusWithLogInfo[] Value
@@ -28584,9 +29005,9 @@ public partial class DespatchStatusWithLogResponse : Response
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class DespatchesDataResponse : Response
 {
-    
+
     private PagedResponseOfDespatchData valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public PagedResponseOfDespatchData Value
@@ -28608,9 +29029,9 @@ public partial class DespatchesDataResponse : Response
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class DespatchesResponse : Response
 {
-    
+
     private PagedResponseOfDespatchInfo valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public PagedResponseOfDespatchInfo Value
@@ -28632,9 +29053,9 @@ public partial class DespatchesResponse : Response
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class DespatchResponse : Response
 {
-    
+
     private DespatchInfo valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public DespatchInfo Value
@@ -28656,9 +29077,9 @@ public partial class DespatchResponse : Response
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class OutboxDespatchListResponse : Response
 {
-    
+
     private PagedResponseOfOutboxDespatchListItem valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public PagedResponseOfOutboxDespatchListItem Value
@@ -28680,9 +29101,9 @@ public partial class OutboxDespatchListResponse : Response
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class ClonedDespatchServiceResponse : Response
 {
-    
+
     private ClonedDespatchInfo[] valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Value", Order=0)]
     public ClonedDespatchInfo[] Value
@@ -28704,9 +29125,9 @@ public partial class ClonedDespatchServiceResponse : Response
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class DespatchIdentitiesResponse : Response
 {
-    
+
     private DespatchIdentity[] valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Value", Order=0)]
     public DespatchIdentity[] Value
@@ -28728,9 +29149,9 @@ public partial class DespatchIdentitiesResponse : Response
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class UserAliassesResponse : Response
 {
-    
+
     private SystemUserWithAlias valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public SystemUserWithAlias Value
@@ -28752,9 +29173,9 @@ public partial class UserAliassesResponse : Response
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class SystemUsersResponse : Response
 {
-    
+
     private PagedResponseOfSystemUser valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public PagedResponseOfSystemUser Value
@@ -28771,18 +29192,17 @@ public partial class SystemUsersResponse : Response
 }
 
 /// <remarks/>
-[System.Xml.Serialization.XmlIncludeAttribute(typeof(BeginTwoFALoginResponse))]
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class ResponseOfBeginTwoFAData : Response
+public partial class ResponseOfListOfSimplifiedImpersonatedUser : Response
 {
-    
-    private BeginTwoFAData valueField;
-    
+
+    private SimplifiedImpersonatedUser[] valueField;
+
     /// <remarks/>
-    [System.Xml.Serialization.XmlElementAttribute(Order=0)]
-    public BeginTwoFAData Value
+    [System.Xml.Serialization.XmlElementAttribute("Value", Order=0)]
+    public SimplifiedImpersonatedUser[] Value
     {
         get
         {
@@ -28799,19 +29219,11 @@ public partial class ResponseOfBeginTwoFAData : Response
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class BeginTwoFALoginResponse : ResponseOfBeginTwoFAData
-{
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class ResponseOfListOfCustomerCreditInfo : Response
 {
-    
+
     private CustomerCreditInfo[] valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute("Value", Order=0)]
     public CustomerCreditInfo[] Value
@@ -28833,9 +29245,9 @@ public partial class ResponseOfListOfCustomerCreditInfo : Response
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class ResponseOfTurmobResponse : Response
 {
-    
+
     private TurmobResponse valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public TurmobResponse Value
@@ -28858,9 +29270,9 @@ public partial class ResponseOfTurmobResponse : Response
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class ResponseOfUserVerificationInfo : Response
 {
-    
+
     private UserVerificationInfo valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public UserVerificationInfo Value
@@ -28891,9 +29303,9 @@ public partial class UserVerificationInfoResult : ResponseOfUserVerificationInfo
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class ResponseOfUserAccessToken : Response
 {
-    
+
     private UserAccessToken valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlElementAttribute(Order=0)]
     public UserAccessToken Value
@@ -28923,9 +29335,9 @@ public partial class TokenResponse : ResponseOfUserAccessToken
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class FlagResponse : Response
 {
-    
+
     private bool valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public bool Value
@@ -28947,9 +29359,9 @@ public partial class FlagResponse : Response
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public partial class StringResponse : Response
 {
-    
+
     private string valueField;
-    
+
     /// <remarks/>
     [System.Xml.Serialization.XmlAttributeAttribute()]
     public string Value
@@ -28967,471 +29379,446 @@ public partial class StringResponse : Response
 
 /// <remarks/>
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-[System.Diagnostics.DebuggerStepThroughAttribute()]
-[System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
-public partial class DateResponse : Response
-{
-    
-    private System.DateTime valueField;
-    
-    /// <remarks/>
-    [System.Xml.Serialization.XmlAttributeAttribute()]
-    public System.DateTime Value
-    {
-        get
-        {
-            return this.valueField;
-        }
-        set
-        {
-            this.valueField = value;
-        }
-    }
-}
-
-/// <remarks/>
-[System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
 [System.Xml.Serialization.XmlTypeAttribute(Namespace="http://tempuri.org/")]
 public enum QueryType
 {
-    
+
     /// <remarks/>
     Normal,
-    
+
     /// <remarks/>
     OnlyDb,
-    
+
     /// <remarks/>
     OnlyTurmob,
 }
 
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-public interface IBasicDespatchIntegrationChannel : IBasicDespatchIntegration, System.ServiceModel.IClientChannel
+public interface IDespatchIntegrationChannel : IDespatchIntegration, System.ServiceModel.IClientChannel
 {
 }
 
 [System.Diagnostics.DebuggerStepThroughAttribute()]
 [System.CodeDom.Compiler.GeneratedCodeAttribute("Microsoft.Tools.ServiceModel.Svcutil", "8.0.0")]
-public partial class BasicDespatchIntegrationClient : System.ServiceModel.ClientBase<IBasicDespatchIntegration>, IBasicDespatchIntegration
+public partial class DespatchIntegrationClient : System.ServiceModel.ClientBase<IDespatchIntegration>, IDespatchIntegration
 {
-    
+
     /// <summary>
     /// Hizmet uç noktasını yapılandırmak için bu kısmi metodu uygulayın.
     /// </summary>
     /// <param name="serviceEndpoint">Yapılandırılacak uç nokta</param>
     /// <param name="clientCredentials">İstemci kimlik bilgileri</param>
     static partial void ConfigureEndpoint(System.ServiceModel.Description.ServiceEndpoint serviceEndpoint, System.ServiceModel.Description.ClientCredentials clientCredentials);
-    
-    public BasicDespatchIntegrationClient() : 
-            base(BasicDespatchIntegrationClient.GetDefaultBinding(), BasicDespatchIntegrationClient.GetDefaultEndpointAddress())
+
+    public DespatchIntegrationClient() :
+            base(DespatchIntegrationClient.GetDefaultBinding(), DespatchIntegrationClient.GetDefaultEndpointAddress())
     {
-        this.Endpoint.Name = EndpointConfiguration.BasicHttpBinding_IBasicDespatchIntegration.ToString();
+        this.Endpoint.Name = EndpointConfiguration.BasicHttpBinding_IDespatchIntegration.ToString();
         ConfigureEndpoint(this.Endpoint, this.ClientCredentials);
     }
-    
-    public BasicDespatchIntegrationClient(EndpointConfiguration endpointConfiguration) : 
-            base(BasicDespatchIntegrationClient.GetBindingForEndpoint(endpointConfiguration), BasicDespatchIntegrationClient.GetEndpointAddress(endpointConfiguration))
-    {
-        this.Endpoint.Name = endpointConfiguration.ToString();
-        ConfigureEndpoint(this.Endpoint, this.ClientCredentials);
-    }
-    
-    public BasicDespatchIntegrationClient(EndpointConfiguration endpointConfiguration, string remoteAddress) : 
-            base(BasicDespatchIntegrationClient.GetBindingForEndpoint(endpointConfiguration), new System.ServiceModel.EndpointAddress(remoteAddress))
+
+    public DespatchIntegrationClient(EndpointConfiguration endpointConfiguration) :
+            base(DespatchIntegrationClient.GetBindingForEndpoint(endpointConfiguration), DespatchIntegrationClient.GetEndpointAddress(endpointConfiguration))
     {
         this.Endpoint.Name = endpointConfiguration.ToString();
         ConfigureEndpoint(this.Endpoint, this.ClientCredentials);
     }
-    
-    public BasicDespatchIntegrationClient(EndpointConfiguration endpointConfiguration, System.ServiceModel.EndpointAddress remoteAddress) : 
-            base(BasicDespatchIntegrationClient.GetBindingForEndpoint(endpointConfiguration), remoteAddress)
+
+    public DespatchIntegrationClient(EndpointConfiguration endpointConfiguration, string remoteAddress) :
+            base(DespatchIntegrationClient.GetBindingForEndpoint(endpointConfiguration), new System.ServiceModel.EndpointAddress(remoteAddress))
     {
         this.Endpoint.Name = endpointConfiguration.ToString();
         ConfigureEndpoint(this.Endpoint, this.ClientCredentials);
     }
-    
-    public BasicDespatchIntegrationClient(System.ServiceModel.Channels.Binding binding, System.ServiceModel.EndpointAddress remoteAddress) : 
+
+    public DespatchIntegrationClient(EndpointConfiguration endpointConfiguration, System.ServiceModel.EndpointAddress remoteAddress) :
+            base(DespatchIntegrationClient.GetBindingForEndpoint(endpointConfiguration), remoteAddress)
+    {
+        this.Endpoint.Name = endpointConfiguration.ToString();
+        ConfigureEndpoint(this.Endpoint, this.ClientCredentials);
+    }
+
+    public DespatchIntegrationClient(System.ServiceModel.Channels.Binding binding, System.ServiceModel.EndpointAddress remoteAddress) :
             base(binding, remoteAddress)
     {
     }
-    
-    public System.Threading.Tasks.Task<DateResponse> GetSystemDateAsync(UserInformation userInfo)
+
+    public System.Threading.Tasks.Task<DateResponse> GetSystemDateAsync()
     {
-        return base.Channel.GetSystemDateAsync(userInfo);
+        return base.Channel.GetSystemDateAsync();
     }
-    
+
     public System.Threading.Tasks.Task<StringResponse> GetSystemDateWithFormatAsync(string format)
     {
         return base.Channel.GetSystemDateWithFormatAsync(format);
     }
-    
-    public System.Threading.Tasks.Task<StringResponse> GenerateDocumentUrlAsync(UserInformation userInfo, DocumentAccessInfo documentAccessInfo)
+
+    public System.Threading.Tasks.Task<StringResponse> GenerateDocumentUrlAsync(DocumentAccessInfo documentAccessInfo)
     {
-        return base.Channel.GenerateDocumentUrlAsync(userInfo, documentAccessInfo);
+        return base.Channel.GenerateDocumentUrlAsync(documentAccessInfo);
     }
-    
-    public System.Threading.Tasks.Task<FlagResponse> RequestProductInformationAsync(UserInformation userInfo, ProductInformationRequest request)
+
+    public System.Threading.Tasks.Task<FlagResponse> RequestProductInformationAsync(ProductInformationRequest request)
     {
-        return base.Channel.RequestProductInformationAsync(userInfo, request);
+        return base.Channel.RequestProductInformationAsync(request);
     }
-    
-    public System.Threading.Tasks.Task<TokenResponse> GetAccessTokenAsync(UserInformation userInfo, TokenRequest request)
+
+    public System.Threading.Tasks.Task<TokenResponse> GetAccessTokenAsync(TokenRequest request)
     {
-        return base.Channel.GetAccessTokenAsync(userInfo, request);
+        return base.Channel.GetAccessTokenAsync(request);
     }
-    
+
     public System.Threading.Tasks.Task<TokenResponse> RefreshAccessTokenAsync(TokenRefreshRequest refreshToken)
     {
         return base.Channel.RefreshAccessTokenAsync(refreshToken);
     }
-    
-    public System.Threading.Tasks.Task<UserVerificationInfoResult> UserInfoWithNoCheckAsync(UserInformation userInfo)
+
+    public System.Threading.Tasks.Task<UserVerificationInfoResult> UserInfoWithNoCheckAsync()
     {
-        return base.Channel.UserInfoWithNoCheckAsync(userInfo);
+        return base.Channel.UserInfoWithNoCheckAsync();
     }
-    
-    public System.Threading.Tasks.Task<ResponseOfTurmobResponse> TryToGetAddressFromVknTcknAsync(UserInformation userInfo, string vknTckn, QueryType queryType)
+
+    public System.Threading.Tasks.Task<ResponseOfTurmobResponse> TryToGetAddressFromVknTcknAsync(string vknTckn, QueryType queryType)
     {
-        return base.Channel.TryToGetAddressFromVknTcknAsync(userInfo, vknTckn, queryType);
+        return base.Channel.TryToGetAddressFromVknTcknAsync(vknTckn, queryType);
     }
-    
-    public System.Threading.Tasks.Task<ResponseOfListOfCustomerCreditInfo> GetCustomerCreditInfoAsync(UserInformation userInfo)
+
+    public System.Threading.Tasks.Task<ResponseOfListOfCustomerCreditInfo> GetCustomerCreditInfoAsync()
     {
-        return base.Channel.GetCustomerCreditInfoAsync(userInfo);
+        return base.Channel.GetCustomerCreditInfoAsync();
     }
-    
-    public System.Threading.Tasks.Task<Response> AppendApplicationUsageAsync(UserInformation userInfo, ApplicationUsageModel model)
+
+    public System.Threading.Tasks.Task<ResponseOfListOfCustomerCreditInfo> GetAllCustomerCreditInfoAsync(bool tuneCurrentMonthUsages)
     {
-        return base.Channel.AppendApplicationUsageAsync(userInfo, model);
+        return base.Channel.GetAllCustomerCreditInfoAsync(tuneCurrentMonthUsages);
     }
-    
-    public System.Threading.Tasks.Task<BeginTwoFALoginResponse> BeginTwoFALoginAsync(UserInformation userInfo)
+
+    public System.Threading.Tasks.Task<Response> AppendApplicationUsageAsync(ApplicationUsageModel model)
     {
-        return base.Channel.BeginTwoFALoginAsync(userInfo);
+        return base.Channel.AppendApplicationUsageAsync(model);
     }
-    
-    public System.Threading.Tasks.Task<Response> SendTwoFACodeAsync(string contactPointIdentifier)
+
+    public System.Threading.Tasks.Task<ResponseOfListOfSimplifiedImpersonatedUser> GetImpersonatableUsersAsync()
     {
-        return base.Channel.SendTwoFACodeAsync(contactPointIdentifier);
+        return base.Channel.GetImpersonatableUsersAsync();
     }
-    
-    public System.Threading.Tasks.Task<TokenResponse> CompleteTwoFALoginAsync(string code, TokenRequest request)
+
+    public System.Threading.Tasks.Task<FlagResponse> IsEDespatchUserAsync(string vknTckn, string alias)
     {
-        return base.Channel.CompleteTwoFALoginAsync(code, request);
+        return base.Channel.IsEDespatchUserAsync(vknTckn, alias);
     }
-    
-    public System.Threading.Tasks.Task<FlagResponse> IsEDespatchUserAsync(UserInformation userInfo, string vknTckn, string alias)
+
+    public System.Threading.Tasks.Task<SystemUsersResponse> GetEDespatchUsersAsync(PagedQueryContext pagination)
     {
-        return base.Channel.IsEDespatchUserAsync(userInfo, vknTckn, alias);
+        return base.Channel.GetEDespatchUsersAsync(pagination);
     }
-    
-    public System.Threading.Tasks.Task<SystemUsersResponse> GetEDespatchUsersAsync(UserInformation userInfo, PagedQueryContext pagination)
+
+    public System.Threading.Tasks.Task<SystemUsersResponse> FilterEDespatchUsersAsync(SystemUserFilterContext context)
     {
-        return base.Channel.GetEDespatchUsersAsync(userInfo, pagination);
+        return base.Channel.FilterEDespatchUsersAsync(context);
     }
-    
-    public System.Threading.Tasks.Task<SystemUsersResponse> FilterEDespatchUsersAsync(UserInformation userInfo, SystemUserFilterContext context)
+
+    public System.Threading.Tasks.Task<UserAliassesResponse> GetUserAliassesAsync(string vknTckn)
     {
-        return base.Channel.FilterEDespatchUsersAsync(userInfo, context);
+        return base.Channel.GetUserAliassesAsync(vknTckn);
     }
-    
-    public System.Threading.Tasks.Task<UserAliassesResponse> GetUserAliassesAsync(UserInformation userInfo, string vknTckn)
+
+    public System.Threading.Tasks.Task<DespatchIdentitiesResponse> SaveAsDraftAsync(DespatchInfo[] despatches)
     {
-        return base.Channel.GetUserAliassesAsync(userInfo, vknTckn);
+        return base.Channel.SaveAsDraftAsync(despatches);
     }
-    
-    public System.Threading.Tasks.Task<DespatchIdentitiesResponse> SaveAsDraftAsync(UserInformation userInfo, DespatchInfo[] despatches)
+
+    public System.Threading.Tasks.Task<DespatchIdentitiesResponse> CompressedSaveAsDraftAsync(BinaryRequestData data)
     {
-        return base.Channel.SaveAsDraftAsync(userInfo, despatches);
+        return base.Channel.CompressedSaveAsDraftAsync(data);
     }
-    
-    public System.Threading.Tasks.Task<DespatchIdentitiesResponse> CompressedSaveAsDraftAsync(UserInformation userInfo, BinaryRequestData data)
+
+    public System.Threading.Tasks.Task<ClonedDespatchServiceResponse> CloneDespatchesAsync(string[] despatchesIds)
     {
-        return base.Channel.CompressedSaveAsDraftAsync(userInfo, data);
+        return base.Channel.CloneDespatchesAsync(despatchesIds);
     }
-    
-    public System.Threading.Tasks.Task<ClonedDespatchServiceResponse> CloneDespatchesAsync(UserInformation userInfo, string[] despatchesIds)
+
+    public System.Threading.Tasks.Task<FlagResponse> SendDraftAsync(string[] despatchIds)
     {
-        return base.Channel.CloneDespatchesAsync(userInfo, despatchesIds);
+        return base.Channel.SendDraftAsync(despatchIds);
     }
-    
-    public System.Threading.Tasks.Task<FlagResponse> SendDraftAsync(UserInformation userInfo, string[] despatchIds)
+
+    public System.Threading.Tasks.Task<FlagResponse> CancelDraftAsync(string[] despatchIds)
     {
-        return base.Channel.SendDraftAsync(userInfo, despatchIds);
+        return base.Channel.CancelDraftAsync(despatchIds);
     }
-    
-    public System.Threading.Tasks.Task<FlagResponse> CancelDraftAsync(UserInformation userInfo, string[] despatchIds)
+
+    public System.Threading.Tasks.Task<DespatchIdentitiesResponse> SendDespatchAsync(DespatchInfo[] despatches)
     {
-        return base.Channel.CancelDraftAsync(userInfo, despatchIds);
+        return base.Channel.SendDespatchAsync(despatches);
     }
-    
-    public System.Threading.Tasks.Task<DespatchIdentitiesResponse> SendDespatchAsync(UserInformation userInfo, DespatchInfo[] despatches)
+
+    public System.Threading.Tasks.Task<DespatchIdentitiesResponse> CompressedSendDespatchAsync(BinaryRequestData data)
     {
-        return base.Channel.SendDespatchAsync(userInfo, despatches);
+        return base.Channel.CompressedSendDespatchAsync(data);
     }
-    
-    public System.Threading.Tasks.Task<DespatchIdentitiesResponse> CompressedSendDespatchAsync(UserInformation userInfo, BinaryRequestData data)
+
+    public System.Threading.Tasks.Task<Response> RetrySendDespatchesAsync(string[] despatchIds)
     {
-        return base.Channel.CompressedSendDespatchAsync(userInfo, data);
+        return base.Channel.RetrySendDespatchesAsync(despatchIds);
     }
-    
-    public System.Threading.Tasks.Task<Response> RetrySendDespatchesAsync(UserInformation userInfo, string[] despatchIds)
+
+    public System.Threading.Tasks.Task<OutboxDespatchListResponse> GetOutboxDespatchListAsync(OutboxDespatchListQueryModel query)
     {
-        return base.Channel.RetrySendDespatchesAsync(userInfo, despatchIds);
+        return base.Channel.GetOutboxDespatchListAsync(query);
     }
-    
-    public System.Threading.Tasks.Task<OutboxDespatchListResponse> GetOutboxDespatchListAsync(UserInformation userInfo, OutboxDespatchListQueryModel query)
+
+    public System.Threading.Tasks.Task<DespatchResponse> GetOutboxDespatchAsync(string despatchId)
     {
-        return base.Channel.GetOutboxDespatchListAsync(userInfo, query);
+        return base.Channel.GetOutboxDespatchAsync(despatchId);
     }
-    
-    public System.Threading.Tasks.Task<DespatchResponse> GetOutboxDespatchAsync(UserInformation userInfo, string despatchId)
+
+    public System.Threading.Tasks.Task<DespatchesResponse> GetOutboxDespatchesAsync(OutboxDespatchQueryModel query)
     {
-        return base.Channel.GetOutboxDespatchAsync(userInfo, despatchId);
+        return base.Channel.GetOutboxDespatchesAsync(query);
     }
-    
-    public System.Threading.Tasks.Task<DespatchesResponse> GetOutboxDespatchesAsync(UserInformation userInfo, OutboxDespatchQueryModel query)
+
+    public System.Threading.Tasks.Task<DespatchesDataResponse> GetOutboxDespatchesDataAsync(OutboxDespatchQueryModel query)
     {
-        return base.Channel.GetOutboxDespatchesAsync(userInfo, query);
+        return base.Channel.GetOutboxDespatchesDataAsync(query);
     }
-    
-    public System.Threading.Tasks.Task<DespatchesDataResponse> GetOutboxDespatchesDataAsync(UserInformation userInfo, OutboxDespatchQueryModel query)
+
+    public System.Threading.Tasks.Task<DespatchStatusWithLogResponse> GetOutboxDespatchStatusWithLogsAsync(string[] despatchIds)
     {
-        return base.Channel.GetOutboxDespatchesDataAsync(userInfo, query);
+        return base.Channel.GetOutboxDespatchStatusWithLogsAsync(despatchIds);
     }
-    
-    public System.Threading.Tasks.Task<DespatchStatusWithLogResponse> GetOutboxDespatchStatusWithLogsAsync(UserInformation userInfo, string[] despatchIds)
+
+    public System.Threading.Tasks.Task<DespatchStatusResponse> QueryOutboxDespatchStatusAsync(string[] despatchIds)
     {
-        return base.Channel.GetOutboxDespatchStatusWithLogsAsync(userInfo, despatchIds);
+        return base.Channel.QueryOutboxDespatchStatusAsync(despatchIds);
     }
-    
-    public System.Threading.Tasks.Task<DespatchStatusResponse> QueryOutboxDespatchStatusAsync(UserInformation userInfo, string[] despatchIds)
+
+    public System.Threading.Tasks.Task<DespatchViewResponse> GetOutboxDespatchViewAsync(string despatchId)
     {
-        return base.Channel.QueryOutboxDespatchStatusAsync(userInfo, despatchIds);
+        return base.Channel.GetOutboxDespatchViewAsync(despatchId);
     }
-    
-    public System.Threading.Tasks.Task<DespatchViewResponse> GetOutboxDespatchViewAsync(UserInformation userInfo, string despatchId)
+
+    public System.Threading.Tasks.Task<DespatchesDataResponse> GetOutboxDespatchPdfAsync(string despatchId)
     {
-        return base.Channel.GetOutboxDespatchViewAsync(userInfo, despatchId);
+        return base.Channel.GetOutboxDespatchPdfAsync(despatchId);
     }
-    
-    public System.Threading.Tasks.Task<DespatchesDataResponse> GetOutboxDespatchPdfAsync(UserInformation userInfo, string despatchId)
+
+    public System.Threading.Tasks.Task<FlagResponse> SetDespatchReceiptAdvicesTakenAsync(string[] despatchIds)
     {
-        return base.Channel.GetOutboxDespatchPdfAsync(userInfo, despatchId);
+        return base.Channel.SetDespatchReceiptAdvicesTakenAsync(despatchIds);
     }
-    
-    public System.Threading.Tasks.Task<DespatchViewResponse> GetReceiptAdviceViewAsync(UserInformation userInfo, ReceiptAdviceViewContext receiptAdviceViewContext)
+
+    public System.Threading.Tasks.Task<DespatchResponse> GetInboxDespatchAsync(string despatchId)
     {
-        return base.Channel.GetReceiptAdviceViewAsync(userInfo, receiptAdviceViewContext);
+        return base.Channel.GetInboxDespatchAsync(despatchId);
     }
-    
-    public System.Threading.Tasks.Task<PdfDataResponse> GetReceiptAdvicePdfAsync(UserInformation userInfo, ReceiptAdviceViewContext receiptAdviceViewContext)
+
+    public System.Threading.Tasks.Task<DespatchesResponse> GetInboxDespatchesAsync(InboxDespatchQueryModel query)
     {
-        return base.Channel.GetReceiptAdvicePdfAsync(userInfo, receiptAdviceViewContext);
+        return base.Channel.GetInboxDespatchesAsync(query);
     }
-    
-    public System.Threading.Tasks.Task<FlagResponse> SetDespatchReceiptAdvicesTakenAsync(UserInformation userInfo, string[] despatchIds)
+
+    public System.Threading.Tasks.Task<InboxDespatchListResponse> GetInboxDespatchListAsync(InboxDespatchListQueryModel query)
     {
-        return base.Channel.SetDespatchReceiptAdvicesTakenAsync(userInfo, despatchIds);
+        return base.Channel.GetInboxDespatchListAsync(query);
     }
-    
-    public System.Threading.Tasks.Task<DespatchResponse> GetInboxDespatchAsync(UserInformation userInfo, string despatchId)
+
+    public System.Threading.Tasks.Task<DespatchesDataResponse> GetInboxDespatchesDataAsync(InboxDespatchQueryModel query)
     {
-        return base.Channel.GetInboxDespatchAsync(userInfo, despatchId);
+        return base.Channel.GetInboxDespatchesDataAsync(query);
     }
-    
-    public System.Threading.Tasks.Task<DespatchesResponse> GetInboxDespatchesAsync(UserInformation userInfo, InboxDespatchQueryModel query)
+
+    public System.Threading.Tasks.Task<DespatchStatusWithLogResponse> GetInboxDespatchStatusWithLogsAsync(string[] despatchIds)
     {
-        return base.Channel.GetInboxDespatchesAsync(userInfo, query);
+        return base.Channel.GetInboxDespatchStatusWithLogsAsync(despatchIds);
     }
-    
-    public System.Threading.Tasks.Task<InboxDespatchListResponse> GetInboxDespatchListAsync(UserInformation userInfo, InboxDespatchListQueryModel query)
+
+    public System.Threading.Tasks.Task<DespatchStatusResponse> QueryInboxDespatchStatusAsync(string[] despatchIds)
     {
-        return base.Channel.GetInboxDespatchListAsync(userInfo, query);
+        return base.Channel.QueryInboxDespatchStatusAsync(despatchIds);
     }
-    
-    public System.Threading.Tasks.Task<DespatchesDataResponse> GetInboxDespatchesDataAsync(UserInformation userInfo, InboxDespatchQueryModel query)
+
+    public System.Threading.Tasks.Task<FlagResponse> SetDespatchesTakenAsync(string[] despatchIds)
     {
-        return base.Channel.GetInboxDespatchesDataAsync(userInfo, query);
+        return base.Channel.SetDespatchesTakenAsync(despatchIds);
     }
-    
-    public System.Threading.Tasks.Task<DespatchStatusWithLogResponse> GetInboxDespatchStatusWithLogsAsync(UserInformation userInfo, string[] despatchIds)
+
+    public System.Threading.Tasks.Task<FlagResponse> SendReceiptAdviceAsync(ReceiptAdviceInfo[] receiptAdvices)
     {
-        return base.Channel.GetInboxDespatchStatusWithLogsAsync(userInfo, despatchIds);
+        return base.Channel.SendReceiptAdviceAsync(receiptAdvices);
     }
-    
-    public System.Threading.Tasks.Task<DespatchStatusResponse> QueryInboxDespatchStatusAsync(UserInformation userInfo, string[] despatchIds)
+
+    public System.Threading.Tasks.Task<FlagResponse> CompressedSendReceiptAdviceAsync(BinaryRequestData data)
     {
-        return base.Channel.QueryInboxDespatchStatusAsync(userInfo, despatchIds);
+        return base.Channel.CompressedSendReceiptAdviceAsync(data);
     }
-    
-    public System.Threading.Tasks.Task<FlagResponse> SetDespatchesTakenAsync(UserInformation userInfo, string[] despatchIds)
+
+    public System.Threading.Tasks.Task<FlagResponse> SaveReceiptAdviceAsDraftAsync(ReceiptAdviceInfo[] receiptAdvices)
     {
-        return base.Channel.SetDespatchesTakenAsync(userInfo, despatchIds);
+        return base.Channel.SaveReceiptAdviceAsDraftAsync(receiptAdvices);
     }
-    
-    public System.Threading.Tasks.Task<FlagResponse> SendReceiptAdviceAsync(UserInformation userInfo, ReceiptAdviceInfo[] receiptAdvices)
+
+    public System.Threading.Tasks.Task<FlagResponse> CompressedSaveReceiptAdviceAsDraftAsync(BinaryRequestData data)
     {
-        return base.Channel.SendReceiptAdviceAsync(userInfo, receiptAdvices);
+        return base.Channel.CompressedSaveReceiptAdviceAsDraftAsync(data);
     }
-    
-    public System.Threading.Tasks.Task<FlagResponse> CompressedSendReceiptAdviceAsync(UserInformation userInfo, BinaryRequestData data)
+
+    public System.Threading.Tasks.Task<ReceiptAdviceIdentitiesResponse> SendReceiptAdviceUblAsync(ReceiptAdviceTypeInfo[] receiptAdvices)
     {
-        return base.Channel.CompressedSendReceiptAdviceAsync(userInfo, data);
+        return base.Channel.SendReceiptAdviceUblAsync(receiptAdvices);
     }
-    
-    public System.Threading.Tasks.Task<FlagResponse> SaveReceiptAdviceAsDraftAsync(UserInformation userInfo, ReceiptAdviceInfo[] receiptAdvices)
+
+    public System.Threading.Tasks.Task<ReceiptAdviceIdentitiesResponse> CompressedSendReceiptAdviceUblAsync(BinaryRequestData data)
     {
-        return base.Channel.SaveReceiptAdviceAsDraftAsync(userInfo, receiptAdvices);
+        return base.Channel.CompressedSendReceiptAdviceUblAsync(data);
     }
-    
-    public System.Threading.Tasks.Task<FlagResponse> CompressedSaveReceiptAdviceAsDraftAsync(UserInformation userInfo, BinaryRequestData data)
+
+    public System.Threading.Tasks.Task<ReceiptAdviceIdentitiesResponse> SaveReceiptAdviceUblAsDraftAsync(ReceiptAdviceTypeInfo[] receiptAdvices)
     {
-        return base.Channel.CompressedSaveReceiptAdviceAsDraftAsync(userInfo, data);
+        return base.Channel.SaveReceiptAdviceUblAsDraftAsync(receiptAdvices);
     }
-    
-    public System.Threading.Tasks.Task<ReceiptAdviceIdentitiesResponse> SendReceiptAdviceUblAsync(UserInformation userInfo, ReceiptAdviceTypeInfo[] receiptAdvices)
+
+    public System.Threading.Tasks.Task<ReceiptAdviceIdentitiesResponse> CompressedSaveReceiptAdviceUblAsDraftAsync(BinaryRequestData data)
     {
-        return base.Channel.SendReceiptAdviceUblAsync(userInfo, receiptAdvices);
+        return base.Channel.CompressedSaveReceiptAdviceUblAsDraftAsync(data);
     }
-    
-    public System.Threading.Tasks.Task<ReceiptAdviceIdentitiesResponse> CompressedSendReceiptAdviceUblAsync(UserInformation userInfo, BinaryRequestData data)
+
+    public System.Threading.Tasks.Task<ReceiptAdviceStatusResponse> QueryReceiptAdviceStatusAsync(string[] despatchId)
     {
-        return base.Channel.CompressedSendReceiptAdviceUblAsync(userInfo, data);
+        return base.Channel.QueryReceiptAdviceStatusAsync(despatchId);
     }
-    
-    public System.Threading.Tasks.Task<ReceiptAdviceIdentitiesResponse> SaveReceiptAdviceUblAsDraftAsync(UserInformation userInfo, ReceiptAdviceTypeInfo[] receiptAdvices)
+
+    public System.Threading.Tasks.Task<DespatchViewResponse> GetInboxDespatchViewAsync(string despatchId)
     {
-        return base.Channel.SaveReceiptAdviceUblAsDraftAsync(userInfo, receiptAdvices);
+        return base.Channel.GetInboxDespatchViewAsync(despatchId);
     }
-    
-    public System.Threading.Tasks.Task<ReceiptAdviceIdentitiesResponse> CompressedSaveReceiptAdviceUblAsDraftAsync(UserInformation userInfo, BinaryRequestData data)
+
+    public System.Threading.Tasks.Task<DespatchesDataResponse> GetInboxDespatchPdfAsync(string despatchId)
     {
-        return base.Channel.CompressedSaveReceiptAdviceUblAsDraftAsync(userInfo, data);
+        return base.Channel.GetInboxDespatchPdfAsync(despatchId);
     }
-    
-    public System.Threading.Tasks.Task<ReceiptAdviceStatusResponse> QueryReceiptAdviceStatusAsync(UserInformation userInfo, string[] despatchId)
+
+    public System.Threading.Tasks.Task<DespatchViewResponse> GetReceiptAdviceViewAsync(ReceiptAdviceViewContext receiptAdviceViewContext)
     {
-        return base.Channel.QueryReceiptAdviceStatusAsync(userInfo, despatchId);
+        return base.Channel.GetReceiptAdviceViewAsync(receiptAdviceViewContext);
     }
-    
-    public System.Threading.Tasks.Task<DespatchViewResponse> GetInboxDespatchViewAsync(UserInformation userInfo, string despatchId)
+
+    public System.Threading.Tasks.Task<PdfDataResponse> GetReceiptAdvicePdfAsync(ReceiptAdviceViewContext receiptAdviceViewContext)
     {
-        return base.Channel.GetInboxDespatchViewAsync(userInfo, despatchId);
+        return base.Channel.GetReceiptAdvicePdfAsync(receiptAdviceViewContext);
     }
-    
-    public System.Threading.Tasks.Task<DespatchesDataResponse> GetInboxDespatchPdfAsync(UserInformation userInfo, string despatchId)
+
+    public System.Threading.Tasks.Task<FlagResponse> ChangeDespatchArchiveStatusAsync(string[] despatchesId, bool isInbox, bool isArchived)
     {
-        return base.Channel.GetInboxDespatchPdfAsync(userInfo, despatchId);
+        return base.Channel.ChangeDespatchArchiveStatusAsync(despatchesId, isInbox, isArchived);
     }
-    
-    public System.Threading.Tasks.Task<FlagResponse> ChangeDespatchArchiveStatusAsync(UserInformation userInfo, string[] despatchesId, bool isInbox, bool isArchived)
+
+    public System.Threading.Tasks.Task<InboxReceiptAdviceListResponse> GetInboxReceiptAdvicesListAsync(InboxReceiptAdviceListQueryModel query)
     {
-        return base.Channel.ChangeDespatchArchiveStatusAsync(userInfo, despatchesId, isInbox, isArchived);
+        return base.Channel.GetInboxReceiptAdvicesListAsync(query);
     }
-    
-    public System.Threading.Tasks.Task<InboxReceiptAdviceListResponse> GetInboxReceiptAdvicesListAsync(UserInformation userInfo, InboxReceiptAdviceListQueryModel query)
+
+    public System.Threading.Tasks.Task<FlagResponse> SetReceiptAdvicesTakenAsync(string[] receiptAdviceDocumentIds)
     {
-        return base.Channel.GetInboxReceiptAdvicesListAsync(userInfo, query);
+        return base.Channel.SetReceiptAdvicesTakenAsync(receiptAdviceDocumentIds);
     }
-    
-    public System.Threading.Tasks.Task<FlagResponse> SetReceiptAdvicesTakenAsync(UserInformation userInfo, string[] receiptAdviceDocumentIds)
+
+    public System.Threading.Tasks.Task<InboxReceiptAdvicesResponse> GetInboxReceiptAdvicesAsync(InboxReceiptAdviceQueryModel query)
     {
-        return base.Channel.SetReceiptAdvicesTakenAsync(userInfo, receiptAdviceDocumentIds);
+        return base.Channel.GetInboxReceiptAdvicesAsync(query);
     }
-    
-    public System.Threading.Tasks.Task<InboxReceiptAdvicesResponse> GetInboxReceiptAdvicesAsync(UserInformation userInfo, InboxReceiptAdviceQueryModel query)
+
+    public System.Threading.Tasks.Task<InboxReceiptAdviceDataResponse> GetInboxReceiptAdvicesDataAsync(InboxReceiptAdviceQueryModel query)
     {
-        return base.Channel.GetInboxReceiptAdvicesAsync(userInfo, query);
+        return base.Channel.GetInboxReceiptAdvicesDataAsync(query);
     }
-    
-    public System.Threading.Tasks.Task<InboxReceiptAdviceDataResponse> GetInboxReceiptAdvicesDataAsync(UserInformation userInfo, InboxReceiptAdviceQueryModel query)
+
+    public System.Threading.Tasks.Task<FlagResponse> MoveToDraftStatusAsync(string[] despatchIds)
     {
-        return base.Channel.GetInboxReceiptAdvicesDataAsync(userInfo, query);
+        return base.Channel.MoveToDraftStatusAsync(despatchIds);
     }
-    
-    public System.Threading.Tasks.Task<FlagResponse> MoveToDraftStatusAsync(UserInformation userInfo, string[] despatchIds)
+
+    public System.Threading.Tasks.Task<DespatchIdentitiesResponse> TransformAndSendAsync(UblTransformationRequest[] requests)
     {
-        return base.Channel.MoveToDraftStatusAsync(userInfo, despatchIds);
+        return base.Channel.TransformAndSendAsync(requests);
     }
-    
-    public System.Threading.Tasks.Task<DespatchIdentitiesResponse> TransformAndSendAsync(UserInformation userInfo, UblTransformationRequest[] requests)
+
+    public System.Threading.Tasks.Task<FlagResponse> TransferInboxDespatchToAnotherBranchAsync(string[] despatchIds, string targetBranchAlias)
     {
-        return base.Channel.TransformAndSendAsync(userInfo, requests);
+        return base.Channel.TransferInboxDespatchToAnotherBranchAsync(despatchIds, targetBranchAlias);
     }
-    
-    public System.Threading.Tasks.Task<FlagResponse> TransferInboxDespatchToAnotherBranchAsync(UserInformation userInfo, string[] despatchIds, string targetBranchAlias)
+
+    public System.Threading.Tasks.Task<FlagResponse> TransferOutboxDespatchToAnotherBranchAsync(string[] despatchIds, string targetBranchAlias)
     {
-        return base.Channel.TransferInboxDespatchToAnotherBranchAsync(userInfo, despatchIds, targetBranchAlias);
+        return base.Channel.TransferOutboxDespatchToAnotherBranchAsync(despatchIds, targetBranchAlias);
     }
-    
-    public System.Threading.Tasks.Task<FlagResponse> TransferOutboxDespatchToAnotherBranchAsync(UserInformation userInfo, string[] despatchIds, string targetBranchAlias)
+
+    public System.Threading.Tasks.Task<FlagResponse> ValidateDespathAsync(DespatchAdviceType despatch)
     {
-        return base.Channel.TransferOutboxDespatchToAnotherBranchAsync(userInfo, despatchIds, targetBranchAlias);
+        return base.Channel.ValidateDespathAsync(despatch);
     }
-    
-    public System.Threading.Tasks.Task<FlagResponse> ValidateDespathAsync(UserInformation userInfo, DespatchAdviceType despatch)
+
+    public System.Threading.Tasks.Task<EnvelopeResponse> GetDespatchEnvelopeAsync(string despatchId, bool isInbox)
     {
-        return base.Channel.ValidateDespathAsync(userInfo, despatch);
+        return base.Channel.GetDespatchEnvelopeAsync(despatchId, isInbox);
     }
-    
-    public System.Threading.Tasks.Task<EnvelopeResponse> GetDespatchEnvelopeAsync(UserInformation userInfo, string despatchId, bool isInbox)
+
+    public System.Threading.Tasks.Task<ResponseOfPagedResponseOfUserTempListItem> QueryUserTempListAsync(PagedUserTempListItemQueryContext query)
     {
-        return base.Channel.GetDespatchEnvelopeAsync(userInfo, despatchId, isInbox);
+        return base.Channel.QueryUserTempListAsync(query);
     }
-    
+
     public virtual System.Threading.Tasks.Task OpenAsync()
     {
         return System.Threading.Tasks.Task.Factory.FromAsync(((System.ServiceModel.ICommunicationObject)(this)).BeginOpen(null, null), new System.Action<System.IAsyncResult>(((System.ServiceModel.ICommunicationObject)(this)).EndOpen));
     }
-    
+
     #if !NET6_0_OR_GREATER
     public virtual System.Threading.Tasks.Task CloseAsync()
     {
         return System.Threading.Tasks.Task.Factory.FromAsync(((System.ServiceModel.ICommunicationObject)(this)).BeginClose(null, null), new System.Action<System.IAsyncResult>(((System.ServiceModel.ICommunicationObject)(this)).EndClose));
     }
     #endif
-    
+
     private static System.ServiceModel.Channels.Binding GetBindingForEndpoint(EndpointConfiguration endpointConfiguration)
     {
-        if ((endpointConfiguration == EndpointConfiguration.BasicHttpBinding_IBasicDespatchIntegration))
+        if ((endpointConfiguration == EndpointConfiguration.BasicHttpBinding_IDespatchIntegration))
         {
             System.ServiceModel.BasicHttpBinding result = new System.ServiceModel.BasicHttpBinding();
             result.MaxBufferSize = int.MaxValue;
             result.ReaderQuotas = System.Xml.XmlDictionaryReaderQuotas.Max;
             result.MaxReceivedMessageSize = int.MaxValue;
             result.AllowCookies = true;
+            result.Security.Mode = System.ServiceModel.BasicHttpSecurityMode.TransportWithMessageCredential;
             return result;
         }
         throw new System.InvalidOperationException(string.Format("\'{0}\' adlı uç nokta bulunamadı.", endpointConfiguration));
     }
-    
+
     private static System.ServiceModel.EndpointAddress GetEndpointAddress(EndpointConfiguration endpointConfiguration)
     {
-        if ((endpointConfiguration == EndpointConfiguration.BasicHttpBinding_IBasicDespatchIntegration))
+        if ((endpointConfiguration == EndpointConfiguration.BasicHttpBinding_IDespatchIntegration))
         {
-            return new System.ServiceModel.EndpointAddress("http://efatura.uyumsoft.com.tr/Services/BasicDespatchIntegration");
+            return new System.ServiceModel.EndpointAddress("https://efatura.uyumsoft.com.tr/Services/DespatchIntegration");
         }
         throw new System.InvalidOperationException(string.Format("\'{0}\' adlı uç nokta bulunamadı.", endpointConfiguration));
     }
-    
+
     private static System.ServiceModel.Channels.Binding GetDefaultBinding()
     {
-        return BasicDespatchIntegrationClient.GetBindingForEndpoint(EndpointConfiguration.BasicHttpBinding_IBasicDespatchIntegration);
+        return DespatchIntegrationClient.GetBindingForEndpoint(EndpointConfiguration.BasicHttpBinding_IDespatchIntegration);
     }
-    
+
     private static System.ServiceModel.EndpointAddress GetDefaultEndpointAddress()
     {
-        return BasicDespatchIntegrationClient.GetEndpointAddress(EndpointConfiguration.BasicHttpBinding_IBasicDespatchIntegration);
+        return DespatchIntegrationClient.GetEndpointAddress(EndpointConfiguration.BasicHttpBinding_IDespatchIntegration);
     }
-    
+
     public enum EndpointConfiguration
     {
-        
-        BasicHttpBinding_IBasicDespatchIntegration,
+
+        BasicHttpBinding_IDespatchIntegration,
     }
 }
 
 }
-
-

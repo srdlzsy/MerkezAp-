@@ -13676,7 +13676,7 @@ Response:
   "serviceDocumentId": "123456789",
   "serviceDocumentNumber": "IRS2026000000012",
   "sentAt": "2026-04-17T14:25:00+03:00",
-  "endpointUrl": "http://efatura.uyumsoft.com.tr/Services/BasicDespatchIntegration",
+  "endpointUrl": "https://efatura.uyumsoft.com.tr/Services/DespatchIntegration",
   "localMikroMetadataUpdated": false,
   "warning": "E-despatch was sent to Uyumsoft. Mikro metadata update was queued and will continue in the background; do not resend.",
   "localMikroMetadataUpdateQueued": true
@@ -21918,8 +21918,8 @@ Bu bolum, Uyumsoft WCF client tabanli query modullerini anlatir. Bu moduller ope
 
 Bu entegrasyonun kapsami:
 
-- Uyumsoft `BasicIntegration` servisi icin `e-fatura` query modulu
-- Uyumsoft `BasicDespatchIntegration` servisi icin `e-irsaliye` query modulu
+- Uyumsoft `Integration` servisi icin `e-fatura` query modulu
+- Uyumsoft `DespatchIntegration` servisi icin `e-irsaliye` query modulu
 - sadece whitelist'e alinmis `Get*` operasyonlarinin acilmasi
 - request body'sinde `parameters` listesiyle scalar parametre ve typed query model alani destegi
 - response'un generic ve recursive bir agac modeli ile normalize edilmesi
@@ -22096,7 +22096,7 @@ Not:
 
 ### Konfigurasyon ve Kimlik Bilgisi Modeli
 
-Backend, `userInfo` bilgisini UI'dan almaz; server-side config ile WCF client tarafinda kendisi olusturur. Bu nedenle UI kullanicisi username/password gormez ve gondermez.
+API, Uyumsoft kullanıcı adı ve parolasını sunucu ayarlarından alır. WCF istemcisi bu bilgileri HTTPS üzerinden WS-Security başlığında iletir. Arayüzün istek gövdesine kullanıcı bilgisi eklemesi gerekmez.
 
 Su an kullanilan config anahtarlari:
 
@@ -22113,10 +22113,18 @@ Su an kullanilan config anahtarlari:
 
 Varsayilan adresler:
 
-- e-fatura endpoint: `http://efatura.uyumsoft.com.tr/Services/BasicIntegration`
-- e-fatura WSDL: `http://efatura.uyumsoft.com.tr/Services/BasicIntegration?wsdl`
-- e-irsaliye endpoint: `http://efatura.uyumsoft.com.tr/Services/BasicDespatchIntegration`
-- e-irsaliye WSDL: `http://efatura.uyumsoft.com.tr/Services/BasicDespatchIntegration?wsdl`
+- e-fatura endpoint: `https://efatura.uyumsoft.com.tr/Services/Integration`
+- e-fatura WSDL: `https://efatura.uyumsoft.com.tr/Services/Integration?wsdl`
+- e-irsaliye endpoint: `https://efatura.uyumsoft.com.tr/Services/DespatchIntegration`
+- e-irsaliye WSDL: `https://efatura.uyumsoft.com.tr/Services/DespatchIntegration?wsdl`
+
+**HTTPS geçişi (4 Ocak 2027)**
+
+API paketini ve IIS ayarlarını birlikte güncelleyin. Her iki servis için `EndpointUrl` ve `WsdlUrl` değerlerini Production dosyasında ve varsa ortam değişkenlerinde doğrulayın. Sadece URL değişikliği eski WCF istemcisiyle bağlantıyı bozabilir. Geri dönüşte de paket ve ayarların uyumunu kontrol edin.
+
+- Yeni API, eski Uyumsoft üretim adreslerini HTTPS'e yükseltir. Başka bir HTTP sunucusuna kullanıcı bilgisi göndermez. Yeni sözleşmeler `IIntegration` ve `IDespatchIntegration` kullanır. Kimlik bilgileri WS-Security `UsernameToken` başlığında gönderilir. Servis adresindeki `Basic` bölümü kaldırılır. SOAP eylemlerinin `http://tempuri.org/` ön eki bir XML ad alanıdır ve HTTPS adresine çevrilmez.
+- Eski e-irsaliye kayıtlarında aynı hesap ve servis için HTTP'den HTTPS'e geçiş kurtarmayı engellemez. Kullanıcı veya servis değişmişse mevcut koruma sürer. Bekleyen kayıtları silmeyin ve belgeyi yeniden göndermeyin.
+- Yayın sonrası her iki serviste `GetSystemDateWithFormat` çağrısını (`format=yyyy-MM-dd`), ardından tamamlanmış bir e-irsaliyede durum, PDF ve alternatif görünümü kontrol edin. `GetSystemDate` ayrı bir işlem yetkisi gerektirebilir. WSDL adresinin tarayıcıda açılması tek başına SOAP çağrısını doğrulamaz.
 
 Onemli konfigurasyon notu:
 

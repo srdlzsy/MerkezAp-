@@ -25,28 +25,36 @@ internal static class UyumsoftWcfClientHelper
         WriteIndented = false
     };
 
-    public static UyumsoftInvoice.BasicIntegrationClient CreateInvoiceClient(string endpointUrl) =>
-        new(
-            UyumsoftInvoice.BasicIntegrationClient.EndpointConfiguration.BasicHttpBinding_IBasicIntegration,
-            endpointUrl);
-
-    public static UyumsoftInvoice.BasicIntegrationClient CreateInvoiceClient(UyumsoftServiceEndpointOptions options)
+    public static UyumsoftInvoice.IntegrationClient CreateInvoiceClient(UyumsoftServiceEndpointOptions options)
     {
-        var client = CreateInvoiceClient(options.EndpointUrl);
-        ApplyTimeout(client.Endpoint.Binding, options.TimeoutSeconds);
+        var client = new UyumsoftInvoice.IntegrationClient(
+            UyumsoftInvoice.IntegrationClient.EndpointConfiguration.BasicHttpBinding_IIntegration,
+            UyumsoftHttps.RequireSecureAddress(options.EndpointUrl));
+        Configure(client.Endpoint.Binding, client.ClientCredentials, options);
         return client;
     }
 
-    public static UyumsoftDespatch.BasicDespatchIntegrationClient CreateDespatchClient(string endpointUrl) =>
-        new(
-            UyumsoftDespatch.BasicDespatchIntegrationClient.EndpointConfiguration.BasicHttpBinding_IBasicDespatchIntegration,
-            endpointUrl);
-
-    public static UyumsoftDespatch.BasicDespatchIntegrationClient CreateDespatchClient(UyumsoftServiceEndpointOptions options)
+    public static UyumsoftDespatch.DespatchIntegrationClient CreateDespatchClient(UyumsoftServiceEndpointOptions options)
     {
-        var client = CreateDespatchClient(options.EndpointUrl);
-        ApplyTimeout(client.Endpoint.Binding, options.TimeoutSeconds);
+        var client = new UyumsoftDespatch.DespatchIntegrationClient(
+            UyumsoftDespatch.DespatchIntegrationClient.EndpointConfiguration.BasicHttpBinding_IDespatchIntegration,
+            UyumsoftHttps.RequireSecureAddress(options.EndpointUrl));
+        Configure(client.Endpoint.Binding, client.ClientCredentials, options);
         return client;
+    }
+
+    private static void Configure(Binding binding, System.ServiceModel.Description.ClientCredentials credentials,
+        UyumsoftServiceEndpointOptions options)
+    {
+        // Both HTTPS contracts require a WS-Security UsernameToken over TLS.
+        if (binding is not BasicHttpBinding http ||
+            http.Security.Mode != BasicHttpSecurityMode.TransportWithMessageCredential ||
+            http.Security.Message.ClientCredentialType != BasicHttpMessageCredentialType.UserName)
+            throw new InvalidOperationException("Uyumsoft HTTPS servisinin güvenlik ayarları geçersiz.");
+
+        credentials.UserName.UserName = options.Username;
+        credentials.UserName.Password = options.Password;
+        ApplyTimeout(binding, options.TimeoutSeconds);
     }
 
     private static void ApplyTimeout(Binding binding, int? timeoutSeconds)
@@ -59,20 +67,6 @@ internal static class UyumsoftWcfClientHelper
         binding.SendTimeout = timeout;
         binding.ReceiveTimeout = timeout;
     }
-
-    public static UyumsoftInvoice.UserInformation CreateInvoiceUserInfo(UyumsoftServiceEndpointOptions options) =>
-        new()
-        {
-            Username = options.Username,
-            Password = options.Password
-        };
-
-    public static UyumsoftDespatch.UserInformation CreateDespatchUserInfo(UyumsoftServiceEndpointOptions options) =>
-        new()
-        {
-            Username = options.Username,
-            Password = options.Password
-        };
 
     public static async Task CloseAsync(ICommunicationObject client)
     {

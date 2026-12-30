@@ -441,8 +441,9 @@ public static class ServiceCollectionExtensions
             mikroWriteConnection,
             mikroWriteConnectionName,
             configuration["MikroWrite:StockReceiptExpenseCode"] ?? "0032")));
+        var eDespatchEndpointUrl = UyumsoftHttps.Normalize(configuration["EDespatch:EndpointUrl"]);
         services.AddSingleton(Options.Create(new EDespatchOptions(
-            configuration["EDespatch:EndpointUrl"] ?? string.Empty,
+            eDespatchEndpointUrl,
             configuration["EDespatch:Username"] ?? string.Empty,
             configuration["EDespatch:Password"] ?? string.Empty,
             configuration["EDespatch:SupplierCustomerCode"] ?? string.Empty,
@@ -453,25 +454,26 @@ public static class ServiceCollectionExtensions
             configuration.GetValue("EDespatch:TimeoutSeconds", 60))));
         var eDespatchUsername = configuration["EDespatch:Username"] ?? string.Empty;
         var eDespatchPassword = configuration["EDespatch:Password"] ?? string.Empty;
-        var eDespatchEndpointUrl = configuration["EDespatch:EndpointUrl"] ?? string.Empty;
-        var eDespatchWsdlUrl = configuration["EDespatch:WsdlUrl"] ?? string.Empty;
+        var eDespatchWsdlUrl = UyumsoftHttps.Normalize(configuration["EDespatch:WsdlUrl"]);
         var eInvoiceUsername = configuration["EInvoice:Username"];
         var eInvoicePassword = configuration["EInvoice:Password"];
 
         services.AddSingleton(Options.Create(new UyumsoftConnectedServicesOptions(
             new UyumsoftServiceEndpointOptions(
-                configuration["EInvoice:EndpointUrl"] ?? string.Empty,
-                configuration["EInvoice:WsdlUrl"] ?? string.Empty,
+                UyumsoftHttps.Normalize(configuration["EInvoice:EndpointUrl"]),
+                UyumsoftHttps.Normalize(configuration["EInvoice:WsdlUrl"]),
                 string.IsNullOrWhiteSpace(eInvoiceUsername) ? eDespatchUsername : eInvoiceUsername,
                 string.IsNullOrWhiteSpace(eInvoicePassword) ? eDespatchPassword : eInvoicePassword,
-                configuration["EInvoice:ContractName"] ?? "IBasicIntegration",
+                configuration["EInvoice:ContractName"] is { Length: > 0 } einvoiceContract and not "IBasicIntegration"
+                    ? einvoiceContract : "IIntegration",
                 configuration.GetValue<int?>("EInvoice:TimeoutSeconds")),
             new UyumsoftServiceEndpointOptions(
                 eDespatchEndpointUrl,
                 eDespatchWsdlUrl,
                 eDespatchUsername,
                 eDespatchPassword,
-                configuration["EDespatch:ContractName"] ?? "IBasicDespatchIntegration",
+                configuration["EDespatch:ContractName"] is { Length: > 0 } edespatchContract and not "IBasicDespatchIntegration"
+                    ? edespatchContract : "IDespatchIntegration",
                 configuration.GetValue<int?>("EDespatch:TimeoutSeconds")))));
         services.AddSingleton(Options.Create(new OperationsExportOptions(
             configuration["OperationsExport:BasePath"] ?? string.Empty)));

@@ -99,8 +99,7 @@ public sealed class UyumsoftConnectedQueryService(IOptions<UyumsoftConnectedServ
         var client = UyumsoftWcfClientHelper.CreateInvoiceClient(config);
         try
         {
-            var response = await client.GetInboxInvoiceViewAsync(
-                UyumsoftWcfClientHelper.CreateInvoiceUserInfo(config), invoiceId.Trim()).WaitAsync(cancellationToken);
+            var response = await client.GetInboxInvoiceViewAsync(invoiceId.Trim()).WaitAsync(cancellationToken);
             return UyumsoftHtmlResponseGuard.Resolve(response.IsSucceded, response.Message,
                 response.Value?.Html, "GetInboxInvoiceView");
         }
@@ -163,8 +162,8 @@ public sealed class UyumsoftConnectedQueryService(IOptions<UyumsoftConnectedServ
     {
         var contractType = serviceKind switch
         {
-            UyumsoftConnectedServiceKind.EInvoice => typeof(UyumsoftInvoice.IBasicIntegration),
-            UyumsoftConnectedServiceKind.EDespatch => typeof(UyumsoftDespatch.IBasicDespatchIntegration),
+            UyumsoftConnectedServiceKind.EInvoice => typeof(UyumsoftInvoice.IIntegration),
+            UyumsoftConnectedServiceKind.EDespatch => typeof(UyumsoftDespatch.IDespatchIntegration),
             _ => throw new ArgumentOutOfRangeException(nameof(serviceKind), serviceKind, "Unsupported Uyumsoft service.")
         };
 
@@ -191,11 +190,6 @@ public sealed class UyumsoftConnectedQueryService(IOptions<UyumsoftConnectedServ
 
         foreach (var parameter in method.GetParameters())
         {
-            if (IsUyumsoftUserInformation(parameter.ParameterType))
-            {
-                continue;
-            }
-
             var parameterName = parameter.Name ?? string.Empty;
             if (string.IsNullOrWhiteSpace(parameterName))
             {
@@ -230,10 +224,6 @@ public sealed class UyumsoftConnectedQueryService(IOptions<UyumsoftConnectedServ
                 string.Equals(item.Name, methodName, StringComparison.OrdinalIgnoreCase) &&
                 typeof(Task).IsAssignableFrom(item.ReturnType));
     }
-
-    private static bool IsUyumsoftUserInformation(Type targetType) =>
-        targetType == typeof(UyumsoftInvoice.UserInformation) ||
-        targetType == typeof(UyumsoftDespatch.UserInformation);
 
     private static IReadOnlyCollection<PropertyInfo> GetSupportedProperties(Type modelType)
     {
@@ -398,9 +388,6 @@ public sealed class UyumsoftConnectedQueryService(IOptions<UyumsoftConnectedServ
                 client,
                 operationName,
                 parameters,
-                type => type == typeof(UyumsoftInvoice.UserInformation)
-                    ? UyumsoftWcfClientHelper.CreateInvoiceUserInfo(config)
-                    : null,
                 cancellationToken);
 
             return UyumsoftWcfClientHelper.ToOperationResponse(catalog, operationName, response);
@@ -432,13 +419,12 @@ public sealed class UyumsoftConnectedQueryService(IOptions<UyumsoftConnectedServ
 
         try
         {
-            var userInfo = UyumsoftWcfClientHelper.CreateInvoiceUserInfo(config);
             var normalizedInvoiceId = invoiceId.Trim();
             var operationName = isInbox ? "GetInboxInvoicePdf" : "GetOutboxInvoicePdf";
             var response = isInbox
-                ? await client.GetInboxInvoicePdfAsync(userInfo, normalizedInvoiceId)
+                ? await client.GetInboxInvoicePdfAsync(normalizedInvoiceId)
                     .WaitAsync(cancellationToken)
-                : await client.GetOutboxInvoicePdfAsync(userInfo, normalizedInvoiceId)
+                : await client.GetOutboxInvoicePdfAsync(normalizedInvoiceId)
                     .WaitAsync(cancellationToken);
 
             if (!response.IsSucceded)
@@ -478,9 +464,6 @@ public sealed class UyumsoftConnectedQueryService(IOptions<UyumsoftConnectedServ
                 client,
                 operationName,
                 parameters,
-                type => type == typeof(UyumsoftDespatch.UserInformation)
-                    ? UyumsoftWcfClientHelper.CreateDespatchUserInfo(config)
-                    : null,
                 cancellationToken);
 
             return UyumsoftWcfClientHelper.ToOperationResponse(catalog, operationName, response);
@@ -500,7 +483,6 @@ public sealed class UyumsoftConnectedQueryService(IOptions<UyumsoftConnectedServ
         object client,
         string operationName,
         IReadOnlyCollection<UyumsoftOperationParameterRequest> parameters,
-        Func<Type, object?> specialArgumentFactory,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -519,7 +501,7 @@ public sealed class UyumsoftConnectedQueryService(IOptions<UyumsoftConnectedServ
 
         var bag = new ParameterBag(parameters);
         var arguments = method.GetParameters()
-            .Select(parameter => BuildArgument(parameter.ParameterType, parameter.Name ?? string.Empty, bag, specialArgumentFactory))
+            .Select(parameter => BuildArgument(parameter.ParameterType, parameter.Name ?? string.Empty, bag))
             .ToArray();
         var task = (Task?)method.Invoke(client, arguments)
                    ?? throw new InvalidOperationException($"{operationName} WCF operation did not return a task.");
@@ -533,15 +515,8 @@ public sealed class UyumsoftConnectedQueryService(IOptions<UyumsoftConnectedServ
     private static object? BuildArgument(
         Type targetType,
         string parameterName,
-        ParameterBag bag,
-        Func<Type, object?> specialArgumentFactory)
+        ParameterBag bag)
     {
-        var specialArgument = specialArgumentFactory(targetType);
-        if (specialArgument is not null)
-        {
-            return specialArgument;
-        }
-
         if (targetType.IsArray)
         {
             return BuildArrayArgument(targetType.GetElementType()!, parameterName, bag);

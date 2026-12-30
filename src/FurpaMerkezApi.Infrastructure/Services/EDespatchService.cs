@@ -1464,7 +1464,6 @@ public sealed partial class EDespatchService(
         try
         {
             var response = await client.GetOutboxDespatchAsync(
-                UyumsoftWcfClientHelper.CreateDespatchUserInfo(endpointOptions),
                 trackedSubmission.EDespatchUuid);
 
             EnsureSucceeded(response, "e-despatch recovery verification");
@@ -1752,7 +1751,6 @@ public sealed partial class EDespatchService(
         try
         {
             var response = await client.GetOutboxDespatchViewAsync(
-                UyumsoftWcfClientHelper.CreateDespatchUserInfo(ToEndpointOptions(options.Value)),
                 sentDespatch.EDespatchUuid).WaitAsync(cancellationToken);
             return UyumsoftHtmlResponseGuard.Resolve(response.IsSucceded, response.Message,
                 response.Value?.Html, "GetOutboxDespatchView");
@@ -2785,7 +2783,6 @@ public sealed partial class EDespatchService(
         try
         {
             var response = await client.GetUserAliassesAsync(
-                    UyumsoftWcfClientHelper.CreateDespatchUserInfo(endpointOptions),
                     customer.TaxNumber)
                 .WaitAsync(cancellationToken);
 
@@ -3375,7 +3372,6 @@ public sealed partial class EDespatchService(
         try
         {
             var response = await client.GetOutboxDespatchListAsync(
-                UyumsoftWcfClientHelper.CreateDespatchUserInfo(ToEndpointOptions(config)),
                 new UyumsoftDespatch.OutboxDespatchListQueryModel
                 {
                     PageIndex = 0,
@@ -3434,7 +3430,6 @@ public sealed partial class EDespatchService(
         try
         {
             var response = await client.GetOutboxDespatchListAsync(
-                UyumsoftWcfClientHelper.CreateDespatchUserInfo(ToEndpointOptions(config)),
                 new UyumsoftDespatch.OutboxDespatchListQueryModel
                 {
                     PageIndex = 0,
@@ -3475,7 +3470,6 @@ public sealed partial class EDespatchService(
         try
         {
             var response = await client.SendDespatchAsync(
-                UyumsoftWcfClientHelper.CreateDespatchUserInfo(ToEndpointOptions(config)),
                 [despatchInfo]);
 
             EnsureSucceeded(response, "e-despatch");
@@ -3509,7 +3503,6 @@ public sealed partial class EDespatchService(
         try
         {
             var response = await client.GetOutboxDespatchPdfAsync(
-                UyumsoftWcfClientHelper.CreateDespatchUserInfo(ToEndpointOptions(config)),
                 despatchId).WaitAsync(cancellationToken);
 
             if (!response.IsSucceded)
@@ -3638,7 +3631,7 @@ public sealed partial class EDespatchService(
             string.Empty,
             config.Username,
             config.Password,
-            "IBasicDespatchIntegration",
+            "IDespatchIntegration",
             config.TimeoutSeconds);
 
     private async Task<bool> TryMarkAsSentAsync(
